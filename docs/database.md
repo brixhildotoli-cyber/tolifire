@@ -3159,8 +3159,9 @@ Dopo sql/169 (F19.12, solo la parte del Service, scelte di Erika del 26/11:
 corsi della squadra d'urgenza e POS d'urgenza aspettano la corsia urgenza
 F18.11; DUVRI o informativa rischi per sede, scadenza facoltativa, SOLO
 AVVISO, il tecnico apre solo quello della sede dei suoi interventi, caricano
-segreteria, titolare e capo tecnico; DA ESEGUIRE: backup, "CONFERMATO DA TOLI:
-sql/169", -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo; provato in
+segreteria, titolare e capo tecnico; ESEGUITO il 26/11 DALL'EDITOR (il server
+MCP ha rifiutato due volte) con -REGISTRO-CANCELLAZIONI, backup pre169
+(2026-11-26-174349), controllo in regola; provato in
 locale con 169-...-PROVA.sql: 23 ok, rollback provato): tabella NUOVA
 duvri_sedi (cliente, sede, tipo duvri | informativa_rischi, file nel bucket
 documenti-clienti <cliente>/duvri/..., data, scadenza, nota, chi e quando; vale
