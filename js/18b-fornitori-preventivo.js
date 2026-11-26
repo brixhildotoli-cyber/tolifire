@@ -690,7 +690,7 @@ async function caricaPreventivoRicevutoFornitore(selezioneId) {
       storage_path: storagePath,
       mime_type: file.type || 'application/pdf',
       dimensione: file.size,
-      caricato_da: authData.user.id
+      caricato_da: (typeof ENTRA_COME !== 'undefined' && ENTRA_COME && ME && ME.id) ? ME.id : authData.user.id   // 26/11: «Entra come»
     });
 
   if (erroreInserimento) {

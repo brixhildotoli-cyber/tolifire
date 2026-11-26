@@ -302,7 +302,7 @@ async function salvaCertificatoPreventivo(origine, file, certificatoId) {
   const commercialeCertificato = origine === 'commerciale'
     ? (
         esistente?.commerciale_id ||
-        (ROLE === 'commerciale' ? utente.id : (preventivo?.commerciale_id || null))
+        (ROLE === 'commerciale' ? idPersonaCertificato(utente) : (preventivo?.commerciale_id || null))
       )
     : null;
 
@@ -315,7 +315,7 @@ async function salvaCertificatoPreventivo(origine, file, certificatoId) {
     nome_file: file.name,
     storage_path: percorso,
     dimensione: file.size,
-    caricato_da: utente.id,
+    caricato_da: idPersonaCertificato(utente),
     caricato_il: new Date().toISOString(),
     inviato_il: null,
     inviato_da: null,
@@ -734,7 +734,7 @@ async function inviaCertificatoAllIngegnere(certificatoId) {
     .from('preventivi_certificati')
     .update({
       inviato_il: new Date().toISOString(),
-      inviato_da: utente.id,
+      inviato_da: idPersonaCertificato(utente),
       letto_ingegnere_il: null
     })
     .eq('id', certificatoId);
@@ -842,4 +842,10 @@ async function loadCertificatiIngegnere() {
       `).join('')}
     </div>
   `;
+}
+
+// 26/11: con «Entra come» il titolare agisce come la persona (le regole del
+// database guardano utente_effettivo): si usa ME, non l'utente vero
+function idPersonaCertificato(utente) {
+  return (typeof ENTRA_COME !== 'undefined' && ENTRA_COME && ME && ME.id) ? ME.id : utente.id;
 }

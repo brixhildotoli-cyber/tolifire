@@ -80,9 +80,11 @@ async function verificaAvvisiDisponibili() {
 // Avvisi APERTI miei (destinatario, ruolo, risaliti a me). null = non attivi
 // o errore. Una lettura vale 15 secondi (campanella e riquadro insieme).
 async function leggiMieiAvvisi(forza) {
-  // F14.17: lavorando "come" un altro il database darebbe gli avvisi del
-  // titolare: niente avvisi finché F14.18 non porta il ruolo al database.
-  if (typeof ENTRA_COME !== 'undefined' && ENTRA_COME) return null;
+  // F14.17: lavorando "come" un altro, senza sql/71 il database darebbe gli
+  // avvisi del titolare: niente avvisi. Con sql/71 (26/11, richiesta di Erika:
+  // il titolare fa tutto quello che fa la persona) gli avvisi sono della persona.
+  if (typeof ENTRA_COME !== 'undefined' && ENTRA_COME &&
+      !(typeof verificaEntraComeDatabase === 'function' && await verificaEntraComeDatabase())) return null;
   if (!forza && AVVISI.miei && Date.now() - AVVISI.letti_il < AVVISI_VALIDI_MS) return AVVISI.miei;
   if (AVVISI.lettura) return AVVISI.lettura;
   AVVISI.lettura = (async function() {

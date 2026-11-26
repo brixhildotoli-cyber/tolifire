@@ -3155,6 +3155,23 @@ capo tecnico con Interventi, finestra e Cosa tocca a me, tecnico a 390 px in
 Esegui intervento, console di tecnico, ingegnere e capo tecnico): TUTTO OK; smoke
 TUTTO OK con e senza (senza: un 404 per utente, solo avviso); rollback e
 riesecuzione provati.
+Dopo sql/168 («Entra come» del titolare anche sui file, richiesta di Erika del
+26/11: il titolare con «Entra come» fa tutto quello che fa la persona; il
+programmatore resta com'è; DA ESEGUIRE: backup, "CONFERMATO DA TOLI: sql/168",
+controllo in fondo; provato in locale con 168-...-PROVA.sql come supabase_admin
+su uno storage.objects finto con le 8 regole copiate dalla produzione: prima
+rifiuta, dopo passa, gli altri restano esclusi, rollback identico): 8 regole di
+storage.objects (certificati_storage_delete/select,
+documenti_team_subappalti_lettura, preventivi_documenti_accettazione_caricamento
+/lettura, preventivi_documenti_cliente_rappresentante,
+preventivi_documenti_eliminazione/lettura) confrontavano commerciale,
+rappresentante o dipendente con auth.uid(): ora utente_effettivo() e, per i
+rappresentanti, rappresentante_gestito() (anche il capo di sql/161). Restano
+owner_id e le cartelle <uid> di progetti-tecnici. Originali in
+sql168_originali. Sito (stesso giorno, senza SQL): file caricati a nome della
+persona impersonata in verifica tecnica, posizioni, fonti, foto e video (js/17,
+js/56, js/66), certificati e invio all'ingegnere (js/18d), PDF dei fornitori
+(js/18b); avvisi della persona anche con «Entra come» (js/58, con sql/71).
 Dopo sql/167 (F19.16 date di inizio e faldone, scelte di Erika del 26/11: POS
 resta solo avviso; corsi richiesti dalla commessa = avviso nel faldone (solo
 sito, js/119); chi è in squadra ma non nel faldone = avviso; D9 di Toli
