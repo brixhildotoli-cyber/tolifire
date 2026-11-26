@@ -3175,8 +3175,8 @@ js/56, js/66), certificati e invio all'ingegnere (js/18d), PDF dei fornitori
 Dopo sql/167 (F19.16 date di inizio e faldone, scelte di Erika del 26/11: POS
 resta solo avviso; corsi richiesti dalla commessa = avviso nel faldone (solo
 sito, js/119); chi è in squadra ma non nel faldone = avviso; D9 di Toli
-applicata; DA ESEGUIRE: backup, "CONFERMATO DA TOLI: sql/167", controllo in
-fondo, niente -REGISTRO-CANCELLAZIONI; provato in locale con
+applicata; ESEGUITO il 26/11, backup pre167 (2026-11-26-153651), controllo in
+regola, niente -REGISTRO-CANCELLAZIONI; provato in locale con
 167-...-PROVA.sql: 17 ok, rollback provato con impronte uguali): RISCRITTE
 stato_faldone_commessa (campo "legge" sui documenti mancanti o scaduti dei
 dipendenti per i corsi di legge del catalogo di sql/152 più formazione
