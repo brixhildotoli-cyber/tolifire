@@ -189,6 +189,8 @@ if (!erroreClienteAggiornato && clienteAggiornato) {
   `;
   // 20/11: email e richieste dal sito del cliente (js/112)
   caricaRichiesteSitoCliente(id, 'cd-richieste-sito').catch(function(e) { console.warn('Richieste del cliente:', e); });
+  // F19.12 (sql/169, js/121): DUVRI di ogni sede
+  if (typeof caricaDuvriSediCliente === 'function') caricaDuvriSediCliente(id).catch(function(e) { console.warn('DUVRI delle sedi:', e); });
 
   const { data: presidi } = await db
     .from('impianti')
@@ -1438,6 +1440,7 @@ async function loadSediDetail(cliId){
       <div style="font-size:13px;font-weight:500">${[esc(s.via),esc(s.civico)].filter(Boolean).join(' ')}${(s.via||s.civico)?` — ${esc(s.citta||'')}`:esc(s.citta||'')}</div>
       ${s.cap||s.provincia?`<div style="font-size:12px;color:var(--m)">${esc(s.cap||'')} ${s.provincia||''}</div>`:''}
       ${s.zona?`<div style="font-size:12px;color:var(--m)">${s.zona}</div>`:''}
+      <div data-duvri-sede="${s.id}"></div>
     </div>
   </div>`).join('');
 }

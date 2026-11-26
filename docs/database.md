@@ -3155,6 +3155,24 @@ capo tecnico con Interventi, finestra e Cosa tocca a me, tecnico a 390 px in
 Esegui intervento, console di tecnico, ingegnere e capo tecnico): TUTTO OK; smoke
 TUTTO OK con e senza (senza: un 404 per utente, solo avviso); rollback e
 riesecuzione provati.
+Dopo sql/169 (F19.12, solo la parte del Service, scelte di Erika del 26/11:
+corsi della squadra d'urgenza e POS d'urgenza aspettano la corsia urgenza
+F18.11; DUVRI o informativa rischi per sede, scadenza facoltativa, SOLO
+AVVISO, il tecnico apre solo quello della sede dei suoi interventi, caricano
+segreteria, titolare e capo tecnico; DA ESEGUIRE: backup, "CONFERMATO DA TOLI:
+sql/169", -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo; provato in
+locale con 169-...-PROVA.sql: 23 ok, rollback provato): tabella NUOVA
+duvri_sedi (cliente, sede, tipo duvri | informativa_rischi, file nel bucket
+documenti-clienti <cliente>/duvri/..., data, scadenza, nota, chi e quando; vale
+il più recente della sede); lettura titolare, segreteria, capo tecnico,
+commerciale, contabile, ingegnere. RPC registra_duvri_sede (titolare,
+segreteria, capo tecnico), togli_duvri_sede (titolare, segreteria),
+duvri_sede_corrente(cliente, sede) (senza sede l'unica o la principale; il
+tecnico solo con un suo intervento in quella sede), duvri_sedi_attivo. Matrice:
+10 righe. Sito: js/121 (riga «🛡️ DUVRI» sotto ogni sede nella scheda del
+cliente, js/09; riquadro sopra i presidi nell'ordine di lavoro e
+nell'intervento del tecnico avvolgendo calcolaPresidiSede di js/12). Guide
+info-tit-87, info-seg-51, info-ct-53, info-tec-30. Prova duvri-sedi.
 Dopo sql/168 («Entra come» del titolare anche sui file, richiesta di Erika del
 26/11: il titolare con «Entra come» fa tutto quello che fa la persona; il
 programmatore resta com'è; ESEGUITO il 26/11 con il backup pre167 (produzione
