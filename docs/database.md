@@ -3157,8 +3157,9 @@ TUTTO OK con e senza (senza: un 404 per utente, solo avviso); rollback e
 riesecuzione provati.
 Dopo sql/168 («Entra come» del titolare anche sui file, richiesta di Erika del
 26/11: il titolare con «Entra come» fa tutto quello che fa la persona; il
-programmatore resta com'è; DA ESEGUIRE: backup, "CONFERMATO DA TOLI: sql/168",
-controllo in fondo; provato in locale con 168-...-PROVA.sql come supabase_admin
+programmatore resta com'è; ESEGUITO il 26/11 con il backup pre167 (produzione
+cambiata dopo solo da sql/167), controllo in regola: originali 8, cambiate 8,
+restano 5 regole con auth.uid() per owner_id e cartelle; provato in locale con 168-...-PROVA.sql come supabase_admin
 su uno storage.objects finto con le 8 regole copiate dalla produzione: prima
 rifiuta, dopo passa, gli altri restano esclusi, rollback identico): 8 regole di
 storage.objects (certificati_storage_delete/select,
