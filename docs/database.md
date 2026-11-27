@@ -3155,6 +3155,24 @@ capo tecnico con Interventi, finestra e Cosa tocca a me, tecnico a 390 px in
 Esegui intervento, console di tecnico, ingegnere e capo tecnico): TUTTO OK; smoke
 TUTTO OK con e senza (senza: un 404 per utente, solo avviso); rollback e
 riesecuzione provati.
+Dopo sql/172 (F20.4 squadra del giorno e assenze, scelte di Erika del 27/11:
+corsi di legge e idoneità nella squadra restano SOLO AVVISO; colleghi liberi
+per chi è assente (solo sito); rinvio del giorno con la causa e avviso ad
+Acquisti sui noli; mezzo con conducente; DA ESEGUIRE: backup, "CONFERMATO DA
+TOLI: sql/172", controllo in fondo, niente REGISTRO; provato in locale con
+172-...-PROVA.sql: 18 ok, rollback provato): colonne NUOVE su
+commesse_squadra_giorni rinviato_da, rinvio_causa (assenza | meteo | cliente |
+materiale | altro), rinvio_nota, rinviato_da_nome, rinviato_il; colonna NUOVA
+commesse_squadra_mezzi.conducente_id (azzerata dal trigger
+trg_squadra_azzera_conducente se la persona esce dalla squadra del giorno).
+RPC (titolare, capo tecnico; giorni passati solo il titolare)
+rinvia_giorno_squadra (non su un giorno già organizzato; avviso
+'nolo_da_prorogare' ad Acquisti per i noli non restituiti che scadono prima
+della nuova data), imposta_conducente_mezzo (persona della squadra di quel
+giorno), squadra_assenze_attivo. Sito: js/123 (avvolge htmlGiornoSquadra e
+caricaSquadraCantiere di js/33: colleghi liberi con «↔ Metti …», «↪️ Rinvia»,
+«Rinviato dal …», conducente con l'avviso del patentino dal nome del mezzo).
+Guide info-ct-55, info-tit-89, info-com-51. Prova squadra-assenze.
 Dopo sql/171 (F20.1 scheda cantiere con le posizioni, scelte di Erika del
 27/11: le vedono ufficio e squadra del giorno senza prezzi; misure, verso,
 classe e campi del rilievo, foto, prodotto ordinato e arrivo; giorni uomo
