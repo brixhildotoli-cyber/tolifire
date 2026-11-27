@@ -753,6 +753,7 @@ function htmlGiornoCantiereTecnico(g, aperto) {
         ${indirizzo ? `<div style="font-size:12px;color:var(--m)">📍 ${esc(indirizzo)}</div>` : ''}
       </summary>
       <div style="padding-top:6px">
+        ${typeof htmlSospensioneGiornoTecnico === 'function' ? htmlSospensioneGiornoTecnico(c.codice) : ''}
         ${sede
           ? (mappa ? `<a class="btn p sq-azione" href="${esc(mappa)}" target="_blank" rel="noopener">🗺️ Apri la mappa</a>` : '')
           : '<div class="al2 w" style="margin:0 0 6px">Sede del cantiere non ancora indicata: chiedi al capo tecnico.</div>'}
@@ -774,6 +775,7 @@ function htmlGiornoCantiereTecnico(g, aperto) {
         ${mezzi.length ? `<div class="sq-tec-campo"><div class="sq-tec-etichetta">Mezzi e attrezzature</div>${mezzi.map(function(m) { return `<div>${esc(m)}</div>`; }).join('')}</div>` : ''}
         ${campo('Note del giorno', g.note)}
         ${g.giorno_id && typeof POSIZIONI_VOCI !== 'undefined' && POSIZIONI_VOCI.attive === true ? `<button type="button" class="btn sq-azione" data-giorno="${esc(g.giorno_id)}" onclick="apriPosizioniGiornoCantiere(this.dataset.giorno)">📍 Posizioni da posare</button>` : ''}
+        ${g.giorno_id && typeof FALDONE_CANT !== 'undefined' && FALDONE_CANT.attivo === true ? `<button type="button" class="btn sq-azione" data-giorno="${esc(g.giorno_id)}" onclick="apriFaldoneCantiere(this.dataset.giorno)">🗂️ Faldone di cantiere</button>` : ''}
       </div>
     </details>
   `;

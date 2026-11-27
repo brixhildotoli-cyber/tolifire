@@ -3155,6 +3155,50 @@ capo tecnico con Interventi, finestra e Cosa tocca a me, tecnico a 390 px in
 Esegui intervento, console di tecnico, ingegnere e capo tecnico): TUTTO OK; smoke
 TUTTO OK con e senza (senza: un 404 per utente, solo avviso); rollback e
 riesecuzione provati.
+Dopo sql/173 (F20.5 ispezioni, sospensione del CSE e faldone di cantiere,
+scelte di Erika del 27/11: ispezioni registrate dall'ufficio (titolare, capo
+tecnico, segreteria) con avviso sulle scadenze; sospensione del CSE SOLO AVVISO
+(la squadra si organizza lo stesso); faldone sul telefono SOLO col bottone; DA
+ESEGUIRE: backup, "CONFERMATO DA TOLI: sql/173", file (senza parole di
+cancellazione), -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo;
+provato in locale con 173-...-PROVA.sql come supabase_admin: 35 ok, rollback
+provato; richiede 35, 65, 67, 71, 151, 164-166, 169): tabelle NUOVE
+ispezioni_cantiere (commessa, ente asl | ispettorato | cse | vigili_fuoco |
+committente | altro, ente_nome, ispezione_il, esito regolare | prescrizioni |
+sospensione, nota, verbale_documento_id → commesse_documenti, registrata_*,
+annullata_il/da_nome/nota; niente cancellazioni dal sito) e
+ispezioni_prescrizioni (ispezione, testo, scadenza, fatta_il/da/da_nome, nota);
+lettura titolare, segreteria, capo tecnico; registro delle azioni (le
+cancellazioni con il -REGISTRO). Colonne NUOVE su commesse_sospensioni: cse,
+verbale_documento_id, ripresa_verbale_documento_id; trigger
+trg_sospensione_cse_ripresa (alla ripresa chiude gli avvisi sospensione_cse).
+RPC registra_ispezione_cantiere(commessa, ente, ente_nome, data, esito, nota,
+verbale, prescrizioni jsonb [{testo, scadenza}]) titolare/segreteria/capo
+tecnico: avviso ispezione_cantiere a titolare, segreteria, capo tecnico
+(urgente se l'esito non è regolare) e un avviso prescrizione_ispezione al capo
+tecnico per prescrizione con la scadenza (ore 18); allega_verbale_ispezione;
+segna_prescrizione_ispezione(id, fatta, nota) (fatta chiude l'avviso, riaperta
+lo ricrea); annulla_ispezione_cantiere (solo titolare, chiude gli avvisi);
+sospendi_commessa_cse(commessa, motivo, ripresa, verbale) titolare/capo
+tecnico = sospendi_commessa di sql/151 + cse e avviso URGENTE sospensione_cse
+a titolare, capo tecnico e alle persone delle squadre da oggi;
+allega_verbale_sospensione(sospensione, ripresa, documento);
+faldone_cantiere_giorno(giorno) (ufficio, o il tecnico della squadra di quel
+giorno da ieri in poi): POS (ultima revisione non in bozza), attestati in
+vigore di persone e subappaltatori della squadra (i riservati senza file),
+DUVRI della sede della commessa, ispezioni con verbale e prescrizioni aperte,
+sospensione aperta; mie_sospensioni_cantiere() (sospensioni aperte delle
+commesse dove sono in squadra da ieri, con il codice); ispezioni_cantiere_attive.
+Interne senza permessi: documento_della_commessa, in_squadra_commessa,
+sospensione_cse_ripresa. File: file_faldone_cantiere_visibile(bucket, percorso)
+e 2 regole NUOVE su storage.objects (faldone_cantiere_lettura_commesse su
+commesse-documenti: POS, verbali di ispezioni e sospensioni;
+faldone_cantiere_lettura_duvri su documenti-clienti: DUVRI della sede) per chi
+è nella squadra della commessa da ieri in poi. Matrice: 20 righe. Sito js/124
+(+ js/33 bottone «🗂️ Faldone di cantiere» e avviso sul giorno del tecnico, js/57
+RPC_LETTURE_TELEFONO con faldone_cantiere_giorno e mie_sospensioni_cantiere).
+ROLLBACK: 173-...-ROLLBACK.sql (editor).
+
 Dopo sql/172 (F20.4 squadra del giorno e assenze, scelte di Erika del 27/11:
 corsi di legge e idoneità nella squadra restano SOLO AVVISO; colleghi liberi
 per chi è assente (solo sito); rinvio del giorno con la causa e avviso ad
