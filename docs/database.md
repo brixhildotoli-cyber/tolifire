@@ -3158,8 +3158,8 @@ riesecuzione provati.
 Dopo sql/172 (F20.4 squadra del giorno e assenze, scelte di Erika del 27/11:
 corsi di legge e idoneità nella squadra restano SOLO AVVISO; colleghi liberi
 per chi è assente (solo sito); rinvio del giorno con la causa e avviso ad
-Acquisti sui noli; mezzo con conducente; DA ESEGUIRE: backup, "CONFERMATO DA
-TOLI: sql/172", controllo in fondo, niente REGISTRO; provato in locale con
+Acquisti sui noli; mezzo con conducente; ESEGUITO il 27/11, backup pre172
+(2026-11-27-122618), controllo in regola, niente REGISTRO; provato in locale con
 172-...-PROVA.sql: 18 ok, rollback provato): colonne NUOVE su
 commesse_squadra_giorni rinviato_da, rinvio_causa (assenza | meteo | cliente |
 materiale | altro), rinvio_nota, rinviato_da_nome, rinviato_il; colonna NUOVA
