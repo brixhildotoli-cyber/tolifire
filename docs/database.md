@@ -3159,8 +3159,8 @@ Dopo sql/171 (F20.1 scheda cantiere con le posizioni, scelte di Erika del
 27/11: le vedono ufficio e squadra del giorno senza prezzi; misure, verso,
 classe e campi del rilievo, foto, prodotto ordinato e arrivo; giorni uomo
 previsti e fatti; bollino cambiata dopo il preventivo; il prodotto si collega
-alla posizione con un campo FACOLTATIVO sulla riga d'ordine; DA ESEGUIRE:
-backup, "CONFERMATO DA TOLI: sql/171", controllo in fondo, niente REGISTRO;
+alla posizione con un campo FACOLTATIVO sulla riga d'ordine; ESEGUITO il
+27/11, backup pre171 (2026-11-27-090242), controllo in regola, niente REGISTRO;
 provato in locale con 171-...-PROVA.sql come supabase_admin: 23 ok, rollback
 provato): colonna NUOVA ordini_fornitori_voci.posizione_codice (P-xx) con
 imposta_posizione_voci_ordine (titolare, commerciale; solo posizioni del
