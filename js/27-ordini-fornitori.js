@@ -225,6 +225,8 @@ async function caricaOrdiniCommessa(commessa) {
   `;
   // F18.18 (sql/145): lotto, DoP e omologazione delle righe arrivate (js/110)
   caricaDocumentiArrivoOrdini(commessa).catch(function(e) { console.warn('Documenti all\'arrivo:', e); });
+  // F20.1 (sql/171, js/122): posizione P-xx delle righe
+  if (typeof caricaPosizioniVociOrdini === 'function') caricaPosizioniVociOrdini(commessa).catch(function(e) { console.warn('Posizioni delle righe:', e); });
 }
 
 function htmlOfferteDaOrdinare(commessa, erroreOfferte) {
@@ -397,7 +399,7 @@ function htmlDettaglioOrdineFornitore(o) {
           ${o.ordini_fornitori_voci.map(function(voce) {
             return `
               <tr>
-                <td>${esc(voce.descrizione)}</td>
+                <td>${esc(voce.descrizione)}<span data-voce-pos="${esc(voce.id)}"></span></td>
                 <td style="text-align:right">${esc(quantitaLeggibileOrdine(voce.quantita))}</td>
                 <td>${esc(voce.unita_misura)}</td>
                 ${prezzi ? `<td style="text-align:right;white-space:nowrap">${esc(euroPreventivo(voce.prezzo_unitario))}</td>
@@ -408,6 +410,7 @@ function htmlDettaglioOrdineFornitore(o) {
         </tbody>
       </table>
     </div>
+    <div data-ordine-pos="${esc(o.id)}" data-annullato="${o.stato === 'annullato' ? '1' : ''}" style="margin:4px 0"></div>
     ${o.luogo_consegna ? `<div style="font-size:12px">Consegna presso: <b>${esc(o.luogo_consegna)}</b></div>` : ''}
     ${o.note ? `<div style="font-size:12px">Note per il fornitore: ${esc(o.note)}</div>` : ''}
     <div style="font-size:12px;color:var(--m);margin-top:4px">
@@ -481,6 +484,11 @@ function apriNuovoOrdineFornitore(offertaId) {
   openM('m-ordine-fornitore');
 }
 
+// F20.1: colonna «Pos.» (posizione P-xx facoltativa) con sql/171
+function posVociNuovoOrdine() {
+  return typeof POSIZIONI_VOCI !== 'undefined' && POSIZIONI_VOCI.attive === true && typeof htmlCellaPosizioneNuovoOrdine === 'function';
+}
+
 function renderVociNuovoOrdine() {
   const box = ge('mof-voci');
   if (!box) return;
@@ -488,12 +496,13 @@ function renderVociNuovoOrdine() {
   box.innerHTML = `
     <div class="tw">
       <table>
-        <thead><tr><th>Descrizione *</th><th style="width:70px">U.M.</th><th style="width:80px">Q.tà *</th><th style="width:100px">Prezzo unit. €</th><th style="width:90px">Totale</th><th style="width:36px"></th></tr></thead>
+        <thead><tr><th>Descrizione *</th>${posVociNuovoOrdine() ? '<th style="width:70px" title="Posizione del rilievo (facoltativa)">Pos.</th>' : ''}<th style="width:70px">U.M.</th><th style="width:80px">Q.tà *</th><th style="width:100px">Prezzo unit. €</th><th style="width:90px">Totale</th><th style="width:36px"></th></tr></thead>
         <tbody>
           ${vociNuovoOrdine.map(function(voce, i) {
             return `
               <tr>
                 <td><input type="text" value="${esc(voce.descrizione)}" oninput="aggiornaVoceNuovoOrdine(${i}, 'descrizione', this.value)"></td>
+                ${posVociNuovoOrdine() ? htmlCellaPosizioneNuovoOrdine(voce, i) : ''}
                 <td><input type="text" value="${esc(voce.unita_misura)}" oninput="aggiornaVoceNuovoOrdine(${i}, 'unita_misura', this.value)"></td>
                 <td><input type="number" min="0" step="any" value="${esc(voce.quantita)}" oninput="aggiornaVoceNuovoOrdine(${i}, 'quantita', this.value)"></td>
                 <td><input type="number" min="0" step="0.01" value="${esc(voce.prezzo_unitario)}" oninput="aggiornaVoceNuovoOrdine(${i}, 'prezzo_unitario', this.value)"></td>
@@ -589,6 +598,9 @@ async function salvaNuovoOrdineFornitore() {
     toast('Ordine non creato: ' + (error?.message || 'errore sconosciuto'), 'err');
     return;
   }
+
+  // F20.1 (sql/171, js/122): posizione P-xx facoltativa delle righe
+  if (typeof salvaPosizioniNuovoOrdine === 'function') await salvaPosizioniNuovoOrdine(ordineId, vociNuovoOrdine);
 
   const salvaInCartella = !!ge('mof-salva-cartella')?.checked &&
     documentiCommessaDisponibili === true && puoCaricareDocumentiCommessa(commessa);

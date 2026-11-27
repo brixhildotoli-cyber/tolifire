@@ -3155,6 +3155,25 @@ capo tecnico con Interventi, finestra e Cosa tocca a me, tecnico a 390 px in
 Esegui intervento, console di tecnico, ingegnere e capo tecnico): TUTTO OK; smoke
 TUTTO OK con e senza (senza: un 404 per utente, solo avviso); rollback e
 riesecuzione provati.
+Dopo sql/171 (F20.1 scheda cantiere con le posizioni, scelte di Erika del
+27/11: le vedono ufficio e squadra del giorno senza prezzi; misure, verso,
+classe e campi del rilievo, foto, prodotto ordinato e arrivo; giorni uomo
+previsti e fatti; bollino cambiata dopo il preventivo; il prodotto si collega
+alla posizione con un campo FACOLTATIVO sulla riga d'ordine; DA ESEGUIRE:
+backup, "CONFERMATO DA TOLI: sql/171", controllo in fondo, niente REGISTRO;
+provato in locale con 171-...-PROVA.sql come supabase_admin: 23 ok, rollback
+provato): colonna NUOVA ordini_fornitori_voci.posizione_codice (P-xx) con
+imposta_posizione_voci_ordine (titolare, commerciale; solo posizioni del
+rilievo della commessa, non tolte); posizioni_cantiere_dati (interna),
+posizioni_cantiere_commessa (titolare, segreteria, capo tecnico),
+posizioni_cantiere_giorno (chi è nella squadra del giorno), regola NUOVA dei
+file progetti_tecnici_lettura_cantiere con file_progetto_cantiere_visibile
+(segreteria e capo tecnico aprono i file del progetto della commessa, oggi
+non potevano; la squadra della commessa da ieri in poi),
+posizioni_cantiere_attivo. Sito: js/122 (riquadro «📍 Posizioni» in js/32,
+«📍 Posizioni da posare» nel giorno del tecnico in js/33, colonna «Pos.» e
+«📍 Posizioni P-xx» negli ordini di js/27). Guide info-tit-88, info-seg-52,
+info-ct-54, info-tec-31, info-com-50. Prova posizioni-cantiere.
 Dopo sql/169 (F19.12, solo la parte del Service, scelte di Erika del 26/11:
 corsi della squadra d'urgenza e POS d'urgenza aspettano la corsia urgenza
 F18.11; DUVRI o informativa rischi per sede, scadenza facoltativa, SOLO

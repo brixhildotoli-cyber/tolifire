@@ -181,6 +181,8 @@ async function caricaSchedaCantiere(commessa) {
     scheda: (rScheda && !rScheda.error && rScheda.data) || null,
     errori: errori
   });
+  // F20.1 (sql/171, js/122): posizioni P-xx senza prezzi
+  if (typeof caricaPosizioniCantiere === 'function') caricaPosizioniCantiere(commessa).catch(function(e) { console.warn('Posizioni del cantiere:', e); });
 }
 
 // ── La schermata ────────────────────────────────────────────────────
@@ -205,6 +207,7 @@ function htmlSchedaCantiere(x) {
     htmlChiCantiere(x) +
     htmlSicurezzaCantiere(x) +
     htmlCosaCantiere(x) +
+    '<div id="cmd-posizioni-cantiere"></div>' +   // F20.1 (sql/171, js/122)
     htmlMaterialiCantiere(x) +
     htmlAllegatiCantiere(x) +
     (x.dati.cantiere_aggiornato_il ? `

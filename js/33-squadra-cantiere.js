@@ -773,6 +773,7 @@ function htmlGiornoCantiereTecnico(g, aperto) {
         }).join('')}</div>` : ''}
         ${mezzi.length ? `<div class="sq-tec-campo"><div class="sq-tec-etichetta">Mezzi e attrezzature</div>${mezzi.map(function(m) { return `<div>${esc(m)}</div>`; }).join('')}</div>` : ''}
         ${campo('Note del giorno', g.note)}
+        ${g.giorno_id && typeof POSIZIONI_VOCI !== 'undefined' && POSIZIONI_VOCI.attive === true ? `<button type="button" class="btn sq-azione" data-giorno="${esc(g.giorno_id)}" onclick="apriPosizioniGiornoCantiere(this.dataset.giorno)">📍 Posizioni da posare</button>` : ''}
       </div>
     </details>
   `;
