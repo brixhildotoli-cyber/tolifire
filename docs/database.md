@@ -3155,6 +3155,31 @@ capo tecnico con Interventi, finestra e Cosa tocca a me, tecnico a 390 px in
 Esegui intervento, console di tecnico, ingegnere e capo tecnico): TUTTO OK; smoke
 TUTTO OK con e senza (senza: un 404 per utente, solo avviso); rollback e
 riesecuzione provati.
+Dopo sql/300 (R.56 del Regista, ruoli a colonne e vista esterna; primo file del
+blocco Regista dal 300; DA ESEGUIRE: backup, "CONFERMATO DA TOLI: sql/300",
+file dall'editor come postgres (crea ruoli), controllo in fondo; provato in
+locale con 300-...-PROVA.sql come supabase_admin: 44 ok, rollback provato; test
+gestione-task/regista/test/r56-ruoli-vista-esterna.sh; richiede 13): nessuna
+tabella nuova. Ruoli Postgres NUOVI pdf_esterno (solo il server che genera PDF
+ed email verso il cliente, R.61b) e portale (portale clienti), NOLOGIN, NON dati
+ad authenticator: oggi nessuno li raggiunge dall'API, li collega il task che li
+usa. Permessi SOLO a colonne sui campi esterni: preventivi (id, numero,
+revisione, cliente_id, stato, tipo, date, oggetto, nota_introduttiva, note,
+condizioni_pagamento, iva_perc, totale_imponibile, sconto_perc), preventivi_voci
+(id, preventivo_id, ordinamento, descrizione, unita_misura, quantita,
+quantita_um, codice_cliente, prezzo_unitario), clienti (id, ragione_sociale,
+indirizzo, cap, citta, provincia); costo_unitario, preventivo_fornitore_id e
+ogni altra colonna o tabella danno "permission denied". Policy di sola lettura
+per i due ruoli su preventivi, preventivi_voci, clienti (pdf_esterno tutte le
+righe; portale solo cliente_id = portale_cliente_richiesta(), cioè il cliente
+del link segreto di sql/13, e solo stati inviato, in_attesa_anticipo,
+accettato, rifiutato, scaduto). Vista NUOVA v_preventivo_esterno
+(security_invoker = true, security_barrier; una riga per voce con testata e
+cliente; stesso filtro del portale nella WHERE) solo per i due ruoli: anon,
+authenticated e service_role non la leggono. Il portale non usa utenti Auth:
+il filtro è sul codice del link, non su auth.uid(). Classe, riferimento
+normativo, certificazione e posa non hanno ancora colonne: si aggiungono ai
+permessi quando nascono. Matrice dei 10 ruoli identica con e senza sql/300.
 Dopo sql/173 (F20.5 ispezioni, sospensione del CSE e faldone di cantiere,
 scelte di Erika del 27/11: ispezioni registrate dall'ufficio (titolare, capo
 tecnico, segreteria) con avviso sulle scadenze; sospensione del CSE SOLO AVVISO
