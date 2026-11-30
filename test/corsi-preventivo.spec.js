@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // F19.5 corsi mancanti nel preventivo (sql/156 + js/94 + js/91), Chrome headless, SOLO DATABASE LOCALE.
 // Un preventivo in bozza con "Noleggio PLE": Acquisti (390 px) vede il riquadro con PLE senza persone
-// abilitate, l'invio si ferma, sceglie "Faremo il corso"; il titolare vede le parole nel catalogo; il
+// abilitate (dal 30/11 solo avviso: il sito non ferma l'invio, sql/302), sceglie "Faremo il corso"; il titolare vede le parole nel catalogo; il
 // rappresentante non vede nulla. Uso: cd test && node corsi-preventivo.spec.js   (uscita 0 = TUTTO OK)
 'use strict';
 
@@ -298,8 +298,9 @@ async function sessioneCome(browser, url, u, largo) {
     if (largo > 392) KO('a 390 px la pagina scorre di lato: ' + largo);
     s.page.removeAllListeners('dialog');
     s.page.on('dialog', d => d.accept(d.type() === 'prompt' ? 'Corso PLE a fine mese' : undefined));
-    const toastPrima = await s.page.evaluate(async () => { await inviaPdfClienteATitolareERappresentante(); return [...document.querySelectorAll('.toast, #toast, [class*="toast"]')].map(x => x.innerText).join(' | '); });
-    if (psql("select stato from public.preventivi where id = " + q(prev)) !== 'bozza' || !/Faremo il corso/.test(toastPrima)) KO('invio non fermato: ' + toastPrima.slice(0, 200)); else righe.push('«Invia» senza scelta: si ferma con il messaggio, il preventivo resta in bozza');
+    // 30/11 (sql/302): solo avviso. Il sito non avvolge più l'invio e il riquadro dice che la scelta non serve.
+    const avvolto = await s.page.evaluate(() => typeof corsiMancantiSenzaScelta !== 'undefined' || /Prima di inviare/.test(String(inviaPdfClienteATitolareERappresentante)));
+    if (avvolto || !/non serve per inviare il preventivo/.test(t)) KO('l\'invio è ancora fermato dal sito o manca la scritta "non serve per inviare"'); else righe.push('«Invia» senza scelta: il sito non lo ferma più (solo avviso, sql/302)');
     await s.page.evaluate(id => scegliCorsoPreventivo(id, 'ple', 'faremo_corso'), prev);
     await attendiQuiete(s.stato, 2500);
     const sc = psql("select scelta || '|' || coalesce(nota, '') from public.preventivi_corsi_scelte where preventivo_id = " + q(prev));

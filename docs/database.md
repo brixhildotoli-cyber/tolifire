@@ -3155,6 +3155,18 @@ capo tecnico con Interventi, finestra e Cosa tocca a me, tecnico a 390 px in
 Esegui intervento, console di tecnico, ingegnere e capo tecnico): TUTTO OK; smoke
 TUTTO OK con e senza (senza: un 404 per utente, solo avviso); rollback e
 riesecuzione provati.
+Dopo sql/302 (30/11, decisione di Erika: i corsi richiesti dal preventivo
+diventano SOLO AVVISO; DA ESEGUIRE): spegne (alter table ... disable trigger,
+non cancella) trg_preventivi_corsi_mancanti di sql/156, che fermava l'uscita
+del preventivo dalla bozza senza la scelta per i corsi senza persone
+abilitate. Il riquadro "🎓 Corsi richiesti" e le scelte "Faremo il corso" /
+"Lo fa un subappaltatore" restano, facoltative. Sito: js/94 non avvolge più
+l'invio (tolta corsiMancantiSenzaScelta), testo del riquadro "non serve per
+inviare il preventivo", guide info-com-45 e info-tit-64. File con -PROVA
+(fallisce senza il file) e -ROLLBACK (riaccende il trigger). Prova
+test/corsi-preventivo.spec.js aggiornata: TUTTO OK. Controllo in fondo al
+file: spento true, commento true.
+
 Dopo sql/301 (correzione del 30/11, chiesta da Erika: rilievi dell'ingegnere
 nel preventivo; ESEGUITO il 30/11, backup 2026-11-30-171524-pre173-300-301, controllo in regola): la policy schede_progetto_lettura di
 progetti_tecnici_schede fa leggere al commerciale (Acquisti) le schede anche

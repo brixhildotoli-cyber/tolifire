@@ -1,13 +1,13 @@
 // ── F19.5 — CORSI MANCANTI NEL PREVENTIVO (sql/156) ──────────────────────
-// Decisione di Erika del 16/11: avviso CON SCELTA OBBLIGATORIA.
+// Decisione di Erika del 16/11: avviso con scelta obbligatoria.
+// 30/11 (Erika): SOLO AVVISO, la scelta non è più obbligatoria: il
+// preventivo si invia anche senza (blocco tolto qui e nel database, sql/302).
 //   - Scheda del preventivo (Acquisti autore e titolare): riquadro "🎓 Corsi
 //     richiesti" (pvd-corsi) con i corsi che le voci o le lavorazioni
 //     richiedono (catalogo dei corsi, F19.1) e quante persone li hanno validi
 //     (solo il numero). Per un corso senza nessuno abilitato: "Faremo il corso"
 //     / "Lo fa un subappaltatore" (con nota), finché il preventivo è in bozza.
-//   - Invio (PDF al titolare e al rappresentante, PDF esterno del titolare):
-//     senza la scelta si ferma con il messaggio; il database blocca comunque
-//     l'uscita dalla bozza (trg_preventivi_corsi_mancanti).
+//   - Le scelte restano facoltative: servono come promemoria per la squadra.
 // Senza sql/156 nessun riquadro né controllo.
 
 const CORSI_PREV = { attivo: true };
@@ -50,7 +50,7 @@ async function disegnaCorsiPreventivo(id) {
   }).join('');
   const classe = senzaScelta ? 'al2 w' : 'al2 i';
   const html = '<div id="pvd-corsi" class="' + classe + '" style="margin:0 0 8px">🎓 <b>Corsi richiesti da questo preventivo</b>' +
-    (senzaScelta && bozza ? '<div style="font-size:12px;margin-top:2px">Per inviare il preventivo scegli cosa fare per ' + (senzaScelta === 1 ? 'il corso' : 'i ' + senzaScelta + ' corsi') + ' senza persone abilitate.</div>' : '') + righe + '</div>';
+    (senzaScelta && bozza ? '<div style="font-size:12px;margin-top:2px">Se vuoi, segna cosa farete per ' + (senzaScelta === 1 ? 'il corso' : 'i ' + senzaScelta + ' corsi') + ' senza persone abilitate: non serve per inviare il preventivo.</div>' : '') + righe + '</div>';
   const dove = ge('pvd-scheda-oggetto');
   if (dove) dove.insertAdjacentHTML('beforebegin', html);
 }
@@ -73,32 +73,3 @@ if (typeof openPreventivoDetail === 'function') {
     return esito;
   };
 }
-
-// Controllo prima dell'invio (il database blocca comunque)
-async function corsiMancantiSenzaScelta(id) {
-  const corsi = await leggiCorsiPreventivo(id);
-  if (!corsi) return [];
-  return corsi.filter(function(c) { return c.persone_valide === 0 && !c.scelta; });
-}
-
-['inviaPdfClienteATitolareERappresentante', 'caricaEInviaPdfEsternoTitolare'].forEach(function(nome) {
-  if (typeof window[nome] !== 'function') return;
-  const originale = window[nome];
-  window[nome] = async function() {
-    try {
-      if (typeof currentPreventivoId !== 'undefined' && currentPreventivoId) {
-        const { data: p } = await db.from('preventivi').select('stato').eq('id', currentPreventivoId).maybeSingle();
-        if (p && p.stato === 'bozza') {
-          const mancano = await corsiMancantiSenzaScelta(currentPreventivoId);
-          if (mancano.length) {
-            toast('Prima di inviare: nessuno ha il corso valido per ' + mancano.map(function(c) { return c.corso_nome; }).join(', ') + '. Scegli "Faremo il corso" o "Lo fa un subappaltatore" nel riquadro dei corsi.', 'err');
-            const box = ge('pvd-corsi');
-            if (box) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            return;
-          }
-        }
-      }
-    } catch (e) { console.warn('Corsi del preventivo:', e); }
-    return originale.apply(this, arguments);
-  };
-});
