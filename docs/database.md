@@ -3155,6 +3155,18 @@ capo tecnico con Interventi, finestra e Cosa tocca a me, tecnico a 390 px in
 Esegui intervento, console di tecnico, ingegnere e capo tecnico): TUTTO OK; smoke
 TUTTO OK con e senza (senza: un 404 per utente, solo avviso); rollback e
 riesecuzione provati.
+Dopo sql/301 (correzione del 30/11, chiesta da Erika: rilievi dell'ingegnere
+nel preventivo; DA ESEGUIRE): la policy schede_progetto_lettura di
+progetti_tecnici_schede fa leggere al commerciale (Acquisti) le schede anche
+quando sul progetto c'è un preventivo che vede, non solo con il progetto in
+inviato_a_commerciale o in_preventivazione. Prima, con il progetto tornato
+"da integrare" dopo il preventivo, il tab "📝 Rilievi dell'ingegnere" era
+vuoto per Acquisti e pieno per il titolare. Restano nascoste ad Acquisti le
+schede ancora dall'ingegnere (policy restrittiva di F15.13); inserimento e
+modifica invariati; nessuna tabella nuova. File con -PROVA (5 prove, fallisce
+senza il file) e -ROLLBACK (testo della policy di prima). Controllo in fondo
+al file: nuova true, commento true.
+
 Dopo sql/300 (R.56 del Regista, ruoli a colonne e vista esterna; primo file del
 blocco Regista dal 300; DA ESEGUIRE: backup, "CONFERMATO DA TOLI: sql/300",
 file dall'editor come postgres (crea ruoli), controllo in fondo; provato in
