@@ -87,7 +87,9 @@ password o dati personali in questi file).
   ruolo o leggono dati): assenze, fermi, FIR, squadra, multe mezzi,
   promesse, eventi sicurezza, migrazione schede, foto/video, annulla,
   deleghe, smistamento, regole, festività. Il database di prova locale va
-  tenuto allineato alla produzione (il 17/11 mancavano 226, 263, 264).
+  tenuto allineato alla produzione (il 17/11 mancavano 226, 263, 264;
+  dal 30/11 anche i GRANT: avvia-db-locale.sh li rimette dal backup con
+  sql/allinea-permessi-prova.sh).
   Prove aggiornate il 17/11: catalogo-lavorazioni (conta le lavorazioni
   del database; ingegnere senza bottone del catalogo, decisione del 13/11),
   import-catalogo-lavorazioni (l'import lo fa il titolare da Impostazioni),
