@@ -3156,7 +3156,7 @@ Esegui intervento, console di tecnico, ingegnere e capo tecnico): TUTTO OK; smok
 TUTTO OK con e senza (senza: un 404 per utente, solo avviso); rollback e
 riesecuzione provati.
 Dopo sql/302 (30/11, decisione di Erika: i corsi richiesti dal preventivo
-diventano SOLO AVVISO; DA ESEGUIRE): spegne (alter table ... disable trigger,
+diventano SOLO AVVISO; ESEGUITO il 30/11, backup 2026-11-30-171524-pre173-300-301, controllo in regola): spegne (alter table ... disable trigger,
 non cancella) trg_preventivi_corsi_mancanti di sql/156, che fermava l'uscita
 del preventivo dalla bozza senza la scelta per i corsi senza persone
 abilitate. Il riquadro "🎓 Corsi richiesti" e le scelte "Faremo il corso" /
