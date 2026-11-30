@@ -88,6 +88,10 @@ echo "Ripristino del backup (qualche minuto)..."
 docker exec $DB psql -U postgres -d postgres -f /tmp/ruoli.sql  >>$LOG 2>&1
 docker exec $DB psql -U postgres -d postgres -f /tmp/schema.sql >>$LOG 2>&1
 docker exec $DB psql -U postgres -d postgres -c "SET session_replication_role = replica" -f /tmp/dati.sql >>$LOG 2>&1
+# Il ripristino lascia i permessi predefiniti del Supabase locale (anon e
+# authenticated con tutto): si rimettono quelli della produzione (30/11).
+MATRICE_CONTAINER=$DB zsh "$SQLDIR/allinea-permessi-prova.sh" "$BACKUP" >>$LOG 2>&1 || {
+  echo "ERRORE nell'allineamento dei permessi: vedi $LOG"; exit 1; }
 for f in "${EXTRA[@]}"; do
   echo "Eseguo $(basename $f)"
   docker cp "$f" $DB:/tmp/extra.sql
