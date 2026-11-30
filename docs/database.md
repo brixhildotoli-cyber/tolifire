@@ -3156,7 +3156,7 @@ Esegui intervento, console di tecnico, ingegnere e capo tecnico): TUTTO OK; smok
 TUTTO OK con e senza (senza: un 404 per utente, solo avviso); rollback e
 riesecuzione provati.
 Dopo sql/301 (correzione del 30/11, chiesta da Erika: rilievi dell'ingegnere
-nel preventivo; DA ESEGUIRE): la policy schede_progetto_lettura di
+nel preventivo; ESEGUITO il 30/11, backup 2026-11-30-171524-pre173-300-301, controllo in regola): la policy schede_progetto_lettura di
 progetti_tecnici_schede fa leggere al commerciale (Acquisti) le schede anche
 quando sul progetto c'è un preventivo che vede, non solo con il progetto in
 inviato_a_commerciale o in_preventivazione. Prima, con il progetto tornato
