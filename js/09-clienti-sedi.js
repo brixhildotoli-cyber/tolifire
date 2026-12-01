@@ -1014,6 +1014,7 @@ function renderC(clienti) {
           >
             Apri
           </button>
+          ${typeof htmlAssegnaClienteCapo === 'function' ? htmlAssegnaClienteCapo(cliente) : ''}
 
           ${puoModificare ? `
             <button

@@ -15,7 +15,7 @@
 //     con una casella per rappresentante (imposta_seguito_dal_capo).
 // Senza sql/161 (sono_capo_rappresentanti assente) tutto resta come prima.
 
-const CAPO_RAPPRESENTANTI = { letto: false, capo: false, clienti: [], nomi: {} };
+const CAPO_RAPPRESENTANTI = { letto: false, capo: false, clienti: [], nomi: {}, seguiti: [] };
 
 async function preparaCapoRappresentanti() {
   if (CAPO_RAPPRESENTANTI.letto || typeof ROLE === 'undefined' || ROLE !== 'rappresentante') return CAPO_RAPPRESENTANTI;
@@ -25,8 +25,12 @@ async function preparaCapoRappresentanti() {
     if (CAPO_RAPPRESENTANTI.capo) {
       const r = await db.from('clienti').select('id').eq('rappresentante_id', ME.id).limit(5000);
       CAPO_RAPPRESENTANTI.clienti = (r.data || []).map(function(c) { return c.id; });
-      const u = await db.from('utenti').select('id, nome, cognome').eq('ruolo', 'rappresentante');
+      const u = await db.from('utenti').select('id, nome, cognome, attivo, capo_rappresentanti, seguito_dal_capo').eq('ruolo', 'rappresentante');
       (u.data || []).forEach(function(x) { CAPO_RAPPRESENTANTI.nomi[x.id] = ((x.nome || '') + ' ' + (x.cognome || '')).trim(); });
+      // a chi può passare i clienti: i rappresentanti attivi che segue (il database ricontrolla)
+      CAPO_RAPPRESENTANTI.seguiti = (u.data || []).filter(function(x) { return x.attivo && x.seguito_dal_capo && !x.capo_rappresentanti && x.id !== ME.id; })
+        .map(function(x) { return { id: x.id, nome: CAPO_RAPPRESENTANTI.nomi[x.id] || 'Rappresentante' }; })
+        .sort(function(a, b) { return a.nome.localeCompare(b.nome); });
     }
   } catch (e) { CAPO_RAPPRESENTANTI.capo = false; }
   CAPO_RAPPRESENTANTI.letto = true;
@@ -125,4 +129,41 @@ function etichettaRappCapo(rappresentanteId) {
   if (typeof ROLE === 'undefined' || ROLE !== 'rappresentante' || !CAPO_RAPPRESENTANTI.capo || !rappresentanteId || rappresentanteId === ME.id) return '';
   const n = CAPO_RAPPRESENTANTI.nomi[rappresentanteId];
   return ' <span class="bx bblue" style="font-size:11px">👤 ' + esc(n || 'altro rappresentante') + '</span>';
+}
+
+// ── Il capo assegna i suoi clienti ai rappresentanti che segue ─────────
+// Richiesta di Erika del 01/12: Giulio sceglie quali clienti passare a chi
+// (o riprenderli). Il database lo permette già (policy clienti_modifica con
+// rappresentante_gestito: solo verso sé o un rappresentante seguito).
+function htmlAssegnaClienteCapo(cliente) {
+  if (typeof ROLE === 'undefined' || ROLE !== 'rappresentante' || !CAPO_RAPPRESENTANTI.capo || !CAPO_RAPPRESENTANTI.seguiti.length || !cliente) return '';
+  const scelte = [{ id: ME.id, nome: 'Io (' + (CAPO_RAPPRESENTANTI.nomi[ME.id] || 'mio') + ')' }].concat(CAPO_RAPPRESENTANTI.seguiti);
+  if (cliente.rappresentante_id && !scelte.some(function(x) { return x.id === cliente.rappresentante_id; })) {
+    scelte.push({ id: cliente.rappresentante_id, nome: CAPO_RAPPRESENTANTI.nomi[cliente.rappresentante_id] || 'altro rappresentante' });
+  }
+  return '<select class="assegna-cliente-capo" title="A quale rappresentante è assegnato il cliente" style="width:auto;font-size:12px;padding:3px 6px;margin-left:4px"' +
+    ' data-cliente="' + esc(cliente.id) + '" data-prima="' + esc(cliente.rappresentante_id || '') + '" onchange="assegnaClienteCapo(this)">' +
+    scelte.map(function(x) { return '<option value="' + esc(x.id) + '"' + (x.id === cliente.rappresentante_id ? ' selected' : '') + '>👤 ' + esc(x.nome) + '</option>'; }).join('') +
+    '</select>';
+}
+
+async function assegnaClienteCapo(sel) {
+  const prima = sel.dataset.prima, dopo = sel.value, clienteId = sel.dataset.cliente;
+  if (!dopo || dopo === prima) return;
+  const nome = dopo === ME.id ? 'te' : (CAPO_RAPPRESENTANTI.nomi[dopo] || 'questo rappresentante');
+  if (!confirm('Assegnare il cliente a ' + nome + '?\n\nDa ora lo vede e lo segue ' + nome + ' (tu lo vedi lo stesso).')) { sel.value = prima; return; }
+  sel.disabled = true;
+  const { data, error } = await db.from('clienti').update({ rappresentante_id: dopo }).eq('id', clienteId).select('id');
+  sel.disabled = false;
+  if (error || !data || !data.length) {
+    sel.value = prima;
+    toast('Non assegnato: ' + (error ? error.message : 'puoi assegnare solo a te o ai rappresentanti che segui'), 'err');
+    return;
+  }
+  sel.dataset.prima = dopo;
+  const i = CAPO_RAPPRESENTANTI.clienti.indexOf(clienteId);
+  if (dopo === ME.id && i < 0) CAPO_RAPPRESENTANTI.clienti.push(clienteId);
+  if (dopo !== ME.id && i >= 0) CAPO_RAPPRESENTANTI.clienti.splice(i, 1);
+  toast('Cliente assegnato a ' + nome + ' ✓', 'ok');
+  if (typeof loadCli === 'function') loadCli();
 }
