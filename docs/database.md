@@ -3204,6 +3204,87 @@ authenticated e service_role non la leggono. Il portale non usa utenti Auth:
 il filtro è sul codice del link, non su auth.uid(). Classe, riferimento
 normativo, certificazione e posa non hanno ancora colonne: si aggiungono ai
 permessi quando nascono. Matrice dei 10 ruoli identica con e senza sql/300.
+Dopo sql/176 (F20.8 segnalazione differenze dal cantiere, scelte di Erika del
+01/12: segnalano la squadra del giorno (oggi o ieri, dal telefono) e il capo
+tecnico (anche dall'ufficio), foto e motivo obbligatori; misura fuori tolleranza
+o supporto non adatto SOLO AVVISO, nessun blocco; DA ESEGUIRE: backup, poi
+"CONFERMATO DA TOLI: sql/176", file (senza parole di cancellazione; server MCP
+o editor), -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo al file
+(atteso 1, 1, 20, 2, 1, 1, 1, true, false); provato in locale con
+176-...-PROVA.sql come supabase_admin: 91 ok due volte di fila, rollback e
+riesecuzione provati, matrice TUTTO OK con e senza; richiede 29, 38, 62, 64, 65,
+67, 71, 171, 173, 174): tabella NUOVA differenze_cantiere (commessa, numero,
+posizione → progetti_tecnici_posizioni + posizione_codice, tipo misura |
+quantita | errore_rilievo | supporto | errore_posa | extra, causale
+rilievo_toli | misura_cliente | richiesta_cliente | condizioni_cantiere |
+errore_posa, motivo (5-1000 caratteri), chi_paga toli | cliente | da_decidere |
+nessuno (dalla causale), misura prevista e reale con scarto in cm, quantità
+prevista e reale con scarto %, cambia_classe, fuori_tolleranza,
+descrizione_extra, lavoro_extra_id → commesse_lavori_extra, foto (documento
+della commessa, cartella cantiere, nome differenza_...) e foto dopo, stato
+registrata | da_decidere | in_variante | decisa | eseguita | annullata,
+scadenza_decisione (4 ore lavorative con calcola_scadenza 'ore_lav' di sql/64),
+titolare_avvisato_il, decisione si_procede | a_misura | a_corpo |
+variante_cliente | costo_interno | non_si_posa con nota e chi, eseguita_*,
+annullata_motivo, segnalata_*); lettura titolare, segreteria, capo tecnico,
+Acquisti, ingegnere, rappresentante solo delle commesse che vede; scrittura solo
+RPC; registro delle azioni (cancellazioni con il -REGISTRO). Regola NUOVA
+'tolleranza_misura_cm' (2, unità numero, gruppo margini: Impostazioni > Regole);
+quantità con la regola esistente 'tolleranza_quantita' (5 %). Entro tolleranza =
+registrata (nessun avviso). RPC: differenze_cantiere_commessa(commessa)
+(titolare, segreteria, capo tecnico, commerciale, ingegnere, rappresentante
+delle sue commesse), differenze_cantiere_giorno(giorno) (ufficio o squadra di
+quel giorno), differenze_da_decidere() (titolare, capo tecnico, commerciale,
+ingegnere, rappresentante: quelle del suo ruolo; prima ricalcola gli avvisi di
+tutte le commesse con differenze aperte), segnala_differenza_cantiere(commessa,
+posizione, tipo, causale, motivo, percorso foto, nome, dati jsonb) (chi può
+segnare la posa: puo_segnare_posa di sql/174; non su commesse chiuse o
+annullate; extra con causale TOLI rifiutato; extra del capo tecnico/titolare
+subito con registra_lavoro_extra di sql/38, del tecnico «da registrare»; errore
+di posa = decisa a costo interno e punti di posizioni_posa della posizione
+rimessi da_fare), manda_differenza_in_variante(id, descrizione) (titolare, capo
+tecnico: registra_lavoro_extra), decidi_differenza_cantiere(id, decisione, nota,
+chi paga) (misura, quantità, rilievo: commerciale, ingegnere, titolare;
+supporto: ingegnere, titolare; variante al cliente rifiutata con causale TOLI),
+segna_differenza_eseguita(id, nota) (extra solo con il lavoro extra
+'accettato', nessuna eccezione; errore di posa solo con la foto dopo),
+registra_foto_dopo_differenza(id, percorso, nome), annulla_differenza_cantiere
+(id, motivo) (titolare, capo tecnico; in variante solo se il lavoro extra è
+annullato o rifiutato), differenze_cantiere_attive. Interne senza permessi:
+differenza_num, differenza_testo, differenza_commessa_visibile, differenze_avviso,
+avvisa_differenze_cantiere, differenza_registra_foto, differenza_numero,
+differenze_dati. AVVISI (rif commesse, uno per tipo, commessa e destinatario,
+testo aggiornato, si chiudono da soli, controllo a ogni lettura e scrittura,
+nessun job a orario): differenza_cantiere (Acquisti; ingegnere se cambia classe
+o sistema), differenza_supporto (ingegnere, URGENTE), differenza_scaduta
+(titolare, URGENTE, dopo 4 ore lavorative senza decisione), differenza_extra
+(Acquisti e rappresentante del cliente), differenza_da_registrare (capo
+tecnico), differenza_decisa (capo tecnico). File: foto_differenza_caricabile,
+foto_differenza_visibile e 2 regole NUOVE su storage.objects
+(differenze_foto_caricamento: il tecnico della squadra di oggi/ieri carica
+<commessa>/cantiere/differenza_...; differenze_foto_lettura: squadra della
+commessa da ieri in poi e ingegnere aprono le foto delle differenze). Matrice:
+10 righe. Sito js/127 (riquadro «📐 Differenze dal cantiere» in
+#cmd-differenze-cantiere di js/32 dopo le posizioni; avvolge
+caricaPosizioniCantiere e apriPosizioniGiornoCantiere di js/122 (dopo js/125):
+«⚠️ differenza da decidere» e «📐 Differenza» sotto ogni posizione; avvolge
+htmlGiornoCantiereTecnico di js/33: «📐 Differenza dal cantiere» oggi e ieri;
+finestre m-differenza-cantiere, m-decidi-differenza, m-annulla-differenza,
+m-differenze-da-decidere; impedimento → apriFermoCantiere di js/100; origine
+nella riga del lavoro extra di js/36 (htmlOrigineLavoroExtra); fonte
+differenze_cantiere del Cosa tocca a me; tipi di avviso con l'azione rapida
+«📐 Differenze dal cantiere»). Senza rete niente coda (serve la foto). NON fatto:
+quantità reale portata da sola nel SAL e in fattura, variante F18.2 creata dalla
+decisione (la prepara Acquisti), posizione bloccata (scelta di Erika: solo
+avviso). Guide info-ct-59, info-com-52, info-ing-34, info-rap-47, info-tit-92,
+info-tec-35. Prova test/differenze-cantiere.spec.js (tecnico a 390 px, capo
+tecnico, Acquisti, ingegnere, rappresentante e segreteria da console, senza
+sql/176; alla fine tutte le tabelle con le righe di prima). Il database di prova
+locale è tornato SENZA sql/176 (allineato alla produzione; sql/175 rimesso
+come in produzione): per la prova rieseguire il file.
+ROLLBACK: 176-...-ROLLBACK.sql (editor; i lavori extra mandati in variante
+restano lavori extra, i punti di posa riaperti restano «da fare»).
+
 Dopo sql/175 (F20.7 giornale di cantiere semplice, decisione D15 e scelte di
 Erika del 01/12; ESEGUITO il 01/12/2026 dopo il backup pre175 e "CONFERMATO DA
 TOLI: sql/175": il server MCP l'ha rifiutato (parola delete), Erika l'ha
@@ -3250,8 +3331,8 @@ giornali_da_confermare in RPC_SOLA_LETTURA_DB di js/01). Guide info-ct-58,
 info-tit-91, info-tec-34. Prova test/giornale-caposquadra.spec.js (capo
 tecnico, caposquadra a 390 px in modalità aereo, tecnico non caposquadra e
 rappresentante da console, senza sql/175). Il database di prova locale è
-tornato SENZA sql/175 (allineato alla produzione): per la prova rieseguire il
-file. Posizioni chiuse con quantità e ripartizione automatica delle ore NON
+tornato SENZA sql/175 prima dell'esecuzione; dal 01/12 (F20.8) il locale ha
+sql/175 come la produzione. Posizioni chiuse con quantità e ripartizione automatica delle ore NON
 fatte (i fermi con causa sono già in js/100).
 ROLLBACK: 175-...-ROLLBACK.sql (editor; i giornali ancora da confermare
 restano come giornali normali; rimette posizioni_cantiere_dati di sql/171).

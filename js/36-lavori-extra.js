@@ -416,6 +416,7 @@ function htmlLavoroExtra(commessa, r, voci, conCommessa) {
       <div style="font-weight:700;overflow-wrap:anywhere">${titolo} ${badgeStatoLavoroExtra(r.stato)}</div>
       <div style="font-size:14px;overflow-wrap:anywhere;margin-top:2px">${esc(r.descrizione)}</div>
       ${r.dettagli ? `<div style="font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:2px">${esc(r.dettagli)}</div>` : ''}
+      ${typeof htmlOrigineLavoroExtra === 'function' ? htmlOrigineLavoroExtra(r) : ''}
       ${preventivo ? `<div style="font-size:12px;color:var(--m);margin-top:2px">${esc(preventivo)}</div>` : ''}
       ${esecuzione}
       ${elencoVoci}

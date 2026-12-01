@@ -208,6 +208,7 @@ function htmlSchedaCantiere(x) {
     htmlSicurezzaCantiere(x) +
     htmlCosaCantiere(x) +
     '<div id="cmd-posizioni-cantiere"></div>' +   // F20.1 (sql/171, js/122)
+    '<div id="cmd-differenze-cantiere"></div>' +  // F20.8 (sql/176, js/127): la riempie js/127 dopo le posizioni
     htmlMaterialiCantiere(x) +
     htmlAllegatiCantiere(x) +
     (x.dati.cantiere_aggiornato_il ? `
