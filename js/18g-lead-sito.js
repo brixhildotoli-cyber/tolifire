@@ -246,7 +246,12 @@ async function convertiLeadSito(leadId) {
     return;
   }
 
-  const ragioneSociale = lead.azienda?.trim()
+  // Un privato scrive "Privato" come azienda: il nome del cliente diventa
+  // quello della persona (altrimenti tutti i privati si chiamerebbero
+  // "Privato" e dal secondo il database li ferma come doppioni).
+  const aziendaLead = (lead.azienda || "").trim();
+  const aziendaGenerica = /^(privat[oaie]|nessuna|-+|\/|n\.?\s*a\.?)$/i.test(aziendaLead);
+  const ragioneSociale = (!aziendaGenerica && aziendaLead)
     || lead.nome?.trim()
     || `Lead sito ${lead.codice}`;
 
@@ -274,6 +279,14 @@ async function convertiLeadSito(leadId) {
     .single();
 
   if (erroreCliente) {
+    if (/già presente/i.test(erroreCliente.message || "")) {
+      alert(
+        `Esiste già un cliente che si chiama «${ragioneSociale}»: la lead NON è arrivata al rappresentante.\n\n`
+        + "Cercalo in Clienti: se è la stessa persona o azienda, apri la sua scheda e crea lì la trattativa; "
+        + "se è un altro, correggi il nome e riprova.",
+      );
+      return;
+    }
     alert(`Errore creazione prospect: ${erroreCliente.message}`);
     return;
   }
