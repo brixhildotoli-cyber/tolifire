@@ -3204,6 +3204,56 @@ authenticated e service_role non la leggono. Il portale non usa utenti Auth:
 il filtro è sul codice del link, non su auth.uid(). Classe, riferimento
 normativo, certificazione e posa non hanno ancora colonne: si aggiungono ai
 permessi quando nascono. Matrice dei 10 ruoli identica con e senza sql/300.
+Dopo sql/175 (F20.7 giornale di cantiere semplice, decisione D15 e scelte di
+Erika del 01/12; DA ESEGUIRE: backup, "CONFERMATO DA TOLI: sql/175", file (contiene
+la parola delete dentro salva_giornale_caposquadra: se il server MCP lo rifiuta,
+dall'editor), controllo in fondo; niente -REGISTRO (nessuna tabella nuova);
+provato in locale con 175-...-PROVA.sql come supabase_admin: 54 ok, rollback e
+riesecuzione provati, matrice TUTTO OK con e senza; richiede 07, 35, 37, 71):
+COLONNE NUOVE commesse_squadra_persone.caposquadra (al massimo una per giorno,
+indice unico parziale; solo su un dipendente), commesse_giornale.stato
+(confermato | da_confermare, default confermato: i giornali esistenti restano
+confermati), confermato_da/_nome/_il, commesse_giornale_ore.da_confermare.
+Policy commesse_giornale_ore_lettura cambiata con alter policy: stessi ruoli
+(titolare, capo tecnico) + "da_confermare is not true", così le ore da
+confermare non entrano in Ore cantiere (js/49), nei confronti di js/35 e nel
+Cosa tocca a me del titolare senza toccare quelle letture. Trigger NUOVO
+trg_giornale_stato (giornale_stato_conferma, interna): scritto dal tecnico =
+da_confermare; scritto da capo tecnico/titolare = confermato; aggiornare un
+giornale da confermare (correzione con salva_giornale_cantiere di sql/37, o
+conferma) = confermato con chi e quando. RPC imposta_caposquadra_giorno(giorno,
+utente o null) (titolare; capo tecnico da ieri in poi su commessa non chiusa;
+solo un tecnico della squadra di quel giorno), miei_giornali_caposquadra()
+(tecnico: oggi e ieri dove è caposquadra, con squadra, lavorazioni senza ore
+stimate e il suo giornale; le ore solo se ancora da confermare),
+salva_giornale_caposquadra(giorno, lavori, note, ore jsonb) (solo il
+caposquadra di quel giorno, solo oggi e ieri, solo persone della squadra del
+giorno, non su commessa chiusa/annullata né su un giornale già confermato; ore
+come sql/37 con il limite delle 24 h), giornali_da_confermare(commessa o null)
+e conferma_giornale_cantiere(giornale) (titolare, capo tecnico), mie_ore_cantiere
+RIDEFINITA (stessa firma: solo ore confermate), giornale_caposquadra_attivo.
+NON cambia: posizioni_cantiere_dati di sql/171 (giorni uomo fatti conta anche le
+ore da confermare) e presenti_giornale_commessa (presenti senza ore). Sito
+js/126 (avvolge caricaSquadraCantiere/htmlGiornoSquadra di js/33: spunta
+«caposquadra» sui tecnici del giorno; caricaMieiCantieriDashboard: riquadro
+«📓 Giornale di cantiere» del tecnico con finestra m-giornale-caposquadra,
+giornale di ieri mancante in rosso, coda di invio di js/57 tipo
+giornale_caposquadra; caricaGiornaleCantiere, htmlGiornoGiornale,
+disegnaGiornaleCantiere, disegnaOreCantiere, caricaGiornoNelModulo di js/35:
+«⏳ N giornali da confermare», ✅ Conferma, ✏️ Correggi nella finestra di
+sempre, riepilogo «Porte: previste 12 h, effettive 15 h»; loadOreCantiere di
+js/49; fonte giornale_da_confermare del Cosa tocca a me di capo tecnico e
+titolare; miei_giornali_caposquadra in RPC_LETTURE_TELEFONO di js/57 e con
+giornali_da_confermare in RPC_SOLA_LETTURA_DB di js/01). Guide info-ct-58,
+info-tit-91, info-tec-34. Prova test/giornale-caposquadra.spec.js (capo
+tecnico, caposquadra a 390 px in modalità aereo, tecnico non caposquadra e
+rappresentante da console, senza sql/175). Il database di prova locale è
+tornato SENZA sql/175 (allineato alla produzione): per la prova rieseguire il
+file. Posizioni chiuse con quantità e ripartizione automatica delle ore NON
+fatte (i fermi con causa sono già in js/100).
+ROLLBACK: 175-...-ROLLBACK.sql (editor; i giornali ancora da confermare
+restano come giornali normali).
+
 Dopo sql/174 (F20.6 checklist di posa e foto obbligatorie, scelte di Erika del
 01/12: spuntano e fotografano la squadra del giorno della commessa (oggi o ieri,
 dal telefono) e il capo tecnico (anche dall'ufficio, corregge); titolare e
