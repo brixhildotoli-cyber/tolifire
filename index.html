@@ -2067,6 +2067,8 @@
     <div id="cmd-domande"></div>
     <!-- F8.5: fine lavori, riepilogo per la chiusura della segreteria (js/36) -->
     <div id="cmd-chiusura"></div>
+    <!-- F20.9: verbale di consegna mandato per email, risposta del cliente (js/128, con sql/177) -->
+    <div id="cmd-verbale-consegna"></div>
     <!-- F18.16: documenti finali, cosa serve e cosa manca (js/89, da in corso; nessun SQL) -->
     <div id="cmd-documenti-finali"></div>
     <!-- F20.2/F20.3: infortuni, quasi-incidenti e danni della commessa (js/99, con sql/170) -->
@@ -3522,6 +3524,15 @@
       <div class="info-esempio">
         <b>Esempio</b><br>
         Avviso «il cliente chiede in cantiere lavoro extra: sigillatura del secondo cavedio. Acquisti prepara la variante: portala tu al cliente». Quando arriva in <b>I miei preventivi</b> la mandi al cliente; accettata, la squadra può eseguirla.
+      </div>
+
+      <h4 id="info-rap-48">48. 📝 Verbale di consegna e riserve del cliente</h4>
+      <p>
+        Alla fine lavori il capo tecnico o la segreteria mandano al cliente per email il <b>verbale di consegna</b>. Nella scheda della commessa, riquadro <b>📝 Verbale di consegna</b>, vedi se è da firmare, firmato o firmato con riserve. Se il cliente scrive delle <b>riserve</b> ricevi l'avviso <b>⚠️ Riserve del cliente sul verbale di consegna</b> con il testo; le foto sono nella cartella Chiusura della commessa. Senti il cliente e il capo tecnico per risolvere.
+      </p>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Avviso «il cliente ha firmato il verbale di consegna n. 1 con riserve: porta P-71 rigata sul battente (1 foto)». Chiami il cliente e concordi con il capo tecnico quando sistemare la porta.
       </div>
       </div>
 
@@ -5771,6 +5782,21 @@
       <div class="al2 w">Fino all'aggiornamento del database il riquadro <b>📐 Differenze dal cantiere</b> non compare.</div>
 
 
+            <h4 id="info-ct-60">60. 🏁 Fine lavori e verbale di consegna</h4>
+      <p>
+        Quando il cantiere è finito premi <b>Segna Fine lavori</b> (o <b>Stato e storico</b> → <b>→ Fine lavori</b>). Se la checklist di posa ha posizioni non posate, nella finestra compare l'elenco (es. «P-07 · Corridoio (2 su 4)»): la fine lavori si segna lo stesso, ma devi scrivere il <b>motivo</b> e il titolare riceve un avviso. Sotto vedi i <b>giorni lavorativi stimati ed effettivi</b> (dalle date dei lavori): se sei in ritardo scegli la <b>causa</b> dalla lista (meteo, cliente, materiale, rilievo, organizzazione nostra, altro); se sei in tempo non devi scrivere niente. <b>Conferma</b> si accende solo quando c'è tutto. La commessa passa alla segreteria come sempre.
+      </p>
+      <p>
+        Poi, nella scheda della commessa, il riquadro <b>📝 Verbale di consegna</b>: premi <b>📝 Prepara il verbale di consegna</b>, controlla posizioni posate, non posate, differenze dal cantiere e lavori extra, scrivi l'email del cliente e premi <b>💾 Salva e manda per email</b>. Il PDF va nella cartella Chiusura, si scarica e si apre la mail: <b>allega il PDF appena scaricato</b>. Se serve, <b>✉️ Rimanda la mail</b>. La risposta del cliente (firmato o riserve) la registra la segreteria.
+      </p>
+      <div class="info-esempio">
+        <b>Esempio: corridoio non libero</b><br>
+        Previsti 6 giorni, ne sono serviti 11 e P-72 non è posata perché il cliente non ha liberato il corridoio. Scrivi il motivo «Il cliente non ha liberato il corridoio», scegli la causa «Cliente» e confermi. Il titolare riceve «1 posizione non posata: P-72. Motivo: …».
+      </div>
+      <div class="al2 w">Se il cliente scrive delle riserve sul verbale ricevi l'avviso <b>⚠️ Riserve del cliente sul verbale di consegna</b> con il testo: le foto sono nella cartella Chiusura della commessa.</div>
+      <div class="al2 i">Fino all'aggiornamento del database la finestra della fine lavori resta quella di prima e il riquadro del verbale non compare.</div>
+
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -7133,6 +7159,17 @@
       <div class="al2 i">La tolleranza delle misure (2 cm) si cambia in <b>Impostazioni</b> > <b>📏 Regole: soglie e tempi</b> («Tolleranza sulle misure trovate in cantiere»); quella delle quantità è la «Tolleranza sulle quantità» (5%).</div>
 
 
+            <h4 id="info-tit-93">93. 🏁 Fine lavori, ritardi e verbale di consegna</h4>
+      <p>
+        Il capo tecnico segna la fine lavori anche con posizioni non posate (nessun blocco), ma deve scrivere il motivo: ricevi subito l'avviso <b>🏁 Fine lavori con posizioni non posate</b> con le posizioni e il motivo. Se i giorni lavorativi effettivi superano quelli stimati sceglie la causa del ritardo (meteo, cliente, materiale, rilievo, organizzazione nostra, altro): la trovi nello storico della commessa e nel riquadro <b>📝 Verbale di consegna</b>. Il verbale di consegna va al cliente per email; la segreteria registra firmato o riserve.
+      </p>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        «Commessa 2026-014: Fine lavori segnata da Luca con 1 posizione non posata: P-72. Motivo: il cliente non ha liberato il corridoio». Nel riquadro leggi «stimati 6, effettivi 11 · ritardo: Cliente».
+      </div>
+      <div class="al2 w">Silenzio-assenso del verbale: è <b>spento</b>. Accendilo (valore 1) in <b>Impostazioni</b> > <b>📏 Regole: soglie e tempi</b> («Silenzio-assenso del verbale di consegna») SOLO quando il legale ha verificato la clausola e questa è nel PDF del preventivo. Acceso, vale per i verbali mandati da quel momento: senza risposta dopo i giorni della regola «Verbale di consegna accettato dopo questi giorni di silenzio del cliente» (5) diventano accettati. Spento, la segreteria sollecita.</div>
+
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -7877,7 +7914,27 @@
 
 
 
-      <h4>Regole pratiche</h4>
+            <h4 id="info-seg-54">54. 📝 Verbale di consegna e risposta del cliente</h4>
+      <p>
+        Dopo la fine lavori, nella scheda della commessa c'è il riquadro <b>📝 Verbale di consegna</b>. Se il capo tecnico non l'ha già mandato premi <b>📝 Prepara il verbale di consegna</b>: il PDF (posizioni posate, non posate con il motivo, differenze dal cantiere, lavori extra) va nella cartella Chiusura, si scarica e si apre la mail al cliente: <b>allega il PDF appena scaricato</b>. Quando il cliente risponde:
+      </p>
+      <ul>
+        <li>verbale firmato: premi <b>✅ Firmato dal cliente</b> e allega il file firmato (PDF o foto);</li>
+        <li>riserve: premi <b>⚠️ Riserve del cliente</b>, scrivi le riserve e allega le foto (e il verbale firmato se c'è): il rappresentante e il capo tecnico ricevono l'avviso;</li>
+        <li>verbale sbagliato (es. indirizzo errato): <b>✕ Annulla</b> con il motivo e preparane uno nuovo.</li>
+      </ul>
+      <p>
+        Il silenzio del cliente <b>non</b> vale come accettazione: dopo 5 giorni lavorativi senza risposta il verbale compare in “Cosa tocca a me” come <b>📣 Verbali di consegna da sollecitare</b>. Premi <b>📣 Sollecita</b> (scrivi cosa ti ha detto il cliente): il sollecito viene registrato e si apre la mail di sollecito. Se non risponde ancora, ricompare dopo altri 5 giorni lavorativi.
+      </p>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Il verbale della commessa 2026-014 è stato mandato lunedì; il lunedì dopo non è arrivato niente e lo trovi da sollecitare. Chiami il referente, premi <b>📣 Sollecita</b> con la nota «richiamato, lo firma domani». Il giorno dopo arriva firmato con «porta P-71 rigata»: premi <b>⚠️ Riserve del cliente</b>, scrivi la riserva e allega la foto.
+      </div>
+      <div class="al2 i">Nel riquadro vedi anche i giorni lavorativi stimati ed effettivi e le posizioni non posate scritte dal capo tecnico alla fine lavori.</div>
+
+
+
+<h4>Regole pratiche</h4>
 
       <ul>
         <li>Registra pagamenti e accrediti solo dopo averli visti in banca.</li>
@@ -12703,6 +12760,7 @@
 <script defer src="js/125-checklist-posa.js?v=202612011707"></script>
 <script defer src="js/126-giornale-caposquadra.js?v=202612011707"></script>
 <script defer src="js/127-differenze-cantiere.js?v=202612011707"></script>
+<script defer src="js/128-fine-lavori.js?v=202612011707"></script>
 <script defer src="js/19-init.js?v=202612011707"></script>
 
 

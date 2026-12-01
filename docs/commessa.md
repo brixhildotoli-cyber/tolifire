@@ -833,6 +833,13 @@ Nella finestra "Stato e storico" passando a Fine lavori o Chiusa avviso
 giallo se ci sono lavori extra ancora in attesa (non blocca). Senza
 sql/38 il box dice "non ancora attivi", nessun avviso né box in
 dashboard.
+F20.9 (js/128, sql/177 DA ESEGUIRE; dettagli in docs/database.md "Dopo
+sql/177"): passando a Fine lavori la finestra mostra le posizioni non posate
+della checklist di posa (motivo obbligatorio, avviso al titolare, nessun
+blocco) e i giorni lavorativi stimati/effettivi (causa del ritardo da lista
+solo se in ritardo); sotto il box della fine lavori il riquadro "📝 Verbale di
+consegna" (PDF via email, risposta firmata o riserve registrate dalla
+segreteria, sollecito dopo 5 giorni lavorativi; silenzio-assenso spento).
 
 Dichiarazione di corretta messa in opera (F9.1, js/37-dichiarazione-
 messa-in-opera.js; NESSUN SQL nuovo): passo 12. Box "📄 Dichiarazione

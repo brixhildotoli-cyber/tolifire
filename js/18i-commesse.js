@@ -627,11 +627,13 @@ async function salvaStatoCommessa() {
   const bottone = ge('msc-conferma');
   if (bottone) bottone.disabled = true;
 
-  const { data: nuovoStato, error } = await db.rpc('cambia_stato_commessa', {
+  // F20.9: con sql/177 «Fine lavori» passa da segna_fine_lavori (js/128)
+  const fineLavori = typeof rpcCambioStatoFineLavori === 'function' ? rpcCambioStatoFineLavori(commessaStatoAperta.id, stato, tipo, nota) : null;
+  const { data: nuovoStato, error } = await (fineLavori || db.rpc('cambia_stato_commessa', {
     p_commessa_id: commessaStatoAperta.id,
     p_stato: stato,
     p_nota: nota || null
-  });
+  }));
 
   if (error) {
     if (bottone) bottone.disabled = false;

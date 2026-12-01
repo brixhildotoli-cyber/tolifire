@@ -3204,6 +3204,83 @@ authenticated e service_role non la leggono. Il portale non usa utenti Auth:
 il filtro è sul codice del link, non su auth.uid(). Classe, riferimento
 normativo, certificazione e posa non hanno ancora colonne: si aggiungono ai
 permessi quando nascono. Matrice dei 10 ruoli identica con e senza sql/300.
+Dopo sql/177 (F20.9 fine lavori, scelte di Erika del 01/12: posizioni non
+posate SENZA BLOCCO, solo motivo obbligatorio e avviso al titolare; causa del
+ritardo da lista solo se in ritardo; verbale di consegna SOLO PDF via email,
+niente firma su schermo; silenzio-assenso SPENTO dietro una regola; DA ESEGUIRE:
+backup, "CONFERMATO DA TOLI: sql/177", file (senza parole di cancellazione;
+server MCP o editor), -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo
+al file (atteso 2, 2, 13, 2, 2, 1, true, true, false); provato in locale con
+177-fine-lavori-PROVA.sql come supabase_admin: 69 ok due volte di fila,
+rollback e riesecuzione provati, matrice TUTTO OK con e senza; richiede 28, 29,
+62, 64, 65, 67, 71, 174, 176). La tabella 'verbali' esistente NON si riusa
+(legata alla scheda di lavoro del Service: scheda_lavoro_id, tecnico_id
+obbligatorio, firme come URL): resta non usata. Tabelle NUOVE:
+commesse_fine_lavori (commessa, non_posate text[] dei codici P-xx, motivo
+(almeno 5 caratteri se ci sono non posate), data_inizio, data_fine_prevista,
+data_fine, giorni_stimati, giorni_effettivi (giorni lavorativi con le
+festività: giorni_lavorativi_tra di sql/64; inizio = data_inizio o primo «In
+corso» dello storico), causa_ritardo meteo | cliente | materiale | rilievo |
+nostro | altro (+ causa_testo per altro), nota, titolare_avvisato,
+segnata_da/_nome/_ruolo/_il; una riga per ogni fine lavori segnata) e
+verbali_consegna (commessa, numero, stato da_firmare | firmato | con_riserve |
+accettato_silenzio | annullato (uno solo da firmare per commessa), documento_id
+e pdf_path del PDF nella cartella chiusura, inviato_a (email), nota,
+silenzio_assenso (regola accesa all'invio), silenzio_gg, scadenza_silenzio
+(calcola_scadenza 'giorni_lav' con la regola esistente
+verbale_consegna_silenzio_gg = 5), solleciti, sollecitato_il/_da_nome,
+risposta_il/_da/_da_nome, firmato_documento_id/_path, riserve, riserve_foto
+text[] (file della cartella chiusura), annullato_motivo, inviato_da/_nome/
+_ruolo/_il). Lettura: titolare, segreteria, capo tecnico; rappresentante solo
+delle commesse che vede; scrittura solo RPC; registro delle azioni
+(cancellazioni con il -REGISTRO). Regola NUOVA 'verbale_consegna_silenzio_assenso'
+(0 = spento, 1 = acceso, unità numero, gruppo documenti_finali, Impostazioni >
+Regole): a 0; la accende il titolare solo dopo la verifica del legale della
+clausola nel PDF del preventivo; vale solo per i verbali mandati con la regola
+accesa E se è ancora accesa (controllo a ogni lettura, nessun job). RPC:
+fine_lavori_commessa(commessa) (titolare, segreteria, capo tecnico,
+rappresentante delle sue commesse: non posate e posate da posa_dati di sql/174,
+giorni, differenze di sql/176 non annullate, lavori extra non annullati, ultima
+fine lavori, verbali con da_sollecitare, silenzio_attivo, puo_segnare,
+puo_verbale, puo_risposta), verbali_da_sollecitare() (titolare, segreteria:
+da firmare oltre la scadenza e senza sollecito negli ultimi giorni della
+regola), segna_fine_lavori(commessa, motivo, causa, testo, nota) (titolare,
+capo tecnico; solo da in_corso; non posate senza motivo e ritardo senza causa
+rifiutati 23514; scrive commesse_fine_lavori e chiama cambia_stato_commessa con
+la nota per lo storico; avviso fine_lavori_non_posate al titolare),
+registra_verbale_consegna(commessa, percorso, email, nota) (titolare,
+segreteria, capo tecnico; fine_lavori o chiusa; il PDF deve essere già un
+documento della cartella chiusura (registra_documento_commessa di sql/29); il
+verbale da firmare di prima diventa annullato «Sostituito dal verbale n. N»),
+sollecita_verbale_consegna(verbale, nota), registra_risposta_verbale(verbale,
+firmato | con_riserve, percorso, riserve, foto[]) (da firmare o accettato per
+silenzio; firmato solo con il file; riserve almeno 5 caratteri; avviso
+verbale_riserve al capo tecnico e al rappresentante del cliente),
+annulla_verbale_consegna(verbale, motivo) (titolare, segreteria; solo da
+firmare), fine_lavori_attiva. Interne senza permessi: fine_lavori_visibile,
+fine_lavori_giorni, verbali_silenzio_assenso, verbale_documento,
+fine_lavori_avviso. NESSUN TRIGGER sul cambio di stato: cambia_stato_commessa
+resta com'era (il controllo del motivo è nella RPC che usa il sito). Il
+passaggio dei documenti finali a «da controllare» non esiste (F18.16 è
+calcolato): niente da cambiare. Matrice: 20 righe. Sito js/128 (avvolge
+apriStatoCommessa, aggiornaCambioStatoCommessa, salvaStatoCommessa di js/18i:
+riquadro msc-fine-lavori con le non posate, il motivo, i giorni e la causa,
+«Conferma» spento finché manca qualcosa; salvaStatoCommessa chiama
+rpcCambioStatoFineLavori (unica riga in js/18i) che usa segna_fine_lavori;
+avvolge caricaRiepilogoChiusuraCommessa di js/36 e caricaSchedaCommessa:
+riquadro «📝 Verbale di consegna» in #cmd-verbale-consegna sotto
+#cmd-chiusura; finestre m-verbale-consegna (PDF jsPDF come js/37, cartella
+chiusura, mailto al referente), m-risposta-verbale, m-verbali-sollecito; fonte
+verbali_da_sollecitare del Cosa tocca a me di segreteria e titolare; tipi di
+avviso fine_lavori_non_posate e verbale_riserve). Guide info-ct-60,
+info-seg-54, info-rap-48, info-tit-93. Prova test/fine-lavori.spec.js (capo
+tecnico a 390 px, segreteria, rappresentante e tecnico da console, senza
+sql/177; alla fine tutte le tabelle con le righe di prima). Il database di
+prova locale è SENZA sql/177 (con sql/176 come la produzione): per la prova
+rieseguire il file e il -REGISTRO.
+ROLLBACK: 177-fine-lavori-ROLLBACK.sql (editor; le commesse restano nello
+stato in cui sono, i PDF restano nella cartella Chiusura).
+
 Dopo sql/176 (F20.8 segnalazione differenze dal cantiere, scelte di Erika del
 01/12: segnalano la squadra del giorno (oggi o ieri, dal telefono) e il capo
 tecnico (anche dall'ufficio), foto e motivo obbligatori; misura fuori tolleranza
@@ -3281,7 +3358,8 @@ info-tec-35. Prova test/differenze-cantiere.spec.js (tecnico a 390 px, capo
 tecnico, Acquisti, ingegnere, rappresentante e segreteria da console, senza
 sql/176; alla fine tutte le tabelle con le righe di prima). Il database di prova
 locale è tornato SENZA sql/176 (allineato alla produzione; sql/175 rimesso
-come in produzione): per la prova rieseguire il file.
+come in produzione): per la prova rieseguire il file. Dal 01/12 (F20.9) il locale ha di nuovo
+sql/176 e il suo -REGISTRO, come la produzione.
 ROLLBACK: 176-...-ROLLBACK.sql (editor; i lavori extra mandati in variante
 restano lavori extra, i punti di posa riaperti restano «da fare»).
 
