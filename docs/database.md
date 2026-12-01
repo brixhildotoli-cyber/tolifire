@@ -3204,6 +3204,61 @@ authenticated e service_role non la leggono. Il portale non usa utenti Auth:
 il filtro è sul codice del link, non su auth.uid(). Classe, riferimento
 normativo, certificazione e posa non hanno ancora colonne: si aggiungono ai
 permessi quando nascono. Matrice dei 10 ruoli identica con e senza sql/300.
+Dopo sql/174 (F20.6 checklist di posa e foto obbligatorie, scelte di Erika del
+01/12: spuntano e fotografano la squadra del giorno della commessa (oggi o ieri,
+dal telefono) e il capo tecnico (anche dall'ufficio, corregge); titolare e
+segreteria vedono; «non fotografabile» con il solo motivo scritto, NESSUNA
+approvazione; checklist incompleta = posizione non posata e avviso al capo
+tecnico, NESSUN altro blocco; DA ESEGUIRE: backup, "CONFERMATO DA TOLI:
+sql/174", file (senza parole di cancellazione), -REGISTRO-CANCELLAZIONI
+dall'editor, controllo in fondo; provato in locale con 174-...-PROVA.sql come
+supabase_admin: 60 ok, rollback e riesecuzione provati; richiede 29, 35, 65, 67,
+71, 75, 76, 171, 173): tabella NUOVA posizioni_posa (commessa, posizione →
+progetti_tecnici_posizioni, punto → lavorazioni_checklist, esito fatto |
+non_fotografabile | da_fare, documento_id → commesse_documenti, foto_path nel
+bucket commesse-documenti <commessa>/cantiere/posa_<P-xx>_..., motivo (almeno 5
+caratteri se non fotografabile), nota, segnato_da/_nome/_ruolo/_il; una riga per
+commessa, posizione e punto); lettura titolare, segreteria, capo tecnico;
+scrittura solo RPC; registro delle azioni (le cancellazioni con il -REGISTRO).
+PUNTI DI PARTENZA nel catalogo (lavorazioni_checklist era vuota): solo per la
+lavorazione porte_rei (famiglia porte, documento corretta_posa; non
+manutenzione_porte_rei del Service), inseriti solo se non ce n'erano: «Foto
+della targhetta / etichetta CE della porta» e «Foto della porta posata, chiusa»
+(foto obbligatoria), «Sigillatura del telaio fatta», «Chiudiporta e maniglione
+provati». Le altre lavorazioni le scrive chi gestisce il catalogo (js/55).
+POSATA (calcolata nel database, punto_posa_completo): la lavorazione della
+scheda ha punti attivi e sono tutti fatti (con la foto se il punto la vuole) o
+non fotografabili con il motivo. RPC: checklist_posa_commessa(commessa)
+(titolare, segreteria, capo tecnico), checklist_posa_giorno(giorno) (ufficio o
+chi è nella squadra di quel giorno), posa_riepilogo_commessa(commessa) (+
+commerciale, per la barra dei documenti finali: per famiglia con_checklist,
+posate, da_completare), segna_punto_posa(commessa, posizione, punto, esito,
+motivo, nota) e registra_foto_posa(commessa, posizione, punto, percorso, nome)
+(capo tecnico su commessa non chiusa/annullata o tecnico nella squadra di oggi
+o ieri; la foto diventa un documento della cartella cantiere e il punto è
+fatto), checklist_posa_attiva. Interne senza permessi: posa_dati,
+puo_segnare_posa, posa_punto_valido, posa_stato_posizione,
+avvisa_posa_incompleta. AVVISO posa_incompleta al ruolo capo tecnico (rif
+commesse, uno per commessa, testo aggiornato, si chiude da solo quando tutto è
+posato): posizioni iniziate in un giorno passato e non posate, o commessa in
+fine_lavori/chiusa con posizioni non posate; si controlla con il trigger NUOVO
+trg_commesse_posa_incompleta (passaggio a fine_lavori o chiusa, non ferma mai il
+cambio di stato) e a ogni lettura della checklist (nessun job a orario). File:
+foto_posa_caricabile, foto_posa_visibile e 2 regole NUOVE su storage.objects
+(posa_foto_caricamento: il tecnico della squadra di oggi/ieri carica solo
+<commessa>/cantiere/posa_...; posa_foto_lettura: la squadra della commessa da ieri
+in poi apre le foto di posa registrate). Matrice: 10 righe. Sito js/125 (avvolge
+caricaPosizioniCantiere e apriPosizioniGiornoCantiere di js/122: «📋 Checklist di
+posa» sotto ogni posizione con ✔️ Fatto, 📷 Foto (rimpicciolita con
+ridimensionaFotoGiornale di js/35), 🚫 Non fotografabile, ↩️ Da fare, «Posate N
+su M» in testa; avvolge caricaDocumentiFinaliCommessa e vociDocumentoFinale di
+js/89: voce «Checklist di posa delle posizioni» con le P-xx da completare;
+tipo di avviso posa_incompleta in TIPI_AVVISO). Il documento finale (PDF della
+dichiarazione, js/37) NON riporta ancora i «non fotografabile». Guide
+info-ct-57, info-tec-33. Prova test/checklist-posa.spec.js (tecnico a 390 px,
+capo tecnico, rappresentante da console, senza sql/174).
+ROLLBACK: 174-...-ROLLBACK.sql (editor).
+
 Dopo sql/173 (F20.5 ispezioni, sospensione del CSE e faldone di cantiere,
 scelte di Erika del 27/11: ispezioni registrate dall'ufficio (titolare, capo
 tecnico, segreteria) con avviso sulle scadenze; sospensione del CSE SOLO AVVISO
