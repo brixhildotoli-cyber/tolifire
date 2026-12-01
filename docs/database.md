@@ -3209,9 +3209,9 @@ Dopo sql/174 (F20.6 checklist di posa e foto obbligatorie, scelte di Erika del
 dal telefono) e il capo tecnico (anche dall'ufficio, corregge); titolare e
 segreteria vedono; «non fotografabile» con il solo motivo scritto, NESSUNA
 approvazione; checklist incompleta = posizione non posata e avviso al capo
-tecnico, NESSUN altro blocco; DA ESEGUIRE: backup, "CONFERMATO DA TOLI:
-sql/174", file (senza parole di cancellazione), -REGISTRO-CANCELLAZIONI
-dall'editor, controllo in fondo; provato in locale con 174-...-PROVA.sql come
+tecnico, NESSUN altro blocco; ESEGUITO il 01/12/2026 dopo il backup pre174
+e "CONFERMATO DA TOLI: sql/174": file e -REGISTRO-CANCELLAZIONI dal server
+MCP, controllo in regola (1, 1, 15, 1, 2, 1, 1, punti porte 4, true, false); provato in locale con 174-...-PROVA.sql come
 supabase_admin: 60 ok, rollback e riesecuzione provati; richiede 29, 35, 65, 67,
 71, 75, 76, 171, 173): tabella NUOVA posizioni_posa (commessa, posizione →
 progetti_tecnici_posizioni, punto → lavorazioni_checklist, esito fatto |
