@@ -3205,9 +3205,9 @@ il filtro è sul codice del link, non su auth.uid(). Classe, riferimento
 normativo, certificazione e posa non hanno ancora colonne: si aggiungono ai
 permessi quando nascono. Matrice dei 10 ruoli identica con e senza sql/300.
 Dopo sql/175 (F20.7 giornale di cantiere semplice, decisione D15 e scelte di
-Erika del 01/12; DA ESEGUIRE: backup, "CONFERMATO DA TOLI: sql/175", file (contiene
-la parola delete dentro salva_giornale_caposquadra: se il server MCP lo rifiuta,
-dall'editor), controllo in fondo; niente -REGISTRO (nessuna tabella nuova);
+Erika del 01/12; ESEGUITO il 01/12/2026 dopo il backup pre175 e "CONFERMATO DA
+TOLI: sql/175": il server MCP l'ha rifiutato (parola delete), Erika l'ha
+lanciato dall'editor; controllo in regola (6, 2, 1, 9, true, true, 0, true, false); niente -REGISTRO (nessuna tabella nuova);
 provato in locale con 175-...-PROVA.sql come supabase_admin: 56 ok due volte di
 fila, rollback e riesecuzione provati, matrice TUTTO OK con e senza; richiede 07,
 35, 37, 71, 171):
