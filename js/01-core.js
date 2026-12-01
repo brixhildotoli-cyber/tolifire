@@ -926,7 +926,20 @@ async function boot(ud,utenteForzato){
   mostraBannerEntraCome();
   ge('ddate').textContent=new Date().toLocaleDateString('it-IT',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
   // Alberello 🎄 accanto alla data delle dashboard dal 1/12 al 6/1 (style.css, html.natale).
-  (function(){var o=new Date(),m=o.getMonth(),g=o.getDate();document.documentElement.classList.toggle('natale',m===11||(m===0&&g<=6));})();
+  (function(){var o=new Date(),m=o.getMonth(),g=o.getDate(),natale=m===11||(m===0&&g<=6);
+    document.documentElement.classList.toggle('natale',natale);
+    if(!natale)return;
+    // Neve nella striscia del saluto (style.css .neve-saluto): una volta sola per striscia.
+    document.querySelectorAll('.tec-greet,.tit-greet,.ct-greet,.ing-greet,.rap-greet,#dash-standard > .sh').forEach(function(el){
+      if(el.querySelector('.neve-saluto'))return;
+      var n=document.createElement('div');n.className='neve-saluto';n.setAttribute('aria-hidden','true');
+      for(var i=0;i<12;i++){var f=document.createElement('span');f.textContent='❄';
+        f.style.left=(Math.random()*96)+'%';f.style.fontSize=(8+Math.random()*7).toFixed(0)+'px';
+        f.style.animationDuration=(7+Math.random()*6).toFixed(1)+'s';f.style.animationDelay=(-Math.random()*12).toFixed(1)+'s';
+        n.appendChild(f);}
+      el.classList.add('con-neve');el.insertBefore(n,el.firstChild);
+    });
+  })();
   buildNav();buildSB();
   // F14.17: lavorando "come" un altro, campanella e notifiche sono spente: il
   // database risponderebbe con gli avvisi e il telefono del titolare (F14.18).

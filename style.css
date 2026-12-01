@@ -1510,3 +1510,18 @@ html.natale #ddate::after, html.natale #ddate-r::after,
 html.natale #tit-greet-data::after, html.natale #tec-greet-data::after,
 html.natale #seg-greet-data::after, html.natale #ct-greet-data::after,
 html.natale #com-greet-data::after, html.natale #ing-greet-data::after { content: ' 🎄'; }
+
+/* Neve che cade nella striscia del saluto delle dashboard (richiesta di Erika
+   del 01/12): solo dal 1/12 al 6/1 (html.natale), pochi fiocchi lenti che non
+   si cliccano; spenta con «riduci movimento» del telefono/computer. */
+.neve-saluto{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.neve-saluto span{position:absolute;top:-14px;color:#9fbcd6;opacity:.75;line-height:1;
+  animation:neve-cade linear infinite}
+@keyframes neve-cade{
+  0%{transform:translate(0,0) rotate(0deg)}
+  50%{transform:translate(8px,45px) rotate(180deg)}
+  100%{transform:translate(-4px,95px) rotate(360deg);opacity:0}
+}
+.con-neve{position:relative}
+.con-neve > *:not(.neve-saluto){position:relative;z-index:1}
+@media (prefers-reduced-motion: reduce){.neve-saluto{display:none}}
