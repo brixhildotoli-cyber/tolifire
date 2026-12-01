@@ -925,6 +925,8 @@ async function boot(ud,utenteForzato){
   ge('nusr').textContent=esc(ud.nome)+' — Esci';ge('nrole').textContent=ENTRA_COME?'👁️ '+etichettaRuolo(u.ruolo):etichettaRuolo(ud.ruolo);
   mostraBannerEntraCome();
   ge('ddate').textContent=new Date().toLocaleDateString('it-IT',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  // Alberello 🎄 accanto alla data delle dashboard dal 1/12 al 6/1 (style.css, html.natale).
+  (function(){var o=new Date(),m=o.getMonth(),g=o.getDate();document.documentElement.classList.toggle('natale',m===11||(m===0&&g<=6));})();
   buildNav();buildSB();
   // F14.17: lavorando "come" un altro, campanella e notifiche sono spente: il
   // database risponderebbe con gli avvisi e il telefono del titolare (F14.18).
