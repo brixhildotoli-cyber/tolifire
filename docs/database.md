@@ -3207,8 +3207,9 @@ permessi quando nascono. Matrice dei 10 ruoli identica con e senza sql/300.
 Dopo sql/173 (F20.5 ispezioni, sospensione del CSE e faldone di cantiere,
 scelte di Erika del 27/11: ispezioni registrate dall'ufficio (titolare, capo
 tecnico, segreteria) con avviso sulle scadenze; sospensione del CSE SOLO AVVISO
-(la squadra si organizza lo stesso); faldone sul telefono SOLO col bottone; DA
-ESEGUIRE: backup, "CONFERMATO DA TOLI: sql/173", file (senza parole di
+(la squadra si organizza lo stesso); faldone sul telefono SOLO col bottone; ESEGUITO il 01/12
+(backup 2026-11-30-171524-pre173-300-301, -REGISTRO-CANCELLAZIONI dall'editor,
+controllo in regola: 2, 2, 3, 13, 2, 2, 2, false). Era: backup, "CONFERMATO DA TOLI: sql/173", file (senza parole di
 cancellazione), -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo;
 provato in locale con 173-...-PROVA.sql come supabase_admin: 35 ok, rollback
 provato; richiede 35, 65, 67, 71, 151, 164-166, 169): tabelle NUOVE
