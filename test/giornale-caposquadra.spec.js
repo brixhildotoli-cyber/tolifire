@@ -453,7 +453,10 @@ const clicca = async (s, sel) => { await s.page.click(sel); await attendiQuiete(
     await browser.close();
     srv.close();
     const pulizia = [
+      // con replica il cascade non parte: prima le righe figlie
+      "delete from public.commesse_giornale_ore where commessa_id = " + q(comm || VUOTO),
       "delete from public.commesse_giornale where commessa_id = " + q(comm || VUOTO),
+      "delete from public.commesse_squadra_persone where giorno_id = " + q(giorno || VUOTO),
       "delete from public.commesse_squadra_giorni where id = " + q(giorno || VUOTO),
       "delete from public.commesse_lavorazioni where commessa_id = " + q(comm || VUOTO),
       "update public.commesse set stato = " + q(statoPrima || 'approvata') + " where id = " + q(comm || VUOTO)

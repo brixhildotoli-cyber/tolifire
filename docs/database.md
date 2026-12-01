@@ -3208,8 +3208,9 @@ Dopo sql/175 (F20.7 giornale di cantiere semplice, decisione D15 e scelte di
 Erika del 01/12; DA ESEGUIRE: backup, "CONFERMATO DA TOLI: sql/175", file (contiene
 la parola delete dentro salva_giornale_caposquadra: se il server MCP lo rifiuta,
 dall'editor), controllo in fondo; niente -REGISTRO (nessuna tabella nuova);
-provato in locale con 175-...-PROVA.sql come supabase_admin: 54 ok, rollback e
-riesecuzione provati, matrice TUTTO OK con e senza; richiede 07, 35, 37, 71):
+provato in locale con 175-...-PROVA.sql come supabase_admin: 56 ok due volte di
+fila, rollback e riesecuzione provati, matrice TUTTO OK con e senza; richiede 07,
+35, 37, 71, 171):
 COLONNE NUOVE commesse_squadra_persone.caposquadra (al massimo una per giorno,
 indice unico parziale; solo su un dipendente), commesse_giornale.stato
 (confermato | da_confermare, default confermato: i giornali esistenti restano
@@ -3231,9 +3232,10 @@ caposquadra di quel giorno, solo oggi e ieri, solo persone della squadra del
 giorno, non su commessa chiusa/annullata né su un giornale già confermato; ore
 come sql/37 con il limite delle 24 h), giornali_da_confermare(commessa o null)
 e conferma_giornale_cantiere(giornale) (titolare, capo tecnico), mie_ore_cantiere
-RIDEFINITA (stessa firma: solo ore confermate), giornale_caposquadra_attivo.
-NON cambia: posizioni_cantiere_dati di sql/171 (giorni uomo fatti conta anche le
-ore da confermare) e presenti_giornale_commessa (presenti senza ore). Sito
+RIDEFINITA (stessa firma: solo ore confermate), posizioni_cantiere_dati di
+sql/171 RIDEFINITA (interna: «👷 Giorni uomo fatti» di js/122 conta solo le ore
+confermate), giornale_caposquadra_attivo. NON cambia presenti_giornale_commessa
+(presenti senza ore, per la segreteria). Sito
 js/126 (avvolge caricaSquadraCantiere/htmlGiornoSquadra di js/33: spunta
 «caposquadra» sui tecnici del giorno; caricaMieiCantieriDashboard: riquadro
 «📓 Giornale di cantiere» del tecnico con finestra m-giornale-caposquadra,
@@ -3252,7 +3254,7 @@ tornato SENZA sql/175 (allineato alla produzione): per la prova rieseguire il
 file. Posizioni chiuse con quantità e ripartizione automatica delle ore NON
 fatte (i fermi con causa sono già in js/100).
 ROLLBACK: 175-...-ROLLBACK.sql (editor; i giornali ancora da confermare
-restano come giornali normali).
+restano come giornali normali; rimette posizioni_cantiere_dati di sql/171).
 
 Dopo sql/174 (F20.6 checklist di posa e foto obbligatorie, scelte di Erika del
 01/12: spuntano e fotografano la squadra del giorno della commessa (oggi o ieri,
