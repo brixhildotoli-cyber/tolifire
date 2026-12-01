@@ -3207,10 +3207,10 @@ permessi quando nascono. Matrice dei 10 ruoli identica con e senza sql/300.
 Dopo sql/176 (F20.8 segnalazione differenze dal cantiere, scelte di Erika del
 01/12: segnalano la squadra del giorno (oggi o ieri, dal telefono) e il capo
 tecnico (anche dall'ufficio), foto e motivo obbligatori; misura fuori tolleranza
-o supporto non adatto SOLO AVVISO, nessun blocco; DA ESEGUIRE: backup, poi
-"CONFERMATO DA TOLI: sql/176", file (senza parole di cancellazione; server MCP
-o editor), -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo al file
-(atteso 1, 1, 20, 2, 1, 1, 1, true, false); provato in locale con
+o supporto non adatto SOLO AVVISO, nessun blocco; ESEGUITO il 01/12/2026 dopo
+il backup pre176 e "CONFERMATO DA TOLI: sql/176": file e -REGISTRO-CANCELLAZIONI
+lanciati da Erika nell'editor; controllo in regola (1, 1, 20, 2, 1, 1, 1, true,
+false); provato in locale con
 176-...-PROVA.sql come supabase_admin: 91 ok due volte di fila, rollback e
 riesecuzione provati, matrice TUTTO OK con e senza; richiede 29, 38, 62, 64, 65,
 67, 71, 171, 173, 174): tabella NUOVA differenze_cantiere (commessa, numero,
