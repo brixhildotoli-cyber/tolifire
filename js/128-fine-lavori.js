@@ -257,7 +257,7 @@ function htmlVerbaleConsegna(vc, d, commessa) {
       (vc.firmato_path ? ' ' + file(vc.firmato_path, '🖊️ Firmato') : '') + '</div>' +
     '<div style="font-size:12px;color:var(--m);margin-top:2px">Mandato a ' + esc(vc.inviato_a) + ' il ' + esc(dataFine(vc.inviato_il)) +
       (vc.inviato_da_nome ? ' da ' + esc(vc.inviato_da_nome) : '') +
-      (vc.stato === 'da_firmare' && vc.scadenza_silenzio ? ' · ' + (vc.silenzio_assenso ? 'accettato per silenzio dal ' : 'da sollecitare dal ') + esc(dataFine(vc.scadenza_silenzio)) : '') +
+      (vc.stato === 'da_firmare' && vc.scadenza_silenzio ? ' · ' + (vc.silenzio_assenso ? 'mandato con il silenzio-assenso: senza risposta vale dal ' : 'da sollecitare dal ') + esc(dataFine(vc.scadenza_silenzio)) : '') +
       (vc.solleciti ? ' · solleciti: ' + esc(vc.solleciti) + ' (ultimo ' + esc(dataFine(vc.sollecitato_il)) + ')' : '') +
       (vc.risposta_il && vc.stato !== 'da_firmare' && vc.stato !== 'annullato' ? ' · risposta registrata il ' + esc(dataFine(vc.risposta_il)) + (vc.risposta_da_nome ? ' (' + esc(vc.risposta_da_nome) + ')' : '') : '') +
       (vc.stato === 'annullato' && vc.annullato_motivo ? ' · ' + esc(vc.annullato_motivo) : '') + '</div>' +
