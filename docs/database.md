@@ -3207,10 +3207,10 @@ permessi quando nascono. Matrice dei 10 ruoli identica con e senza sql/300.
 Dopo sql/303 (R.57a del Regista, controllo di testi e nomi file; DA ESEGUIRE:
 backup, "CONFERMATO DA TOLI: sql/303", file (senza drop né delete: la policy si crea solo se manca),
 -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo: tutto true; provato in
-locale con 303-...-PROVA.sql come supabase_admin: 128 ok tre volte di fila, rollback
+locale con 303-...-PROVA.sql come supabase_admin: 158 ok tre volte di fila, rollback
 provato; test gestione-task/regista/test/r57a-dizionario-controllo.sh; matrice TUTTO
 OK con e senza; richiede 67, non richiede 300): tabella NUOVA blindatura_parole
-(tipo, parola, fonte, attivo: regole di confronto scritte, ognuna con la fonte;
+(tipo, parola, fonte, attivo, approvata_da, approvata_il: regole di confronto scritte, ognuna con la fonte;
 lettura titolare, informatico e commerciale, nessuna scrittura dal sito, registro
 azioni). Funzioni NUOVE, security definer con search_path vuoto, NON eseguibili da
 anon e authenticated: blindatura_termini() (ricavata ogni volta da
@@ -3218,7 +3218,8 @@ fornitori.ragione_sociale ed email, senza copia né trigger sull'anagrafica),
 blindatura_ruolo_fornitore(id) (oggi sempre 'distributore'; R.59 ne sostituisce il
 corpo con la lettura del campo), blindatura_controlla(documento jsonb, verso) →
 {esito: pulito | bloccato, trovati, problemi, motivi, avvisi, non_coperti}; interne
-blindatura_normalizza, _parole_di, _solo_comuni, _codificato, _regex. Il controllo restituisce
+blindatura_normalizza, _parole_di, _solo_comuni, _codificato, _regex,
+_regex_attaccato. Il controllo restituisce
 l'esito e non ferma né scrive niente: nessuna RPC, nessun trigger e nessun file js
 lo chiama (aggancio in R.57d). Documento: {"tipo", "parti": [{"posizione",
 "testo"}], "file": [nomi]}; formato sconosciuto, vuoto, verso diverso da 'cliente' o
