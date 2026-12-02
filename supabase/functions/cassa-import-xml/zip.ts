@@ -2,7 +2,8 @@
 // dei dati espansi (non quella dichiarata), nessun percorso strano, CRC controllato.
 import { ErroreFile } from "./errore.ts";
 
-export const MAX_VOCI = 500;
+export const MAX_VOCI = 200;
+const FETTA = 8 * 1024;                // dati compressi dati al decompressore un pezzo alla volta
 export type Voce = { nome: string; salta: boolean; errore: ErroreFile | null; metodo: number; crc: number; compressi: number; espansi: number; inizio: number };
 
 const rotto = () => new ErroreFile("zip_rotto", "Archivio ZIP non leggibile");
@@ -52,7 +53,7 @@ export function indiceZip(b: Uint8Array): Voce[] {
     else if (((attributi >>> 16) & 0xf000) === 0xa000) errore = new ErroreFile("collegamento", "Collegamento dentro l'archivio: non ammesso");
     else if (flag & 1) errore = new ErroreFile("protetto", "File protetto da password");
     else if (metodo !== 0 && metodo !== 8) errore = new ErroreFile("compressione", "Compressione non gestita");
-    voci.push({ nome, salta: nome.endsWith("/") && espansi === 0, errore, metodo, crc: v.getUint32(p + 16, true), compressi, espansi, inizio });
+    voci.push({ nome, salta: (nome.endsWith("/") && espansi === 0) || /(^|\/)(__MACOSX\/|\._[^/]*$)/.test(nome), errore, metodo, crc: v.getUint32(p + 16, true), compressi, espansi, inizio });
     p += 46 + ln + lx + lc;
   }
   if (p !== e) throw rotto();
@@ -71,16 +72,32 @@ export async function estraiVoce(b: Uint8Array, voce: Voce, max: number): Promis
   } else {
     const pezzi: Uint8Array[] = [];
     let totale = 0;
-    const lettore = new Response(dati.slice()).body!.pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+    // Deno espande tutto il pezzo che riceve prima di rispondere: gli si danno fette piccole, e la
+    // fetta dopo parte solo quando quella prima è stata letta e contata (al massimo circa 8 MB a fetta).
+    const d = new DecompressionStream("deflate-raw");
+    const scrittore = d.writable.getWriter(), lettore = d.readable.getReader();
+    let ferma = false;
+    const scrivi = (async () => {
+      for (let o = 0; o < dati.length && !ferma; o += FETTA) {
+        await scrittore.ready;
+        if (ferma) return;
+        await scrittore.write(dati.slice(o, o + FETTA));
+      }
+      if (!ferma) await scrittore.close();
+    })();
+    scrivi.catch(() => {});                // l'errore arriva anche al lettore, o si vede dopo
     try {
       for (;;) {
         const { done, value } = await lettore.read();
         if (done) break;
         totale += value.length;
-        if (totale > voce.espansi) { await lettore.cancel(); throw rotto(); }      // più di quanto dichiarato: bomba
+        if (totale > voce.espansi) throw rotto();      // più di quanto dichiarato: bomba
         pezzi.push(value);
       }
+      await scrivi;
     } catch (x) {
+      ferma = true;
+      await lettore.cancel().catch(() => {});
       throw x instanceof ErroreFile ? x : rotto();
     }
     esito = new Uint8Array(totale);

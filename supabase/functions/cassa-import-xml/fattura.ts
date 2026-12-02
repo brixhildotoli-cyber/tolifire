@@ -1,4 +1,4 @@
-// Fattura elettronica FPR12/FPA12 (schema 1.2.x) → dati per il database.
+// Fattura elettronica FPR12/FPA12 (schemi ufficiali 1.2.2, 1.2.3 e 1.2.4, stesso namespace) → dati per il database.
 // Qui si legge e si controlla la forma; conti, chiave unica e segnalazioni li fa il database.
 // Un campo facoltativo assente resta null: mai zero, mai un valore supposto.
 import { ErroreFile } from "./errore.ts";
@@ -50,12 +50,12 @@ function dataValida(s: string): string | null {
   const d = new Date(m[0].slice(0, 10) + "T00:00:00Z");
   return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === m[0].slice(0, 10) ? m[0].slice(0, 10) : null;
 }
-function campo(n: Nodo | null, nome: string, forma: Forma): string | null {
+function campo(n: Nodo | null, nome: string, forma: Forma, soloSpazi = false): string | null {
   const c = uno(n, nome);
   if (!c) return null;
   const v = c.testo.replace(/[ \t\r\n]+/g, " ").trim();
   let ok: string | null = null;
-  if (c.figli.length === 0 && v !== "") {
+  if (c.figli.length === 0 && (v !== "" || (soloSpazi && c.testo !== ""))) {
     if (forma === "data") ok = dataValida(v);
     else if (typeof forma === "number") ok = v.length <= forma ? v : null;
     else ok = FORME[forma].test(v) ? v : null;
@@ -127,7 +127,7 @@ function corpo(b: Nodo) {
       numero: campoObbligatorio(r, "NumeroLinea", "intero"),
       cessione: campo(r, "TipoCessionePrestazione", "cessione"),
       codici: tutti(r, "CodiceArticolo").map((c) => ({ tipo: campoObbligatorio(c, "CodiceTipo", 35), valore: campoObbligatorio(c, "CodiceValore", 35) })),
-      descrizione: campoObbligatorio(r, "Descrizione", 1000),
+      descrizione: (obbligatorio(r, "Descrizione"), campo(r, "Descrizione", 1000, true) as string),      // anche di soli spazi: lo schema lo ammette
       quantita: campo(r, "Quantita", "quantita"),
       um: campo(r, "UnitaMisura", 10),
       prezzo_unitario: campoObbligatorio(r, "PrezzoUnitario", "prezzo"),

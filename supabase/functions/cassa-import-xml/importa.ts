@@ -2,10 +2,11 @@
 // file scartato non ferma gli altri. Nessun dato delle fatture nella risposta né nei log.
 import { ErroreFile } from "./errore.ts";
 import { leggiFattura } from "./fattura.ts";
-import { estraiVoce, indiceZip, sembraZip } from "./zip.ts";
+import { estraiVoce, indiceZip, sembraZip, type Voce } from "./zip.ts";
 
-export const MAX_FILE = 200;
-export const MAX_ESPANSI = 40 * 1024 * 1024;
+// 2 secondi di CPU a richiesta: la lettura costa circa 100 ms per MB
+export const MAX_FILE = 50;
+export const MAX_ESPANSI = 10 * 1024 * 1024;
 const MAX_SINGOLO = 5 * 1024 * 1024;
 
 export type Ricezione = { data: string; fonte: string };
@@ -38,7 +39,9 @@ export async function importaFile(file: FileRicevuto[], canale: string, ricezion
     }
   }
 
-  async function unFile(nomeVero: string, bytes: Uint8Array) {
+  const daDividere = (nome: string) => esiti.push({ nome, esito: "errore", motivo: "Troppi dati in una richiesta: rimanda questo file da solo", nuove: 0 });
+
+  async function unFile(nomeVero: string, bytes: Uint8Array, chiaveRicezione: string | null) {
     const nome = nomePulito(nomeVero);
     const sha = await impronta(bytes);
     try {
@@ -48,7 +51,7 @@ export async function importaFile(file: FileRicevuto[], canale: string, ricezion
       const f = leggiFattura(bytes);
       const r = await rpc("importa_fattura_fornitore", {
         sha256: sha, nome_file: nome, dimensione: bytes.length, canale,
-        ricezione: Object.hasOwn(ricezioni, nomeVero) ? ricezioni[nomeVero] : null, ...f,
+        ricezione: chiaveRicezione !== null && Object.hasOwn(ricezioni, chiaveRicezione) ? ricezioni[chiaveRicezione] : null, ...f,
       });
       esiti.push({ nome, esito: String(r.esito), motivo: (r.motivo as string) ?? null, nuove: Number(r.nuove) || 0 });
     } catch (x) {
@@ -59,25 +62,39 @@ export async function importaFile(file: FileRicevuto[], canale: string, ricezion
   }
 
   for (const f of file) {
-    if (!sembraZip(f.bytes)) { await unFile(f.nome, f.bytes); continue; }
+    if (!sembraZip(f.bytes)) {
+      if (espansi > 0 && espansi + f.bytes.length > MAX_ESPANSI) { daDividere(nomePulito(f.nome)); continue; }
+      espansi += f.bytes.length;
+      await unFile(f.nome, f.bytes, f.nome);
+      continue;
+    }
     const shaZip = await impronta(f.bytes);
     const nomeZip = nomePulito(f.nome);
-    let voci;
+    let voci: Voce[];
     try {
       voci = indiceZip(f.bytes);
-      if (!voci.some((v) => !v.salta)) throw new ErroreFile("zip_vuoto", "Archivio ZIP vuoto");
+      voci = voci.filter((v) => !v.salta);
+      if (!voci.length) throw new ErroreFile("zip_vuoto", "Archivio ZIP vuoto");
     } catch (x) {
       await scarta(nomeZip, shaZip, f.bytes.length, x instanceof ErroreFile ? x : new ErroreFile("zip_rotto", "Archivio ZIP non leggibile"));
       continue;
     }
+    // i file oltre 5 MB si scartano senza espanderli: non contano
+    const daEspandere = voci.reduce((s, v) => s + (v.errore || v.espansi > MAX_SINGOLO ? 0 : v.espansi), 0);
+    if (daEspandere > MAX_ESPANSI) {
+      await scarta(nomeZip, shaZip, f.bytes.length, new ErroreFile("lotto_grande", "Archivio con più di 10 MB di file: dividerlo in più invii"));
+      continue;
+    }
+    if (espansi > 0 && espansi + daEspandere > MAX_ESPANSI) { daDividere(nomeZip); continue; }
+    espansi += daEspandere;
     for (let n = 0; n < voci.length; n++) {
       const v = voci[n];
-      if (v.salta) continue;
       try {
         if (v.errore) throw v.errore;
         if (v.espansi > MAX_SINGOLO) throw new ErroreFile("troppo_grande", "File più grande di 5 MB");
-        if ((espansi += v.espansi) > MAX_ESPANSI) throw new ErroreFile("troppo_grande", "Archivio troppo grande una volta espanso");
-        await unFile(v.nome, await estraiVoce(f.bytes, v, MAX_SINGOLO));
+        // due voci con lo stesso percorso: la data di ricezione sarebbe ambigua, resta vuota
+        const unico = voci.filter((x) => x.nome === v.nome).length === 1;
+        await unFile(v.nome, await estraiVoce(f.bytes, v, MAX_SINGOLO), unico ? f.nome + "/" + v.nome : null);
       } catch (x) {
         // il contenuto non si può leggere: l'impronta è quella dell'archivio e della posizione
         const sha = await impronta(new TextEncoder().encode(shaZip + "#" + n));

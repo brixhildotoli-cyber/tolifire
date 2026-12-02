@@ -8,7 +8,7 @@
 //
 //   POST {"file":[{"nome":"x.xml","base64":"..."}],
 //         "ricezioni":{"x.xml":{"data":"2027-02-25","fonte":"..."}},   (facoltativo; per i file
-//                      di uno ZIP il nome è il percorso dentro l'archivio)
+//                      di uno ZIP la chiave è "nome.zip/percorso dentro l'archivio")
 //         "canale":"email"}                                            (solo con la chiave copie)
 //   200 {"esiti":[{"nome","esito","motivo","nuove"}],"nuove":N}; 502 se un file va ritentato.
 //
@@ -17,7 +17,7 @@
 // Nei log non si scrive niente. Pubblicazione: vedi LEGGIMI.md.
 import { ErroreDb, type FileRicevuto, impronta, importaFile, MAX_FILE, type Ricezione, type Rpc } from "./importa.ts";
 
-const MAX_RICHIESTA = 20 * 1024 * 1024;
+const MAX_RICHIESTA = 8 * 1024 * 1024;
 const env = (k: string) => (Deno.env.get(k) || "").trim();
 
 function risposta(stato: number, dati: unknown): Response {
@@ -71,6 +71,7 @@ Deno.serve(async (req: Request) => {
     canale = daFlusso ? "aruba" : String(c.canale);
     if (daFlusso ? c.canale !== undefined && c.canale !== "aruba" : !["email", "pec", "pec_sdi"].includes(canale)) return risposta(403, { errore: "Canale non ammesso con questa chiave" });
     if (!Array.isArray(c.file) || c.file.length === 0 || c.file.length > MAX_FILE) return risposta(400, { errore: "Da 1 a " + MAX_FILE + " file per volta" });
+    if (new Set(c.file.map((f: { nome: unknown }) => f?.nome)).size !== c.file.length) return risposta(400, { errore: "Due file con lo stesso nome nella stessa richiesta" });
     for (const f of c.file) {
       if (typeof f?.nome !== "string" || typeof f?.base64 !== "string") throw new Error();
       const b = atob(f.base64);
