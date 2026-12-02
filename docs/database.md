@@ -3209,9 +3209,9 @@ assente segnato solo dal capo tecnico nella squadra del giorno (titolare come gi
 la modifica), fermo FACOLTATIVO; penale e trattenuta le decide SOLO il titolare,
 nessun importo automatico; contestazione del capo tecnico con foto; il capo
 tecnico non vede importi nemmeno da console; DDT di conto lavorazione con i DDT
-di sempre; DA ESEGUIRE: backup, "CONFERMATO DA TOLI: sql/179", file DALL'EDITOR
-(cambia 4 vincoli: contiene "drop constraint"), -REGISTRO-CANCELLAZIONI
-dall'editor, controllo in fondo (3, 3, 13, 3, 3, 5, 6, true, false, false); provato in locale con
+di sempre; ESEGUITO il 02/12/2026 dopo il backup pre179 e "CONFERMATO DA TOLI:
+sql/179": file (cambia 4 vincoli) e -REGISTRO-CANCELLAZIONI lanciati da Erika
+nell'editor, controllo in regola (3, 3, 13, 3, 3, 5, 6, true, false, false); provato in locale con
 179-subappaltatori-cantiere-PROVA.sql come supabase_admin: 92 ok due volte di
 fila, rollback e riesecuzione provati (funzioni e vincoli con la stessa impronta
 di prima), matrice TUTTO OK con e senza; richiede 13, 32, 35, 65, 67, 71, 133,

@@ -841,7 +841,7 @@ solo se in ritardo); sotto il box della fine lavori il riquadro "📝 Verbale di
 consegna" (PDF via email, risposta firmata o riserve registrate dalla
 segreteria, sollecito dopo 5 giorni lavorativi; silenzio-assenso spento).
 
-F20.11 (js/129, sql/179 DA ESEGUIRE; dettagli in docs/database.md "Dopo
+F20.11 (js/129, sql/179 ESEGUITO; dettagli in docs/database.md "Dopo
 sql/179"): subappaltatore assente nella squadra del giorno (solo capo tecnico,
 fermo facoltativo con la causa "Subappaltatore assente"), contestazione del lavoro
 con foto tra le differenze dal cantiere, penale e trattenuta decise dal titolare
