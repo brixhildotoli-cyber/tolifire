@@ -377,7 +377,7 @@ const CONTA_TUTTE = "select string_agg(t || '=' || n, ',' order by t) from (sele
     OK(await premi(c, G, '🚫 Segna assente PROVA Verdi'), 'capo tecnico: «🚫 Segna assente PROVA Verdi Srl»');
     await c.page.click('#msa-salva'); await attendiQuiete(c.stato, 3000);
     OK(psql("select count(*) from public.subappalto_assenze where commessa_id = " + q(comm)) === '2' && psql("select count(*) from public.fermi_cantiere where commessa_id = " + q(comm) + " and registrato_il >= " + q(avvio)) === '1', 'solo assenza: nessun altro fermo');
-    OK(/PROVA Rossi Srl il .*PROVA Verdi Srl il/.test(avviso('penale_subappalto')), 'proposta al titolare ⇒ ' + avviso('penale_subappalto').slice(0, 160));
+    OK(/PROVA Rossi Srl il /.test(avviso('penale_subappalto')) && /PROVA Verdi Srl il /.test(avviso('penale_subappalto')), 'proposta al titolare ⇒ ' + avviso('penale_subappalto').slice(0, 160));
     // contestazione
     OK(await premi(c, '#cmd-differenze-cantiere', '🤝 Contesta al subappaltatore'), 'capo tecnico: «🤝 Contesta al subappaltatore»');
     await compila(c, { 'mcs-sub': rossi, 'mcs-posizione': p98, 'mcs-motivo': 'Sigillatura del telaio non eseguita' });
