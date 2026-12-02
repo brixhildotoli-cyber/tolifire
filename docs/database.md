@@ -3297,9 +3297,9 @@ Dopo sql/182 (F20.14 link di caricamento per il subappaltatore, scelte di Erika 
 02/12: il link lo crea il capo tecnico e vale fino a fine lavori, revocabile a mano
 da capo tecnico o titolare, mai riaperto; chi lo apre vede solo codice commessa e
 posizioni non tolte; le foto arrivano «da assegnare» e non contano finché il capo
-tecnico non le assegna; DA ESEGUIRE: backup, "CONFERMATO DA TOLI: sql/182", file
-(se il server MCP lo rifiuta, dall'editor), -REGISTRO-CANCELLAZIONI dall'editor,
-controllo in fondo atteso 2, 2, 16, 1, 1, 2, 2, 4, 6, true, false, false; provato in
+tecnico non le assegna; ESEGUITO il 02/12/2026 dopo il backup pre182 e "CONFERMATO
+DA TOLI: sql/182": file e -REGISTRO-CANCELLAZIONI lanciati da Erika nell'editor,
+controllo in regola (2, 2, 16, 1, 1, 2, 2, 4, 6, true, false, false); provato in
 locale con 182-link-caricamento-subappaltatore-PROVA.sql come supabase_admin: 234 ok
 due volte di fila, rollback e riesecuzione provati (funzioni e trigger con la stessa
 impronta di prima), matrice TUTTO OK con e senza; richiede 29, 32, 65, 67, 71, 76,
