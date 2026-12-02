@@ -62,13 +62,15 @@ export function indiceZip(b: Uint8Array): Voce[] {
   return voci;
 }
 
-export async function estraiVoce(b: Uint8Array, voce: Voce, max: number): Promise<Uint8Array> {
+export async function estraiVoce(b: Uint8Array, voce: Voce, max: number, conta: (byteEspansi: number) => void = () => {}): Promise<Uint8Array> {
+  // conta riceve i byte davvero usciti dal decompressore, anche quelli di una bomba poi scartata
   const grande = () => new ErroreFile("troppo_grande", "File troppo grande nell'archivio");
   if (voce.espansi > max) throw grande();
   const dati = b.subarray(voce.inizio, voce.inizio + voce.compressi);
   let esito: Uint8Array;
   if (voce.metodo === 0) {
     esito = dati;
+    conta(dati.length);
   } else {
     const pezzi: Uint8Array[] = [];
     let totale = 0;
@@ -91,6 +93,7 @@ export async function estraiVoce(b: Uint8Array, voce: Voce, max: number): Promis
         const { done, value } = await lettore.read();
         if (done) break;
         totale += value.length;
+        conta(value.length);
         if (totale > voce.espansi) throw rotto();      // più di quanto dichiarato: bomba
         pezzi.push(value);
       }

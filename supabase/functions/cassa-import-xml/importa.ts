@@ -86,15 +86,18 @@ export async function importaFile(file: FileRicevuto[], canale: string, ricezion
       continue;
     }
     if (espansi > 0 && espansi + daEspandere > MAX_ESPANSI) { daDividere(nomeZip); continue; }
-    espansi += daEspandere;
     for (let n = 0; n < voci.length; n++) {
       const v = voci[n];
+      if (espansi > MAX_ESPANSI) {      // succede solo con file che si espandono oltre il dichiarato
+        await scarta(nomeZip, shaZip, f.bytes.length, new ErroreFile("bomba", "Archivio con file che si espandono oltre il dichiarato: il resto non è stato aperto"));
+        break;
+      }
       try {
         if (v.errore) throw v.errore;
         if (v.espansi > MAX_SINGOLO) throw new ErroreFile("troppo_grande", "File più grande di 5 MB");
         // due voci con lo stesso percorso: la data di ricezione sarebbe ambigua, resta vuota
         const unico = voci.filter((x) => x.nome === v.nome).length === 1;
-        await unFile(v.nome, await estraiVoce(f.bytes, v, MAX_SINGOLO), unico ? f.nome + "/" + v.nome : null);
+        await unFile(v.nome, await estraiVoce(f.bytes, v, MAX_SINGOLO, (n) => { espansi += n; }), unico ? f.nome + "/" + v.nome : null);
       } catch (x) {
         // il contenuto non si può leggere: l'impronta è quella dell'archivio e della posizione
         const sha = await impronta(new TextEncoder().encode(shaZip + "#" + n));

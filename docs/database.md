@@ -3275,7 +3275,7 @@ senza 305, il test ca2-cassa-sicurezza.sh si lancia senza 305. ROLLBACK:
 Dopo sql/306 (CA.7, fatture dei fornitori da file XML; DA ESEGUIRE dopo sql/304 e 305: backup,
 "CONFERMATO DA TOLI: sql/306", file (senza drop né delete), -REGISTRO-CANCELLAZIONI dall'editor,
 controllo in fondo atteso 4, 4, 0, 9, 0, 5, 0, 4, 4, 0, ok, 1; provato in locale con 306-...-PROVA.sql
-come supabase_admin: 175 ok tre volte, rollback con impronte identiche, matrice TUTTO OK con e
+come supabase_admin: 176 ok tre volte, rollback con impronte identiche, matrice TUTTO OK con e
 senza, 40 righe nuove tutte "no"; test gestione-task/regista/test/ca7-xml.sh; richiede 304, 305):
 tabelle NUOVE fatture_fornitori (chiave unica: paese e P.IVA del cedente, tipo, anno, numero senza
 spazi e maiuscole; stessa chiave con totale, IVA, ritenute, rate, IBAN o righe diverse = conflitto
