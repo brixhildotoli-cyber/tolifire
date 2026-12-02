@@ -3239,6 +3239,8 @@ la correzione di un campo escluso non lascia righe. service_role senza delete e 
 sulle 11 tabelle. I dati si caricano solo dopo che il titolare ha iscritto la MFA. Niente
 altro nel gestionale chiede la MFA; nessun file del sito la usa ancora (CA.22).
 ROLLBACK: 304-...-ROLLBACK.sql (editor, contiene drop; si ferma se ci sono dati o file).
+Condizione: nessun dato vero, contratti compresi, prima che il titolare abbia iscritto
+la verifica in due passaggi e prima di R.85 (o di una decisione scritta di Toli).
 Dopo sql/303 (R.57a del Regista, controllo di testi e nomi file; DA ESEGUIRE:
 backup, "CONFERMATO DA TOLI: sql/303", file (senza drop né delete: la policy si crea solo se manca),
 -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo: tutto true; provato in
