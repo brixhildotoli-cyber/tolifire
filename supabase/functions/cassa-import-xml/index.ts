@@ -1,5 +1,5 @@
-// ── CA.7 — Edge Function "cassa-import-xml" (sql/306) ───────────────────────────
-// Riceve file XML (o ZIP) di fatture elettroniche dei fornitori, li legge e li passa al
+// ── CA.7, CA.8 — Edge Function "cassa-import-xml" (sql/306) ───────────────────────────
+// Riceve file XML, .p7m (o ZIP) di fatture elettroniche dei fornitori, li legge e li passa al
 // database, che è l'unico a scrivere. La chiamano solo i collegamenti del server, con
 // l'header x-toli-segreto. DUE chiavi diverse: il canale dipende dalla chiave, non da quello
 // che c'è scritto nella richiesta.

@@ -2,6 +2,7 @@
 // file scartato non ferma gli altri. Nessun dato delle fatture nella risposta né nei log.
 import { ErroreFile } from "./errore.ts";
 import { leggiFattura } from "./fattura.ts";
+import { estraiP7m } from "./p7m.ts";
 import { estraiVoce, indiceZip, sembraZip, type Voce } from "./zip.ts";
 
 // 2 secondi di CPU a richiesta: la lettura costa circa 100 ms per MB
@@ -45,10 +46,12 @@ export async function importaFile(file: FileRicevuto[], canale: string, ricezion
     const nome = nomePulito(nomeVero);
     const sha = await impronta(bytes);
     try {
-      if (/\.p7m$/i.test(nome)) throw new ErroreFile("firmato_p7m", "File firmato .p7m: non ancora letto");
-      if (/\.zip$/i.test(nome) || sembraZip(bytes)) throw new ErroreFile("zip_annidato", "Archivio dentro un archivio: non ammesso");
-      if (!/\.xml$/i.test(nome)) throw new ErroreFile("non_xml", "Non è un file XML");
-      const f = leggiFattura(bytes);
+      // il .p7m si apre (la firma non si verifica); l'impronta nel registro è quella del file arrivato
+      const p7m = /\.p7m$/i.test(nome);
+      const contenuto = p7m ? await estraiP7m(bytes) : bytes;
+      if (/\.zip$/i.test(nome) || sembraZip(contenuto)) throw new ErroreFile("zip_annidato", "Archivio dentro un archivio: non ammesso");
+      if (!p7m && !/\.xml$/i.test(nome)) throw new ErroreFile("non_xml", "Non è un file XML");
+      const f = leggiFattura(contenuto);
       const r = await rpc("importa_fattura_fornitore", {
         sha256: sha, nome_file: nome, dimensione: bytes.length, canale,
         ricezione: chiaveRicezione !== null && Object.hasOwn(ricezioni, chiaveRicezione) ? ricezioni[chiaveRicezione] : null, ...f,

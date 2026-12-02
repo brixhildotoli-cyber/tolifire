@@ -3285,7 +3285,8 @@ proposte, segnalazioni), fatture_fornitori_scadenze (importo netto per rata, sca
 pagata_il e importo_pagato li scriverà solo segna_pagata, CA.12), fatture_fornitori_righe, fatture_xml
 (solo registro dei file: impronta SHA-256, canale, esito, motivo). Un solo scrittore:
 importa_fattura_fornitore(p), chiamata dalla Edge Function supabase/functions/cassa-import-xml
-(NON pubblicata, vedi il suo LEGGIMI.md); fatture_xml_scarta(p) scrive gli scarti. Solo il canale
+(NON pubblicata, vedi il suo LEGGIMI.md; legge anche i .p7m, CA.8, senza verificare la firma;
+test gestione-task/regista/test/ca8-p7m.sh); fatture_xml_scarta(p) scrive gli scarti. Solo il canale
 aruba crea fatture; da email, pec, pec_sdi si registra una copia di cortesia, collegata per P.IVA,
 numero e data (anche se la fattura arriva dopo). Parametro nc_proposte_massimo in cassa_parametri
 (3, da confermare con Toli). Campo assente = vuoto e segnalato, mai zero. P.IVA

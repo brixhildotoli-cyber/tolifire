@@ -18,7 +18,7 @@ const XML_NS = "http://www.w3.org/XML/1998/namespace";
 export function decodifica(b: Uint8Array): string {
   if (b.length === 0) throw new ErroreFile("vuoto", "File vuoto");
   if (b.length > MAX_XML) throw new ErroreFile("troppo_grande", "File più grande di 5 MB");
-  if (b[0] === 0x30 && (b[1] & 0x80)) throw new ErroreFile("firmato_p7m", "File firmato .p7m: non ancora letto");
+  if (b[0] === 0x30 && (b[1] & 0x80)) throw new ErroreFile("firmato_p7m", "File firmato con un nome che non finisce in .p7m");
   if ((b[0] === 0xfe && b[1] === 0xff) || (b[0] === 0xff && b[1] === 0xfe) || (b[0] === 0 && b[1] === 0x3c) || (b[0] === 0x3c && b[1] === 0)) {
     throw new ErroreFile("codifica", "Codifica dei caratteri non ammessa: serve UTF-8");
   }
