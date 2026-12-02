@@ -314,6 +314,13 @@ async function saveDdt() {
     if (payload[k] === null) delete payload[k];
   });
 
+  // F20.11 (sql/179, js/129): conto lavorazione, commessa e subappaltatore
+  if (typeof campiContoLavorazioneDDT === 'function') {
+    var conto = campiContoLavorazioneDDT();
+    if (conto === null) return;
+    Object.assign(payload, conto);
+  }
+
   var res;
 
   if (inModifica) {
@@ -479,8 +486,8 @@ doc.text('P.IVA: 02490980501 — amministrazione@toli-fire.com', 15, 30);
       startY += 6;
     }
 
-    // Tabella righe
-    var mostraPrezzi = canSeePrezzi();
+    // Tabella righe (F20.11: niente prezzi nei DDT di conto lavorazione)
+    var mostraPrezzi = canSeePrezzi() && !ddt.senza_prezzi;
     var columns = ['Codice', 'Descrizione', 'UM', 'Qta'];
     if(mostraPrezzi) columns.push('Prezzo €', 'Totale €');
 

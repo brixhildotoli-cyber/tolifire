@@ -47,7 +47,7 @@ async function fattureDeiDdt(ids) {
 async function decoraVenditeDdt() {
   if (!puoFareVenditaSemplice() || !(await verificaVenditeSempliciDisponibile())) return;
   const righe = Array.from(document.querySelectorAll('#dtbody tr[data-ddt-id]'))
-    .filter(function(tr) { return !tr.dataset.ddtScheda; });
+    .filter(function(tr) { return !tr.dataset.ddtScheda && !tr.dataset.ddtConto; });   // F20.11: il conto lavorazione non si fattura
   if (!righe.length) return;
   let fatture;
   try { fatture = await fattureDeiDdt(righe.map(function(tr) { return tr.dataset.ddtId; })); }

@@ -841,6 +841,13 @@ solo se in ritardo); sotto il box della fine lavori il riquadro "📝 Verbale di
 consegna" (PDF via email, risposta firmata o riserve registrate dalla
 segreteria, sollecito dopo 5 giorni lavorativi; silenzio-assenso spento).
 
+F20.11 (js/129, sql/179 DA ESEGUIRE; dettagli in docs/database.md "Dopo
+sql/179"): subappaltatore assente nella squadra del giorno (solo capo tecnico,
+fermo facoltativo con la causa "Subappaltatore assente"), contestazione del lavoro
+con foto tra le differenze dal cantiere, penale e trattenuta decise dal titolare
+(pagina Decisioni) e scalate dal prossimo SAL, DDT di conto lavorazione (consegna
+e rientro) con il riquadro "📦 Materiali in conto lavorazione" nella commessa.
+
 Dichiarazione di corretta messa in opera (F9.1, js/37-dichiarazione-
 messa-in-opera.js; NESSUN SQL nuovo): passo 12. Box "📄 Dichiarazione
 di corretta messa in opera" (cmd-dichiarazione, in "Commessa e

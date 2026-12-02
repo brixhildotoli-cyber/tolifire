@@ -3204,6 +3204,66 @@ authenticated e service_role non la leggono. Il portale non usa utenti Auth:
 il filtro è sul codice del link, non su auth.uid(). Classe, riferimento
 normativo, certificazione e posa non hanno ancora colonne: si aggiungono ai
 permessi quando nascono. Matrice dei 10 ruoli identica con e senza sql/300.
+Dopo sql/179 (F20.11 subappaltatori in cantiere, scelte di Erika del 02/12:
+assente segnato solo dal capo tecnico nella squadra del giorno (titolare come già
+la modifica), fermo FACOLTATIVO; penale e trattenuta le decide SOLO il titolare,
+nessun importo automatico; contestazione del capo tecnico con foto; il capo
+tecnico non vede importi nemmeno da console; DDT di conto lavorazione con i DDT
+di sempre; DA ESEGUIRE: backup, "CONFERMATO DA TOLI: sql/179", file DALL'EDITOR
+(cambia 4 vincoli: contiene "drop constraint"), -REGISTRO-CANCELLAZIONI
+dall'editor, controllo in fondo (3, 3, 13, 3, 3, 5, 6, true, false, false); provato in locale con
+179-subappaltatori-cantiere-PROVA.sql come supabase_admin: 92 ok due volte di
+fila, rollback e riesecuzione provati (funzioni e vincoli con la stessa impronta
+di prima), matrice TUTTO OK con e senza; richiede 13, 32, 35, 65, 67, 71, 133,
+149, 174, 176, 177, 178): tabelle NUOVE subappalto_assenze (commessa, giorno,
+giorno_id, subappaltatore con il nome copiato, nota, segnata_*, annullata_*; una
+per commessa, giorno e subappaltatore; lettura titolare, segreteria, capo
+tecnico, Acquisti), subappalto_trattenute (tipo penale → assenza_id | lavoro →
+differenza_id, esito applicata con importo | non_applicata, motivo, decisa_*) e
+subappalto_trattenute_sal (quanto di ogni trattenuta è scalato in ogni SAL):
+lettura SOLO titolare, segreteria, Acquisti; scrittura solo RPC; registro delle
+azioni (cancellazioni con il -REGISTRO). Colonne NUOVE
+differenze_cantiere.subappaltatore_id/_nome (tipo 'contestazione', causale
+'lavoro_subappaltatore', chi_paga 'subappaltatore', stato decisa → eseguita;
+nessun importo), ddt.commessa_id, conto_lavorazione (consegna | rientro),
+subappaltatore_id; causa 'subappaltatore' di fermi_cantiere (solo capo tecnico e
+titolare, nessun addebito al cliente). RPC segna_subappaltatore_assente(giorno,
+subappaltatore, nota) (titolare, capo tecnico; giorni passati solo il titolare;
+deve essere nella squadra), annulla_assenza_subappaltatore(id, motivo),
+contesta_lavoro_subappaltatore(commessa, subappaltatore, posizione, motivo, foto,
+nome) (solo capo tecnico; subappaltatore della squadra o con un ordine),
+decidi_trattenuta_subappalto(assenza, differenza, applica, importo, motivo) (solo
+titolare; si cambia finché niente è scalato), subappalto_cantiere_commessa
+(titolare, segreteria, capo tecnico SENZA trattenute, Acquisti),
+decisioni_subappalto(commessa o null) (titolare), subappalto_cantiere_attivo.
+Interne senza permessi: subappalto_contestabili, subappalto_avvisi e i 4 trigger.
+TRIGGER: SAL nuovo (trg_subappalto_scala_trattenute) scala le trattenute applicate
+di quel subappaltatore nella commessa fino al netto del SAL, il resto al SAL
+dopo; lordo, ritenuta e netto dei SAL NON cambiano; contestazione (la squadra
+non la chiude, con la trattenuta applicata non si annulla); DDT (conto lavorazione
+solo titolare, segreteria, capo tecnico; niente intervento o scheda; righe a
+prezzo 0). Ritoccate con una sostituzione di testo (rollback al contrario):
+registra_fermo_cantiere, portale_documenti e portale_ddt (il cliente non vede il
+conto lavorazione), crea_bozza_vendita_da_ddt (non si fattura),
+fine_lavori_commessa (le contestazioni non vanno nel verbale del cliente),
+decidi_differenza_cantiere. AVVISI al titolare penale_subappalto e
+trattenuta_subappalto (rif commesse, uno per commessa, si chiudono da soli), tipi
+di decisione della pagina Decisioni (senza deleghe: decide solo il titolare).
+Matrice: 30 righe. Sito js/129 (avvolge htmlGiornoSquadra/caricaSquadraCantiere,
+apriFermoCantiere/salvaFermoCantiere, htmlDifferenza/htmlElencoDifferenze,
+caricaOrdiniSubappaltoCommessa/htmlOrdineSubappalto/anteprimaSalSubappalto,
+apriDecisione, initDDTModal/modificaDDT/stampaDDT, caricaSchedaCommessa: riquadri
+#cmd-subappalto-cantiere e #cmd-conto-lavorazione; una riga in saveDdt e una in
+stampaDDT di js/14, data-ddt-conto in js/10, filtro in js/106). Guide info-ct-61,
+info-seg-55, info-tit-94. Prova test/subappaltatori-cantiere.spec.js (capo tecnico a
+390 px, titolare, Acquisti, segreteria, tecnico e rappresentante da console, senza
+sql/179; alla fine tutte le tabelle con le righe di prima). NON fatto: la
+contestazione non riapre la checklist di posa; il PDF dell'ordine di subappalto
+non riporta le trattenute; il capo tecnico segna l'assenza da oggi in poi. Il
+database di prova locale è SENZA sql/179 (con 174-178 come la produzione).
+ROLLBACK: 179-subappaltatori-cantiere-ROLLBACK.sql (editor; si ferma se ci sono
+DDT di conto lavorazione non eliminati; i fermi diventano 'altro').
+
 Dopo sql/177 (F20.9 fine lavori, scelte di Erika del 01/12: posizioni non
 posate SENZA BLOCCO, solo motivo obbligatorio e avviso al titolare; causa del
 ritardo da lista solo se in ritardo; verbale di consegna SOLO PDF via email,

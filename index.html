@@ -2093,6 +2093,9 @@
     <div id="cmd-richieste"></div>
     <!-- F18.23: ordini ai subappaltatori e SAL (js/111, attivi con sql/149) -->
     <div id="cmd-subappalti"></div>
+    <!-- F20.11: subappaltatori assenti e contestati, DDT di conto lavorazione (js/129, con sql/179) -->
+    <div id="cmd-subappalto-cantiere"></div>
+    <div id="cmd-conto-lavorazione"></div>
     <div id="cmd-faldone"></div>
     <!-- F19.11: POS di commessa (js/116, attivo con sql/162) -->
     <div id="cmd-pos"></div>
@@ -5797,6 +5800,23 @@
       <div class="al2 i">Fino all'aggiornamento del database la finestra della fine lavori resta quella di prima e il riquadro del verbale non compare.</div>
 
 
+      <h4 id="info-ct-61">61. 🤝 Subappaltatore assente, contestazione e conto lavorazione</h4>
+      <p>
+        Se un subappaltatore non si presenta, nella scheda <b>🏗️ Cantiere</b> della commessa, riquadro <b>👷 Squadra e mezzi del giorno</b>, premi <b>🚫 Segna assente …</b>. Puoi premere <b>Registra l'assenza</b> e basta, oppure <b>🛑 Registra e apri il Fermo</b> se la squadra si è fermata: la causa è già «Subappaltatore assente» (il Fermo è facoltativo e si può aprire anche dopo). Sotto trovi i colleghi liberi con <b>↔ Metti …</b>; per un altro subappaltatore usa <b>✏️ Modifica</b>. Il titolare riceve la proposta della penale. Se l'assenza è sbagliata premi <b>Annulla l'assenza</b> e scrivi il motivo.
+      </p>
+      <p>
+        Se il lavoro è fatto male, nel riquadro <b>📐 Differenze dal cantiere</b> premi <b>🤝 Contesta al subappaltatore</b>: scegli il subappaltatore e la posizione, scrivi cosa è fatto male e fai la <b>foto</b> (obbligatoria). Il rifacimento è a suo carico; quando ha rifatto premi <b>✔️ Rifatto</b>. La trattenuta la decide il titolare: tu vedi solo se è decisa, non gli importi.
+      </p>
+      <p>
+        Quando consegni materiali di TOLI al subappaltatore, o tornano gli avanzi, in <b>📄 Documenti</b> fai il DDT di sempre e in <b>Conto lavorazione</b> scegli <b>📤 Consegna</b> o <b>📥 Rientro</b>, la commessa e il subappaltatore. Nella commessa il riquadro <b>📦 Materiali in conto lavorazione</b> mostra cosa è uscito, cosa è rientrato e cosa ha ancora il subappaltatore.
+      </p>
+      <div class="info-esempio">
+        <b>Esempio: Rossi non arriva</b><br>
+        Alle 8 Rossi Srl non c'è e non risponde. Premi <b>🚫 Segna assente Rossi Srl</b>, scrivi «non risponde al telefono» e <b>🛑 Registra e apri il Fermo</b>. La segreteria riceve il fermo da riprogrammare, il titolare decide la penale.
+      </div>
+      <div class="al2 w">L'assenza si segna per oggi o per i giorni dopo: i giorni passati li cambia solo il titolare, come la squadra.</div>
+      <div class="al2 i">Contestare non rimette da fare la checklist di posa della posizione. Fino all'aggiornamento del database questi bottoni non compaiono.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -7170,6 +7190,19 @@
       <div class="al2 w">Silenzio-assenso del verbale: è <b>spento</b>. Accendilo (valore 1) in <b>Impostazioni</b> > <b>📏 Regole: soglie e tempi</b> («Silenzio-assenso del verbale di consegna») SOLO quando il legale ha verificato la clausola e questa è nel PDF del preventivo. Acceso, vale per i verbali mandati da quel momento: senza risposta dopo i giorni della regola «Verbale di consegna accettato dopo questi giorni di silenzio del cliente» (5) diventano accettati. Spento, la segreteria sollecita.</div>
 
 
+      <h4 id="info-tit-94">94. 🤝 Subappaltatori: penali e trattenute</h4>
+      <p>
+        Quando il capo tecnico segna un subappaltatore assente o contesta un lavoro ricevi un avviso: lo trovi in <b>⚖️ Decisioni</b> come «🚫 Penale al subappaltatore» o «🤝 Trattenuta al subappaltatore». Premi <b>✅ Approva</b>, <b>❌ Rifiuta</b> o <b>⚖️ Decidi</b>: si apre l'elenco e per ogni caso scegli <b>Applico</b> (con importo e motivo) o <b>Non applico</b> (con il motivo). Nessun importo è automatico. Decidi anche dalla commessa, riquadro <b>🤝 Subappaltatori: assenze e contestazioni</b>, e puoi cambiare finché niente è stato scalato in un SAL.
+      </p>
+      <p>
+        L'importo si scala dal prossimo SAL di quel subappaltatore nella commessa, al massimo fino al netto del SAL (il resto passa al SAL dopo). Senza un ordine di subappalto resta registrato e si scala quando c'è un SAL. I SAL già registrati non cambiano. Importi e motivi li vedono titolare, segreteria e Acquisti; il capo tecnico no.
+      </p>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Rossi Srl è mancato il 2 dicembre: applichi la penale di 200 €, motivo «penale da contratto». Al SAL con netto 950 € Acquisti legge «trattenute − 200 → da pagare 750». La contestazione su P-07 la lasci senza trattenuta: «ha rifatto subito».
+      </div>
+      <div class="al2 i">Il fermo del cantiere con causa «Subappaltatore assente» lo apre il capo tecnico solo se serve: non è un'uscita a vuoto da addebitare al cliente.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -7933,6 +7966,19 @@
       <div class="al2 i">Nel riquadro vedi anche i giorni lavorativi stimati ed effettivi e le posizioni non posate scritte dal capo tecnico alla fine lavori.</div>
 
 
+
+      <h4 id="info-seg-55">55. 🤝 Subappaltatori: trattenute e DDT di conto lavorazione</h4>
+      <p>
+        Nella commessa il riquadro <b>🤝 Subappaltatori: assenze e contestazioni</b> mostra le assenze segnate dal capo tecnico, i lavori contestati e la decisione del titolare con l'importo. In <b>🤝 Ordini ai subappaltatori</b> leggi <b>🔻 Da scalare nel prossimo SAL</b>; registrato il SAL, sotto trovi «trattenute − … → da pagare …»: <b>paga quell'importo</b>, il netto del SAL resta quello di prima della trattenuta.
+      </p>
+      <p>
+        Per i materiali di TOLI dati al subappaltatore fai il DDT di sempre (<b>+ Nuovo DDT</b>) e in <b>Conto lavorazione</b> scegli <b>📤 Consegna al subappaltatore</b> o <b>📥 Rientro dal subappaltatore</b>, la commessa (il cliente si compila da solo) e il subappaltatore. Sul PDF il destinatario è il subappaltatore (TOLI FIRE per il rientro) e non ci sono prezzi. Nella commessa il riquadro <b>📦 Materiali in conto lavorazione</b> dice cosa è uscito e cosa è rientrato. I DDT normali restano uguali.
+      </p>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Consegni a Rossi Srl 10 porte REI per la commessa 2026-014 (DDT di consegna) e ne tornano 2 (DDT di rientro): nella commessa leggi uscito 10, rientrato 2, dal subappaltatore 8.
+      </div>
+      <div class="al2 w">Scrivi il materiale allo stesso modo (stesso codice e descrizione) nella consegna e nel rientro, altrimenti restano due righe diverse. Il DDT di conto lavorazione non si fattura e il cliente non lo vede nel portale.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -12761,6 +12807,7 @@
 <script defer src="js/126-giornale-caposquadra.js?v=202612020946"></script>
 <script defer src="js/127-differenze-cantiere.js?v=202612020946"></script>
 <script defer src="js/128-fine-lavori.js?v=202612020946"></script>
+<script defer src="js/129-subappaltatori-cantiere.js?v=202612020946"></script>
 <script defer src="js/19-init.js?v=202612020946"></script>
 
 
