@@ -3272,6 +3272,28 @@ solo il calendario fiscale, mai le regole. Dopo sql/305 il controllo di sql/304 
 tabella, una policy e un registro in più, 4 funzioni in più e 9 parametri; la sua PROVA passa con e
 senza 305, il test ca2-cassa-sicurezza.sh si lancia senza 305. ROLLBACK:
 305-...-ROLLBACK.sql (editor, contiene drop; si ferma se ci sono importi; prima di quello di 304).
+Dopo sql/306 (CA.7, fatture dei fornitori da file XML; DA ESEGUIRE dopo sql/304 e 305: backup,
+"CONFERMATO DA TOLI: sql/306", file (senza drop né delete), -REGISTRO-CANCELLAZIONI dall'editor,
+controllo in fondo atteso 4, 4, 0, 9, 0, 5, 0, 4, 4, 0, ok; provato in locale con 306-...-PROVA.sql
+come supabase_admin: 159 ok tre volte, rollback con impronte identiche, matrice TUTTO OK con e
+senza, 40 righe nuove tutte "no"; test gestione-task/regista/test/ca7-xml.sh; richiede 304, 305):
+tabelle NUOVE fatture_fornitori (chiave unica: paese e P.IVA del cedente, tipo, anno, numero senza
+spazi e maiuscole; totale, imponibile, IVA, ritenuta, da_pagare calcolato, esigibilità I/D/S o
+misto, riepilogo con Natura, data di ricezione SDI con la fonte, note di credito collegate o
+proposte, segnalazioni), fatture_fornitori_scadenze (importo netto per rata, scadenza dell'XML;
+pagata_il e importo_pagato li scriverà solo segna_pagata, CA.12), fatture_fornitori_righe, fatture_xml
+(solo registro dei file: impronta SHA-256, canale, esito, motivo). Un solo scrittore:
+importa_fattura_fornitore(p), chiamata dalla Edge Function supabase/functions/cassa-import-xml
+(NON pubblicata, vedi il suo LEGGIMI.md); fatture_xml_scarta(p) scrive gli scarti. Solo il canale
+aruba crea fatture; da email, pec, pec_sdi si registra una copia di cortesia, collegata per P.IVA,
+numero e data (anche se la fattura arriva dopo). Campo assente = vuoto e segnalato, mai zero. P.IVA
+dell'azienda da impostazioni.piva: se manca si ferma. Lettura, solo service_role:
+ritenuta_f24_il(data del pagamento) (F24 del mese dopo, dal calendario di sql/305),
+fatture_fornitori_f24() (vera, prevista o da_verificare), fatture_fornitori_da_completare() (cosa
+manca; il compito lo creerà il motore del Regista). Nessun permesso di tabella, nemmeno a
+service_role; policy con cassa_accesso_ok() come seconda serratura; registro azioni senza le
+colonne dei dati. F23.2 non crea fatture_fornitori: estende queste. ROLLBACK:
+306-...-ROLLBACK.sql (editor, contiene drop; si ferma se ci sono righe; prima di quello di 305).
 Dopo sql/303 (R.57a del Regista, controllo di testi e nomi file; DA ESEGUIRE:
 backup, "CONFERMATO DA TOLI: sql/303", file (senza drop né delete: la policy si crea solo se manca),
 -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo: tutto true; provato in
