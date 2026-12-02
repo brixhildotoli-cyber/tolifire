@@ -3261,7 +3261,7 @@ posizioni non tolte; le foto arrivano «da assegnare» e non contano finché il 
 tecnico non le assegna; DA ESEGUIRE: backup, "CONFERMATO DA TOLI: sql/182", file
 (se il server MCP lo rifiuta, dall'editor), -REGISTRO-CANCELLAZIONI dall'editor,
 controllo in fondo atteso 2, 2, 16, 1, 1, 2, 2, 4, 6, true, false, false; provato in
-locale con 182-link-caricamento-subappaltatore-PROVA.sql come supabase_admin: 233 ok
+locale con 182-link-caricamento-subappaltatore-PROVA.sql come supabase_admin: 234 ok
 due volte di fila, rollback e riesecuzione provati (funzioni e trigger con la stessa
 impronta di prima), matrice TUTTO OK con e senza; richiede 29, 32, 65, 67, 71, 76,
 174, 179): tabelle NUOVE link_caricamento (commessa, subappaltatore con il nome copiato,
@@ -3282,7 +3282,7 @@ commesse-documenti, percorso prenotato da meno di 30 minuti dal link del codice 
 x-carica-token; nessuna lettura, sovrascrittura o cancellazione). Codice
 inesistente, revocato, chiuso o commessa in fine_lavori/chiusa/annullata: sempre
 28000 «Link non valido o non più attivo». Limiti in limiti_foto_link(): JPEG, PNG,
-WEBP; 10 MB; 100 foto al giorno e 500 per link. GESTIONALE: crea_link_caricamento(
+WEBP; 10 MB; 100 foto al giorno e 200 per link. GESTIONALE: crea_link_caricamento(
 commessa, subappaltatore) (solo capo tecnico; subappaltatore della squadra o con un
 ordine, subappalto_contestabili; restituisce il codice UNA volta e chiude il link
 attivo di prima), revoca_link_caricamento(link) (capo tecnico, titolare),
