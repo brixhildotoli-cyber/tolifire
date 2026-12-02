@@ -855,6 +855,12 @@ posate/previste e non si scrive a mano (scollegando torna quella a mano); SAL
 proposto = totale della commessa (preventivo + extra accettati) × %, solo titolare,
 solo un numero. "Segna Fine lavori" resta premibile con posizioni non posate.
 
+F20.14 (js/131 e js/02, sql/182 DA ESEGUIRE; dettagli in docs/database.md "Dopo
+sql/182"): sotto il giornale di cantiere il riquadro "📥 Foto dei subappaltatori":
+il capo tecnico crea un link per un subappaltatore (vale fino a fine lavori, si
+revoca), il subappaltatore senza login carica foto per posizione, il capo tecnico
+le assegna a una posizione o a un punto della checklist di posa, o le scarta.
+
 Dichiarazione di corretta messa in opera (F9.1, js/37-dichiarazione-
 messa-in-opera.js; NESSUN SQL nuovo): passo 12. Box "📄 Dichiarazione
 di corretta messa in opera" (cmd-dichiarazione, in "Commessa e

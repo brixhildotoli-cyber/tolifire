@@ -5831,6 +5831,23 @@
       <div class="al2 w">Una porta con la checklist a metà non conta come posata. Se una lavorazione non ha punti di checklist di posa non si può scegliere: la % della fase resta a mano.</div>
       <div class="al2 i">Se restano posizioni da posare puoi segnare lo stesso <b>Fine lavori</b>: scrivi il motivo. Fino all'aggiornamento del database la finestra della fase resta quella di prima.</div>
 
+      <h4 id="info-ct-63">63. 📥 Foto dei subappaltatori con il link</h4>
+      <p>
+        Per avere le foto da un subappaltatore senza dargli un utente: nella commessa, scheda <b>🏗️ Cantiere</b>, sotto il giornale c'è il riquadro <b>📥 Foto dei subappaltatori</b>. Scegli il subappaltatore (della squadra del giorno o con un ordine) e premi <b>🔗 Crea il link</b>, poi <b>📋 Copia il link</b> e mandaglielo. Il link si vede solo in quel momento: se si perde ne crei uno nuovo, e quello di prima smette di funzionare. Aprendolo vede solo il codice della commessa e le posizioni, e carica le foto.
+      </p>
+      <p>
+        Il link vale fino a <b>fine lavori</b>; se la commessa torna in corso non si riapre, se ne crea un altro. Per fermarlo prima premi <b>🔒 Revoca</b> (può farlo anche il titolare): smette subito.
+      </p>
+      <p>
+        Le foto arrivano sotto la posizione, <b>da assegnare</b>. Per ognuna controlla la posizione, scegli se vale solo per la posizione o per un punto della checklist di posa e premi <b>✅ Assegna</b>; oppure <b>🗑️ Scarta</b> con il motivo. Finché non la assegni non è una foto di posa e non conta nell'avanzamento.
+      </p>
+      <div class="info-esempio">
+        <b>Esempio: Rossi posa P-07</b><br>
+        Rossi apre il link dal telefono, sceglie P-07 e manda la foto della targhetta. Tu la trovi sotto P-07, scegli «Checklist: Foto della targhetta» e premi <b>✅ Assegna</b>: il punto è fatto.
+      </div>
+      <div class="al2 w">Chi ha il link può caricare foto: mandalo solo al subappaltatore. Solo foto (JPEG, PNG, WEBP), al massimo 10 MB l'una, 100 al giorno.</div>
+      <div class="al2 i">Non arriva un avviso quando c'è una foto nuova: guarda il riquadro. Fino all'aggiornamento del database il riquadro non compare.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -7229,6 +7246,16 @@
         Commessa da 12.000 € con 3 porte posate su 6: avanzamento 50%, SAL proposto 6.000 €.
       </div>
       <div class="al2 w">Il numero vale quanto le % delle fasi: quelle a mano le scrive il capo tecnico. Controlla prima di fatturare.</div>
+      <div class="al2 i">Fino all'aggiornamento del database il riquadro non compare.</div>
+
+      <h4 id="info-tit-96">96. 📥 Foto dei subappaltatori con il link</h4>
+      <p>
+        Il capo tecnico può mandare a un subappaltatore un link per caricare le foto del cantiere senza utente: vede solo il codice della commessa e le posizioni. Nella commessa, scheda <b>🏗️ Cantiere</b>, sotto il giornale, il riquadro <b>📥 Foto dei subappaltatori</b> mostra i link e le foto arrivate. Con <b>🔒 Revoca</b> un link smette subito; a fine lavori si chiude da solo. Le foto le assegna o le scarta il capo tecnico.
+      </p>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Il rapporto con il subappaltatore finisce prima: apri la commessa, premi <b>🔒 Revoca</b> e il suo link non funziona più. Le foto già mandate restano.
+      </div>
       <div class="al2 i">Fino all'aggiornamento del database il riquadro non compare.</div>
 
 <h4>Regole pratiche</h4>
@@ -12837,6 +12864,7 @@
 <script defer src="js/128-fine-lavori.js?v=202612021452"></script>
 <script defer src="js/129-subappaltatori-cantiere.js?v=202612021452"></script>
 <script defer src="js/130-avanzamento-calcolato.js?v=202612021452"></script>
+<script defer src="js/131-link-caricamento.js?v=202612021452"></script>
 <script defer src="js/19-init.js?v=202612021452"></script>
 
 

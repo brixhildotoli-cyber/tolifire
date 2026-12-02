@@ -13,6 +13,7 @@ function portaleLinkNonValido() {
 }
 
 async function checkPortaleCliente() {
+  if(CARICA_TOKEN) return await checkLinkCaricamento();   // F20.14: link del subappaltatore
   if(!PORTALE_TOKEN) return false;
 
   // Mostra solo il portale
@@ -372,6 +373,109 @@ async function scaricaPortale(path, nomeFile) {
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
+}
+
+// ── F20.14 LINK DI CARICAMENTO DEL SUBAPPALTATORE (?carica=<codice>) ──
+// Senza login, stesso schema del portale clienti: il codice va alle RPC
+// (link_caricamento_apri, prenota_foto_link, conferma_foto_link, sql/182) e,
+// per il file, nell'intestazione x-carica-token. Si vedono solo il codice
+// della commessa e le posizioni (codice e ubicazione). Il nome del file lo
+// decide il database; la foto arriva «da assegnare» al capo tecnico (js/131).
+// Senza sql/182 il link dice «non valido».
+const CARICA_TOKEN = new URLSearchParams(window.location.search).get('carica') || '';
+const TIPI_FOTO_CARICA = ['image/jpeg', 'image/png', 'image/webp'];
+const LIMITE_FOTO_CARICA = 10 * 1024 * 1024;
+let dbCarica = null;
+let caricaInCorso = false;
+let caricaFatte = 0;
+
+function scriviPaginaCarica(html) {
+  let pg = ge('pg-carica-foto');
+  if(!pg) {
+    pg = document.createElement('div');
+    pg.className = 'page';
+    pg.id = 'pg-carica-foto';
+    ge('app').appendChild(pg);
+  }
+  pg.innerHTML = '<div style="max-width:560px;margin:0 auto;padding:16px;box-sizing:border-box">' +
+    '<div style="display:flex;align-items:center;gap:12px;padding:8px 0 16px"><div style="font-size:26px">🔥</div>' +
+    '<div><div style="font-size:18px;font-weight:700;color:var(--g)">Toli Fire</div><div style="font-size:13px;color:var(--m)">Foto del cantiere</div></div></div>' +
+    html + '</div>';
+  document.querySelectorAll('.page').forEach(function(p){ p.classList.toggle('on', p === pg); });
+}
+
+function caricaLinkNonValido() {
+  scriviPaginaCarica('<div class="card" data-carica-non-valido style="text-align:center;padding:32px 16px;color:var(--m)">Link non valido o non più attivo.<br><span style="font-size:13px">Chiedi un nuovo link a Toli Fire.</span></div>');
+}
+
+async function checkLinkCaricamento() {
+  ge('lp').style.display = 'none';
+  const nav = ge('nav'); if(nav) nav.style.display = 'none';
+  ge('app').style.display = 'block';
+  scriviPaginaCarica('<div class="load">Caricamento...</div>');
+  dbCarica = supabase.createClient(SU, SK, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { 'apikey': SK, 'Authorization': 'Bearer ' + SK, 'x-carica-token': CARICA_TOKEN } }
+  });
+  const r = await dbCarica.rpc('link_caricamento_apri', { p_token: CARICA_TOKEN });
+  if(r.error && typeof erroreDiRete === 'function' && erroreDiRete(r.error)) {
+    scriviPaginaCarica('<div class="card" style="text-align:center;padding:32px 16px">Connessione assente.<br><button type="button" class="btn p" style="margin-top:14px" onclick="checkLinkCaricamento()">Riprova</button></div>');
+    return true;
+  }
+  if(r.error || !r.data) { caricaLinkNonValido(); return true; }
+  const posizioni = r.data.posizioni || [];
+  scriviPaginaCarica('<div class="card" style="padding:16px">' +
+    '<div style="font-size:15px;margin-bottom:12px">Commessa <b>' + esc(r.data.codice || '') + '</b></div>' +
+    (posizioni.length
+      ? '<div class="f"><label for="carica-posizione">1. Scegli la posizione</label><select id="carica-posizione" style="width:100%;font-size:16px">' +
+        '<option value="">Altro / non so</option>' +
+        posizioni.map(function(p) { return '<option value="' + esc(p.id) + '">' + esc(p.codice + (p.ubicazione ? ' · ' + p.ubicazione : '')) + '</option>'; }).join('') + '</select></div>'
+      : '') +
+    '<label class="btn p" style="width:100%;justify-content:center;padding:14px;font-size:16px;box-sizing:border-box;cursor:pointer">📷 ' + (posizioni.length ? '2. ' : '') + 'Scatta o scegli le foto' +
+    '<input type="file" id="carica-foto" accept="image/jpeg,image/png,image/webp" multiple style="display:none" onchange="caricaFotoLink(this)"></label>' +
+    '<div style="font-size:12px;color:var(--m);margin-top:8px">Solo foto, al massimo 10 MB l\'una. Le foto arrivano al capo tecnico di Toli Fire.</div>' +
+    '<div id="carica-esito" style="margin-top:12px"></div></div>');
+  return true;
+}
+
+async function inviaFotoLink(originale, posizione) {
+  let file = originale;
+  if(typeof ridimensionaFotoGiornale === 'function') file = await ridimensionaFotoGiornale(originale);
+  if(TIPI_FOTO_CARICA.indexOf(file.type) < 0) return { errore: 'si caricano solo foto JPEG, PNG o WEBP' };
+  if(file.size > LIMITE_FOTO_CARICA) return { errore: 'foto troppo grande (oltre 10 MB)' };
+  const pren = await dbCarica.rpc('prenota_foto_link', { p_token: CARICA_TOKEN, p_posizione_id: posizione || null, p_tipo: file.type, p_dimensione: file.size });
+  if(pren.error) return { errore: pren.error.message, chiuso: pren.error.code === '28000' };
+  const up = await dbCarica.storage.from('commesse-documenti').upload(pren.data.percorso, file, { upsert: false, contentType: file.type });
+  if(up.error) return { errore: 'non caricata, riprova' };
+  const conf = await dbCarica.rpc('conferma_foto_link', { p_token: CARICA_TOKEN, p_foto_id: pren.data.foto_id });
+  if(conf.error) return { errore: conf.error.message, chiuso: conf.error.code === '28000' };
+  return { ok: true };
+}
+
+async function caricaFotoLink(input) {
+  const foto = Array.from(input.files || []);
+  if(!foto.length || caricaInCorso) return;
+  const sel = ge('carica-posizione');
+  const posizione = sel ? sel.value : '';
+  const esito = ge('carica-esito');
+  const errori = [];
+  let ok = 0;
+  caricaInCorso = true;
+  input.disabled = true;
+  if(sel) sel.disabled = true;
+  for(let i = 0; i < foto.length; i++) {
+    esito.innerHTML = '<div class="al2 i" style="margin:0">⏳ Foto ' + (i + 1) + ' di ' + foto.length + '...</div>';
+    let r;
+    try { r = await inviaFotoLink(foto[i], posizione); } catch(e) { r = { errore: 'non caricata, riprova' }; }
+    if(r.chiuso) { caricaInCorso = false; caricaLinkNonValido(); return; }
+    if(r.ok) { ok++; caricaFatte++; } else errori.push((foto[i].name || 'foto') + ': ' + r.errore);
+  }
+  caricaInCorso = false;
+  input.disabled = false;
+  input.value = '';
+  if(sel) sel.disabled = false;
+  esito.innerHTML = (ok ? '<div class="al2 ok" data-carica-ok style="margin:0 0 8px">✅ ' + (ok === 1 ? '1 foto inviata' : ok + ' foto inviate') + (caricaFatte > ok ? ' (' + caricaFatte + ' in tutto)' : '') + '</div>' : '') +
+    errori.map(function(e) { return '<div class="al2 e" style="margin:0 0 6px">' + esc(e) + '</div>'; }).join('');
 }
 
 function toggleNavMobile() {

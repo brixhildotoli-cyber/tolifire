@@ -327,7 +327,7 @@ async function caricaSchedaCommessa(commessaId) {
   if (ge('cmd-faldone')) ge('cmd-faldone').innerHTML = '';
   if (ge('cmd-squadra')) ge('cmd-squadra').innerHTML = '';
   ['cmd-cronoprogramma', 'cmd-avanzamento', 'cmd-avanzamento-cantiere'].forEach(function(id) { if (ge(id)) ge(id).innerHTML = ''; });
-  ['cmd-giornale', 'cmd-ore', 'cmd-ore-compatto'].forEach(function(id) { if (ge(id)) ge(id).innerHTML = ''; });
+  ['cmd-giornale', 'cmd-foto-subappaltatori', 'cmd-ore', 'cmd-ore-compatto'].forEach(function(id) { if (ge(id)) ge(id).innerHTML = ''; });
   ['cmd-lavori-extra', 'cmd-lavori-extra-avviso', 'cmd-lavori-extra-compatto', 'cmd-chiusura', 'cmd-dichiarazione', 'cmd-fattura-finale'].forEach(function(id) { if (ge(id)) ge(id).innerHTML = ''; });
   // F8.1: scheda cantiere (js/32): sceglie la scheda da mostrare.
   if (typeof preparaSchedaCantiere === 'function') preparaSchedaCantiere(commessaId);

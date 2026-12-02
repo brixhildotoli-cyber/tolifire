@@ -3225,6 +3225,62 @@ lo chiama (aggancio in R.57d). Documento: {"tipo", "parti": [{"posizione",
 "testo"}], "file": [nomi]}; formato sconosciuto, vuoto, verso diverso da 'cliente' o
 errore = bloccato (chi la chiama tratta come bloccato anche NULL).
 ROLLBACK: 303-...-ROLLBACK.sql (editor, contiene drop).
+Dopo sql/182 (F20.14 link di caricamento per il subappaltatore, scelte di Erika del
+02/12: il link lo crea il capo tecnico e vale fino a fine lavori, revocabile a mano
+da capo tecnico o titolare, mai riaperto; chi lo apre vede solo codice commessa e
+posizioni non tolte; le foto arrivano «da assegnare» e non contano finché il capo
+tecnico non le assegna; DA ESEGUIRE: backup, "CONFERMATO DA TOLI: sql/182", file
+(se il server MCP lo rifiuta, dall'editor), -REGISTRO-CANCELLAZIONI dall'editor,
+controllo in fondo atteso 2, 2, 15, 1, 1, 2, 2, 4, 6, true, false, false; provato in
+locale con 182-link-caricamento-subappaltatore-PROVA.sql come supabase_admin: 186 ok
+due volte di fila, rollback e riesecuzione provati (funzioni e trigger con la stessa
+impronta di prima), matrice TUTTO OK con e senza; richiede 29, 32, 67, 71, 76, 174,
+179): tabelle NUOVE link_caricamento (commessa, subappaltatore con il nome copiato,
+token_hash = impronta SHA-256 del codice, creato_*, chiuso_il/_motivo revocato |
+sostituito | fine_lavori | chiusa | annullata; uno attivo per commessa e
+subappaltatore) e foto_link_caricamento (link, commessa, posizione_indicata_id,
+storage_path <commessa>/cantiere/sub_..., tipo, peso, stato attesa | da_assegnare |
+assegnata | scartata, posizione_id, punto_id, documento_id, motivo_scarto, deciso_*):
+lettura titolare e capo tecnico (del link tutte le colonne TRANNE token_hash, che
+non legge nessuno e non va nel registro), scrittura solo RPC; registro azioni
+(cancellazioni con il -REGISTRO). SENZA LOGIN (solo anon, negate a chi ha il login),
+con il codice di 64 caratteri: link_caricamento_apri(token) → codice e posizioni
+(id, codice, ubicazione); prenota_foto_link(token, posizione o null, tipo, peso) →
+percorso deciso dal database; conferma_foto_link(token, foto) controlla tipo e peso
+VERI del file in storage.objects; foto_link_caricabile(percorso, metadati) per la
+regola NUOVA foto_link_caricamento su storage.objects (solo INSERT di anon in
+commesse-documenti, percorso prenotato da meno di 30 minuti dal link del codice in
+x-carica-token; nessuna lettura, sovrascrittura o cancellazione). Codice
+inesistente, revocato, chiuso o commessa in fine_lavori/chiusa/annullata: sempre
+28000 «Link non valido o non più attivo». Limiti in limiti_foto_link(): JPEG, PNG,
+WEBP; 10 MB; 100 foto al giorno e 500 per link. GESTIONALE: crea_link_caricamento(
+commessa, subappaltatore) (solo capo tecnico; subappaltatore della squadra o con un
+ordine, subappalto_contestabili; restituisce il codice UNA volta e chiude il link
+attivo di prima), revoca_link_caricamento(link) (capo tecnico, titolare),
+link_caricamento_commessa(commessa) (capo tecnico, titolare), assegna_foto_link(
+foto, posizione, punto o null) (solo capo tecnico, commessa non chiusa; crea il
+documento della cartella cantiere; con il punto, solo punti con la foto, vale come
+foto di posa con posa_punto_valido di sql/174), scarta_foto_link(foto, motivo) (solo
+capo tecnico), link_caricamento_attivo. Interne senza permessi: limiti_foto_link,
+nome_link_caricamento, link_caricamento_da_token, link_caricamento_obbligatorio e il
+TRIGGER trg_commesse_chiudi_link (fine lavori, chiusa, annullata: chiude i link; se
+fallisce ferma il cambio di stato). Finché non è assegnata la foto NON ha la riga in
+commesse_documenti (js/89 conta le immagini della cartella cantiere). Matrice: 20
+righe. Sito: pagina ?carica=<codice> in js/02 (checkLinkCaricamento, chiamata da
+checkPortaleCliente: niente login, niente avvio del gestionale, niente service
+worker; foto rimpicciolite con ridimensionaFotoGiornale) e js/131 (avvolge
+caricaGiornaleCantiere: riquadro «📥 Foto dei subappaltatori» sotto il giornale,
+#cmd-foto-subappaltatori); link_caricamento_commessa in RPC_SOLA_LETTURA_DB di
+js/01. Guide info-ct-63, info-tit-96. Prova test/link-caricamento.spec.js. LIMITI:
+il bucket accetta file fino a 50 MB, quindi un file oltre i 10 MB o di un altro tipo
+può arrivare nel bucket (se lo storage non passa i metadati alla regola) ma la
+conferma lo rifiuta e nessuno lo vede; le foto scartate restano nel bucket senza
+documento. NON fatto: avviso o Cosa tocca a me per le foto arrivate, annullare
+un'assegnazione (si corregge con «↩️ Da fare» e togliendo il documento). Il database
+di prova locale è SENZA sql/182 (con 174-180).
+ROLLBACK: 182-link-caricamento-subappaltatore-ROLLBACK.sql (editor, contiene drop;
+si ferma se ci sono foto da assegnare).
+
 Dopo sql/180 (F20.12 avanzamento calcolato e SAL proposto, scelte di Erika del
 02/12: la % di una fase collegata a una lavorazione è posate/previste e non si
 scrive a mano; il collegamento lo sceglie chi modifica le fasi, mai automatico;
