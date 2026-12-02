@@ -7,7 +7,10 @@
 //   - le foto arrivano «da assegnare» (pagina ?carica=<codice> di js/02): il
 //     capo tecnico le assegna a una posizione o a un punto con la foto della
 //     checklist di posa (regole di sql/174), o le scarta con il motivo. Finché
-//     non sono assegnate non sono documenti della commessa e non contano.
+//     non sono assegnate non sono documenti della commessa e non contano;
+//   - avviso 'foto_subappaltatori' al capo tecnico (uno per commessa: lo crea,
+//     lo aggiorna e lo chiude il database): si vede negli avvisi e in Cosa
+//     tocca a me con la fonte di sempre (js/46 'avvisi-aperti').
 // Riquadro «📥 Foto dei subappaltatori» sotto il giornale di cantiere (js/35,
 // avvolge caricaGiornaleCantiere). Senza sql/182 (link_caricamento_attivo)
 // non compare niente.
@@ -15,6 +18,10 @@
 const LINKC = { attivo: null, dati: null, commessa: null, scarta: null };
 const RUOLI_LINK_CARICAMENTO = ['titolare', 'capo_tecnico'];
 const MOTIVI_LINK_CHIUSO = { revocato: 'revocato', sostituito: 'sostituito da un link nuovo', fine_lavori: 'chiuso a fine lavori', chiusa: 'commessa chiusa', annullata: 'commessa annullata' };
+
+if (typeof TIPI_AVVISO !== 'undefined' && TIPI_AVVISO && !TIPI_AVVISO.foto_subappaltatori) {
+  TIPI_AVVISO.foto_subappaltatori = { icona: '📥', nome: 'Foto dei subappaltatori da assegnare' };
+}
 
 async function verificaLinkCaricamentoDisponibile() {
   if (LINKC.attivo !== null) return LINKC.attivo;
@@ -208,10 +215,16 @@ async function assegnaFotoLink(el) {
   el.disabled = false;
   if (error) { toast('Foto non assegnata: ' + error.message, 'err'); return; }
   toast('Foto assegnata a ' + ((data && data.posizione) || 'la posizione') + ' ✓', 'ok');
+  aggiornaAvvisoFotoLink();
   const c = LINKC.commessa;
   await ricaricaLinkCaricamento();
   if (punto && typeof ricaricaChecklistPosa === 'function') await ricaricaChecklistPosa();
   else if (c && typeof caricaDocumentiCommessa === 'function' && ge('cmd-documenti-finali')) caricaDocumentiCommessa(c).catch(function() {});
+}
+
+// Il numero dell'avviso è cambiato (o l'avviso si è chiuso): campanella aggiornata
+function aggiornaAvvisoFotoLink() {
+  if (typeof ricaricaDopoAzioneAvviso === 'function') ricaricaDopoAzioneAvviso().catch(function() {});
 }
 
 function apriScartaFotoLink(el) {
@@ -233,6 +246,7 @@ async function scartaFotoLink() {
   LINKC.scarta = null;
   closeM('m-scarta-foto-link');
   toast('Foto scartata ✓', 'ok');
+  aggiornaAvvisoFotoLink();
   await ricaricaLinkCaricamento();
 }
 

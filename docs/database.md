@@ -3231,11 +3231,11 @@ da capo tecnico o titolare, mai riaperto; chi lo apre vede solo codice commessa 
 posizioni non tolte; le foto arrivano «da assegnare» e non contano finché il capo
 tecnico non le assegna; DA ESEGUIRE: backup, "CONFERMATO DA TOLI: sql/182", file
 (se il server MCP lo rifiuta, dall'editor), -REGISTRO-CANCELLAZIONI dall'editor,
-controllo in fondo atteso 2, 2, 15, 1, 1, 2, 2, 4, 6, true, false, false; provato in
-locale con 182-link-caricamento-subappaltatore-PROVA.sql come supabase_admin: 186 ok
+controllo in fondo atteso 2, 2, 16, 1, 1, 2, 2, 4, 6, true, false, false; provato in
+locale con 182-link-caricamento-subappaltatore-PROVA.sql come supabase_admin: 233 ok
 due volte di fila, rollback e riesecuzione provati (funzioni e trigger con la stessa
-impronta di prima), matrice TUTTO OK con e senza; richiede 29, 32, 67, 71, 76, 174,
-179): tabelle NUOVE link_caricamento (commessa, subappaltatore con il nome copiato,
+impronta di prima), matrice TUTTO OK con e senza; richiede 29, 32, 65, 67, 71, 76,
+174, 179): tabelle NUOVE link_caricamento (commessa, subappaltatore con il nome copiato,
 token_hash = impronta SHA-256 del codice, creato_*, chiuso_il/_motivo revocato |
 sostituito | fine_lavori | chiusa | annullata; uno attivo per commessa e
 subappaltatore) e foto_link_caricamento (link, commessa, posizione_indicata_id,
@@ -3262,9 +3262,14 @@ foto, posizione, punto o null) (solo capo tecnico, commessa non chiusa; crea il
 documento della cartella cantiere; con il punto, solo punti con la foto, vale come
 foto di posa con posa_punto_valido di sql/174), scarta_foto_link(foto, motivo) (solo
 capo tecnico), link_caricamento_attivo. Interne senza permessi: limiti_foto_link,
-nome_link_caricamento, link_caricamento_da_token, link_caricamento_obbligatorio e il
-TRIGGER trg_commesse_chiudi_link (fine lavori, chiusa, annullata: chiude i link; se
-fallisce ferma il cambio di stato). Finché non è assegnata la foto NON ha la riga in
+nome_link_caricamento, link_caricamento_da_token, link_caricamento_obbligatorio,
+avvisa_foto_subappaltatori e il TRIGGER trg_commesse_chiudi_link (fine lavori, chiusa, annullata: chiude i link; se
+fallisce ferma il cambio di stato). AVVISO foto_subappaltatori al ruolo capo
+tecnico (rif commesse, uno aperto per commessa, non urgente, senza scadenza): «Commessa
+X: N foto dei subappaltatori da assegnare», creato o aggiornato da conferma_foto_link
+(contesto anon: creato_da vuoto), aggiornato o chiuso da assegna_foto_link e
+scarta_foto_link (chiuso a mano non rinasce finché non arriva un'altra foto; se
+fallisce solo warning, la foto passa). Finché non è assegnata la foto NON ha la riga in
 commesse_documenti (js/89 conta le immagini della cartella cantiere). Matrice: 20
 righe. Sito: pagina ?carica=<codice> in js/02 (checkLinkCaricamento, chiamata da
 checkPortaleCliente: niente login, niente avvio del gestionale, niente service
@@ -3275,11 +3280,10 @@ js/01. Guide info-ct-63, info-tit-96. Prova test/link-caricamento.spec.js. LIMIT
 il bucket accetta file fino a 50 MB, quindi un file oltre i 10 MB o di un altro tipo
 può arrivare nel bucket (se lo storage non passa i metadati alla regola) ma la
 conferma lo rifiuta e nessuno lo vede; le foto scartate restano nel bucket senza
-documento. NON fatto: avviso o Cosa tocca a me per le foto arrivate, annullare
-un'assegnazione (si corregge con «↩️ Da fare» e togliendo il documento). Il database
+documento. NON fatto: annullare un'assegnazione (si corregge con «↩️ Da fare» e togliendo il documento). Il database
 di prova locale è SENZA sql/182 (con 174-180).
 ROLLBACK: 182-link-caricamento-subappaltatore-ROLLBACK.sql (editor, contiene drop;
-si ferma se ci sono foto da assegnare).
+si ferma se ci sono foto da assegnare; chiude gli avvisi aperti del tipo).
 
 Dopo sql/180 (F20.12 avanzamento calcolato e SAL proposto, scelte di Erika del
 02/12: la % di una fase collegata a una lavorazione è posate/previste e non si

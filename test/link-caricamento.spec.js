@@ -402,6 +402,8 @@ const RPC = (s, nome, par) => s.page.evaluate(async (n, p) => { const r = await 
     s.stato.tipoFile = 'image/png';
     OK(s.stato.richiesteFile.length >= 4 && s.stato.richiesteFile.every(x => x.token && !x.login), 'caricamenti senza login, con il codice nell\'intestazione');
     OK(daAssegnare() === '3', '3 foto da assegnare nel database ⇒ ' + daAssegnare());
+    const avviso = () => psql("select count(*) || '|' || coalesce(min(testo), '') || '|' || coalesce(min(destinatario_ruolo), '') || '|' || coalesce(bool_or(urgente)::text, '') from public.avvisi where tipo = 'foto_subappaltatori' and rif_id = " + q(comm) + " and stato = 'aperto'");
+    OK(avviso() === '1|Commessa ' + codice + ': 3 foto dei subappaltatori da assegnare|capo_tecnico|false', 'un solo avviso al capo tecnico per 3 foto ⇒ ' + avviso());
     // console del subappaltatore (anon)
     const anon = await s.page.evaluate(async (com, sub, tok, p) => {
       const cod = r => r.error ? r.error.code : 'passato:' + JSON.stringify(r.data);
@@ -416,6 +418,15 @@ const RPC = (s, nome, par) => s.page.evaluate(async (n, p) => { const r = await 
 
     // ── 3. Le foto «da assegnare» non contano ──
     OK(documenti() === doc0 && fatti() === '0', 'non assegnate: nessun documento, nessun punto di posa');
+    // avviso nella finestra 🔔, in Cosa tocca a me e «Apri la commessa»
+    const avvId = psql("select id from public.avvisi where tipo = 'foto_subappaltatori' and rif_id = " + q(comm) + " and stato = 'aperto'");
+    const tocca = await c.page.evaluate(async () => { await leggiMieiAvvisi(true); const f = FONTI_TOCCA_A_ME.filter(x => x.id === 'avvisi-aperti'); const r = await f[0].conta(); return f.length + '|' + r.n + '|' + AVVISI.miei.filter(a => a.stato === 'aperto' && a.tipo === 'foto_subappaltatori').length; });
+    OK(/^1\|[1-9]\d*\|1$/.test(tocca), 'Cosa tocca a me: l\'avviso è in «🔔 Avvisi aperti», una volta sola ⇒ ' + tocca);
+    await c.page.evaluate(async () => { await apriAvvisi(); }); await attendiQuiete(c.stato, 1500);
+    const rigaAvv = await testo(c, '#avv-elenco');
+    OK(rigaAvv.includes('📥Commessa ' + codice + ': 3 foto dei subappaltatori da assegnare'), 'finestra 🔔 Avvisi: la riga dell\'avviso ⇒ ' + rigaAvv.slice(0, 160));
+    await c.page.evaluate(async id => { await apriRecordAvviso(Number(id)); }, avvId); await attendiQuiete(c.stato, 4500, 30000);
+    OK(await c.page.evaluate(id => commessaApertaId === id, comm), '«Apri la commessa» dall\'avviso');
     await apri(c);
     const g71 = await testo(c, BOX + ' [data-linkc-gruppo="P-71"]');
     OK(/P-71 · Uscita magazzino 1 da assegnare/.test(g71), 'capo tecnico: foto nella posizione P-71, da assegnare ⇒ ' + g71.slice(0, 100));
@@ -428,6 +439,7 @@ const RPC = (s, nome, par) => s.page.evaluate(async (n, p) => { const r = await 
     await premi(BOX + ' [data-linkc-gruppo="P-71"] .btn.p');
     OK(fatti() === '1' && documenti() === String(Number(doc0) + 1), 'assegnata al punto: 1 punto di posa fatto, 1 documento ⇒ ' + fatti());
     OK(/Foto della targhetta/.test(await testo(c, '#cmd-posizioni-cantiere [data-posizione-cantiere="P-71"]')) && /1 su 4/.test(await testo(c, '#cmd-posizioni-cantiere [data-posizione-cantiere="P-71"]')), 'checklist di P-71 aggiornata nella pagina');
+    OK(/^1\|Commessa .*: 2 foto/.test(avviso()), 'avviso aggiornato a 2 dopo l\'assegnazione');
     await premi(BOX + ' [data-linkc-gruppo="P-72"] .btn.p');
     OK(documenti() === String(Number(doc0) + 2) && psql("select count(*) from public.posizioni_posa where commessa_id = " + q(comm) + " and posizione_id = " + q(p72)) === '0', 'assegnata alla sola posizione P-72: documento sì, checklist no');
     await premi(BOX + ' [data-linkc-gruppo=""] .btn:not(.p)');
@@ -435,6 +447,8 @@ const RPC = (s, nome, par) => s.page.evaluate(async (n, p) => { const r = await 
     OK((await errori(c)).some(m => /almeno 5 caratteri/.test(m)), 'scarta con un motivo corto: fermato');
     await c.page.type('#linkc-motivo', 'n serve, foto mossa'); await c.page.click('#linkc-scarta'); await attendiQuiete(c.stato, 1500);
     OK(daAssegnare() === '0' && documenti() === String(Number(doc0) + 2) && /Foto già viste \(3\)/.test(await testo(c, BOX)), 'scartata con il motivo: resta solo tra le «già viste»');
+    OK(avviso().startsWith('0|') && psql("select stato from public.avvisi where id = " + avvId) === 'fatto', 'nessuna foto da assegnare: avviso chiuso da solo');
+    OK(await c.page.evaluate(() => AVVISI.miei.filter(a => a.stato === 'aperto' && a.tipo === 'foto_subappaltatori').length === 0), 'campanella aggiornata');
     const errC = (await errori(c)).filter(m => !/almeno 5 caratteri/.test(m));
     OK(!errC.length && !c.stato.erroriJs.length, 'capo tecnico: nessun errore ⇒ ' + errC.concat(c.stato.erroriJs).join(' / '));
     const tok2 = psql("select count(*) from public.registro_azioni where quando >= " + q(avvio) + " and (coalesce(dopo::text, '') like '%" + token + "%' or coalesce(dopo::text, '') like '%token_hash%')");
