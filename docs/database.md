@@ -3207,10 +3207,10 @@ permessi quando nascono. Matrice dei 10 ruoli identica con e senza sql/300.
 Dopo sql/177 (F20.9 fine lavori, scelte di Erika del 01/12: posizioni non
 posate SENZA BLOCCO, solo motivo obbligatorio e avviso al titolare; causa del
 ritardo da lista solo se in ritardo; verbale di consegna SOLO PDF via email,
-niente firma su schermo; silenzio-assenso SPENTO dietro una regola; DA ESEGUIRE:
-backup, "CONFERMATO DA TOLI: sql/177", file (senza parole di cancellazione;
-server MCP o editor), -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo
-al file (atteso 2, 2, 13, 2, 2, 1, true, true, false); provato in locale con
+niente firma su schermo; silenzio-assenso SPENTO dietro una regola; ESEGUITO
+dopo il backup pre177 (01/12/2026) e "CONFERMATO DA TOLI: sql/177": file e
+-REGISTRO-CANCELLAZIONI lanciati da Erika nell'editor; controllo del 02/12 in
+regola (2, 2, 13, 2, 2, 1, true, true, false); provato in locale con
 177-fine-lavori-PROVA.sql come supabase_admin: 69 ok due volte di fila,
 rollback e riesecuzione provati, matrice TUTTO OK con e senza; richiede 28, 29,
 62, 64, 65, 67, 71, 174, 176). La tabella 'verbali' esistente NON si riusa
