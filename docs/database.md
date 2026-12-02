@@ -3296,6 +3296,35 @@ manca; il compito lo creerà il motore del Regista). Ritenute fino a 100 €: da
 chiedere al commercialista. Nessun permesso di tabella, nemmeno a service_role; policy con cassa_accesso_ok() come seconda serratura; registro azioni senza le
 colonne dei dati. F23.2 non crea fatture_fornitori: estende queste. ROLLBACK:
 306-...-ROLLBACK.sql (editor, contiene drop; si ferma se ci sono righe; prima di quello di 305).
+Dopo sql/307 (CA.16, fidi, finanziamenti e uscite fisse dai contratti; DA ESEGUIRE dopo sql/304 e
+305, con o senza 306: backup, "CONFERMATO DA TOLI: sql/307", file DALL'EDITOR (contiene un drop: il
+controllo della categoria, sostituito nella stessa transazione), -REGISTRO-CANCELLAZIONI dall'editor,
+controllo in fondo atteso 3, 3, 0, 0, 13, 4, 1, 0, 0, 5, 3, 3, 5, ok, 0; provato in locale con
+307-...-PROVA.sql come supabase_admin: 162 ok tre volte, rollback con impronte identiche, matrice
+TUTTO OK con e senza, 30 righe nuove tutte "no"; test gestione-task/regista/test/ca16-contratti.sh):
+nessuna funzione di sql/304 cambia. Categoria 'utenza' in cassa_uscite_fisse (importo stimato);
+colonna attivo in cassa_finanziamenti_rate (una rata tolta si spegne). Tabelle NUOVE
+contratti_cassa_importi (importo che cambia da una data, con documento allegato),
+contratti_cassa_storico (chi, quando, prima e dopo di ogni inserimento, correzione o cancellazione
+di contratti, rate e cambi; la scrive solo il trigger trg_storico_contratti),
+contratti_cassa_regole (regole con fonte e data). Nessun permesso di tabella, nemmeno a service_role;
+policy using (false); registro azioni senza dati per storico e importi. Funzioni per la Segreteria e
+l'informatico (porta di sql/304, solo campi del contratto): salva_piano_rate_seg(finanziamento,
+rate), cambia_importo_uscita_seg(uscita, dal, importo, percorso, nome, attivo),
+dettagli_contratti_seg(). Solo il titolare con la MFA (porta della Cassa):
+cassa_storico_contratti(contratto). Interne, senza permessi: cassa_uscite_contratti(da, a, oggi)
+(uscite fisse, rate, commissioni trimestrali e interessi annui con la data slittata; una riga per
+origine, origine_id e scadenza; l'utenza è 'stima': CA.26 e CA.17 mettono la fattura passiva al suo
+posto, mai insieme), cassa_interessi_fidi, cassa_fidi_usato(oggi), cassa_anticipi_fatture(oggi)
+(l'usato collegato alla rata o alla RiBa riduce l'entrata), cassa_debito_nuovo(),
+cassa_regola_contratti, cassa_contratto_caricato, cassa_storico_scrivi. Solo service_role:
+cassa_condizioni_contratti(oggi): usato non collegato, affidamento entro i giorni della regola,
+dato o piano delle rate mancante, con destinatario segreteria e testo senza importi; il compito lo
+creerà il motore del Regista (R.1a, fermo): oggi non nasce niente, nessun avviso. Le PROVE di 304, 305
+e 306 passano senza modifiche. Il controllo di sql/304 conta 10 funzioni in più (1 per login).
+Condizione di sql/304: nessun contratto vero prima della MFA del titolare e di R.85 (query in fondo
+al file). ROLLBACK: 307-...-ROLLBACK.sql (editor, contiene drop; si ferma se ci sono dati; prima di
+quelli di 305 e 304).
 Dopo sql/303 (R.57a del Regista, controllo di testi e nomi file; DA ESEGUIRE:
 backup, "CONFERMATO DA TOLI: sql/303", file (senza drop né delete: la policy si crea solo se manca),
 -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo: tutto true; provato in
