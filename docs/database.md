@@ -3206,9 +3206,10 @@ normativo, certificazione e posa non hanno ancora colonne: si aggiungono ai
 permessi quando nascono. Matrice dei 10 ruoli identica con e senza sql/300.
 Dopo sql/304 (CA.2, tabelle e sicurezza della Cassa; DA ESEGUIRE: backup,
 "CONFERMATO DA TOLI: sql/304", file (senza drop né delete), -REGISTRO-CANCELLAZIONI
-dall'editor, controllo in fondo atteso 11, 11, 3, 0, 0, 16, 9, 0, 0, 11, 11, 6, 0, 1, 2,
-poi Advisors > Security; provato in locale con 304-...-PROVA.sql come supabase_admin: 193
-ok due volte, rollback con impronte identiche, matrice TUTTO OK con e senza, 110 righe
+dall'editor, controllo in fondo atteso 11, 11, 3, 0, 0, 17, 9, 0, 0, 11, 11, 7, 0, 1, 2, 0,
+0 e il nome del titolare da leggere, poi Advisors > Security; il file si ferma se i
+titolari attivi non sono esattamente 1; provato in locale con 304-...-PROVA.sql come
+supabase_admin: 218 ok tre volte, rollback con impronte identiche, matrice TUTTO OK con e senza, 110 righe
 nuove tutte "no"; test gestione-task/regista/test/ca2-cassa-sicurezza.sh; richiede 47, 67,
 71): tabelle NUOVE cassa_parametri, cassa_conti, cassa_saldi, cassa_movimenti_banca,
 cassa_fidi, cassa_fidi_utilizzi, cassa_finanziamenti, cassa_finanziamenti_rate,
@@ -3218,19 +3219,24 @@ tabella per anon e authenticated, titolare compreso: si entra solo dalle funzion
 (security definer, search_path vuoto); policy di lettura con cassa_accesso_ok() come
 seconda serratura. Funzioni: cassa_accesso() (stato ok | senza_mfa | sessione_scaduta |
 non_configurata | entra_come e secondi rimasti), cassa_apri() e cassa_accesso_ok(): solo
-utenti.ruolo = 'titolare' (informatico ESCLUSO, "Entra come" escluso) con aal2 e codice
+L'UTENTE registrato dal file in cassa_parametri (chiave titolare_utente), se è ancora
+titolare e attivo: il ruolo da solo non basta (informatico ESCLUSO, "Entra come"
+escluso; nessun ruolo del sito né service_role scrive cassa_parametri; se cambia la
+persona: 304-...-CAMBIO-TITOLARE.sql, editor, con conferma) con aal2 e codice
 TOTP verificato (amr del token) da non più di 15 minuti (parametro sessione_minuti, mai
 oltre 15). Segreteria: incassi_da_abbinare_seg(), abbina_incasso_seg(incasso, scadenza),
 scadenziario_fornitori_seg(), contratti_fidi_seg(), salva_contratto_fidi_seg(tipo, id,
 dati, percorso, nome) (le due dei contratti anche l'informatico; copia del contratto
 obbligatoria nel bucket privato NUOVO cassa-contratti, regole cassa_contratti_lettura e
-_caricamento, niente modifiche né cancellazioni). Il titolare in "Entra come" segreteria
+_caricamento, percorso controllato, niente modifiche né cancellazioni). Il titolare in "Entra come" segreteria
 passa solo con la MFA. abbina_incasso_seg e scadenziario_fornitori_seg danno 0A000 e non
 scrivono niente finché non ci sono CA.12 e CA.7/CA.17, che ne sostituiscono il corpo.
-Interne senza permessi: cassa_ruolo_vero, cassa_mfa, cassa_richiedi_accesso,
+Interne senza permessi: cassa_ruolo_vero, cassa_titolare_vero, cassa_mfa, cassa_richiedi_accesso,
 cassa_richiedi_segreteria, cassa_candidate_incasso, cassa_testo_uguale,
-cassa_campi_contratto. Registro azioni su tutte: sulle tabelle riservate le colonne dei
-dati sono escluse dal trigger (una colonna nuova va aggiunta agli argomenti). Niente
+cassa_campi_contratto. Registro azioni su tutte: le colonne dei dati sono escluse
+dal trigger (tranne cassa_parametri; una colonna nuova va aggiunta agli argomenti), quindi
+la correzione di un campo escluso non lascia righe. service_role senza delete e truncate
+sulle 11 tabelle. I dati si caricano solo dopo che il titolare ha iscritto la MFA. Niente
 altro nel gestionale chiede la MFA; nessun file del sito la usa ancora (CA.22).
 ROLLBACK: 304-...-ROLLBACK.sql (editor, contiene drop; si ferma se ci sono dati o file).
 Dopo sql/303 (R.57a del Regista, controllo di testi e nomi file; DA ESEGUIRE:
