@@ -848,6 +848,13 @@ con foto tra le differenze dal cantiere, penale e trattenuta decise dal titolare
 (pagina Decisioni) e scalate dal prossimo SAL, DDT di conto lavorazione (consegna
 e rientro) con il riquadro "📦 Materiali in conto lavorazione" nella commessa.
 
+F20.12 (js/130, sql/180 DA ESEGUIRE; dettagli in docs/database.md "Dopo
+sql/180"): nella finestra della fase del cronoprogramma il capo tecnico (o il
+titolare) collega la fase a una lavorazione della commessa: la % diventa
+posate/previste e non si scrive a mano (scollegando torna quella a mano); SAL
+proposto = totale della commessa (preventivo + extra accettati) × %, solo titolare,
+solo un numero. "Segna Fine lavori" resta premibile con posizioni non posate.
+
 Dichiarazione di corretta messa in opera (F9.1, js/37-dichiarazione-
 messa-in-opera.js; NESSUN SQL nuovo): passo 12. Box "📄 Dichiarazione
 di corretta messa in opera" (cmd-dichiarazione, in "Commessa e

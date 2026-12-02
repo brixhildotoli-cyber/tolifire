@@ -3204,6 +3204,50 @@ authenticated e service_role non la leggono. Il portale non usa utenti Auth:
 il filtro è sul codice del link, non su auth.uid(). Classe, riferimento
 normativo, certificazione e posa non hanno ancora colonne: si aggiungono ai
 permessi quando nascono. Matrice dei 10 ruoli identica con e senza sql/300.
+Dopo sql/180 (F20.12 avanzamento calcolato e SAL proposto, scelte di Erika del
+02/12: la % di una fase collegata a una lavorazione è posate/previste e non si
+scrive a mano; il collegamento lo sceglie chi modifica le fasi, mai automatico;
+SAL proposto = totale della commessa × %, solo titolare, solo un numero; DA
+ESEGUIRE: backup, "CONFERMATO DA TOLI: sql/180", file (senza parole di
+cancellazione: server MCP, o editor se rifiutato), controllo in fondo; niente
+-REGISTRO (nessuna tabella nuova); provato in locale con
+180-avanzamento-calcolato-cronoprogramma-PROVA.sql come supabase_admin: 57 ok due
+volte di fila, rollback e riesecuzione provati (funzioni con la stessa impronta di
+prima), matrice TUTTO OK con e senza, invariata; richiede 36, 39, 42, 75, 76,
+174): colonna NUOVA commesse_fasi.lavorazione_id → lavorazioni (vuota = % a mano;
+la scrive solo collega_fase_lavorazione). commesse_fasi.percentuale e le date
+effettive NON cambiano: restano quelle scritte a mano, il calcolo è in lettura
+(scollegando torna la % a mano). Calcolo da posa_dati di sql/174 (nessun doppione):
+per lavorazione, posizioni non tolte con la checklist (previste), posate, %
+(arrotondata, 100 solo se tutte posate; vuota se previste = 0: la fase torna a
+mano), prima e ultima data di posa. RPC avanzamento_posa_fasi(commessa, vuoto =
+tutte) (chi legge la commessa, stessa regola di commesse_lettura),
+lavorazioni_posa_commessa(commessa) (titolare, capo tecnico: lavorazioni con
+posizioni, previste e posate), collega_fase_lavorazione(fase, lavorazione, vuoto =
+scollega) (titolare, capo tecnico; commessa chiusa o annullata solo il titolare;
+23514 se la lavorazione non ha posizioni o punti di checklist attivi),
+sal_base_commessa(commessa) (SOLO titolare, 42501 agli altri: totale = preventivo
+accettato + lavori extra accettati di calcolo_fattura_finale_commessa di sql/39, e
+gli anticipi già fatturati), avanzamento_calcolato_attivo. Interne senza permessi:
+posa_lavorazioni_dati, posa_fasi_dati, commessa_leggibile_avanzamento e il TRIGGER
+trg_commesse_fasi_percentuale_calcolata (la % di una fase collegata con posizioni
+da contare non si scrive: 23514). La % della commessa resta calcolaAvanzamentoFasi
+di js/34 (ore previste): il SAL proposto lo moltiplica il sito. fatture.origine
+invariata, nessun trigger sugli stati. Sito js/130 (hook in js/34:
+applicaAvanzamentoPosa mette la % calcolata nelle fasi lette, quella a mano resta in
+f.mano, quindi scheda, pagina Commesse, ore di js/35 e chiusura di js/36 usano lo
+stesso numero; «🔗 Posizioni della fase» con la proposta per nome in
+m-fase-cronoprogramma; «💶 SAL proposto» nel cronoprogramma; con solo posizioni da
+posare il bottone «Segna Fine lavori» resta premibile e il motivo lo chiede F20.9;
+la % si aggiorna segnando la checklist in ufficio). Date effettive di una fase
+collegata: inizio = la prima tra quella a mano e la prima posa, fine = ultima posa
+quando tutte sono posate. Guide info-ct-62, info-tit-95. Prova
+test/avanzamento-calcolato.spec.js (capo tecnico a 390 px, titolare, segreteria,
+rappresentante e tecnico da console, senza sql/180). Il database di prova locale è
+SENZA sql/180 (con 174-179 come la produzione).
+ROLLBACK: 180-avanzamento-calcolato-cronoprogramma-ROLLBACK.sql (editor; si perde
+quale fase era collegata, torna la % a mano).
+
 Dopo sql/179 (F20.11 subappaltatori in cantiere, scelte di Erika del 02/12:
 assente segnato solo dal capo tecnico nella squadra del giorno (titolare come già
 la modifica), fermo FACOLTATIVO; penale e trattenuta le decide SOLO il titolare,

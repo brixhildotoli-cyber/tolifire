@@ -24,6 +24,10 @@
 // somma(ore); le fasi senza ore contano come la media delle ore indicate;
 // se nessuna fase ha le ore si usa il peso (1 = tutte uguali) come prima.
 // Senza sql/42 la finestra chiede il peso come prima.
+// F20.12 (sql/180, js/130): la % di una fase collegata a una lavorazione è
+// calcolata dalle posizioni posate (applicaAvanzamentoPosa mette la %
+// calcolata nelle fasi lette, quella a mano resta in f.mano). SAL proposto
+// solo per il titolare.
 // =====================================================================
 
 const RUOLI_SCRIVONO_CRONOPROGRAMMA = ['titolare', 'capo_tecnico'];
@@ -221,6 +225,9 @@ async function caricaCronoprogrammaCommessa(commessa) {
     .eq('commessa_id', commessa.id)
     .order('ordine');
 
+  // F20.12: % calcolata delle fasi collegate alle posizioni (js/130)
+  const calcoloLetto = error || typeof applicaAvanzamentoPosa !== 'function' || await applicaAvanzamentoPosa(fasi, commessa.id);
+
   if (commessaApertaId && commessaApertaId !== commessa.id) return;
 
   if (error) {
@@ -236,6 +243,7 @@ async function caricaCronoprogrammaCommessa(commessa) {
   cronoprogrammaAperto = {
     commessa: commessa,
     fasi: fasi || [],
+    erroreCalcolo: calcoloLetto === false,
     datiLavori: { data_inizio: dati.data_inizio || null, data_fine_prevista: dati.data_fine_prevista || null }
   };
 
@@ -269,6 +277,9 @@ function htmlCronoprogramma(s, r) {
            <div style="margin-top:6px"><button class="btn sm p" onclick="apriStatoCommessa('${esc(c.id)}', '${esc(c.preventivo_id || '')}')">Segna Fine lavori</button></div></div>`
       : '<div class="al2 ok" style="margin:0 0 8px">Tutte le fasi sono al 100%.</div>');
   }
+  // F20.12: le posizioni non posate non bloccano «Segna Fine lavori»
+  if (typeof htmlFineLavoriPosizioni === 'function') avvisi.push(htmlFineLavoriPosizioni(s, modifica));
+  if (s.erroreCalcolo) avvisi.push('<div class="al2 w" style="margin:0 0 8px">La % calcolata dalle posizioni posate non si è potuta leggere: le fasi collegate mostrano la % scritta a mano. Riapri la commessa.</div>');
   if (r.fasi && r.percentuale < 100 && ['fine_lavori', 'chiusa'].includes(c.stato)) {
     avvisi.push(`<div class="al2 w" style="margin:0 0 8px">La commessa è in "${esc(ETICHETTE_STATO_COMMESSA[c.stato] || c.stato)}" ma il cronoprogramma è al ${r.percentuale}%.</div>`);
   }
@@ -299,6 +310,7 @@ function htmlCronoprogramma(s, r) {
       <div class="crono-titolo">📅 Cronoprogramma e avanzamento</div>
       ${s.datiLavori.data_inizio && typeof testoDateLavori === 'function' ? `<div style="font-size:12px;color:var(--m)">Date dei lavori: ${esc(testoDateLavori(s.datiLavori))}</div>` : ''}
       ${testa}
+      <div data-avc-sal></div>
       ${avvisi.join('')}
       ${htmlGanttFasi(s)}
       ${s.fasi.map(function(f, i) { return htmlFaseCronoprogramma(s, f, i, modifica, oggi); }).join('')}
@@ -343,6 +355,7 @@ function htmlFaseCronoprogramma(s, f, indice, modifica, oggi) {
         <div class="crono-perc">${perc}%</div>
       </div>
       ${htmlBarraAvanzamento(perc, stato.codice === 'ritardo', true)}
+      ${typeof htmlPosaFase === 'function' ? htmlPosaFase(f) : ''}
       <div class="crono-date">
         <div><span>Prevista</span> ${esc(testoPeriodoCrono(f.inizio_previsto, f.fine_prevista, 'da indicare'))}</div>
         <div><span>Effettiva</span> ${esc(f.inizio_effettivo
@@ -487,11 +500,14 @@ async function salvaFaseCronoprogramma() {
   const conOre = oreFasiDisponibili === true;
   const oreTesto = String(v('crf-ore') || '').trim().replace(',', '.');
   const ore = oreTesto === '' ? null : Number(oreTesto);
-  const perc = parseInt(v('crf-perc'), 10) || 0;
+  // F20.12: fase collegata alle posizioni = la % e la fine a mano non cambiano
+  const mano = typeof valoriManoFase === 'function' ? valoriManoFase(m) : null;
+  const collegamento = typeof collegamentoDaSalvare === 'function' ? collegamentoDaSalvare(m) : { cambia: false };
+  const perc = mano ? Number(mano.percentuale) || 0 : parseInt(v('crf-perc'), 10) || 0;
   const iPrev = v('crf-inizio-prev') || null;
   const fPrev = v('crf-fine-prev') || null;
   const iEff = v('crf-inizio-eff') || null;
-  const fEff = v('crf-fine-eff') || null;
+  const fEff = (mano ? mano.fine_effettiva : v('crf-fine-eff')) || null;
   const oggi = dataLocaleISO();
 
   const errore = function(testo) { ge('crf-avviso').innerHTML = `<div class="al2 e" style="margin:8px 0 0">${esc(testo)}</div>`; };
@@ -524,13 +540,22 @@ async function salvaFaseCronoprogramma() {
   // Con sql/42 le ore previste (il peso resta quello della fase).
   if (conOre) parametri.p_ore_previste = ore;
   else parametri.p_peso = peso;
-  const { error } = await db.rpc(conOre ? 'salva_fase_commessa_ore' : 'salva_fase_commessa', parametri);
-  bottone.disabled = false;
-
+  // Scollegare viene prima (poi la % si scrive a mano), collegare dopo.
+  if (collegamento.cambia && !collegamento.lavorazione && m.fase) {
+    const e = await salvaCollegamentoFase(m.fase.id, null);
+    if (e) { bottone.disabled = false; errore('Fase non scollegata: ' + (e.message || 'errore sconosciuto')); return; }
+  }
+  const { data: faseId, error } = await db.rpc(conOre ? 'salva_fase_commessa_ore' : 'salva_fase_commessa', parametri);
   if (error) {
+    bottone.disabled = false;
     errore('Fase non salvata: ' + (error.message || 'errore sconosciuto'));
     return;
   }
+  if (collegamento.cambia && collegamento.lavorazione) {
+    const e = await salvaCollegamentoFase(faseId, collegamento.lavorazione);
+    if (e) toast('Fase salvata ma non collegata alle posizioni: ' + (e.message || 'errore sconosciuto'), 'err');
+  }
+  bottone.disabled = false;
   closeM('m-fase-cronoprogramma');
   toast(m.fase ? 'Fase aggiornata' : 'Fase aggiunta', 'ok');
   await ricaricaCronoprogramma(m.commessa);
@@ -660,6 +685,8 @@ async function caricaAvanzamentoCommesse() {
     data.push(...(pagina || []));
     if (!pagina || pagina.length < PAGINA) break;
   }
+  // F20.12: % calcolata delle fasi collegate alle posizioni (js/130)
+  if (typeof applicaAvanzamentoPosa === 'function' && !(await applicaAvanzamentoPosa(data, null))) return;
   const perCommessa = {};
   (data || []).forEach(function(f) {
     (perCommessa[f.commessa_id] = perCommessa[f.commessa_id] || []).push(f);
