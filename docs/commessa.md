@@ -848,7 +848,7 @@ con foto tra le differenze dal cantiere, penale e trattenuta decise dal titolare
 (pagina Decisioni) e scalate dal prossimo SAL, DDT di conto lavorazione (consegna
 e rientro) con il riquadro "📦 Materiali in conto lavorazione" nella commessa.
 
-F20.12 (js/130, sql/180 DA ESEGUIRE; dettagli in docs/database.md "Dopo
+F20.12 (js/130, sql/180 ESEGUITO; dettagli in docs/database.md "Dopo
 sql/180"): nella finestra della fase del cronoprogramma il capo tecnico (o il
 titolare) collega la fase a una lavorazione della commessa: la % diventa
 posate/previste e non si scrive a mano (scollegando torna quella a mano); SAL

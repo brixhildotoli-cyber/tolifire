@@ -3228,10 +3228,10 @@ ROLLBACK: 303-...-ROLLBACK.sql (editor, contiene drop).
 Dopo sql/180 (F20.12 avanzamento calcolato e SAL proposto, scelte di Erika del
 02/12: la % di una fase collegata a una lavorazione è posate/previste e non si
 scrive a mano; il collegamento lo sceglie chi modifica le fasi, mai automatico;
-SAL proposto = totale della commessa × %, solo titolare, solo un numero; DA
-ESEGUIRE: backup, "CONFERMATO DA TOLI: sql/180", file (senza parole di
-cancellazione: server MCP, o editor se rifiutato), controllo in fondo; niente
--REGISTRO (nessuna tabella nuova); provato in locale con
+SAL proposto = totale della commessa × %, solo titolare, solo un numero;
+ESEGUITO il 02/12/2026 dopo il backup pre180 e "CONFERMATO DA TOLI: sql/180",
+dal server MCP, controllo in regola (1, 9, 1, 0, true, false), funzioni con la
+stessa impronta del file; niente -REGISTRO (nessuna tabella nuova); provato in locale con
 180-avanzamento-calcolato-cronoprogramma-PROVA.sql come supabase_admin: 57 ok due
 volte di fila, rollback e riesecuzione provati (funzioni con la stessa impronta di
 prima), matrice TUTTO OK con e senza, invariata; richiede 36, 39, 42, 75, 76,
