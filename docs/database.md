@@ -3244,27 +3244,33 @@ la verifica in due passaggi e prima di R.85 (o di una decisione scritta di Toli)
 Dopo sql/305 (CA.3, calendario bancario e calendario fiscale della Cassa; DA ESEGUIRE dopo
 sql/304: backup, "CONFERMATO DA TOLI: sql/305", file (senza drop né delete),
 -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo atteso 18, 84, 6, 0, 0, 2, 0, 5, 0, 0,
-2, 2, 2, 0, ok; provato in locale con 305-...-PROVA.sql come supabase_admin: 98 ok tre volte,
+2, 2, 2, 0, ok; provato in locale con 305-...-PROVA.sql come supabase_admin: 114 ok tre volte,
 rollback con impronte identiche, matrice TUTTO OK con e senza, 20 righe nuove tutte "no"; test
 gestione-task/regista/test/ca3-calendario.sh; richiede 304, 63): tabelle NUOVE
 calendario_bancario (regole di legge dei giorni chiusi: 12 festività nazionali e 6 chiusure
 TARGET, con fonte, data di lettura e chi l'ha letta; valgono per gli anni verificati,
 2026-2028) e cassa_calendario_fiscale (84 scadenze 2026-2028 con la norma o la pagina letta,
-SENZA importi; 13ª e 14ª senza data, da chiedere). Funzioni interne, senza permessi per
+SENZA importi; 13ª e 14ª senza data, da chiedere: quando la
+comunica il consulente si registra con fonte, data di lettura e chi l'ha verificata, l'URL è
+obbligatorio solo per le voci di legge; per le norme sostituite dai testi unici dal 01/01/2027
+sono citate tutte e due). Funzioni interne, senza permessi per
 anon e authenticated (solo service_role): slitta(data, regola) con regola entrata, addebito,
 fiscale, stipendi, bonifico o nessuna (verso e calendario in cassa_parametri, chiave
 slittamento), cassa_giorno_lavorativo(data, 'banca' o 'fiscale'), cassa_pasqua(anno),
 cassa_calendario_differenze() (differenze con festivita, che si legge e basta: la Cassa usa
 le regole di legge, perché festivita è il calendario interno; patrono e chiusure aziendali non
-contano), cassa_voci_fiscali(oggi): per ogni voce data di legge, data slittata, importo vero o
+contano), cassa_voci_fiscali(oggi): per ogni voce data di legge, data slittata
+(13ª e 14ª come gli stipendi, le altre come fiscali), importo vero o
 stima (importo vero della stessa voce dell'anno prima, mai scritta in tabella; senza l'anno
 prima nessuna stima) e condizione chiedi_importo quando manca l'importo a 30 giorni o meno
-(parametro fiscale_avviso_giorni) o chiedi_data. Il compito alla Segreteria lo creerà il
+(parametro fiscale_avviso_giorni) o chiedi_data (una richiesta alla volta per
+voce, anni finiti esclusi). Il compito alla Segreteria lo creerà il
 motore del Regista (R.1a, fermo): oggi non nasce niente. Anno non verificato, regola, data o
 parametro mancanti: le funzioni si fermano con un messaggio. Permessi, policy e registro come
 sql/304 (fuori dal registro importo, importo_fonte, importo_data, nota); service_role scrive
 solo il calendario fiscale, mai le regole. Dopo sql/305 il controllo di sql/304 conta una
-tabella, una policy e un registro in più, 4 funzioni in più e 9 parametri. ROLLBACK:
+tabella, una policy e un registro in più, 4 funzioni in più e 9 parametri; la sua PROVA passa con e
+senza 305, il test ca2-cassa-sicurezza.sh si lancia senza 305. ROLLBACK:
 305-...-ROLLBACK.sql (editor, contiene drop; si ferma se ci sono importi; prima di quello di 304).
 Dopo sql/303 (R.57a del Regista, controllo di testi e nomi file; DA ESEGUIRE:
 backup, "CONFERMATO DA TOLI: sql/303", file (senza drop né delete: la policy si crea solo se manca),
