@@ -3474,7 +3474,30 @@ la scrive solo il titolare: policy impo_update + trigger trg_impostazioni_ricari
 azioni di impostazioni), preventivi.margine_sblocco_fino_a / _da / _da_nome / _il / _motivo (solo
 con sblocca_margine_preventivo: trigger, 42501 per ogni altra scrittura del sito; un preventivo
 nuovo o una revisione nascono senza) e preventivi.riserva_imprevisti (la scrive il database al PDF
-o all'invio: budget della squadra per F18.12, mai nel PDF del cliente). Regole NUOVE (tabella di
+o all'invio, solo sui preventivi con controllo_margine: budget della squadra per F18.12, mai nel
+PDF del cliente) e preventivi.controllo_margine boolean (vedi "preventivi già fatti").
+PREVENTIVI GIÀ FATTI (scelta vincolante di Erika del 03/12): sql/92 NON aggiorna nessuna riga di
+preventivi né di preventivi_voci (provato: impronta md5 delle due tabelle, con le colonne di prima,
+identica prima e dopo il file). Il blocco del 29% (PDF, invio, sconto del rappresentante), la riserva
+scritta e lo sblocco valgono solo con preventivi.controllo_margine = true. Modo scelto (il più
+solido): colonna aggiunta con default false (le righe esistenti lo leggono senza essere riscritte,
+nessun trigger lanciato), poi default true, e il trigger d'inserimento la imposta sempre da sé;
+nessun utente del sito la cambia (42501). Scartati data di creazione o numero di confine perché
+creato_il e numero si possono scrivere in un inserimento dal sito. I preventivi di prima si
+comportano come oggi anche se rifanno il PDF, si rinviano o ricevono sconti; nel sito riquadro e
+bottone compaiono anche su di loro solo come informazione ("Preventivo fatto prima delle nuove
+regole del margine"), senza blocco né sblocco; i prezzi cambiano solo se Acquisti preme il bottone.
+REVISIONI (sql/131, decisione di Erika del 03/12): una revisione segue il suo preventivo di partenza
+R0 (si risale preventivo_padre_id, che scrive solo nuova_revisione_preventivo): R0 di prima = nessun
+blocco, R0 nato dopo sql/92 = regole nuove. Lo decide UNA funzione,
+preventivo_soggetto_al_blocco(padre) (interna): se il titolare chiede il contrario si ridefinisce
+solo lei (es. "select true" = anche le revisioni dei preventivi di prima col blocco).
+CORREZIONE DEL CONTROLLO (03/12): il blocco, il riepilogo e la richiesta di sblocco usano il MINORE
+tra il totale scritto dal sito e l'imponibile RICALCOLATO dalle voci (imponibile_voci_preventivo,
+interna: round(Σ quantità x prezzo al cliente, 2) meno gli sconti del rappresentante sulle voci,
+poi lo sconto sul totale, come sql/309): voci abbassate dopo il salvataggio o un totale alzato a
+mano da console non passano più. puo_sbloccare del riepilogo come delega_sblocco (anche il
+delegato generale con il titolare assente). Regole NUOVE (tabella di
 sql/62, le cambia il titolare da Regole, storico regole_storico): riserva_imprevisti_perc 3,
 provvigione_forniture_perc 5, provvigione_manutenzione_perc 10; il margine minimo è la regola GIÀ
 esistente margine_minimo_totale 29 (nessuna colonna impostazioni.margine_minimo, sarebbe un
@@ -3496,7 +3519,8 @@ sblocca_margine_preventivo(id, fino_a, motivo) (delega_sblocco('sblocco_margine'
 delegato entro il tetto; fino_a sotto il minimo, max 2 decimali, motivo 3-1000; fino_a vuoto =
 togli), chiedi_sblocco_margine_preventivo(id, motivo) (Acquisti e titolare: decisione
 'sblocco_margine' con apri_decisione_titolare). Interne (nessun utente del sito):
-calcolo_prezzo_preventivo, aliquota_provvigione_preventivo, trg_preventivi_margine; il trigger
+calcolo_prezzo_preventivo, aliquota_provvigione_preventivo, imponibile_voci_preventivo,
+preventivo_soggetto_al_blocco, trg_preventivi_margine; il trigger
 trg_preventivi_zz_margine (BEFORE, ultimo dei preventivi, dopo trg_preventivi_00_sconto) rifiuta
 (22023, "Margine del X% dopo la provvigione, sotto il minimo del 29%...", al rappresentante senza
 numeri) preventivo_cliente_pdf_path e inviato_a_rappresentante_il nuovi sotto la soglia (minimo o
@@ -3523,7 +3547,11 @@ PDF caricato e rifiutato dal database = file tolto (js/18e, js/53); quotazione d
 (si-ricarico-card, solo titolare, con esempi). ricaricoFornituraDaCosto (70/45/35/30/25 per
 riga) resta in js/18c per il sito senza sql/92, finché Toli non dice di toglierla. F16.3 (fasce dei
 prodotti con fascia attiva) non c'è ancora. Guide info-com-54, info-rap-51, info-tit-99.
-Prove: 92-...-PROVA.sql (copia del database locale: 0-9, PROVA sql/92 OK: conti 2.626,50 /
+Prove: 92-...-PROVA.sql (copia del database locale: 0-11, PROVA sql/92 OK due volte; in più dopo
+il controllo: voci abbassate a 12.500 con il totale vecchio e totale alzato a 50.000 da console
+rifiutati; punto 10 preventivi di prima sotto il 29% con PDF, invio, sconto e PDF rifatto come
+oggi, 5 preventivi veri del backup con PDF ammesso, segno non falsificabile; punto 11 revisioni R1 e
+R2 di un preventivo di prima senza blocco, revisione di un preventivo nuovo bloccata; conti 2.626,50 /
 19.222 / 31.212,12 / 10.131,15, prezzo crescente da 0 a 70.000, blocco di PDF e invio, sblocco e
 revoca, richiesta, permessi di rappresentante, segreteria, tecnico, anon, scaglioni e riserva solo
 del titolare, sconto del rappresentante fermo e con lo sblocco ammesso); ROLLBACK con schema
@@ -3531,7 +3559,7 @@ identico (pg_dump); test/ricarico-scaglioni.spec.js (Acquisti, titolare, rappres
 con SMOKE_REST_URL di un PostgREST sulla copia e SMOKE_DB_NAME, variabile aggiunta anche a
 sconto-per-voce, sconto-rappresentante, annulla-preventivo, revisioni-preventivo,
 margine-categorie) TUTTO OK con sql/92 e con RICARICO_SENZA_SQL=1 dopo il rollback; le cinque
-regressioni e lo smoke TUTTO OK con e senza sql/92. Senza sql/92: tutto come prima, nessuna
+regressioni e lo smoke TUTTO OK con e senza sql/92. Senza sql/92: tutto come prima (anche l'impronta dei dati), nessuna
 richiesta in errore (il sito sa che il 92 c'è dalla regola riserva_imprevisti_perc, letta con le
 regole al login; solo allora chiama parametri_ricarico_scaglioni).
 Dopo sql/303 (R.57a del Regista, controllo di testi e nomi file; DA ESEGUIRE:

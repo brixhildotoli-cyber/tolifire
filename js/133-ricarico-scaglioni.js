@@ -25,6 +25,9 @@
 // database, trigger di sql/92); il titolare sblocca con il motivo
 // (finestra m-sblocco-margine), Acquisti chiede lo sblocco (decisione al
 // titolare). Righe sotto il minimo: solo avviso giallo; categorie: F16.48.
+// Preventivi GIÀ FATTI prima di sql/92 (controllo false, scelta di Erika del
+// 03/12): riquadro e bottone solo come informazione, mai bloccati; i prezzi
+// cambiano solo se Acquisti preme lui il bottone.
 // Senza sql/92 tutto come prima (nessuna richiesta: il sito lo sa dalla regola
 // riserva_imprevisti_perc, letta con le regole al login): ricaricoFornituraDaCosto per la
 // proposta (la funzione resta in js/18c finché Toli non dice di toglierla),
@@ -175,7 +178,8 @@ function calcoloPrezzoScaglioni(voci, totale, parametri) {
     margine_perc: perc,
     sblocco_fino_a: sblocco,
     soglia: soglia,
-    bloccato: costoCent > 0 && (perc === null || perc < soglia)
+    // preventivo fatto prima di sql/92 (controllo false): solo informazione
+    bloccato: p.controllo !== false && costoCent > 0 && (perc === null || perc < soglia)
   };
 }
 
@@ -183,7 +187,7 @@ function parametriEditorScaglioni() {
   const r = ricaricoPreventivoAperto || {};
   return {
     scaglioni: r.scaglioni, riserva_perc: r.riserva_perc, margine_minimo: r.margine_minimo,
-    provvigione_perc: r.provvigione_perc, sblocco_fino_a: r.sblocco_fino_a
+    provvigione_perc: r.provvigione_perc, sblocco_fino_a: r.sblocco_fino_a, controllo: r.controllo
   };
 }
 
@@ -297,7 +301,11 @@ function htmlRiepilogoRicaricoScaglioni() {
     ? 'Provvigione del venditore ' + percTestoScaglioni(c.provvigione_perc)
     : 'Provvigione (nessun venditore sul cliente)';
   let stato = '';
-  if (r.pdf_esterno) {
+  const diPrima = r.controllo === false;
+  if (diPrima) {
+    stato = '<div class="al2 i" style="margin-top:8px;font-size:12px">ℹ️ Preventivo fatto prima delle nuove regole del margine: questi conti sono solo un\'informazione, nessun blocco' +
+      (c.costo > 0 && c.margine_perc !== null && c.margine_perc < c.margine_minimo ? ' (oggi sarebbe sotto il minimo del ' + percTestoScaglioni(c.margine_minimo) + ')' : '') + '.</div>';
+  } else if (r.pdf_esterno) {
     stato = '<div class="al2 i" style="margin-top:8px;font-size:12px">PDF esterno del titolare: i prezzi sono quelli del suo file, nessun blocco.</div>';
   } else if (c.costo > 0 && c.bloccato) {
     stato = '<div class="al2 e" style="margin-top:8px;font-size:13px">🔒 Margine ' + percTestoScaglioni(c.margine_perc) +
@@ -316,7 +324,9 @@ function htmlRiepilogoRicaricoScaglioni() {
       '<br>Vale finché il margine resta sopra questo valore.</div>';
   }
   const bottoni = [];
-  if (r.puo_sbloccare && c.costo > 0 && !r.pdf_esterno) {
+  if (diPrima) {
+    // nessuno sblocco: il preventivo non si blocca
+  } else if (r.puo_sbloccare && c.costo > 0 && !r.pdf_esterno) {
     bottoni.push('<button class="btn sm" type="button" onclick="apriSbloccoMargine()">🔓 ' +
       (r.sblocco_fino_a !== null && r.sblocco_fino_a !== undefined ? 'Cambia o togli lo sblocco' : 'Sblocca il margine') + '</button>');
   } else if (ROLE === 'commerciale' && c.bloccato && !r.pdf_esterno) {

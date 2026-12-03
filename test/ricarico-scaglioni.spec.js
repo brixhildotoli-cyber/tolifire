@@ -399,6 +399,24 @@ const euroRe = s => new RegExp(s.replace('.', '\\.?').replace(',', ','));
       righe.push('1b. 12.000 su due voci (8.000 + 4.000): prezzi ' + vociB + ' (in proporzione al costo)');
       if (!/^12814\.6[67],6407\.3[34]$/.test(vociB)) KO('1b: ripartizione sulle voci ' + vociB);
 
+      // 1c. Preventivo GIÀ FATTO prima di sql/92 (segno false come le righe
+      // esistenti) sotto il 29%: solo informazione, il PDF esce come oggi
+      const pOld = nuovoPreventivo([['materiale', 'Estintori CO2 5 kg (preventivo di prima)', 1000]]);
+      psql('update public.preventivi_voci set prezzo_unitario = 1100 where preventivo_id = ' + q(pOld));
+      psql('update public.preventivi set totale_imponibile = 1100, controllo_margine = false where id = ' + q(pOld));
+      await apriEditor(a, pOld);
+      const boxOld = await testoBox(a);
+      if (!/prima delle nuove regole/.test(boxOld) || /🔒|Chiedi lo sblocco/.test(boxOld)) KO('1c: preventivo di prima: riquadro non solo informativo: ' + boxOld.slice(-300));
+      const primaOld = pdfScaricati();
+      await a.page.evaluate(async () => { await generaPreventivoClientePDF(); });
+      await attendiQuiete(a.stato, 2500);
+      const pdfOld = await attendiPdfNuovo(primaOld);
+      const dbOld = psql('select coalesce(preventivo_cliente_pdf_path, \'\') || \'|\' || coalesce(riserva_imprevisti::text, \'\') || \'|\' || totale_imponibile from public.preventivi where id = ' + q(pOld));
+      if (!pdfOld || !/\/cliente\/.+\|\|1100(\.00)?$/.test(dbOld)) KO('1c: preventivo di prima sotto il 29%: PDF non uscito come oggi o dati cambiati: ' + dbOld);
+      await a.page.evaluate(() => { const b = document.getElementById('pvv-ricarico-scaglioni'); if (b) b.scrollIntoView(); });
+      await a.page.screenshot({ path: path.join(CARTELLA_OUT, '1c-preventivo-di-prima.png') });
+      if (!fallimenti.length) righe.push('1c. preventivo di prima (margine sotto il 29%): riquadro "solo informazione", PDF come oggi, prezzi e riserva non toccati');
+
       // 2. PDF del preventivo da 1.500: nessuna riserva; riserva scritta sul preventivo
       await apriEditor(a, pA);
       const prima2 = pdfScaricati();
