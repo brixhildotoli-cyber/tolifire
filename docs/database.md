@@ -3383,10 +3383,9 @@ numeri o lettere). Sito: js/132 (con e senza sql/308), aggancio in js/43
 campi nuovi o del 2027; le altre escono identiche). ROLLBACK: 308-...-ROLLBACK.sql (editor, contiene
 drop; si ferma se i campi nuovi sono usati).
 Dopo sql/309 (sconto del rappresentante anche SULLE VOCI e sconto di Acquisti per voce, richieste
-di Erika del 03/12, fuori piano; DA ESEGUIRE: pubblicare il sito, backup, anteprima in fondo al file
-(atteso false, 1, 1, 1, true), "CONFERMATO DA TOLI: sql/309", 309-sconto-rappresentante-per-voce.sql
-(senza parole di cancellazione, anche dal server MCP), controllo in fondo (atteso 6, 4, 5, 1, t, t,
-t, t, t, f, t, t, 0, 1, t); nessun -REGISTRO-CANCELLAZIONI (nessuna tabella nuova), matrice
+di Erika del 03/12, fuori piano; ESEGUITO il 03/12/2026 dopo la pubblicazione del sito, il backup pre308,
+l'anteprima in regola e "CONFERMATO DA TOLI: sql/309": file lanciato da Erika nell'editor, controllo in
+regola (6, 4, 5, 1, t, t, t, t, t, f, t, t, 0, 1, t); nessun -REGISTRO-CANCELLAZIONI (nessuna tabella nuova), matrice
 invariata; richiede 258 (e il suo -REGISTRO-CANCELLAZIONI), 161, 67, 71; il ROLLBACK di sql/161
 dopo questo file va fatto dopo il ROLLBACK di sql/309). Colonne NUOVE: preventivi_voci.sconto_perc
 (sconto del RAPPRESENTANTE sulla voce, 0 = nessuno; la legge chi legge le voci, il rappresentante
