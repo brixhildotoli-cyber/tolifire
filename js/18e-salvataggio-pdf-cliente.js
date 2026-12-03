@@ -188,9 +188,9 @@ async function eseguiSalvataggioVociPreventivo() {
   // durante il salvataggio la lista a schermo può ancora cambiare.
   const vociDaSalvare = vociPreventivoDati.slice();
 
-  const totaleImponibile = vociDaSalvare.reduce(function(totale, voce) {
-    return totale + totaleVocePreventivo(voce, 'vendita');
-  }, 0);
+  // Totale arrotondato al centesimo come il database (prima si scriveva per
+  // esempio 52.30499999999999 e lo sconto diceva "il totale non torna")
+  const totaleImponibile = totaleVociClientePreventivo(vociDaSalvare);
 
   // sql/258: con lo sconto l'anticipo si controlla sul totale scontato
   // (sql/309: anche con gli sconti delle voci, prima quelli e poi il totale).
@@ -481,11 +481,7 @@ async function generaPreventivoClientePDF(datiEsterni) {
 
   // sql/309: prezzo al cliente = dopo lo sconto di Acquisti (nel PDF solo
   // quello, senza dire che c'è uno sconto)
-  const totaleImponibile = voci.reduce(function(totale, voce) {
-    return totale +
-      numeroPreventivo(voce.quantita) *
-      prezzoClienteVoce(voce);
-  }, 0);
+  const totaleImponibile = totaleVociClientePreventivo(voci);
 
   // sql/258: sconto del rappresentante. totaleImponibile resta la somma delle
   // voci (si salva così: il database rimette lo sconto); nel PDF il cliente
@@ -641,9 +637,7 @@ margin: {
       const quantita = numeroPreventivo(voce.quantita);
       const prezzo = prezzoClienteVoce(voce);
       const scontoVoce = scontoVocePreventivo(voce);
-      const totaleRiga = scontoVoce
-        ? importoVoceCentesimi(voce) / 100 - scontoVoceEuro(voce)
-        : quantita * prezzo;
+      const totaleRiga = (importoVoceCentesimi(voce) - Math.round(scontoVoceEuro(voce) * 100)) / 100;
 
       return (colonnaCodiceEnte ? [voce.codice_cliente || ''] : []).concat([
         voce.descrizione || '—',
@@ -715,7 +709,7 @@ margin: {
   doc.setFontSize(11);
   if (vociConSconto) {
     // sql/309: prima gli sconti delle voci, poi quello sul totale
-    const dopoVoci = Math.round((Math.round(totaleImponibile * 100) / 100 - scontiVociPdf) * 100) / 100;
+    const dopoVoci = (centesimiDiPreventivo(totaleImponibile) - Math.round(scontiVociPdf * 100)) / 100;
     doc.setFont('helvetica', 'normal');
     doc.text('Totale voci a prezzo pieno: ' + euroPreventivo(totaleImponibile), 194, y, { align: 'right' });
     y += 7;

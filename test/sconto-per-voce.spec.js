@@ -19,6 +19,11 @@
 //     solo prezzo finale e gli sconti del rappresentante), rifiutato dopo
 //     l'accettazione (42501), sconto sul totale rifiutato; segreteria e
 //     rappresentante dalla console senza effetto.
+//  5. (con e senza sql/309) totale con quantità decimali: 1,5 x 34,87 =
+//     52,305 → il sito scrive 52,31 (prima 52.30499999999999) e lo sconto del
+//     rappresentante passa; con sql/309 anche il margine per categoria di
+//     «Cosa tocca a me» del titolare con lo sconto di Acquisti (10% su una
+//     voce al 25% di margine → in lista).
 // Con SCONTO_VOCE_SENZA_SQL=1 (senza sql/309): la finestra è quella di prima
 // (nessun elenco delle voci), 1,5% → 9.850 € come prima, nessun errore.
 // Alla fine (solo database locale) si tolgono preventivo e progetto di prova.
@@ -522,6 +527,44 @@ async function apriFinestraSconto(r, sel) {
       const spentoEsito = await sa.page.evaluate(() => { const e = document.getElementById('pvv-sconto-acquisti-0'); return e ? e.disabled : 'manca'; });
       if (spentoEsito !== true) KO('4: dopo l\'accettazione il campo dello sconto di Acquisti non è bloccato: ' + spentoEsito);
       righe.push('4c. console: sconto sul totale di Acquisti rifiutato (42501), segreteria e rappresentante senza effetto; dopo l\'esito del cliente Acquisti rifiutato (42501) e campo bloccato');
+    }
+
+    // 5. Quantità decimali: totale scritto al centesimo come il database
+    {
+      const pid = psql("insert into public.preventivi (cliente_id, commerciale_id, progetto_tecnico_id, stato, totale_imponibile, iva_perc, note) values (" +
+        q(clienteId) + ", " + q(comId) + ", " + q(progettoId) + ", 'bozza', 0, 22, " + q(ETICHETTA) + ") returning id").split('\n')[0];
+      bozzaExtra.push(pid);
+      psql("insert into public.preventivi_voci (preventivo_id, categoria, descrizione, unita_misura, quantita, costo_unitario, prezzo_unitario, ordinamento) values (" +
+        q(pid) + ", 'materiale', 'Sigillante intumescente', 'pz', 1.5, 20, 34.87, 0)");
+      const s5 = await apriSito(browser, url); sessioni.push(s5);
+      await login(s5, com);
+      await s5.page.evaluate(async id => { await openPreventivoDetail(id); await renderCostiPreventivo(); await salvaVociPreventivo(); }, pid);
+      await attendiQuiete(s5.stato, 1200);
+      const tot5 = psql('select totale_imponibile from public.preventivi where id = ' + q(pid));
+      if (tot5 !== '52.31') KO('5: 1,5 x 34,87: totale scritto ' + tot5 + ' (atteso 52,31 come il database)');
+      psql("update public.preventivi set stato = 'inviato_a_rappresentante', inviato_a_rappresentante_il = now() where id = " + q(pid));
+      let err5 = '';
+      try { await rest('/rpc/applica_sconto_preventivo', tokenDi(rap), { metodo: 'POST', corpo: { p_preventivo: pid, p_sconto: 1, p_motivazione: null } }); }
+      catch (e) { err5 = e.message; }
+      if (err5) KO('5: sconto 1% su 52,31 rifiutato: ' + err5);
+      const dopo5 = psql('select totale_imponibile from public.preventivi where id = ' + q(pid));
+      if (!err5 && dopo5 !== '51.79') KO('5: 52,31 con l\'1% = ' + dopo5 + ' (atteso 51,79)');
+      if (!fallimenti.length) righe.push('5. 1,5 x 34,87: il sito scrive 52,31 (come il database) e lo sconto dell\'1% passa (51,79)');
+      if (!SENZA) {
+        const pm = psql("insert into public.preventivi (cliente_id, commerciale_id, progetto_tecnico_id, stato, totale_imponibile, iva_perc, note, inviato_a_titolare_il, preventivo_cliente_pdf_path) values (" +
+          q(clienteId) + ", " + q(comId) + ", " + q(progettoId) + ", 'bozza', 1000, 22, " + q(ETICHETTA) + ", now(), 'x/cliente/m.pdf') returning id").split('\n')[0];
+        bozzaExtra.push(pm);
+        psql("insert into public.preventivi_voci (preventivo_id, categoria, descrizione, unita_misura, quantita, costo_unitario, prezzo_unitario, ordinamento) values (" +
+          q(pm) + ", 'nolo', 'Nolo piattaforma', 'pz', 10, 75, 100, 0)");
+        const s6 = await apriSito(browser, url); sessioni.push(s6);
+        await login(s6, tit);
+        const prima6 = await s6.page.evaluate(async () => await preventiviConCategoriaSottoSoglia());
+        psql('update public.preventivi_voci set sconto_acquisti_perc = 10 where preventivo_id = ' + q(pm));
+        const dopo6 = await s6.page.evaluate(async () => await preventiviConCategoriaSottoSoglia());
+        if (!Array.isArray(prima6) || prima6.includes(pm)) KO('5: margine 25% già in lista o errore: ' + JSON.stringify(prima6));
+        if (!Array.isArray(dopo6) || !dopo6.includes(pm)) KO('5: con il 10% di Acquisti (margine 16,7%) il preventivo non è nella lista del titolare');
+        else righe.push('5b. margine per categoria del titolare: 25% fuori dalla lista, con il 10% di Acquisti (16,7%) in lista');
+      }
     }
 
     for (const s of sessioni) {

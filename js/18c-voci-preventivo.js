@@ -181,11 +181,60 @@ function irHtmlPreventivo(etichetta, contenuto) {
 
 // sql/258: stessa formula del database, in centesimi interi (niente errori
 // dei numeri con la virgola): round(round(base, 2) * (100 - sconto) / 100, 2).
+// Centesimi ESATTI come Postgres (round(x, 2): metà lontano dallo zero),
+// dal testo del numero e con interi grandi: 1,5 × 34,87 = 52,305 → 52,31 (in
+// virgola mobile 52,30499999... diventava 52,30 e il database rifiutava "il
+// totale non torna con le voci").
+function decimaleEsattoPreventivo(x) {
+  let t = typeof x === 'number' ? (Number.isFinite(x) ? String(x) : '0') : String(x == null || x === '' ? '0' : x).trim();
+  if (/e/i.test(t)) t = Number(t).toFixed(12);
+  const m = /^([-+]?)(\d*)(?:\.(\d*))?$/.exec(t);
+  if (!m) return { n: 0n, s: 0 };
+  const dec = m[3] || '';
+  return { n: BigInt((m[1] === '-' ? '-' : '') + ((m[2] || '0') + dec)), s: dec.length };
+}
+
+function centesimiArrotondatiPreventivo(n, s) {
+  if (s <= 2) return Number(n * (10n ** BigInt(2 - s)));
+  const d = 10n ** BigInt(s - 2);
+  const neg = n < 0n;
+  const a = neg ? -n : n;
+  let q = a / d;
+  if ((a % d) * 2n >= d) q += 1n;
+  return Number(neg ? -q : q);
+}
+
+// round(x, 2) in centesimi
+function centesimiDiPreventivo(x) {
+  const d = decimaleEsattoPreventivo(x);
+  return centesimiArrotondatiPreventivo(d.n, d.s);
+}
+
+// round(Σ quantità × prezzo, 2) in centesimi (coppie [quantità, prezzo])
+function centesimiSommaProdottiPreventivo(coppie) {
+  const prodotti = (coppie || []).map(function(c) {
+    const a = decimaleEsattoPreventivo(c[0]);
+    const b = decimaleEsattoPreventivo(c[1]);
+    return { n: a.n * b.n, s: a.s + b.s };
+  });
+  const scala = prodotti.reduce(function(m, x) { return Math.max(m, x.s); }, 0);
+  const somma = prodotti.reduce(function(t, x) { return t + x.n * (10n ** BigInt(scala - x.s)); }, 0n);
+  return centesimiArrotondatiPreventivo(somma, scala);
+}
+
+// Totale delle voci ai prezzi al cliente, come lo scrive e lo controlla il
+// database: round(Σ quantità × prezzo al cliente, 2)
+function totaleVociClientePreventivo(voci) {
+  return centesimiSommaProdottiPreventivo((voci || []).map(function(voce) {
+    return [numeroPreventivo(voce.quantita), prezzoClienteVoce(voce)];
+  })) / 100;
+}
+
 function importoScontatoPreventivo(base, sconto) {
   const b = Number(base || 0);
   const s = Number(sconto || 0);
-  if (!(s > 0 && s < 100)) return Math.round(b * 100) / 100;
-  const centesimi = Math.round(b * 100);
+  if (!(s > 0 && s < 100)) return centesimiDiPreventivo(b) / 100;
+  const centesimi = centesimiDiPreventivo(b);
   const s100 = Math.round(s * 100);
   const prodotto = centesimi * (10000 - s100);
   const arrotondato = prodotto >= 0
@@ -237,7 +286,7 @@ function prezzoClienteVoce(voce) {
 }
 
 function importoVoceCentesimi(voce) {
-  return Math.round(numeroPreventivo(voce.quantita) * prezzoClienteVoce(voce) * 100);
+  return centesimiSommaProdottiPreventivo([[numeroPreventivo(voce.quantita), prezzoClienteVoce(voce)]]);
 }
 
 // Sconto della voce in euro (0 senza sconto)
@@ -256,8 +305,8 @@ function scontiVociPreventivoEuro(voci) {
 }
 
 function imponibileConScontiPreventivo(sommaVoci, voci, scontoTotale) {
-  const base = Math.round(Number(sommaVoci || 0) * 100) / 100;
-  const dopoVoci = Math.round((base - scontiVociPreventivoEuro(voci)) * 100) / 100;
+  const base = centesimiDiPreventivo(sommaVoci);
+  const dopoVoci = (base - Math.round(scontiVociPreventivoEuro(voci) * 100)) / 100;
   return importoScontatoPreventivo(dopoVoci, scontoTotale);
 }
 

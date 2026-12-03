@@ -497,7 +497,7 @@ async function caricaScontoPreventivoDettaglio(preventivo, contenitoreId) {
   // percentuale non è riservata, la motivazione sì)
   let vociScontate = '';
   if (preventivo.sconto_voci_importo != null && ['commerciale', 'titolare'].includes(ROLE)) {
-    const { data: voci } = await db.from('preventivi_voci').select('descrizione,quantita,prezzo_unitario,sconto_perc')
+    const { data: voci } = await db.from('preventivi_voci').select('descrizione,quantita,prezzo_unitario,sconto_perc,sconto_acquisti_perc')
       .eq('preventivo_id', preventivo.id).gt('sconto_perc', 0).order('ordinamento').order('creato_il');
     if (voci && voci.length) {
       vociScontate = `<div style="font-size:12px;margin-top:6px">Voci scontate:

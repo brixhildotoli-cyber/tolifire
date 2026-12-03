@@ -3444,7 +3444,13 @@ rappresentante sulla voce, margine con gli sconti), js/18e (anticipo controllato
 con tutti gli sconti; PDF del cliente: prezzo = prezzo al cliente, colonne "Sconto" e "Prezzo
 scontato" se una voce ha lo sconto del rappresentante, "Totale voci a prezzo pieno", "Sconti
 sulle voci", "Totale voci scontate", "Sconto N% sul totale", mai la motivazione), js/75
-(margine per categoria al prezzo al cliente). Guide info-rap-50, info-tit-98, info-com-53.
+(margine per categoria al prezzo al cliente, anche nella lista del titolare di «Cosa tocca a me»).
+Centesimi nel sito come nel database (correzione del controllo del 03/12, vale anche senza
+sql/309): js/18c calcola round(x, 2) e round(Σ quantità x prezzo, 2) con interi esatti dal testo
+del numero (metà lontano dallo zero, come Postgres): 1,5 x 34,87 = 52,31 (prima il sito scriveva
+52.30499999999999 e lo sconto del rappresentante diceva "il totale non torna con le voci");
+provato su 602 preventivi a caso con quantità x,5 contro il calcolo SQL: 0 differenze.
+Guide info-rap-50, info-tit-98, info-com-53.
 Prove: 309-...-PROVA.sql (supabase_admin, copia del database locale con lo Storage finto e la
 regola dei file: 126 ok due volte; rotture viste: sconti delle voci a 0, trigger delle voci
 aperto, regola dei file aperta, capo senza rappresentante_gestito, aggancio del margine, prezzo

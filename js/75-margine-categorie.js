@@ -94,8 +94,10 @@ async function preventiviConCategoriaSottoSoglia() {
   if (error) return null;
   const ids = (prev || []).map(function(p) { return p.id; });
   if (!ids.length) return [];
+  // sql/309: con lo sconto di Acquisti il margine è sul prezzo al cliente
+  const conScontoAcquisti = typeof verificaScontoPerVoceDisponibile === 'function' && await verificaScontoPerVoceDisponibile();
   const { data: voci, error: e2 } = await db.from('preventivi_voci')
-    .select('preventivo_id,categoria,quantita,costo_unitario,prezzo_unitario').in('preventivo_id', ids);
+    .select('preventivo_id,categoria,quantita,costo_unitario,prezzo_unitario' + (conScontoAcquisti ? ',sconto_acquisti_perc' : '')).in('preventivo_id', ids);
   if (e2) return null;
   const per = {};
   (voci || []).forEach(function(v) { (per[v.preventivo_id] = per[v.preventivo_id] || []).push(v); });
