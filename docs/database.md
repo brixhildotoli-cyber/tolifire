@@ -3340,7 +3340,7 @@ al file). ROLLBACK: 307-...-ROLLBACK.sql (editor, contiene drop; si ferma se ci 
 quelli di 305 e 304).
 Dopo sql/308 (CA.9 del Regista, campi fiscali delle fatture attive; il pacchetto F non li copre,
 esiti/CA.1-fonti.md V14; DA ESEGUIRE: backup, "CONFERMATO DA TOLI: sql/308", file, -REGISTRO-CANCELLAZIONI
-dall'editor, controllo in fondo atteso 1, 1, 24, 13, 1, 3, 9, 1, 0, 4, 1, 1, 5, t, 0, 0, 0, 0; richiede 59,
+dall'editor, controllo in fondo atteso 1, 1, 25, 13, 1, 3, 9, 1, 0, 4, 1, 1, 5, t, 0, 0, 0, 0; richiede 59,
 67, 71, NON la Cassa (304); provato in locale con 308-...-PROVA.sql come supabase_admin: 77 ok tre volte,
 rollback con impronte identiche, test gestione-task/regista/test/ca9-campi-fiscali.sh e
 test/campi-fiscali-fatture.spec.js). SCELTE DI ERIKA del 03/12: nella fattura resta UNA aliquota
@@ -3369,8 +3369,15 @@ legge la fattura; incasso vuoto se il cliente paga con bonifico per detrazione o
 per la Cassa CA.18, il PDF e l'XML di CA.10), campi_fiscali_fatture_attivi(); interne
 fatture_parametro_fiscale, fatture_valori_fiscali (trigger: esigibilità, guardie di stato SDI e
 contestata, nota di credito FERMA per le fatture con aliquote per riga, N6, ritenuta, garanzia o IVA
-differita: CA.41), clienti_dati_fiscali. Fatture d'anticipo e finali: senza ritenuta del condominio
-(segnalazione condominio_senza_ritenuta). Sito: js/132 (con e senza sql/308), aggancio in js/43
+differita: CA.41; all'EMISSIONE ricalcola i totali con le righe e i dati fiscali di adesso e rifiuta se
+non tornano, se la ritenuta non è quella in vigore o se il cliente non è condominio: un cambio da console
+su una bozza non si emette), clienti_dati_fiscali. Fatture d'anticipo e finali: senza ritenuta del
+condominio (segnalazione condominio_senza_ritenuta e incasso VUOTO). «Dati fiscali» della bozza: l'inversione
+contabile scelta vale per TUTTE le righe non N1. Dicitura dell'IVA differita (IVA per cassa, D.L. 83/2012
+art. 32-bis) in tabella fino al 31/12/2026. DA CONFERMARE CON IL COMMERCIALISTA: base della trattenuta a
+garanzia (totale documento senza IVA scissa), testo e caso della dicitura dell'IVA differita, norme del
+Testo unico IVA dal 2027 (lette nella GU del 30/01/2026: il correttivo del 28/10/2026 può aver cambiato
+numeri o lettere). Sito: js/132 (con e senza sql/308), aggancio in js/43
 (campiFiscaliBozza) e js/45 (datiFiscaliPdf: riepilogo per aliquota e diciture solo per le fatture con i
 campi nuovi o del 2027; le altre escono identiche). ROLLBACK: 308-...-ROLLBACK.sql (editor, contiene
 drop; si ferma se i campi nuovi sono usati).

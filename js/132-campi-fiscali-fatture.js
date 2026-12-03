@@ -3,8 +3,8 @@
 //   - nella fattura resta UNA aliquota come oggi (mfat-iva); con «Aliquote
 //     diverse» ogni riga ha la sua (vuota = quella della fattura). Le fatture
 //     già fatte non cambiano;
-//   - in «Dati fiscali» della bozza: inversione contabile (N6.x, tutte le righe
-//     non N1), esigibilità IVA (immediata o differita; con lo split è la
+//   - in «Dati fiscali» della bozza: inversione contabile (N6.x, la mette su
+//     TUTTE le righe non N1 della fattura), esigibilità IVA (immediata o differita; con lo split è la
 //     scissione dei pagamenti), ritenuta del condominio (proposta per i clienti
 //     condominio), trattenuta a garanzia (%);
 //   - segni del cliente (scheda Fatturazione del cliente, solo segreteria e
@@ -398,9 +398,9 @@ async function datiFiscaliPdf(f, righe) {
     if (d.tipo === 'scissione_pagamenti') diciture.push('Operazione con «' + d.testo + '»' + (d.norma ? ' (' + d.norma + ')' : '') + ': l\'IVA è versata dal cliente.');
     else if (d.tipo === 'inversione_contabile') diciture.push('Operazione senza addebito d\'imposta: «' + d.testo + '» (' + d.natura + ' ' + (d.descrizione || '') + (d.norma ? '; ' + d.norma : '') + ').');
     else if (d.tipo === 'escluse') diciture.push('Le righe N1 sono escluse dalla base imponibile' + (d.norma ? ' ai sensi dell\'' + d.norma : '') + ' (spese anticipate in nome e per conto del cliente).');
+    else if (d.tipo === 'esigibilita_differita') diciture.push(d.testo.charAt(0).toUpperCase() + d.testo.slice(1) + '.');
     else if (d.tipo === 'ritenuta_condominio') diciture.push('Ritenuta d\'acconto del ' + testoAliquota(d.aliquota) + ' operata dal condominio quale sostituto d\'imposta' + (d.norma ? ' (' + d.norma + ')' : '') + '.');
   });
-  if (x.esigibilita_iva === 'D') diciture.push('IVA ad esigibilità differita.');
   if (Number(x.garanzia_trattenuta)) diciture.push('Il cliente trattiene a garanzia il ' + testoAliquota(x.garanzia_pct) + ' (' + euroPreventivo(x.garanzia_trattenuta) + ') come da contratto.');
   return {
     totali: totali,

@@ -7,7 +7,7 @@
 //    il rappresentante vede il segno ma non lo cambia (maschera senza segni, console rifiutata, anche
 //    «contestata»); il titolare segna contestata con il motivo dal bottone della fattura; PDF: riepilogo per
 //    aliquota e diciture di legge nelle fatture nuove, PDF delle fatture di prima IDENTICI a quelli del codice
-//    di prima (js/45 della HEAD, senza js/132).
+//    di prima (js/43 e js/45 di fa5567e^, prima di CA.9, senza js/132).
 // 3. pulizia dei dati di prova, ROLLBACK di sql/308 (+ notify pgrst): il sito torna come prima.
 // Uso: cd test && node campi-fiscali-fatture.spec.js   (uscita 0 = TUTTO OK)
 'use strict';
@@ -285,7 +285,9 @@ function psqlFile(file) {
   if (r.status !== 0) throw new Error(path.basename(file) + ': ' + (r.stderr || r.stdout).trim().slice(0, 300));
 }
 const con308 = () => psql("select to_regclass('public.fatture_parametri_fiscali') is not null") === 't';
-function headDi(file) { return spawnSync('git', ['-C', REPO, 'show', 'HEAD:' + file], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).stdout; }
+// codice di prima di CA.9 (commit fa5567e = primo commit di CA.9): il PDF di prima si fa con quello
+const PRIMA_CA9 = 'fa5567e^';
+function headDi(file) { return spawnSync('git', ['-C', REPO, 'show', PRIMA_CA9 + ':' + file], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).stdout; }
 // index.html con js/132 (finché il tag non è nel file, lo aggiunge il test prima di 19-init)
 function indexCon132() {
   const t = fs.readFileSync(path.join(SITO, 'index.html'), 'utf8');
