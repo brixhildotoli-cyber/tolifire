@@ -6,8 +6,19 @@ var _ddtSearchTimeout = null;
 
 async function loadCatalogo() {
   if(_catalogo.length > 0) return _catalogo;
-  var res = await db.from('prodotti_catalogo').select('*').eq('attivo', true).order('codice');
-  _catalogo = res.data || [];
+  // A pagine da 1000: Supabase ne restituisce al massimo 1000 per richiesta
+  // e il catalogo ne ha di più (1.364 il 03/12/2026). Ordine per codice e id
+  // perché le pagine non si sovrappongano.
+  var tutti = [], da = 0, PAGINA = 1000;
+  while (true) {
+    var res = await db.from('prodotti_catalogo').select('*').eq('attivo', true)
+      .order('codice').order('id').range(da, da + PAGINA - 1);
+    if (res.error) { console.warn('Catalogo: lettura non riuscita', res.error.message); break; }
+    tutti = tutti.concat(res.data || []);
+    if (!res.data || res.data.length < PAGINA) break;
+    da += PAGINA;
+  }
+  _catalogo = tutti;
   return _catalogo;
 }
 
