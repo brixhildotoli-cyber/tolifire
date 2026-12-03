@@ -371,6 +371,8 @@ async function loadImp(){
   if(ge('si-deleghe-card')){if(ROLE!=='titolare')ge('si-deleghe-card').style.display='none';else if(typeof mostraDelegheImpostazioni==='function')mostraDelegheImpostazioni().catch(e=>console.warn('Deleghe:',e));}
   // F15.1: catalogo lavorazioni (solo titolare qui; l'ingegnere lo apre da Verifiche tecniche; senza sql/75 "non ancora attivo", js/55)
   if(ge('si-catalogo-lav-card')){if(ROLE!=='titolare')ge('si-catalogo-lav-card').style.display='none';else if(typeof mostraCatalogoLavorazioniImpostazioni==='function')mostraCatalogoLavorazioniImpostazioni().catch(e=>console.warn('Catalogo lavorazioni:',e));}
+  // F16.18: rese e fattori (solo titolare; senza sql/104 nascosto, js/137)
+  if(ge('si-rese-card')){if(typeof mostraReseImpostazioni==='function')mostraReseImpostazioni().catch(e=>console.warn('Rese:',e));else ge('si-rese-card').style.display='none';}
   // F15.13: regole di smistamento per famiglia (solo titolare; senza sql/83 "non ancora attivo", js/67)
   if(ge('si-smistamento-card')){if(ROLE!=='titolare')ge('si-smistamento-card').style.display='none';else if(typeof mostraRegoleSmistamentoImpostazioni==='function')mostraRegoleSmistamentoImpostazioni().catch(e=>console.warn('Smistamento:',e));}
   // F16.7: modelli dei PDF nuovi, testi fissi (solo titolare; senza sql/98 "non ancora attivo", js/72)

@@ -2645,6 +2645,12 @@
     <div class="al2 i" id="si-catalogo-lav-stato"></div>
     <button class="btn p" type="button" id="si-catalogo-lav-apri" style="display:none" onclick="apriCatalogoLavorazioni()">📚 Apri il catalogo</button>
   </div>
+  <!-- F16.18 — RESE E FATTORI (js/137, sql/104): solo titolare qui (il capo tecnico da Lavorazioni e ore stimate); senza sql/104 nascosto -->
+  <div class="card" id="si-rese-card" style="margin-top:14px;display:none">
+    <div style="font-size:13px;font-weight:600;margin-bottom:6px">📏 Rese e giorni uomo</div>
+    <div style="font-size:12px;color:var(--m);margin-bottom:8px">Quante unità di ogni lavorazione fa una squadra in un giorno (con quante persone e da dove viene il numero) e le condizioni del cantiere che allungano i tempi. Acquisti le usa per i giorni uomo e la voce di manodopera del preventivo; il capo tecnico per le ore stimate della commessa.</div>
+    <button class="btn p" type="button" onclick="apriReseFattori()">📏 Apri rese e fattori</button>
+  </div>
   <!-- F19.1 — CATALOGO CORSI E ABILITAZIONI (js/91-catalogo-corsi.js, sql/152): solo titolare -->
   <div class="card" id="si-corsi-card" style="margin-top:14px">
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px">
@@ -4504,6 +4510,27 @@
       </div>
       <div class="al2 i">Fino all'aggiornamento del database il bottone 📦 Dal catalogo e le righe dei costi non compaiono e tutto funziona come prima.</div>
 
+      <h4 id="info-com-57">57. 👷 Giorni squadra, manodopera e tempi di consegna</h4>
+      <p>
+        Nell'editor delle voci, sotto i totali, c'è il riquadro <b>👷 Giorni squadra e manodopera</b>. Serve a sapere quanti giorni lavora la squadra e quanto costa la manodopera, partendo dalla <b>resa</b> di ogni lavorazione (quante porte, metri quadri, pezzi fa una squadra in un giorno e con quante persone).
+      </p>
+      <ul>
+        <li>Premi <b>👷 Calcola dalle rese</b>: per ogni voce il gestionale propone la resa giusta (dalla descrizione e dall'unità). Se è sbagliata cambiala nel menu; per maniglioni, materiali sciolti e simili lascia <b>nessuna</b>.</li>
+        <li>Spunta le <b>condizioni del cantiere</b> che valgono (lavoro in altezza, accessi difficili, piano senza ascensore, notturno o festivo, cantiere abitato): allungano i giorni.</li>
+        <li>I giorni sono arrotondati per eccesso alla mezza giornata. Il costo del giorno uomo è quello delle Regole del titolare: non lo scrivi tu.</li>
+        <li>Se pensi che servano più o meno giorni scrivili in <b>Correggi il totale</b> e scegli il <b>motivo dalla lista</b>: senza motivo non si salva.</li>
+        <li>Scrivi i <b>🚚 Tempi di consegna</b> (es. «4 settimane dall'ordine»).</li>
+        <li><b>💾 Salva giorni e tempi</b> salva solo il calcolo. <b>➕ Salva e aggiungi la voce</b> aggiunge in fondo una voce <b>nuova</b> di manodopera (giorni × costo del giorno): il prezzo al cliente lo metti tu o con <b>📈 Applica prezzi a scaglioni</b>, poi premi <b>💾 Salva preventivo</b>. Le voci che hai già scritto non cambiano mai da sole.</li>
+        <li>Lavorazione senza resa? Premi <b>➕ Resa provvisoria</b>: lavorazione, unità, quantità al giorno, persone e <b>fonte</b> (obbligatoria, es. scheda del fornitore). Il preventivo avrà il bollino <b>provvisoria</b> finché il titolare o il capo tecnico non la confermano. <b>📏 Rese</b> mostra tutte le rese.</li>
+        <li>Quando premi <b>📤 Invia a titolare e rappresentante</b> e mancano giorni squadra o tempi di consegna compare un avviso: <b>OK</b> invia lo stesso, <b>Annulla</b> ti lascia completarli. Non è un blocco.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Preventivo con 6 porte REI. Resa delle porte: 3 al giorno con 2 persone. Il calcolo dà 6 / 3 = <b>2 giorni × 2 persone = 4 giorni uomo</b>; con un costo di 150 € al giorno la voce proposta è 4 giorni × 150 € = 600 € di costo. Con «lavoro in altezza» (× 1,2) diventano 2,5 giorni × 2 persone = 5 giorni uomo.
+      </div>
+      <div class="al2 w">Se aggiungi la voce proposta e avevi già una voce di manodopera, controlla di non contare i giorni due volte.</div>
+      <div class="al2 i">Fino all'aggiornamento del database il riquadro e l'avviso all'invio non compaiono e tutto funziona come prima.</div>
+
 
 
 <h4>Checklist prima dell’invio</h4>
@@ -6000,6 +6027,22 @@
       </div>
       <div class="al2 w">Chi ha il link può caricare foto: mandalo solo al subappaltatore. Solo foto (JPEG, PNG, WEBP), al massimo 10 MB l'una, 100 al giorno.</div>
       <div class="al2 i">Quando arrivano foto ricevi <b>un solo avviso per commessa</b> («Commessa 2026-014: 3 foto dei subappaltatori da assegnare»), nella 🔔 e in “Cosa tocca a me” tra gli <b>Avvisi aperti</b>: il numero si aggiorna da solo e l'avviso si chiude quando non restano foto da assegnare. Fino all'aggiornamento del database il riquadro non compare.</div>
+
+      <h4 id="info-ct-64">64. 📏 Rese delle lavorazioni e ore stimate dalla resa</h4>
+      <p>
+        La <b>resa</b> dice quante unità di una lavorazione fa una squadra in un giorno e con quante persone. Acquisti la usa per i giorni uomo del preventivo; tu ritrovi quelle ore come proposta nella commessa.
+      </p>
+      <ul>
+        <li>Nella commessa apri <b>📋 Lavorazioni e ore stimate</b> e premi <b>📏 Rese</b>: vedi tutte le rese e i fattori. Con <b>➕ Resa</b> ne aggiungi una (lavorazione, dettaglio, unità, quantità al giorno, persone, fonte: per le tue stime scegli «Stima del capo tecnico»).</li>
+        <li><b>✏️ Modifica</b> cambia i numeri: la versione sale da sola e il cambio resta nel registro. <b>✅ Conferma</b> toglie il bollino «provvisoria» alle rese aggiunte da Acquisti. <b>⏸ Spegni</b> la toglie dalle proposte (non si cancella).</li>
+        <li><b>➕ Fattore</b>: condizione del cantiere (altezza, accessi, piano senza ascensore, notturno o festivo, cantiere abitato) con il moltiplicatore (1,2 = 20% di giorni in più), per tutte le lavorazioni o per una sola.</li>
+        <li>Se il preventivo della commessa ha i giorni uomo calcolati dalle rese, in <b>Dal preventivo e dal cronoprogramma</b> trovi le righe <b>dalla resa</b> già spuntate con le ore stimate (giorni uomo × ore della giornata). Entrano solo se premi <b>➕ Aggiungi le spuntate</b> e poi <b>Salva</b>: le lavorazioni e le ore che hai già non cambiano.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Preventivo con 6 porte REI e resa 3 al giorno con 2 persone: la proposta è «Porte e portoni REI 6 pz · dalla resa: 2 gg × 2 persone · 32 h stimate».
+      </div>
+      <div class="al2 i">Nelle rese non ci sono prezzi: il costo dei giorni lo vedono solo Acquisti e il titolare. Fino all'aggiornamento del database il bottone 📏 Rese e le righe «dalla resa» non compaiono.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -7509,6 +7552,23 @@
       <div class="al2 w">Quando arriverà la prova automatica del 29% sulle uscite, una regola che porta un'uscita sotto il 29% non si salverà: vedrai il motivo nel messaggio rosso.</div>
       <div class="al2 i">Fino all'aggiornamento del database i due gruppi e il riquadro dei conti non compaiono e tutto funziona come prima.</div>
 
+
+      <h4 id="info-tit-103">103. 📏 Rese, giorni uomo e manodopera del preventivo</h4>
+      <p>
+        In <b>Impostazioni</b> → <b>📏 Rese e giorni uomo</b> → <b>📏 Apri rese e fattori</b> scrivi quante unità di ogni lavorazione fa una squadra in un giorno e con quante persone, e da dove viene il numero (titolare, stima del capo tecnico, scheda del fornitore, lavoro simile, giornali di cantiere).
+      </p>
+      <ul>
+        <li>All'inizio non c'è nessuna resa: in cima vedi l'elenco «Lavorazioni attive senza resa». Basta una resa per lavorazione per partire.</li>
+        <li><b>✏️ Modifica</b> alza la versione da sola; <b>✅ Conferma</b> toglie il bollino «provvisoria» alle rese aggiunte da Acquisti; <b>⏸ Spegni</b> la toglie dalle proposte.</li>
+        <li><b>➕ Fattore</b>: condizioni del cantiere che allungano i giorni (altezza, accessi, piano senza ascensore, notturno o festivo, cantiere abitato) con il moltiplicatore.</li>
+        <li>Nel preventivo Acquisti calcola i giorni uomo con <b>👷 Calcola dalle rese</b>: giorni squadra = quantità / resa × fattori, arrotondati per eccesso al passo della regola «Giorni squadra calcolati dalle rese» (0,5 = mezza giornata); costo = giorni uomo × <b>costo giorno uomo</b> delle Regole (150 €). Corregge solo con un motivo della lista; la voce di manodopera la aggiunge con il bottone, mai da sola.</li>
+        <li>All'invio, se mancano giorni squadra o tempi di consegna, compare solo un avviso (si può inviare lo stesso). Il capo tecnico ritrova le ore come proposta nella commessa.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Resa porte REI: 3 al giorno con 2 persone. Preventivo con 6 porte → 2 giorni × 2 persone = 4 giorni uomo = 600 € di costo con il costo giorno uomo a 150 €. Se porti il costo giorno uomo a 160 €, i calcoli nuovi usano 160 € (quelli già salvati restano finché Acquisti non ricalcola).
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database il riquadro in Impostazioni non compare e tutto funziona come prima. Le revisioni del preventivo non copiano i giorni uomo: si ricalcolano con il bottone.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -9809,6 +9869,33 @@
   </div>
 </div>
 
+<!-- F16.18 — RESE E GIORNI UOMO (js/137-rese-giorni-uomo.js, sql/104): Acquisti e titolare (giorni), titolare e capo tecnico (rese) -->
+<div class="mbg" id="m-giorni-uomo">
+  <div class="modal" style="max-width:640px">
+    <button class="x" onclick="closeM('m-giorni-uomo')">×</button>
+    <h3>👷 Giorni uomo dalle rese</h3>
+    <div style="font-size:12px;color:var(--m);margin-bottom:10px">Per ogni voce di posa scegli la resa (quante unità fa una squadra in un giorno): giorni squadra = quantità / resa × condizioni del cantiere, arrotondati per eccesso; giorni uomo = giorni squadra × persone. Il costo del giorno uomo è quello delle Regole. Le voci già scritte non cambiano: la voce di manodopera si aggiunge solo con il bottone.</div>
+    <div id="gu-contenuto"></div>
+    <div id="gu-form"></div>
+    <div id="gu-avviso"></div>
+    <div class="ma">
+      <button class="btn" onclick="closeM('m-giorni-uomo')">Annulla</button>
+      <button class="btn" id="gu-salva" onclick="salvaGiorniUomoPreventivo(false)">💾 Salva giorni e tempi</button>
+      <button class="btn p" id="gu-salva-voce" onclick="salvaGiorniUomoPreventivo(true)">➕ Salva e aggiungi la voce</button>
+    </div>
+  </div>
+</div>
+
+<div class="mbg" id="m-rese">
+  <div class="modal" style="max-width:640px">
+    <button class="x" onclick="closeM('m-rese')">×</button>
+    <h3>📏 Rese e fattori</h3>
+    <div style="font-size:12px;color:var(--m);margin-bottom:10px">La resa dice quante unità di una lavorazione fa una squadra in un giorno e con quante persone (es. porte REI: 3 pz al giorno con 2 persone). Ogni modifica dei numeri alza la versione e resta nel registro. Titolare e capo tecnico le scrivono e le confermano; Acquisti aggiunge solo rese provvisorie.</div>
+    <div id="rs-contenuto"></div>
+    <div id="rs-form"></div>
+  </div>
+</div>
+
 <div class="mbg" id="m-sconto-rappresentante">
   <div class="modal" style="max-width:520px">
     <button class="x" onclick="closeM('m-sconto-rappresentante')">×</button>
@@ -11437,7 +11524,7 @@
     <div style="font-size:12px;color:var(--m);margin-bottom:8px">Le lavorazioni su cui il giornale conta le ore. Le ore stimate servono per il confronto con le ore effettive: le voci del preventivo in ore le propongono già.</div>
     <div id="lvo-righe"></div>
     <button type="button" class="btn" style="margin-top:6px" onclick="aggiungiRigaLavorazione()">➕ Aggiungi una lavorazione</button>
-    <div class="sq-gruppo" style="margin-top:12px">Dal preventivo e dal cronoprogramma</div>
+    <div class="sq-gruppo" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:8px">Dal preventivo e dal cronoprogramma <button type="button" class="btn sm" id="lvo-rese" style="display:none" onclick="apriReseFattori()">📏 Rese</button></div>
     <div id="lvo-proposte"></div>
     <div id="lvo-avviso"></div>
     <div class="ma">
@@ -13191,6 +13278,7 @@
 <script defer src="js/134-fasce-prodotti.js?v=202612031751"></script>
 <script defer src="js/135-costi-catalogo.js?v=202612031751"></script>
 <script defer src="js/136-regole-prezzi.js?v=202612031751"></script>
+<script defer src="js/137-rese-giorni-uomo.js?v=202612031751"></script>
 <script defer src="js/19-init.js?v=202612031751"></script>
 
 

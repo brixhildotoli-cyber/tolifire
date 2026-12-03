@@ -1019,6 +1019,8 @@ async function apriLavorazioniOre() {
   ge('lvo-avviso').innerHTML = '';
   ge('lvo-proposte').innerHTML = '<div class="load">Caricamento voci del preventivo...</div>';
   ge('lvo-salva').disabled = false;
+  // F16.18 (js/137): «📏 Rese» per capo tecnico e titolare (solo con sql/104)
+  if (ge('lvo-rese')) ge('lvo-rese').style.display = typeof puoGestireRese === 'function' && puoGestireRese() ? '' : 'none';
   disegnaRigheLavorazioni();
   openM('m-lavorazioni-ore');
   await caricaProposteLavorazioni();
@@ -1045,6 +1047,11 @@ async function caricaProposteLavorazioni() {
   const extra = typeof proposteLavorazioniLavoriExtra === 'function'
     ? await proposteLavorazioniLavoriExtra(m.commessa.id)
     : [];
+  // F16.18 (js/137, sql/104): lavorazioni con le ore stimate dai giorni uomo
+  // del preventivo (rese). Solo proposte: entrano se spuntate e salvate.
+  const dalleRese = typeof proposteLavorazioniDalleRese === 'function'
+    ? await proposteLavorazioniDalleRese(m.commessa.id)
+    : [];
   if (lavorazioniModulo !== m) return;
 
   const lavoro = voci.some(function(x) { return ['manodopera', 'servizio'].includes(x.categoria) || unitaInOre(x.unita_misura); });
@@ -1062,6 +1069,12 @@ async function caricaProposteLavorazioni() {
       spuntata: lavoro ? (['manodopera', 'servizio'].includes(x.categoria) || inOre) : (x.categoria === 'materiale' || !x.categoria)
     };
   }).filter(function(p) { return p.nome; });
+  // F16.18: con le ore dalle rese le voci restano proposte ma non spuntate
+  // (la voce di manodopera dalle rese conterebbe le ore due volte).
+  if (dalleRese.length) {
+    proposte.forEach(function(p) { p.spuntata = false; });
+    proposte.unshift.apply(proposte, dalleRese);
+  }
 
   const fasi = typeof cronoprogrammaAperto !== 'undefined' && cronoprogrammaAperto && cronoprogrammaAperto.commessa?.id === m.commessa.id
     ? (cronoprogrammaAperto.fasi || [])
@@ -1086,6 +1099,8 @@ function disegnaProposteLavorazioni() {
     const gia = presenti.includes(p.nome.toLowerCase());
     const etichetta = p.categoria === 'fase'
       ? 'fase del cronoprogramma'
+      : p.categoria === 'resa'
+      ? 'dalla resa' + (p.dettaglioResa ? ': ' + p.dettaglioResa : '') + (p.provvisoria ? ' (provvisoria)' : '')
       : (typeof ETICHETTE_CATEGORIA_LAVORAZIONE !== 'undefined' && ETICHETTE_CATEGORIA_LAVORAZIONE[p.categoria]) || p.categoria || '';
     const quantita = p.quantita !== null && p.categoria !== 'fase' && typeof quantitaLavorazione === 'function' ? quantitaLavorazione(p).trim() : '';
     return `

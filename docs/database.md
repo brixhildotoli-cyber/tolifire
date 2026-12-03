@@ -24,6 +24,9 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
 - pipeline_crm (trattative), lead_sito, appuntamenti_commerciali
 - storico_costi (dopo sql/95, F16.4, DA ESEGUIRE: storico degli ultimi costi d'acquisto del
   catalogo, lo scrive il trigger; lettura solo Acquisti e titolare; vedi "Dopo sql/95")
+- rese, fattori_resa, preventivi_giorni_uomo (dopo sql/104, F16.18, DA ESEGUIRE: rese delle
+  lavorazioni, condizioni del cantiere, giorni uomo e tempi di consegna del preventivo; vedi
+  "Dopo sql/104")
 
 Dopo sql/69 (F14.14 assenze del personale, ESEGUITO il 05/11 con il -VINCOLO, backup pre69, richiede 07, 35, 47,
 63; 67 facoltativo; poi il file -VINCOLO dall'editor): nessuna tabella
@@ -3744,6 +3747,72 @@ prova finta del 29% che rifiuta la resa 75; permessi di Acquisti, tecnico, rappr
 anon); ROLLBACK con schema identico (pg_dump) e impronte identiche; test/regole-prezzi.spec.js
 (titolare, Acquisti a 390 px e rappresentante da console; copia con SMOKE_REST_URL e SMOKE_DB_NAME)
 TUTTO OK con sql/96 e con REGOLE_PREZZI_SENZA_SQL=1 dopo il rollback. Senza sql/96: tutto come prima.
+Dopo sql/104 (F16.18 rese e giorni uomo; piano del titolare, decisione di Toli E11 e vincoli di
+Erika del 03/12/2026; DA ESEGUIRE: preparato e provato il 03/12 su una copia del database locale con
+sql/92, 94, 95 e 96; in produzione dopo la pubblicazione del sito, il backup (sql/BACKUP.md),
+l'anteprima e "CONFERMATO DA TOLI: sql/104", DALL'EDITOR (la chiave esterna "on delete cascade"
+verso preventivi ferma il server MCP), poi il -REGISTRO-CANCELLAZIONI dall'editor; richiede 07, 37,
+62, 67, 75; NON richiede 92, 94, 95, 96). NULLA DI GIÀ FATTO SI TOCCA: nessuna riga di preventivi,
+voci, commesse, lavorazioni della commessa, ore o regole esistenti scritta o cambiata; nessuna
+colonna aggiunta a tabelle esistenti (provato: impronte md5 identiche prima e dopo il file e dopo il
+rollback; schema identico dopo il rollback con pg_dump). TABELLE NUOVE (RLS, policy per ruolo con
+ruolo_corrente(), 30 righe nella matrice, registro delle azioni; cancellazioni nel
+-REGISTRO-CANCELLAZIONI): rese (lavorazione_codice → lavorazioni.codice, descrizione, unita_misura,
+quantita_giorno, persone 1-30, fonte titolare | capo_tecnico | scheda_fornitore | lavoro_simile |
+giornali, fonte_nota, provvisoria, attiva, versione +1 a ogni cambio dei numeri (trigger
+trg_rese_prima, interna), creata_*/aggiornata_*; una sola attiva per lavorazione, unità e
+dettaglio; lettura titolare, capo tecnico, commerciale; inserimento e modifica titolare e capo
+tecnico, commerciale solo inserimento con provvisoria = true; nessuna cancellazione: Spegni),
+fattori_resa (condizione altezza | accessi | piano_senza_ascensore | notturno_festivo |
+cantiere_abitato, descrizione, moltiplicatore 0,5-5, lavorazione_codice o null = tutte, attivo,
+versione; trigger trg_fattori_resa_prima; stessi permessi, Acquisti solo lettura),
+preventivi_giorni_uomo (una riga per preventivo, on delete cascade: righe jsonb con resa, versione,
+quantità, fattore, giorni squadra e giorni uomo per resa, fattori jsonb, passo, giorni_calcolati,
+giorni_uomo, giorni_squadra, persone, motivo_correzione dalla lista accesso_difficile |
+quantita_rilievo | indicazione_capo_tecnico | lavoro_simile | squadra_diversa | vincoli_cliente
+(obbligatorio se giorni_uomo è diverso dai calcolati), costo_giorno = regola costo_operaio_giorno al
+momento del salvataggio (E11: chiave letta, nessun valore nel codice), costo_manodopera, provvisoria,
+tempi_consegna; lettura titolare e commerciale, scrittura solo con la RPC). REGOLA NUOVA
+giorni_uomo_arrotondamento 0,5 giorni (gruppo margini, NON in REGOLE_PREDEFINITE di js/01: il sito sa
+che sql/104 c'è da questa regola). CONTI (calcolo_giorni_uomo, interna; gemella calcoloGiorniUomo di
+js/137): voci con la stessa resa sommate; giorni squadra = per eccesso al passo di (quantità ×
+prodotto dei fattori che valgono per quella lavorazione / quantità al giorno); giorni uomo = giorni
+squadra × persone; costo = giorni uomo × costo_operaio_giorno (6 porte, resa 3 con 2 persone = 2 gg ×
+2 persone = 4 giorni uomo = 600 €; con altezza 1,2: 2,5 × 2 = 5). RPC: salva_giorni_uomo_preventivo
+(preventivo, righe [{resa_id, quantita, voce}], fattori uuid[], giorni_uomo o null, motivo,
+tempi_consegna) (titolare e commerciale; dopo l'esito del cliente solo il titolare; NON scrive voci),
+giorni_uomo_commessa(commessa) (titolare e capo tecnico: lavorazioni con le ore stimate = giorni uomo
+della riga, scalati se il totale è corretto, × giornata_prezzo_ore di sql/96 o 8, a quarti d'ora;
+niente costi). Gli altri ruoli 42501 anche da console, anon niente. SCELTE DA CONFERMARE DA TOLI:
+arrotondamento per eccesso riga per riga; fattori moltiplicati tra loro; correzione sul totale;
+nessuna resa di partenza (i numeri "una resa per famiglia" li dà Toli: l'anteprima conta 8
+lavorazioni attive senza resa); le revisioni (nuova_revisione_preventivo, non toccata) non copiano i
+giorni uomo; avviso all'invio solo per preventivi con un progetto o con i giorni già calcolati.
+Nel sito: js/137-rese-giorni-uomo.js (dopo js/136, prima di js/19): riquadro "👷 Giorni squadra e
+manodopera" (pvv-giorni-uomo, aggancio in disegnaVociPreventivo di js/18c; renderCostiPreventivo
+avvolta per leggere la riga) con avviso giallo se mancano giorni squadra o tempi di consegna;
+finestra m-giorni-uomo ("👷 Calcola dalle rese": resa proposta per voce dalle parole della
+descrizione e dall'unità, condizioni del cantiere, correzione con il motivo della lista, tempi di
+consegna, anteprima della voce; "💾 Salva giorni e tempi"; "➕ Salva e aggiungi la voce" = voce NUOVA
+di manodopera in giorni al costo del giorno, prezzo 0 da mettere, nessuna voce già scritta cambiata;
+"➕ Resa provvisoria" con la fonte obbligatoria); finestra m-rese ("📏 Rese e fattori": elenco,
+➕ Resa, ✏️ Modifica, ✅ Conferma, ⏸ Spegni, ➕ Fattore; Acquisti in lettura più resa provvisoria);
+Impostazioni > "📏 Rese e giorni uomo" (si-rese-card, titolare; riga in loadImp di js/10);
+avvisoGiorniSquadraPrimaInvio in inviaPdfClienteATitolareERappresentante e
+inviaPreventivoPerApprovazione (js/18e): confirm "Non è un blocco: OK = invia comunque"; js/35
+caricaProposteLavorazioni: righe "dalla resa" con le ore stimate (proposteLavorazioniDalleRese),
+spuntate al posto delle voci, bottone "📏 Rese" (lvo-rese). Guide info-com-57, info-ct-64,
+info-tit-103. Prove: 104-...-PROVA.sql (supabase_admin, copia: 67 ok due volte; rese, versione,
+lavorazione fissa, doppioni, Acquisti solo provvisorie, conti 4 / 5 / 6 giorni, correzione con e
+senza motivo, multipli del passo, costo che segue la regola (160 → 640), permessi di capo tecnico,
+tecnico, rappresentante, segreteria, anon, ore della commessa scalate, esito, resa spenta, bozza
+cancellata); ROLLBACK con schema identico (pg_dump) e impronte identiche;
+test/rese-giorni-uomo.spec.js (capo tecnico, Acquisti anche a 390 px, titolare, tecnico e
+rappresentante da console; copia con SMOKE_REST_URL e SMOKE_DB_NAME, variabile aggiunta anche a
+giornale-caposquadra) TUTTO OK con sql/104 e con RESE_SENZA_SQL=1 dopo il rollback; regressioni
+ricarico-scaglioni, regole-prezzi, annulla-preventivo, giornale-caposquadra e smoke; matrice dei
+permessi TUTTO OK con sql/104. Senza sql/104: tutto come prima, nessuna richiesta in più.
+ROLLBACK: 104-...-ROLLBACK.sql (editor; le voci di manodopera aggiunte restano voci normali).
 Dopo sql/303 (R.57a del Regista, controllo di testi e nomi file; DA ESEGUIRE:
 backup, "CONFERMATO DA TOLI: sql/303", file (senza drop né delete: la policy si crea solo se manca),
 -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo: tutto true; provato in

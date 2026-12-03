@@ -1609,6 +1609,10 @@ if (!rappresentanteId) {
   // nel database); dopo lo sblocco del titolare si rifà da qui.
   if (typeof controllaMarginePrimaDiPdf === 'function' &&
       !(await controllaMarginePrimaDiPdf(currentPreventivoId, 'invio', function() { return inviaPdfClienteATitolareERappresentante(); }))) return;
+  // F16.18 (js/137, sql/104): senza giorni squadra o tempi di consegna solo
+  // un avviso (OK = invia comunque), mai un blocco.
+  if (typeof avvisoGiorniSquadraPrimaInvio === 'function' &&
+      !(await avvisoGiorniSquadraPrimaInvio(currentPreventivoId))) return;
 
   if (!confirm(
     'Inviare il PDF del preventivo n. ' + preventivo.numero +
@@ -1679,6 +1683,10 @@ async function inviaPreventivoPerApprovazione(preventivoId) {
     toast('Inserisci e salva almeno una voce con un prezzo prima dell’invio', 'err');
     return;
   }
+
+  // F16.18 (js/137): senza giorni squadra o tempi di consegna solo un avviso.
+  if (typeof avvisoGiorniSquadraPrimaInvio === 'function' &&
+      !(await avvisoGiorniSquadraPrimaInvio(preventivoId))) return;
 
   const { error } = await db
     .from('preventivi')
