@@ -3463,9 +3463,11 @@ due volte; test/sconto-rappresentante.spec.js TUTTO OK con e senza sql/309; matr
 e senza. Senza sql/309: tutto come prima (una chiamata RPC 404).
 Dopo sql/92 (F16.1 prezzo a scaglioni progressivi sul COSTO TOTALE, riserva imprevisti 3% e
 blocco del margine 29% dopo la provvigione; decisioni di Toli E4, E3, E12, G1, G2 e scelte di
-Erika del 03/12/2026; DA ESEGUIRE: preparato e provato il 03/12 su una copia del database
-locale, in produzione solo dopo la pubblicazione del sito, il backup (sql/BACKUP.md), l'anteprima
-e "CONFERMATO DA TOLI: sql/92"; nessuna parola di cancellazione, anche dal server MCP; richiede
+Erika del 03/12/2026; ESEGUITO il 03/12/2026 dall'editor (backup 2026-12-03-160847-pre92,
+"CONFERMATO DA TOLI: sql/92"; anteprima: 85 preventivi aperti, 17 già sotto il 29% e liberi perché
+vecchi; controllo in regola: 8, 3, 3, 16, 2, t, 2626.50, 19222.00, 31212.12, 10131.15, f, t, t, 0;
+93 preventivi esistenti con controllo_margine false, nessuna riserva scritta; dall'editor perché
+"on delete set null" ferma il server MCP); richiede
 62, 67, 71, 73, 258, 309, tutti in produzione). Nessuna tabella nuova (matrice invariata, nessun
 -REGISTRO-CANCELLAZIONI). Colonne NUOVE: impostazioni.ricarico_scaglioni jsonb (predefinito
 [{fino_a:2000,ricarico:70},{fino_a:10000,ricarico:55},{fino_a:50000,ricarico:45},{fino_a:null,
