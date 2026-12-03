@@ -2477,7 +2477,7 @@
         <div class="f"><label>Soglia "lavoro grande" (€, imponibile)</label><input type="number" id="si-soglia-lavoro-grande" min="0" step="100" placeholder="Nessuna soglia"><div style="font-size:11px;color:var(--m);margin-top:4px">Sopra questo importo il lavoro passa dall'Ingegnere. Vuoto = nessuna soglia.</div></div>
         <div class="f"><label>Preavviso rinnovo contratti di manutenzione (giorni)</label><input type="number" id="si-preavviso-rinnovo" min="0" max="365" step="1"><div style="font-size:11px;color:var(--m);margin-top:4px">Quanti giorni prima della scadenza segnalare il rinnovo.</div></div>
         <div class="f"><label>Preavviso scadenza documenti di team e subappalti (giorni)</label><input type="number" id="si-preavviso-documenti" min="0" max="365" step="1"><div style="font-size:11px;color:var(--m);margin-top:4px">Quanti giorni prima della scadenza segnalare DURC, formazione, idoneità e gli altri documenti.</div></div>
-        <div class="f"><label>Tariffa oraria standard manodopera (€/ora)</label><input type="number" id="si-tariffa-oraria" min="0" step="0.50"><div style="font-size:11px;color:var(--m);margin-top:4px">Usata per calcolare la manodopera dalle ore della scheda di lavoro.</div></div>
+        <div class="f"><label>Tariffa oraria standard manodopera (€/ora)</label><input type="number" id="si-tariffa-oraria" min="0" step="0.50"><div style="font-size:11px;color:var(--m);margin-top:4px">Usata per calcolare la manodopera dalle ore della scheda di lavoro.</div><div id="si-tariffa-calcolata" style="display:none;font-size:11px;color:var(--m);margin-top:4px"></div></div>
         <div class="al2 i" id="si-soglie-nota" style="display:none">Alcuni campi sono disattivati: si attivano dopo l'aggiornamento del database.</div>
         <button class="btn p" onclick="saveSoglie()">Salva soglie</button>
       </div>
@@ -2516,6 +2516,8 @@
     </div>
     <div style="font-size:12px;color:var(--m);margin-bottom:8px">Le soglie del gestionale con il loro valore predefinito. Le cambi solo tu; ogni modifica resta nel registro. La soglia di 3.000 € del rappresentante non è qui: resta fissa.</div>
     <div class="al2 i" id="si-regole-stato" style="display:none"></div>
+    <!-- F16.5 — CONTI DELLE REGOLE DEI PREZZI (js/136, sql/96): senza sql/96 nascosto -->
+    <div id="si-regole-conti" style="display:none;margin-bottom:8px"></div>
     <div class="f"><input type="text" id="si-regole-cerca" placeholder="Cerca una regola (es. margine, anticipo, km)" oninput="filtraRegoleImpostazioni()"></div>
     <div id="si-regole"><div class="load">Caricamento...</div></div>
     <div class="f" style="margin-top:12px"><label>Motivo della modifica (facoltativo, va nel registro)</label><input type="text" id="si-regole-motivo" maxlength="500" placeholder="Es. nuovo accordo con i fornitori"></div>
@@ -7460,7 +7462,7 @@
       <ul>
         <li><b>📦 Catalogo</b> → accanto a <b>Modifica</b> premi <b>🏷️ Fasce</b>: spunta <b>Fascia attiva</b>, scrivi l'<b>ultimo costo d'acquisto</b> (vuoto = stima dal listino meno lo sconto del fornitore, in giallo), la soglia e la famiglia delle <b>grandi quantità</b>, per le voci di servizio i <b>minuti</b> e il materiale, la <b>provvigione</b> e se la voce può stare <b>sotto i 3 €</b>. L'anteprima mostra i prezzi con e senza provvigione; con <b>💾 Salva</b> i prezzi li calcola il database.</li>
         <li>Voce di servizio: costo = materiale + minuti × costo orario della squadra, cioè (costo giorno × tecnici + mezzo) diviso (8 ore × resa): 150 €, 1 tecnico, 30 €, 85%.</li>
-        <li>Percentuali delle fasce, minimo di 3 €, sconto del fornitore (70%), mezzo, resa e tecnici sono in <b>📏 Regole</b> (gruppo Margini). Cambiando una regola, un prodotto si ricalcola quando lo risalvi.</li>
+        <li>Percentuali delle fasce, minimo di 3 €, sconto del fornitore (70%), mezzo, resa e tecnici sono in <b>📏 Regole</b> (gruppo Margini). Cambiando una regola, un prodotto si ricalcola quando lo risalvi; dopo l'aggiornamento delle regole dei prezzi (punto 102) i prodotti accesi si ricalcolano da soli appena salvi la regola.</li>
         <li>Spegnendo la fascia i prezzi restano gli ultimi calcolati; per tornare ai moltiplicatori usa <b>Modifica</b>. DDT e fatture già fatti non cambiano mai.</li>
         <li>L'elenco dei prodotti da accendere e il listino del piano prezzi si caricano solo con il tuo ok.</li>
       </ul>
@@ -7486,6 +7488,26 @@
         Estintore da 100 € a 105 € (+5%): fasce del catalogo 152,40 / 170,10 / 192,30 €; il preventivo inviato a 148 € (margine 30,41%) diventa da rivalidare perché con 105 € il margine sarebbe 26,93%. Il preventivo resta a 148 € finché qualcuno non fa una revisione.
       </div>
       <div class="al2 i">Fino all'aggiornamento del database non compare nulla di questo e tutto funziona come prima.</div>
+
+      <h4 id="info-tit-102">102. 🧮 Regole dei prezzi: costo operaio, resa, viaggi, contratti</h4>
+      <p>
+        Tutti i numeri del piano dei prezzi sono in <b>Impostazioni</b> → <b>📏 Regole</b>, li cambi solo tu e ogni modifica va nel <b>📜 Registro delle modifiche</b>. Oltre ai margini ci sono due gruppi: <b>🧮 Prezzi: giornata, uscite e viaggi</b> (giornata di 8 ore, 15 minuti fissi, viaggio +25%, pasto oltre 3 ore, pasto 25 €, pernotto 35 €, pratica d'ufficio 6 €, diritto di uscita minimo 35 €, 10 minuti di attesa compresi, pedaggi 0,06 €/km oltre 30 km, limite 300 km, zone 30/60/100/180 km, urgenza +50%, notte e festivi, penale sotto le 24 ore, coordinamento del subappaltatore 25 €) e <b>📑 Prezzi: contratti, giri e venditori</b> (contratto da 300 €, tolleranza 30 giorni, tetto aumento 25%, clausola 5% con 30 giorni, quota di giro D/4 minimo 15 €, giro da 4 clienti, attribuzione 24 mesi, revisione 80%, soglia dell'anticipo, capacità 145 ore e 85%).
+      </p>
+      <ul>
+        <li>Il <b>costo operaio</b> è uno solo: <b>150 € per persona al giorno</b> (gruppo Margini). Da lì il gestionale calcola il costo orario: 150 € diviso (8 ore × resa 85%) = <b>22,06 €/ora</b>, con il mezzo (30 €/giorno) <b>26,47 €/ora</b>.</li>
+        <li>In cima alle Regole il riquadro <b>🧮 Conti delle regole dei prezzi</b> rifà questi conti mentre scrivi, prima di salvare: costo orario, con il mezzo, con 2 tecnici, prezzo minimo di un'ora al 29% e, se usi le fasce, i prezzi di una voce di servizio da 10 minuti.</li>
+        <li>La <b>tariffa oraria</b> di <b>Soglie e tariffe</b> (35 €/ora) è il prezzo che va nelle bozze di fattura: resta quella che scrivi tu e non cambia da sola. Sotto il campo vedi il costo orario calcolato, solo come informazione; se la tariffa è sotto il prezzo minimo calcolato il riquadro dei conti te lo dice in giallo.</li>
+        <li>Quando salvi una regola dei prezzi il gestionale rifà da solo i conti che ne dipendono: i prodotti con la <b>fascia attiva</b> prendono subito i prezzi nuovi (punto 100). Preventivi, DDT e fatture già fatti non cambiano mai.</li>
+        <li>Provvigioni: <b>5%</b> su straordinari e forniture, <b>10%</b> sui contratti di manutenzione ordinaria, uguali per il venditore interno e per gli agenti. Gli scaglioni del ricarico (70/55/45/41%) sono nel riquadro <b>📈 Ricarico a scaglioni</b> (punto 99).</li>
+        <li>Notte, festivi e soglia dell'anticipo partono <b>vuoti</b>: le maggiorazioni le dà il consulente del lavoro; soglia dell'anticipo vuota = anticipo del 50% sempre.</li>
+        <li>La soglia di 3.000 € del rappresentante non è tra le Regole: resta fissa.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio: resa dall'85% al 75%</b><br>
+        Scrivi 75 nella resa: il riquadro dei conti passa subito da 22,06 a <b>25,00 €/ora</b> a persona e da 26,47 a <b>30,00 €/ora</b> con il mezzo. Premi <b>💾 Salva regole</b>: la voce di servizio da 10 minuti con la fascia attiva passa da 6,50 / 7,20 / 8,10 € a <b>7,30 / 8,10 / 9,20 €</b>. La tariffa fatturata resta 35 €/ora.
+      </div>
+      <div class="al2 w">Quando arriverà la prova automatica del 29% sulle uscite, una regola che porta un'uscita sotto il 29% non si salverà: vedrai il motivo nel messaggio rosso.</div>
+      <div class="al2 i">Fino all'aggiornamento del database i due gruppi e il riquadro dei conti non compaiono e tutto funziona come prima.</div>
 
 
 <h4>Regole pratiche</h4>
@@ -13168,6 +13190,7 @@
 <script defer src="js/133-ricarico-scaglioni.js?v=202612031751"></script>
 <script defer src="js/134-fasce-prodotti.js?v=202612031751"></script>
 <script defer src="js/135-costi-catalogo.js?v=202612031751"></script>
+<script defer src="js/136-regole-prezzi.js?v=202612031751"></script>
 <script defer src="js/19-init.js?v=202612031751"></script>
 
 

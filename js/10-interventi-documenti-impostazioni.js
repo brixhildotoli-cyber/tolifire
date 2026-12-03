@@ -517,6 +517,8 @@ async function mostraRegoleImpostazioni(){
   });
   box.innerHTML=html+'<div class="empty" id="si-regole-vuoto" style="display:none">Nessuna regola con questo testo</div>';
   filtraRegoleImpostazioni();
+  // F16.5: conti delle regole dei prezzi (costo orario, fasce), solo con sql/96 (js/136)
+  if(typeof mostraContiRegolePrezzi==='function')mostraContiRegolePrezzi();
 }
 // Cerca: nasconde le righe senza ridisegnare (i valori scritti restano)
 function filtraRegoleImpostazioni(){
@@ -563,15 +565,19 @@ async function salvaRegoleImpostazioni(){
   const motivo=String(v('si-regole-motivo')||'').trim().slice(0,500)||null;
   const bt=ge('si-regole-salva');if(bt)bt.disabled=true;
   let salvate=0;
+  const chiaviSalvate=[];
   try{
     for(const m of modifiche){
+      // con sql/96 il database, dopo ogni regola dei prezzi, ricalcola le fasce dei
+      // prodotti accesi e lancia la prova del 29% (F16.38): se rifiuta, qui il suo messaggio
       const {error}=await db.rpc('salva_regola',{p_chiave:m.r.chiave,p_valore:m.n,p_nota:motivo});
       if(error){toast('“'+m.r.descrizione+'”: '+error.message,'err');break;}
-      salvate++;
+      salvate++;chiaviSalvate.push(m.r.chiave);
     }
   }finally{if(bt)bt.disabled=false;}
   if(salvate){
-    toast(salvate===1?'1 regola salvata ✓':salvate+' regole salvate ✓','ok');
+    const dopoPrezzi=typeof testoDopoRegolePrezzi==='function'?testoDopoRegolePrezzi(chiaviSalvate):'';
+    toast((salvate===1?'1 regola salvata ✓':salvate+' regole salvate ✓')+dopoPrezzi,'ok');
     const mo=ge('si-regole-motivo');if(mo)mo.value='';
   }
   svuotaCacheRegole();

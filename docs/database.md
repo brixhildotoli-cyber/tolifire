@@ -3690,6 +3690,60 @@ OK con sql/95 e con COSTI_SENZA_SQL=1 dopo il rollback; regressioni ricarico-sca
 fasce-prodotti, annulla-preventivo, sconto-per-voce e smoke TUTTO OK con sql/95 (smoke anche
 senza); matrice dei permessi TUTTO OK con sql/95. Senza sql/95: tutto come prima, nessuna richiesta
 in errore.
+Dopo sql/96 (F16.5 regole dei prezzi: chiavi del piano dei prezzi; decisioni di Toli E11, E12, E4 e
+vincoli di Erika del 03/12/2026; DA ESEGUIRE: preparato e provato il 03/12 su una copia del database
+locale con sql/92, 94 e 95; in produzione dopo la pubblicazione del sito, il backup (sql/BACKUP.md),
+l'anteprima e "CONFERMATO DA TOLI: sql/96", DALL'EDITOR (cambia il vincolo delle unità con drop
+constraint: il server MCP lo rifiuta); richiede 62 (e 07, 11); NON richiede 92, 94, 95; l'ordine con
+sql/94 non conta). Nessuna tabella nuova (matrice invariata, nessun -REGISTRO-CANCELLAZIONI: regole ha
+già regole_storico). NULLA DI GIÀ FATTO SI TOCCA: nessun UPDATE di prodotti, preventivi, voci, DDT,
+fatture, impostazioni (provato: impronte md5 identiche prima e dopo il file e dopo il rollback).
+CHIAVI RIUSATE (nessun doppione): costo_operaio_giorno 150 (sql/62, E11, UNICA chiave del costo),
+margine_minimo_totale 29, anticipo_percentuale 50, controllo_km_oltre 150 (F16.16), giorni_preavviso_
+rinnovo (colonna), provvigione_forniture_perc 5 e provvigione_manutenzione_perc 10 (sql/92, E12, uguali
+per venditore interno ed esterno: il 2,5% non c'è), scaglioni impostazioni.ricarico_scaglioni (sql/92,
+E4), fasce e prezzo_minimo_voce (sql/94: NON inserite qui, il sito riconosce sql/94 da
+fascia_cliente_perc). costo_mezzo_giorno 30 e resa_lavoro_perc 85: stesse righe di sql/94, inserite
+solo se mancano. REGOLE NUOVE (34, NON in REGOLE_PREDEFINITE di js/01; il sito sa che sql/96 c'è da
+giornata_prezzo_ore): gruppo prezzi (21) giornata_prezzo_ore 8, minuti_fissi_intervento 15,
+maggiorazione_viaggio_perc 25 (K_viaggio 1,25), pasto_oltre_ore 3, costo_pasto 25, costo_pernotto 35,
+pratica_ufficio_euro 6, diritto_uscita_minimo 35, attesa_compresa_min 10 (oltre si fattura),
+pedaggio_euro_km 0,06, pedaggio_oltre_km 30, km_limite_contratti 300, zona_1..4_km 30/60/100/180,
+maggiorazione_urgenza_perc 50, maggiorazione_notte_perc e maggiorazione_festivi_perc VUOTE (consulente
+del lavoro), annullamento_penale_ore 24, coordinamento_subappaltatore 25; gruppo contratti_prezzi (13)
+soglia_contratto_cliente 300, tolleranza_contratto_gg 30, tetto_aumento_annuo_perc 25,
+clausola_adeguamento_perc 5, clausola_adeguamento_preavviso_gg 30, quota_giro_divisore 4,
+quota_giro_minima 15, giro_minimo_clienti 4, attribuzione_cliente_mesi 24, soglia_revisione_perc 80
+(uso da confermare), anticipo_sopra_euro VUOTA (= sempre), capacita_ore_mese 145, soglia_capacita_perc
+85. Vincolo regole_unita_check con le unità nuove euro_km e mesi. Prezzo dell'abbonamento della sede:
+di F22.15, non qui. Soglia 3.000 € del rappresentante: NON nelle regole (D14). Descrizioni nuove di
+costo_operaio_giorno (unica chiave del costo) e tariffa_oraria_standard (tariffa FATTURATA).
+TARIFFA ORARIA: costo_orario_regole(tecnici default 1, con_mezzo default true) (utenti attivi, anon
+no) = (costo_operaio_giorno × tecnici [+ costo_mezzo_giorno]) / (giornata_prezzo_ore × resa), 4
+decimali: 22,0588 a persona, 26,4706 con il mezzo (come il costo orario delle voci di servizio di
+sql/94). Il calcolo NON torna i 35 € di impostazioni.tariffa_oraria_standard (prezzo, non costo):
+per il vincolo di Erika la colonna resta com'è (la leggono js/43 e le bozze; sql/45-46 invariati) e
+il calcolo si mostra solo come informazione. DOPO OGNI MODIFICA di una regola dei gruppi margini,
+prezzi, contratti_prezzi il trigger trg_regole_prezzi_dopo_modifica (AFTER UPDATE OF valore su regole)
+(a) per le regole che entrano nel conto delle fasce chiama ricalcola_fasce_prodotti() (interna: ri-
+salva i prodotti con fascia_attiva, il trigger di sql/94 riscrive i 3 prezzi; senza sql/94 = 0; oggi
+in produzione nessun prodotto acceso) e (b) AGGANCIO F16.38: se esiste public.prova_margine_uscita()
+la chiama; un suo errore annulla il salvataggio della regola (F16.38, sql/116, crea solo quella
+funzione). Il diritto di uscita (calcola_uscita di F16.36) dovrà leggere queste regole al momento.
+NON allineato: costo_prodotto_fasce di sql/94 usa ancora 8 ore fisse invece di giornata_prezzo_ore
+(da allineare dopo l'esecuzione di 94, con conferma). Nel sito: js/136-regole-prezzi.js (dopo js/135,
+prima di js/19): riquadro "🧮 Conti delle regole dei prezzi" (si-regole-conti) in cima alle Regole
+(costo orario, con il mezzo, 2 tecnici, minimo di un'ora al margine minimo, tariffa fatturata con
+avviso giallo se sotto il minimo, voce di servizio da 10 minuti con le fasce se c'è sql/94 e quanti
+prodotti accesi), aggiornato mentre si scrive; riga si-tariffa-calcolata sotto la tariffa di Soglie e
+tariffe (solo informazione); js/10 chiama mostraContiRegolePrezzi e aggiunge al messaggio di Salva
+regole "fasce dei prodotti accesi ricalcolate"; js/01 gruppi prezzi e contratti_prezzi, unità euro_km
+e mesi; js/43 non toccato. Guida info-tit-102 (e info-tit-100 aggiornata). Prove:
+96-regole-prezzi-PROVA.sql (supabase_admin, copia con 92, 94, 95: 0-5, PROVA sql/96 OK; anche con la
+prova finta del 29% che rifiuta la resa 75; permessi di Acquisti, tecnico, rappresentante, segreteria,
+anon); ROLLBACK con schema identico (pg_dump) e impronte identiche; test/regole-prezzi.spec.js
+(titolare, Acquisti a 390 px e rappresentante da console; copia con SMOKE_REST_URL e SMOKE_DB_NAME)
+TUTTO OK con sql/96 e con REGOLE_PREZZI_SENZA_SQL=1 dopo il rollback. Senza sql/96: tutto come prima.
 Dopo sql/303 (R.57a del Regista, controllo di testi e nomi file; DA ESEGUIRE:
 backup, "CONFERMATO DA TOLI: sql/303", file (senza drop né delete: la policy si crea solo se manca),
 -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo: tutto true; provato in

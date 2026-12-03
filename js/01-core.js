@@ -393,6 +393,10 @@ const REGOLE_PREDEFINITE=[
 ];
 const GRUPPI_REGOLE={
   margini:'💶 Margini, prezzi e anticipo',
+  // F16.5 (sql/96): gruppi delle regole del piano dei prezzi (le regole non
+  // sono in REGOLE_PREDEFINITE: senza sql/96 i gruppi restano vuoti e nascosti)
+  prezzi:'🧮 Prezzi: giornata, uscite e viaggi',
+  contratti_prezzi:'📑 Prezzi: contratti, giri e venditori',
   smistamento:'🧭 Pratiche, smistamento e richiami',
   tempi:'⏱️ Tempi di risposta',
   spese:'🚐 Spese di cantiere e trasferte',
@@ -402,7 +406,8 @@ const GRUPPI_REGOLE={
 };
 const UNITA_REGOLE={
   percento:'%',euro:'€',euro_ora:'€/ora',euro_giorno:'€/giorno',giorni:'giorni',
-  giorni_lav:'giorni lav.',ore:'ore',ore_lav:'ore lav.',minuti:'minuti',km:'km',numero:'n.'
+  giorni_lav:'giorni lav.',ore:'ore',ore_lav:'ore lav.',minuti:'minuti',km:'km',numero:'n.',
+  euro_km:'€/km',mesi:'mesi' // F16.5 (sql/96)
 };
 const REGOLE_CACHE_MS=5*60*1000;
 const REGOLE_STATO={disponibili:null,righe:null,lette:0,inCorso:null};
