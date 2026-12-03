@@ -32,6 +32,21 @@ let storicoUndoPreventivo = [];
 let vociEliminatePreventivo = [];
 let chiaveModificaPreventivo = '';
 let timerModificaPreventivo = null;
+// "Annulla" anche dopo Salva e Genera PDF (richiesta di Erika del 03/12):
+// lo storico resta finché si resta sullo stesso preventivo; si azzera
+// cambiando preventivo, uscendo dalla pagina o ricaricando il browser.
+let idPreventivoStoricoUndo = null;        // preventivo a cui appartiene lo storico
+let mantieniStoricoUndoPreventivo = false; // true solo per il ricaricamento dopo "Salva"
+let vociNelDatabasePreventivo = {};        // id -> voce com'è nel database (ultimo caricamento)
+let fotografiaVociSalvatePreventivo = '';  // voci come sono salvate
+let fotografiaVociPdfPreventivo = null;    // voci del PDF cliente (null = nessun PDF)
+let annullatoInQuestoPreventivo = false;   // c'è stato almeno un "Annulla"
+// Campi che Acquisti cambia nell'editor e che il salvataggio scrive; gli
+// altri (sconto del rappresentante sql/309, date...) li decide il database.
+const CAMPI_EDITOR_VOCE_PREVENTIVO = [
+  'categoria', 'descrizione', 'unita_misura', 'quantita', 'quantita_um',
+  'costo_unitario', 'prezzo_unitario', 'codice_cliente', 'sconto_acquisti_perc'
+];
 // sql/258: sconto del rappresentante sul preventivo aperto nell'editor
 // (preventivi.sconto_perc; 0 = nessuno). Serve al margine con lo sconto e,
 // senza sql/258 (dopo il suo rollback), a scrivere il totale già scontato.
@@ -40,10 +55,73 @@ let scontoPreventivoEditor = 0;
 // campo compare solo se il database ha sql/309.
 let scontoAcquistiEditorDisponibile = false;
 
+// Le voci come le scrive il salvataggio (stessi arrotondamenti e valori
+// vuoti): due fotografie uguali = stesse voci nel database.
+function fotografiaVociPreventivo(voci) {
+  return JSON.stringify((voci || []).map(function(voce) {
+    return [
+      voce.id || null,
+      voce.categoria || '',
+      String(voce.descrizione || '').trim(),
+      voce.unita_misura || 'pz',
+      numeroPreventivo(voce.quantita),
+      numeroPreventivo(voce.costo_unitario),
+      numeroPreventivo(voce.prezzo_unitario),
+      String(voce.codice_cliente || '').trim(),
+      numeroPreventivo(voce.sconto_acquisti_perc)
+    ];
+  }));
+}
+
 // true se nell'editor delle voci ci sono modifiche non ancora salvate
-// (ogni modifica lascia un punto di "Annulla"; il ricaricamento li azzera).
+// (03/12: si confronta con le voci salvate, perché lo storico di "Annulla"
+// resta anche dopo il salvataggio).
 function modificheVociNonSalvatePreventivo() {
-  return storicoUndoPreventivo.length > 0 || vociEliminatePreventivo.length > 0;
+  return vociEliminatePreventivo.length > 0 ||
+    fotografiaVociPreventivo(vociPreventivoDati) !== fotografiaVociSalvatePreventivo;
+}
+
+// Riquadro sopra e sotto le voci (03/12): dopo un "Annulla" dice se c'è da
+// salvare e se il PDF cliente già fatto non corrisponde più alle voci.
+function htmlAvvisiModificheVociPreventivo() {
+  if (!annullatoInQuestoPreventivo || vociPreventivoBloccate) return '';
+  const avvisi = [];
+  if (modificheVociNonSalvatePreventivo()) {
+    avvisi.push('⚠️ <b>Modifiche non salvate: premi 💾 Salva preventivo</b>');
+  }
+  if (fotografiaVociPdfPreventivo !== null &&
+      fotografiaVociPreventivo(vociPreventivoDati) !== fotografiaVociPdfPreventivo) {
+    avvisi.push('⚠️ Il PDF cliente già generato non corrisponde più alle voci: rifallo con <b>📄 Genera PDF cliente</b> prima di mandarlo.');
+  }
+  return avvisi.length
+    ? '<div class="al2 w" style="margin-bottom:12px">' + avvisi.join('<br>') + '</div>'
+    : '';
+}
+
+function aggiornaAvvisiModificheVociPreventivo() {
+  const html = htmlAvvisiModificheVociPreventivo();
+  document.querySelectorAll('.pvv-avvisi-modifiche').forEach(function(el) {
+    el.innerHTML = html;
+  });
+}
+
+// Voce di un punto di "Annulla" rimessa nell'editor: i campi dell'editor
+// vengono dal punto, il resto (sconto del rappresentante, date) da come la
+// voce è ora nel database. Una voce senza id si inserirà di nuovo e il
+// database la fa nascere senza sconto del rappresentante (sql/309).
+function vocePerAnnullaPreventivo(voce) {
+  if (!voce.id) {
+    if (Number(voce.sconto_perc || 0) > 0) voce._scontoPerso = true;
+    if ('sconto_perc' in voce) voce.sconto_perc = 0;
+    return voce;
+  }
+  const nelDatabase = vociNelDatabasePreventivo[voce.id];
+  if (!nelDatabase) return voce;
+  const voceRimessa = JSON.parse(JSON.stringify(nelDatabase));
+  CAMPI_EDITOR_VOCE_PREVENTIVO.forEach(function(campo) {
+    if (campo in voce) voceRimessa[campo] = voce[campo];
+  });
+  return voceRimessa;
 }
 
 function registraStatoUndoPreventivo(chiave) {
@@ -69,6 +147,12 @@ function registraStatoUndoPreventivo(chiave) {
 }
 
 function annullaUltimaModificaPreventivo() {
+  // F4.3: dopo l'esito del cliente le voci non si cambiano (tranne il titolare).
+  if (vociPreventivoBloccate) {
+    toast('Il cliente ha già dato l\'esito: le voci non si cambiano più', 'err');
+    return;
+  }
+
   const statoPrecedente = storicoUndoPreventivo.pop();
 
   if (!statoPrecedente) {
@@ -76,12 +160,31 @@ function annullaUltimaModificaPreventivo() {
     return;
   }
 
-  vociPreventivoDati = statoPrecedente.voci;
-  vociEliminatePreventivo = statoPrecedente.eliminate;
+  vociPreventivoDati = statoPrecedente.voci.map(vocePerAnnullaPreventivo);
+  // Voci che sono nel database ma non in questo punto (es. aggiunte e già
+  // salvate): si cancellano al prossimo salvataggio.
+  const idPresenti = vociPreventivoDati.map(function(voce) { return voce.id; });
+  vociEliminatePreventivo = Object.keys(vociNelDatabasePreventivo).filter(function(id) {
+    return !idPresenti.includes(id);
+  });
   chiaveModificaPreventivo = '';
+  annullatoInQuestoPreventivo = true;
+
+  // Voce già cancellata dal database che aveva lo sconto del rappresentante:
+  // torna come voce nuova e il database la fa nascere senza sconto (sql/309).
+  const scontiPersi = vociPreventivoDati.filter(function(voce) { return voce._scontoPerso; });
+  scontiPersi.forEach(function(voce) { delete voce._scontoPerso; });
 
   disegnaVociPreventivo();
-  toast('Ultima modifica annullata', 'ok');
+  if (scontiPersi.length) {
+    toast('Voce rimessa: lo sconto del rappresentante su «' +
+      String(scontiPersi[0].descrizione || '').slice(0, 40) +
+      '» non torna, va rifatto da «🏷️ Sconto»', 'err');
+    return;
+  }
+  toast(modificheVociNonSalvatePreventivo()
+    ? 'Ultima modifica annullata: premi 💾 Salva preventivo per confermare'
+    : 'Ultima modifica annullata', 'ok');
 }
 
 document.addEventListener('keydown', function(evento) {
@@ -556,6 +659,8 @@ function aggiornaRiepilogoVociPreventivo() {
   if (scontoEl) scontoEl.innerHTML = htmlMargineConScontoPreventivo(costo, vendita);
   // F16.48 (js/75): margine per categoria, avviso giallo sotto il 20%
   if (typeof aggiornaMargineCategoriePreventivo === 'function') aggiornaMargineCategoriePreventivo();
+  // 03/12: "Modifiche non salvate" e PDF da rifare (solo dopo un "Annulla")
+  aggiornaAvvisiModificheVociPreventivo();
 }
 
 function aggiornaCampoVocePreventivo(indice, campo, valore) {
@@ -659,6 +764,7 @@ function disegnaVociPreventivo() {
 </button>
 
     </div>
+    <div class="pvv-avvisi-modifiche">${htmlAvvisiModificheVociPreventivo()}</div>
 
     ${
       !vociPreventivoDati.length
@@ -850,6 +956,7 @@ ${htmlAnticipoEditorPreventivo(vendita)}
 </div>
 
 
+ <div class="pvv-avvisi-modifiche">${htmlAvvisiModificheVociPreventivo()}</div>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid var(--b)">
   <button
     class="btn p"

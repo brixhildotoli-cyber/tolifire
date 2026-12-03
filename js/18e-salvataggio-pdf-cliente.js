@@ -7,6 +7,12 @@ async function renderCostiPreventivo() {
 
   if (!box || !currentPreventivoId) return;
 
+  // 03/12: dopo "Salva" (stesso preventivo) lo storico di "Annulla" resta;
+  // ogni altro caricamento (altro preventivo, pagina riaperta) lo azzera.
+  const mantieniStorico = mantieniStoricoUndoPreventivo &&
+    idPreventivoStoricoUndo === currentPreventivoId;
+  mantieniStoricoUndoPreventivo = false;
+
   box.innerHTML = '<div class="load">Caricamento voci...</div>';
 
   const { data, error } = await db
@@ -35,8 +41,8 @@ async function renderCostiPreventivo() {
     const { data: preventivo } = await db
     .from('preventivi')
     .select((anticipoDisponibile
-      ? 'note,condizioni_pagamento,stato,sconto_perc,anticipo_richiesto,anticipo_tipo,anticipo_valore'
-      : 'note,condizioni_pagamento,stato,sconto_perc')
+      ? 'note,condizioni_pagamento,stato,sconto_perc,preventivo_cliente_pdf_path,anticipo_richiesto,anticipo_tipo,anticipo_valore'
+      : 'note,condizioni_pagamento,stato,sconto_perc,preventivo_cliente_pdf_path')
       + (oggettoNotaDisponibile ? ',oggetto,nota_introduttiva' : '')
       + (computoPreventivoDisponibile === true ? ',computo_path,computo_nome,commerciale_id' : ''))
     .eq('id', currentPreventivoId)
@@ -76,7 +82,20 @@ vociPreventivoDati = data || [];
 quantitaUmEditorDisponibile = false;
 // F16.34 (js/76, sql/112): codice dell'ente nelle voci
 if (typeof verificaCodiceClienteVociDisponibile === 'function') await verificaCodiceClienteVociDisponibile(vociPreventivoDati);
-storicoUndoPreventivo = [];
+// 03/12: voci com'erano nel database e fotografia di quelle salvate (per
+// "Annulla" dopo il salvataggio e per l'avviso "Modifiche non salvate")
+vociNelDatabasePreventivo = {};
+vociPreventivoDati.forEach(function(voce) {
+  vociNelDatabasePreventivo[voce.id] = JSON.parse(JSON.stringify(voce));
+});
+fotografiaVociSalvatePreventivo = fotografiaVociPreventivo(vociPreventivoDati);
+if (!mantieniStorico) {
+  storicoUndoPreventivo = [];
+  annullatoInQuestoPreventivo = false;
+  // Un PDF cliente già fatto si considera quello delle voci salvate.
+  fotografiaVociPdfPreventivo = preventivo?.preventivo_cliente_pdf_path ? fotografiaVociSalvatePreventivo : null;
+}
+idPreventivoStoricoUndo = currentPreventivoId;
 vociEliminatePreventivo = [];
 chiaveModificaPreventivo = '';
 disegnaVociPreventivo();
@@ -351,6 +370,8 @@ async function eseguiSalvataggioVociPreventivo() {
   }
 
   toast('Voci e totale preventivo salvati', 'ok');
+  // 03/12: il ricaricamento dopo "Salva" tiene lo storico di "Annulla"
+  mantieniStoricoUndoPreventivo = true;
   await renderCostiPreventivo();
   return true;
 }
@@ -361,6 +382,11 @@ async function eseguiSalvataggioVociPreventivo() {
 // - idEliminati: voci cancellate davvero; se l'utente annulla
 //   l'eliminazione tornano come voci nuove (si reinseriscono).
 function allineaStoricoUndoPreventivo(idNuovi, idEliminati) {
+  // Anche l'elenco delle voci nel database (per "Annulla" prima del ricaricamento)
+  if (idNuovi) Object.keys(idNuovi).forEach(function(chiave) {
+    vociNelDatabasePreventivo[idNuovi[chiave]] = { id: idNuovi[chiave], sconto_perc: 0 };
+  });
+  if (idEliminati) idEliminati.forEach(function(id) { delete vociNelDatabasePreventivo[id]; });
   storicoUndoPreventivo.forEach(function(stato) {
     stato.voci.forEach(function(voce) {
       if (idNuovi && !voce.id && voce._chiave && idNuovi[voce._chiave]) {
@@ -1319,6 +1345,12 @@ disegnaFooterClausoleSuTutteLePagine();
   }
 
   scaricaPdf();
+
+  // 03/12: il PDF ora è quello delle voci salvate (l'avviso "PDF da rifare" sparisce)
+  if (!datiEsterni) {
+    fotografiaVociPdfPreventivo = fotografiaVociSalvatePreventivo;
+    aggiornaAvvisiModificheVociPreventivo();
+  }
 
   toast('PDF cliente generato e salvato', 'ok');
 }
