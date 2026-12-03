@@ -3340,7 +3340,7 @@ al file). ROLLBACK: 307-...-ROLLBACK.sql (editor, contiene drop; si ferma se ci 
 quelli di 305 e 304).
 Dopo sql/308 (CA.9 del Regista, campi fiscali delle fatture attive; il pacchetto F non li copre,
 esiti/CA.1-fonti.md V14; DA ESEGUIRE: backup, "CONFERMATO DA TOLI: sql/308", file, -REGISTRO-CANCELLAZIONI
-dall'editor, controllo in fondo atteso 1, 1, 24, 13, 1, 3, 9, 1, 0, 4, 1, 1, 4, t, 0, 0, 0, 0; richiede 59,
+dall'editor, controllo in fondo atteso 1, 1, 24, 13, 1, 3, 9, 1, 0, 4, 1, 1, 5, t, 0, 0, 0, 0; richiede 59,
 67, 71, NON la Cassa (304); provato in locale con 308-...-PROVA.sql come supabase_admin: 77 ok tre volte,
 rollback con impronte identiche, test gestione-task/regista/test/ca9-campi-fiscali.sh e
 test/campi-fiscali-fatture.spec.js). SCELTE DI ERIKA del 03/12: nella fattura resta UNA aliquota

@@ -294,7 +294,13 @@ function indexCon132() {
 }
 const pulito = t => String(t).replace(/\/CreationDate \(D:[^)]*\)/g, '').replace(/\/ID \[[^\]]*\]/g, '').replace(/\/ModDate \(D:[^)]*\)/g, '');
 async function pdfDi(s, id) {
-  return s.page.evaluate(async x => { const r = await generaPdfFattura(x); return r ? r.doc.output() : null; }, id);
+  const r = await s.page.evaluate(async x => {
+    const avvisi = [], prima = window.toast;
+    window.toast = function(m) { avvisi.push(String(m)); return prima.apply(this, arguments); };
+    try { const r = await generaPdfFattura(x); return r ? r.doc.output() : 'NESSUN PDF: ' + avvisi.join(' | '); } finally { window.toast = prima; }
+  }, id);
+  if (/^NESSUN PDF/.test(r)) { console.log(r); return null; }
+  return r;
 }
 async function bozzaDaScheda(s, scheda) {
   await s.page.evaluate(async x => { await apriBozzaDaScheda(x); }, scheda);
