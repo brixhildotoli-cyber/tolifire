@@ -456,8 +456,8 @@ contabile; le scrivono solo le RPC delle distinte RIBA), solleciti
 (lettura; anche il rappresentante per i suoi clienti; li scrivono solo
 le RPC dei solleciti), js/45-fatture-riba-solleciti.js; colonne nuove
 clienti.banca_appoggio/abi_appoggio/cab_appoggio e
-impostazioni.banca_azienda/iban_azienda (scritte dal sito). Dopo sql/308 (CA.9, DA
-ESEGUIRE): fatture_parametri_fiscali (sola lettura: valori, diciture e
+impostazioni.banca_azienda/iban_azienda (scritte dal sito). Dopo sql/308 (CA.9,
+ESEGUITO il 03/12): fatture_parametri_fiscali (sola lettura: valori, diciture e
 norme fiscali con la fonte, js/132), colonne fiscali nuove di fatture,
 fatture_righe e clienti (vedi «Dopo sql/308» più sotto).
 
@@ -3339,8 +3339,9 @@ Condizione di sql/304: nessun contratto vero prima della MFA del titolare e di R
 al file). ROLLBACK: 307-...-ROLLBACK.sql (editor, contiene drop; si ferma se ci sono dati; prima di
 quelli di 305 e 304).
 Dopo sql/308 (CA.9 del Regista, campi fiscali delle fatture attive; il pacchetto F non li copre,
-esiti/CA.1-fonti.md V14; DA ESEGUIRE: backup, "CONFERMATO DA TOLI: sql/308", file, -REGISTRO-CANCELLAZIONI
-dall'editor, controllo in fondo atteso 1, 1, 25, 13, 1, 3, 9, 1, 0, 4, 1, 1, 5, t, 0, 0, 0, 0; richiede 59,
+esiti/CA.1-fonti.md V14; ESEGUITO il 03/12/2026 dopo il backup pre308 e "CONFERMATO DA TOLI: sql/308": file e
+-REGISTRO-CANCELLAZIONI lanciati da Erika nell'editor, controllo in regola (1, 1, 25, 13, 1, 3, 9, 1, 0, 4, 1, 1, 5, t,
+0, 0, 0) e impronta dei totali delle fatture identica prima e dopo; richiede 59,
 67, 71, NON la Cassa (304); provato in locale con 308-...-PROVA.sql come supabase_admin: 77 ok tre volte,
 rollback con impronte identiche, test gestione-task/regista/test/ca9-campi-fiscali.sh e
 test/campi-fiscali-fatture.spec.js). SCELTE DI ERIKA del 03/12: nella fattura resta UNA aliquota
