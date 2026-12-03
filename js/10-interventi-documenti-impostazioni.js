@@ -359,6 +359,8 @@ async function loadImp(){
   mostraSoglie();
   // F14.2: sezione Regole (solo titolare; senza sql/62 i predefiniti in sola lettura)
   if(ROLE==='titolare'&&ge('si-regole'))mostraRegoleImpostazioni().catch(e=>console.warn('Regole:',e));
+  // F16.1: scaglioni del ricarico (solo titolare; senza sql/92 il riquadro non c'è, js/133)
+  if(ge('si-ricarico-card')){if(ROLE!=='titolare')ge('si-ricarico-card').style.display='none';else if(typeof mostraRicaricoScaglioniImpostazioni==='function')mostraRicaricoScaglioniImpostazioni().catch(e=>console.warn('Scaglioni del ricarico:',e));}
   // F14.3: festività e controllo orario (solo titolare; senza sql/63 predefinite in sola lettura, js/56)
   if(ROLE==='titolare'&&ge('si-festivita')&&typeof mostraFestivitaImpostazioni==='function')mostraFestivitaImpostazioni().catch(e=>console.warn('Festività:',e));
   // F14.4: motore unico delle scadenze (solo titolare; senza sql/64 "non ancora attivo", js/57)

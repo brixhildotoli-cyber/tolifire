@@ -2465,6 +2465,13 @@
       </div>
     </div>
   </div>
+  <!-- F16.1 — SCAGLIONI DEL RICARICO (js/133 mostraRicaricoScaglioniImpostazioni, sql/92): solo titolare, senza sql/92 nascosto -->
+  <div class="card" id="si-ricarico-card" style="margin-top:14px;display:none">
+    <div style="font-size:13px;font-weight:600;margin-bottom:6px">📈 Ricarico a scaglioni dei preventivi</div>
+    <div style="font-size:12px;color:var(--m);margin-bottom:10px">Il prezzo proposto si calcola sul <b>costo totale</b> del preventivo (tutte le voci) più la riserva imprevisti, a <b>tranche</b> come l'IRPEF: ogni parte del costo ha il suo ricarico (es. i primi 2.000 € al 70%, la parte da 2.000 a 10.000 al 55%). Se il margine dopo la provvigione resterebbe sotto il minimo, il prezzo sale da solo al pavimento.</div>
+    <div id="si-ricarico"><div class="load">Caricamento...</div></div>
+    <button class="btn p" style="margin-top:12px" onclick="salvaRicaricoScaglioniImpostazioni()">💾 Salva scaglioni</button>
+  </div>
   <!-- F14.2 — REGOLE E SOGLIE (js/10 mostraRegoleImpostazioni, sql/62): solo titolare -->
   <div class="card" id="si-regole-card" style="margin-top:14px">
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px">
@@ -3561,6 +3568,23 @@
         <b>Esempio</b><br>
         Preventivo da 10.000 €: porte REI 4 x 1.000 € e posa 6.000 €. Il cliente chiede qualcosa sulle porte: porte <b>5</b>, posa <b>1</b>, motivazione "listino concorrente sulle porte" → 9.740 €. Poi <b>2</b> sul totale → 9.545,20 € + IVA.
       </div>
+
+      <h4 id="info-rap-51">51. 🔒 Sconto e margine minimo del preventivo</h4>
+      <p>
+        Ogni preventivo ha un <b>margine minimo</b> (29% dopo la tua provvigione) deciso dal titolare. Se uno sconto (sulle voci o sul totale) lo porterebbe sotto, la finestra <b>🏷️ Applica uno sconto</b> lo rifiuta con il messaggio «Con questo sconto il margine del preventivo scende sotto il minimo: serve lo sblocco del titolare».
+      </p>
+      <ul>
+        <li>Prova uno sconto più basso, oppure chiedi al titolare: se sblocca il margine del preventivo, lo sconto passa.</li>
+        <li>Togliere o abbassare uno sconto è sempre possibile.</li>
+        <li>Il preventivo integrativo che prepari tu (lavori extra fino a 3.000 €) passa anche lui dal controllo: le tue voci non hanno costi, quindi oggi non si ferma mai.</li>
+        <li>Non vedi costi né margini: il messaggio non dice numeri.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Preventivo da 19.222 €: lo sconto dell'1% passa; quello del 5% viene rifiutato. Il titolare sblocca il preventivo fino al 25% con il motivo "cliente in gara": ora il 5% passa.
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database gli sconti funzionano come prima.</div>
+
       </div>
 
       <h4>Regole pratiche</h4>
@@ -4394,6 +4418,24 @@
         10 rilevatori di fumo a 100 €: scrivi <b>10</b> nello sconto di Acquisti → prezzo al cliente 90 €, totale della voce 900 €. Nel PDF il cliente legge "90,00 €".
       </div>
       <div class="al2 i">Fino all'aggiornamento del database il campo non compare.</div>
+
+      <h4 id="info-com-54">54. 📈 Prezzo a scaglioni, riserva imprevisti e margine minimo</h4>
+      <p>
+        Nell'editor delle voci (tab Costi), sotto i totali, il riquadro <b>💶 Prezzo a scaglioni e margine</b> fa il conto sul <b>costo totale</b> del preventivo (tutte le voci: materiale, manodopera, noli, trasporti, servizi):
+        costo, <b>riserva imprevisti 3%</b> (sta nel costo, è il budget della squadra per consumabili e piccole spese, <b>mai nel PDF del cliente</b>), ricarico a <b>tranche</b> (i primi 2.000 € al 70%, da 2.000 a 10.000 al 55%, da 10.000 a 50.000 al 45%, oltre al 41%), il <b>pavimento</b> (margine 29% dopo la provvigione del venditore: 5% su straordinari e forniture, 10% sui contratti di manutenzione, 0 senza venditore), il <b>prezzo proposto</b> (il maggiore dei due), la provvigione e il <b>margine dopo la provvigione</b>, già con gli sconti.
+      </p>
+      <ul>
+        <li><b>📈 Applica prezzi a scaglioni</b> ripartisce il prezzo proposto sulle voci in proporzione al costo; poi puoi cambiare ogni voce a mano. Le voci con costo 0 restano come sono.</li>
+        <li>Una riga sotto il 29% ha un avviso giallo: è <b>solo un avviso</b>. Conta il margine del <b>totale</b>.</li>
+        <li>Se il margine del totale è sotto il minimo, <b>📄 Genera PDF cliente</b> e <b>📤 Invia a titolare e rappresentante</b> si fermano (anche il database lo rifiuta). Alza i prezzi oppure premi <b>🙋 Chiedi lo sblocco al titolare</b> e scrivi il perché: gli arriva una decisione. Quando sblocca, rifai Genera PDF cliente.</li>
+        <li>Scaglioni, riserva e margine minimo li cambia solo il titolare.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Voci per 12.000 € di costo, cliente con il venditore al 5%: costo con la riserva 12.360 €, ricarico 1.400 + 4.400 + 1.062 → prezzo proposto <b>19.222,00 €</b>, margine dopo la provvigione 30,7%. Con 20.000 € di costo il prezzo sale da solo al pavimento: <b>31.212,12 €</b>.
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database il bottone resta "📈 Applica ricarico fornitura" come prima e non c'è nessun blocco.</div>
+
 
 
 <h4>Checklist prima dell’invio</h4>
@@ -7330,6 +7372,23 @@
       </div>
       <div class="al2 i">Fino all'aggiornamento del database gli sconti sulle voci non compaiono.</div>
 
+      <h4 id="info-tit-99">99. 📈 Ricarico a scaglioni, riserva imprevisti e sblocco del margine</h4>
+      <p>
+        Il prezzo proposto dei preventivi si calcola sul <b>costo totale</b> (tutte le voci) più la <b>riserva imprevisti</b> (3%: nel costo, mai nel PDF del cliente, è il budget della squadra), con il ricarico a <b>tranche</b> come l'IRPEF: il prezzo cresce sempre con il costo. Il <b>pavimento</b> è il margine minimo (29%) <b>dopo la provvigione</b> del venditore del cliente (5% straordinari e forniture, 10% contratti di manutenzione, 0 senza venditore): quando comanda, il prezzo sale da solo.
+      </p>
+      <ul>
+        <li><b>Impostazioni › 📈 Ricarico a scaglioni dei preventivi</b>: "fino a" e ricarico di ogni scaglione, <b>+ Aggiungi uno scaglione</b>, <b>💾 Salva scaglioni</b> (solo tu; le modifiche vanno nel registro delle azioni). Riserva, margine minimo e provvigioni sono in <b>📏 Regole</b> (gruppo Margini).</li>
+        <li>Sotto il minimo, sul <b>totale</b> (righe e categorie solo avviso), Genera PDF cliente, l'invio al rappresentante e lo sconto del rappresentante si fermano, anche da console. Vale anche per te: nell'editor delle voci premi <b>🔓 Sblocca il margine</b>, scrivi fino a che margine e il <b>motivo</b>. Lo sblocco resta finché il margine non scende sotto quel valore; <b>✖ Togli lo sblocco</b> lo toglie.</li>
+        <li>Acquisti può chiederti lo sblocco: ti arriva una decisione "📉 Sblocco del margine" con il preventivo e il motivo. Lo sblocco si dà dal preventivo (tab Costi). Puoi delegarlo da <b>🤝 Deleghe del titolare</b> con un tetto.</li>
+        <li>Il PDF esterno che carichi tu non passa dal controllo.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Contratto di manutenzione con 6.000 € di costo e venditore al 10%: costo con la riserva 6.180 €, gli scaglioni darebbero 9.879 €, il pavimento <b>10.131,15 €</b> (margine 29% dopo il 10%): il prezzo proposto è il pavimento. Acquisti lo porta a 9.000 €: margine 21,3%, PDF fermo finché non sblocchi con "cliente storico, tre sedi in arrivo".
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database il riquadro non compare e i preventivi funzionano come prima.</div>
+
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -9577,6 +9636,29 @@
 </div>
 
 <!-- sql/258 — SCONTO DEL RAPPRESENTANTE SUL PREVENTIVO (js/69) -->
+<!-- F16.1 — SBLOCCO DEL MARGINE (js/133): il titolare sblocca con il motivo, Acquisti chiede lo sblocco -->
+<div class="mbg" id="m-sblocco-margine">
+  <div class="modal" style="max-width:520px">
+    <button class="x" onclick="closeM('m-sblocco-margine')">×</button>
+    <h3 id="sbm-titolo">🔓 Sblocco del margine</h3>
+    <div id="sbm-spiegazione" class="al2 w" style="font-size:13px;margin-bottom:12px"></div>
+    <div class="f" id="sbm-campo-fino">
+      <label>Margine ammesso fino al (%, dopo la provvigione) *</label>
+      <input type="text" inputmode="decimal" id="sbm-fino" autocomplete="off" placeholder="es. 24">
+      <div style="font-size:11px;color:var(--m);margin-top:4px">Lo sblocco vale finché il margine resta sopra questo valore, anche se Acquisti cambia le voci o il rappresentante fa uno sconto.</div>
+    </div>
+    <div class="f">
+      <label>Motivo *</label>
+      <textarea id="sbm-motivo" rows="3" maxlength="1000"></textarea>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn p" id="sbm-conferma" onclick="confermaSbloccoMargine(false)">🔓 Sblocca</button>
+      <button class="btn" id="sbm-togli" style="color:var(--r);display:none" onclick="confermaSbloccoMargine(true)">✖ Togli lo sblocco</button>
+      <button class="btn" onclick="closeM('m-sblocco-margine')">Annulla</button>
+    </div>
+  </div>
+</div>
+
 <div class="mbg" id="m-sconto-rappresentante">
   <div class="modal" style="max-width:520px">
     <button class="x" onclick="closeM('m-sconto-rappresentante')">×</button>
@@ -12955,6 +13037,7 @@
 <script defer src="js/130-avanzamento-calcolato.js?v=202612031438"></script>
 <script defer src="js/131-link-caricamento.js?v=202612031438"></script>
 <script defer src="js/132-campi-fiscali-fatture.js?v=202612031438"></script>
+<script defer src="js/133-ricarico-scaglioni.js?v=202612031438"></script>
 <script defer src="js/19-init.js?v=202612031438"></script>
 
 

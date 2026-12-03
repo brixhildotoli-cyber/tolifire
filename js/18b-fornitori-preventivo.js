@@ -962,8 +962,12 @@ async function usaQuotazioneFornitoreNelPreventivo(selezioneId) {
     }
   }
 
+  // F16.1 (js/133, sql/92): con il prezzo a scaglioni la voce prende il
+  // ricarico del preventivo intero (costo totale con la riserva); senza
+  // sql/92 il ricarico di prima.
+  const prezzoScaglioni = typeof prezzoVoceScaglioni === 'function' ? prezzoVoceScaglioni(costo) : null;
   const percentuale = ricaricoFornituraDaCosto(costo);
-  const prezzoCliente = Math.round(
+  const prezzoCliente = prezzoScaglioni !== null ? prezzoScaglioni : Math.round(
     costo * (1 + percentuale / 100) * 100
   ) / 100;
 
@@ -1057,9 +1061,9 @@ async function usaQuotazioneFornitoreNelPreventivo(selezioneId) {
     .eq('id', selezioneId);
 
   toast(
-    'Quotazione inserita: ricarico automatico ' +
-    percentuale +
-    '%',
+    prezzoScaglioni !== null
+      ? 'Quotazione inserita con il ricarico a scaglioni del preventivo: premi «📈 Applica prezzi a scaglioni» per ripartirlo su tutte le voci'
+      : 'Quotazione inserita: ricarico automatico ' + percentuale + '%',
     'ok'
   );
 

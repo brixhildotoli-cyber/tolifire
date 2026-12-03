@@ -98,6 +98,11 @@ if (!mantieniStorico) {
 idPreventivoStoricoUndo = currentPreventivoId;
 vociEliminatePreventivo = [];
 chiaveModificaPreventivo = '';
+// F16.1 (js/133, sql/92): aliquota del venditore, sblocco e parametri del
+// prezzo a scaglioni (senza sql/92 non c'è nulla e tutto resta com'era)
+if (typeof caricaRicaricoScaglioniPreventivo === 'function') {
+  try { await caricaRicaricoScaglioniPreventivo(currentPreventivoId); } catch (e) { console.warn(e); }
+}
 disegnaVociPreventivo();
 }
 
@@ -416,6 +421,12 @@ async function generaPreventivoClientePDF(datiEsterni) {
     const salvato = await salvaVociPreventivo();
 
     if (!salvato) return;
+
+    // F16.1 (js/133, sql/92): margine del totale (dopo provvigione e sconti)
+    // sotto il minimo = niente PDF, finestra dello sblocco; lo rifiuta anche
+    // il database. Dopo lo sblocco del titolare si rifà da qui.
+    if (typeof controllaMarginePrimaDiPdf === 'function' &&
+        !(await controllaMarginePrimaDiPdf(currentPreventivoId, 'pdf', function() { return generaPreventivoClientePDF(); }))) return;
 
     if (!(await preparaPDF())) return;
   }
@@ -1336,8 +1347,11 @@ disegnaFooterClausoleSuTutteLePagine();
     .eq('id', currentPreventivoId);
 
   if (erroreAggiornamento) {
+    // F16.1: il database può rifiutare il PDF (margine sotto il minimo):
+    // il file appena caricato non resta senza preventivo
+    await db.storage.from('preventivi-documenti').remove([storagePath]);
     toast(
-      'PDF salvato, ma errore aggiornamento preventivo: ' +
+      'PDF non collegato al preventivo: ' +
       erroreAggiornamento.message,
       'err'
     );
@@ -1589,6 +1603,11 @@ if (!rappresentanteId) {
   return;
 }
 
+
+  // F16.1 (js/133, sql/92): sotto il margine minimo l'invio si ferma (anche
+  // nel database); dopo lo sblocco del titolare si rifà da qui.
+  if (typeof controllaMarginePrimaDiPdf === 'function' &&
+      !(await controllaMarginePrimaDiPdf(currentPreventivoId, 'invio', function() { return inviaPdfClienteATitolareERappresentante(); }))) return;
 
   if (!confirm(
     'Inviare il PDF del preventivo n. ' + preventivo.numero +

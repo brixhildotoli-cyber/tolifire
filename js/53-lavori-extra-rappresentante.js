@@ -368,7 +368,15 @@ async function salvaPreventivoExtraRapp(conPdf) {
     const inv = await db.rpc('invia_preventivo_extra_rappresentante', {
       p_preventivo_id: preventivoId, p_pdf_path: percorso, p_pdf_nome: pdf.nomeFile
     });
-    if (inv.error) { toast('PDF salvato, ma errore invio: ' + inv.error.message, 'err'); return; }
+    // F16.1 (sql/92): anche questo invio passa dal controllo del margine del
+    // database (trigger su PDF e invio; le voci del rappresentante non hanno
+    // costi, quindi oggi passa sempre). Se il database rifiuta, il file
+    // caricato non resta senza preventivo.
+    if (inv.error) {
+      await db.storage.from('preventivi-documenti').remove([percorso]);
+      toast('Preventivo salvato, ma non inviato: ' + inv.error.message, 'err');
+      return;
+    }
 
     toast('Preventivo n. ' + p.numero + ' pronto: lo trovi in "I miei preventivi" per mandarlo al cliente e registrare l\'esito', 'ok');
     chiudiPreventivoExtraRapp();

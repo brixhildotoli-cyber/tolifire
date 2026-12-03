@@ -634,6 +634,22 @@ registraStatoUndoPreventivo('ricarico-' + Date.now());
   );
 }
 
+// F16.1 (js/133, sql/92): con il database aggiornato il bottone propone i
+// prezzi a scaglioni sul costo totale; senza, il ricarico di prima.
+function applicaPropostaPrezziPreventivo() {
+  if (typeof calcoloEditorScaglioni === 'function' && calcoloEditorScaglioni()) {
+    applicaPrezziScaglioniPreventivo();
+    return;
+  }
+  applicaRicaricoFornitura();
+}
+
+function testoBottoneRicaricoPreventivo(ricaricoFornitura) {
+  const scaglioni = typeof etichettaBottoneRicaricoPreventivo === 'function' ? etichettaBottoneRicaricoPreventivo() : null;
+  if (scaglioni) return scaglioni;
+  return '📈 Applica ricarico fornitura' + (ricaricoFornitura !== null ? ' (' + ricaricoFornitura + '%)' : '');
+}
+
 function aggiornaRiepilogoVociPreventivo() {
   const costo = vociPreventivoDati.reduce(function(totale, voce) {
     return totale + totaleVocePreventivo(voce, 'costo');
@@ -659,6 +675,8 @@ function aggiornaRiepilogoVociPreventivo() {
   if (scontoEl) scontoEl.innerHTML = htmlMargineConScontoPreventivo(costo, vendita);
   // F16.48 (js/75): margine per categoria, avviso giallo sotto il 20%
   if (typeof aggiornaMargineCategoriePreventivo === 'function') aggiornaMargineCategoriePreventivo();
+  // F16.1 (js/133): prezzo a scaglioni, provvigione e margine del totale
+  if (typeof aggiornaRiepilogoRicaricoScaglioni === 'function') aggiornaRiepilogoRicaricoScaglioni();
   // 03/12: "Modifiche non salvate" e PDF da rifare (solo dopo un "Annulla")
   aggiornaAvvisiModificheVociPreventivo();
 }
@@ -694,6 +712,10 @@ function aggiornaCampoVocePreventivo(indice, campo, valore) {
   const nettoRiga = ge('pvv-netto-' + indice);
   if (nettoRiga) nettoRiga.innerHTML = htmlPrezzoClienteVocePreventivo(voce);
   if (margineRiga) margineRiga.textContent = euroPreventivo(margine);
+  const marginePercRiga = ge('pvv-margine-perc-riga-' + indice);
+  if (marginePercRiga) marginePercRiga.textContent = vendita > 0 ? ((margine / vendita) * 100).toFixed(1) + '%' : '—';
+  const avvisoRiga = ge('pvv-avviso-riga-' + indice);
+  if (avvisoRiga && typeof htmlAvvisoRigaScaglioni === 'function') avvisoRiga.innerHTML = htmlAvvisoRigaScaglioni(voce);
 
   const avvisoQuantita = ge('pvv-manca-q-' + indice);
   if (avvisoQuantita) avvisoQuantita.style.display = mancaQuantitaVocePreventivo(voce) ? '' : 'none';
@@ -756,12 +778,9 @@ function disegnaVociPreventivo() {
 </button>
 
       <button
-  class="btn sm info"
-  onclick="applicaRicaricoFornitura()"
->
-  📈 Applica ricarico fornitura
-  ${ricaricoFornitura !== null ? '(' + ricaricoFornitura + '%)' : ''}
-</button>
+  class="btn sm info pvv-bottone-ricarico"
+  onclick="applicaPropostaPrezziPreventivo()"
+>${testoBottoneRicaricoPreventivo(ricaricoFornitura)}</button>
 
     </div>
     <div class="pvv-avvisi-modifiche">${htmlAvvisiModificheVociPreventivo()}</div>
@@ -876,8 +895,9 @@ ${typeof htmlCodiceEnteVocePreventivo === 'function' ? htmlCodiceEnteVocePrevent
                   ${irHtmlPreventivo('Costo riga', `<span id="pvv-costo-riga-${indice}">${euroPreventivo(costoRiga)}</span>`)}
                   ${irHtmlPreventivo('Totale cliente', `<span id="pvv-vendita-riga-${indice}">${euroPreventivo(venditaRiga)}</span>`)}
                   ${irHtmlPreventivo('Margine riga', `<span id="pvv-margine-riga-${indice}">${euroPreventivo(margineRiga)}</span>`)}
-                  ${irHtmlPreventivo('Margine %', venditaRiga > 0 ? ((margineRiga / venditaRiga) * 100).toFixed(1) + '%' : '—')}
+                  ${irHtmlPreventivo('Margine %', `<span id="pvv-margine-perc-riga-${indice}">${venditaRiga > 0 ? ((margineRiga / venditaRiga) * 100).toFixed(1) + '%' : '—'}</span>`)}
                 </div>
+                <div id="pvv-avviso-riga-${indice}">${typeof htmlAvvisoRigaScaglioni === 'function' ? htmlAvvisoRigaScaglioni(voce) : ''}</div>
               </div>
             `;
           }).join('')
@@ -908,13 +928,12 @@ ${typeof htmlCodiceEnteVocePreventivo === 'function' ? htmlCodiceEnteVocePrevent
         ${irHtmlPreventivo('Margine percentuale', `<span id="pvv-totale-margine-perc">${marginePerc.toFixed(1)}%</span>`)}
       </div>
       <div id="pvv-margine-sconto" class="${haScontiPreventivoEditor() ? 'al2 w' : ''}" style="${haScontiPreventivoEditor() ? 'margin-top:10px;font-size:13px' : ''}">${htmlMargineConScontoPreventivo(costo, vendita)}</div>
+      <div id="pvv-ricarico-scaglioni">${typeof htmlRiepilogoRicaricoScaglioni === 'function' ? htmlRiepilogoRicaricoScaglioni() : ''}</div>
       <div id="pvv-margine-gruppi">${typeof htmlMargineCategoriePreventivo === 'function' ? htmlMargineCategoriePreventivo(vociPreventivoDati) : ''}</div>
 
       <div id="pvv-bottoni-fondo" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
         <button class="btn sm p" onclick="aggiungiVocePreventivo(); restaSuiBottoniFondoPreventivo()">+ Aggiungi voce</button>
-        <button class="btn sm info" onclick="applicaRicaricoFornitura(); restaSuiBottoniFondoPreventivo()">
-          📈 Applica ricarico fornitura ${ricaricoFornitura !== null ? '(' + ricaricoFornitura + '%)' : ''}
-        </button>
+        <button class="btn sm info pvv-bottone-ricarico" onclick="applicaPropostaPrezziPreventivo(); restaSuiBottoniFondoPreventivo()">${testoBottoneRicaricoPreventivo(ricaricoFornitura)}</button>
       </div>
 
 ${htmlOggettoNotaEditorPreventivo()}

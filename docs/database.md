@@ -3461,6 +3461,79 @@ test/sconto-per-voce.spec.js (rappresentante a 390 px, Acquisti in bozza e dopo 
 console 42501, scheda di titolare e Acquisti; SCONTO_VOCE_SENZA_SQL=1 senza sql/309) TUTTO OK
 due volte; test/sconto-rappresentante.spec.js TUTTO OK con e senza sql/309; matrice TUTTO OK con
 e senza. Senza sql/309: tutto come prima (una chiamata RPC 404).
+Dopo sql/92 (F16.1 prezzo a scaglioni progressivi sul COSTO TOTALE, riserva imprevisti 3% e
+blocco del margine 29% dopo la provvigione; decisioni di Toli E4, E3, E12, G1, G2 e scelte di
+Erika del 03/12/2026; DA ESEGUIRE: preparato e provato il 03/12 su una copia del database
+locale, in produzione solo dopo la pubblicazione del sito, il backup (sql/BACKUP.md), l'anteprima
+e "CONFERMATO DA TOLI: sql/92"; nessuna parola di cancellazione, anche dal server MCP; richiede
+62, 67, 71, 73, 258, 309, tutti in produzione). Nessuna tabella nuova (matrice invariata, nessun
+-REGISTRO-CANCELLAZIONI). Colonne NUOVE: impostazioni.ricarico_scaglioni jsonb (predefinito
+[{fino_a:2000,ricarico:70},{fino_a:10000,ricarico:55},{fino_a:50000,ricarico:45},{fino_a:null,
+ricarico:41}], vincolo ricarico_scaglioni_validi: fino_a crescenti, ultimo vuoto, ricarico 0-500;
+la scrive solo il titolare: policy impo_update + trigger trg_impostazioni_ricarico, registro delle
+azioni di impostazioni), preventivi.margine_sblocco_fino_a / _da / _da_nome / _il / _motivo (solo
+con sblocca_margine_preventivo: trigger, 42501 per ogni altra scrittura del sito; un preventivo
+nuovo o una revisione nascono senza) e preventivi.riserva_imprevisti (la scrive il database al PDF
+o all'invio: budget della squadra per F18.12, mai nel PDF del cliente). Regole NUOVE (tabella di
+sql/62, le cambia il titolare da Regole, storico regole_storico): riserva_imprevisti_perc 3,
+provvigione_forniture_perc 5, provvigione_manutenzione_perc 10; il margine minimo è la regola GIÀ
+esistente margine_minimo_totale 29 (nessuna colonna impostazioni.margine_minimo, sarebbe un
+doppione); le 3 regole NON sono in REGOLE_PREDEFINITE di js/01 (senza sql/92 comparirebbero tra le
+Regole e salvarle darebbe errore). CONTI (in centesimi, uguali nel sito): costo = round(Σ quantità x
+costo di TUTTE le voci, 2); riserva = round(costo x 3%, 2); ricarico_progressivo(costo con riserva)
+a tranche (70% sui primi 2.000, 55% fino a 10.000, 45% fino a 50.000, 41% oltre; il prezzo cresce
+sempre); pavimento = round(costo con riserva / (1 - 29% - provvigione), 2) con provvigione 0 senza
+venditore (clienti.rappresentante_id con ruolo rappresentante), 10% se il preventivo è di un
+contratto (clienti_periodicita.preventivo_id o un rinnovo), altrimenti 5% (E12); prezzo proposto =
+il maggiore; margine = (totale_imponibile già scontato - costo con riserva - provvigione) /
+imponibile, in % con 2 decimali (31.212,12 con costo 20.600 e 5% = 29,00%). RPC del sito:
+ricarico_scaglioni_attivo(), parametri_ricarico_scaglioni() (tutti gli utenti attivi),
+ricarico_progressivo(costo, scaglioni), riepilogo_prezzo_preventivo(id) (jsonb con costo,
+riserva, tranche, ricarico medio, pavimento, prezzo proposto, provvigione, margine, sblocco,
+puo_sbloccare; solo titolare e commerciale, 42501 agli altri), costo_totale_preventivo(id),
+prezzo_proposto_preventivo(id), margine_preventivo(id) (stessi permessi),
+sblocca_margine_preventivo(id, fino_a, motivo) (delega_sblocco('sblocco_margine'): titolare o
+delegato entro il tetto; fino_a sotto il minimo, max 2 decimali, motivo 3-1000; fino_a vuoto =
+togli), chiedi_sblocco_margine_preventivo(id, motivo) (Acquisti e titolare: decisione
+'sblocco_margine' con apri_decisione_titolare). Interne (nessun utente del sito):
+calcolo_prezzo_preventivo, aliquota_provvigione_preventivo, trg_preventivi_margine; il trigger
+trg_preventivi_zz_margine (BEFORE, ultimo dei preventivi, dopo trg_preventivi_00_sconto) rifiuta
+(22023, "Margine del X% dopo la provvigione, sotto il minimo del 29%...", al rappresentante senza
+numeri) preventivo_cliente_pdf_path e inviato_a_rappresentante_il nuovi sotto la soglia (minimo o
+sblocco più basso), anche per il titolare; liberi: editor SQL, costo 0 (preventivo integrativo del
+rappresentante di sql/56), PDF esterno del titolare. controllo_sconto_preventivo (aggancio di
+sql/258/309) ridefinita: lo sconto del rappresentante che porta il margine sotto si ferma
+(prudente sul centesimo), togliere o abbassare uno sconto sempre ammesso, sconto di Acquisti sulla
+voce mai fermo (E3). SCELTE DA CONFERMARE DA TOLI: 10% solo con il preventivo collegato a un
+contratto (prima vale il 5%); il titolare non è esentato (sblocca anche per sé, con il motivo);
+costo 0 = niente controllo; la riserva usa la percentuale di oggi (quella al PDF resta sul
+preventivo). Nel sito: js/133-ricarico-scaglioni.js (caricato dopo js/132 e prima di js/19):
+riquadro "💶 Prezzo a scaglioni e margine" sotto i totali dell'editor delle voci
+(pvv-ricarico-scaglioni: costo, riserva, tranche, ricarico medio, pavimento, prezzo proposto,
+imponibile dopo gli sconti, provvigione, margine; 🔒 sotto il minimo; sblocco con motivo),
+bottone "📈 Applica prezzi a scaglioni (P)" (applicaPropostaPrezziPreventivo in js/18c: il
+prezzo del totale ripartito sulle voci in proporzione al costo, voci a costo 0 invariate,
+resto di arrotondamento sulla voce più costosa con quantità 1); avviso giallo sulla riga sotto il
+minimo (solo avviso); controllaMarginePrimaDiPdf in generaPreventivoClientePDF (dopo il
+salvataggio delle voci) e in inviaPdfClienteATitolareERappresentante (NON in
+inviaPreventivoPerApprovazione, non collegata): finestra m-sblocco-margine (titolare "🔓 Sblocca e
+continua" con fino a e motivo, poi rifà l'azione; Acquisti "🙋 Manda la richiesta al titolare");
+PDF caricato e rifiutato dal database = file tolto (js/18e, js/53); quotazione del fornitore
+(js/18b) con il fattore del preventivo; Impostazioni > "📈 Ricarico a scaglioni dei preventivi"
+(si-ricarico-card, solo titolare, con esempi). ricaricoFornituraDaCosto (70/45/35/30/25 per
+riga) resta in js/18c per il sito senza sql/92, finché Toli non dice di toglierla. F16.3 (fasce dei
+prodotti con fascia attiva) non c'è ancora. Guide info-com-54, info-rap-51, info-tit-99.
+Prove: 92-...-PROVA.sql (copia del database locale: 0-9, PROVA sql/92 OK: conti 2.626,50 /
+19.222 / 31.212,12 / 10.131,15, prezzo crescente da 0 a 70.000, blocco di PDF e invio, sblocco e
+revoca, richiesta, permessi di rappresentante, segreteria, tecnico, anon, scaglioni e riserva solo
+del titolare, sconto del rappresentante fermo e con lo sblocco ammesso); ROLLBACK con schema
+identico (pg_dump); test/ricarico-scaglioni.spec.js (Acquisti, titolare, rappresentante; copia
+con SMOKE_REST_URL di un PostgREST sulla copia e SMOKE_DB_NAME, variabile aggiunta anche a
+sconto-per-voce, sconto-rappresentante, annulla-preventivo, revisioni-preventivo,
+margine-categorie) TUTTO OK con sql/92 e con RICARICO_SENZA_SQL=1 dopo il rollback; le cinque
+regressioni e lo smoke TUTTO OK con e senza sql/92. Senza sql/92: tutto come prima, nessuna
+richiesta in errore (il sito sa che il 92 c'è dalla regola riserva_imprevisti_perc, letta con le
+regole al login; solo allora chiama parametri_ricarico_scaglioni).
 Dopo sql/303 (R.57a del Regista, controllo di testi e nomi file; DA ESEGUIRE:
 backup, "CONFERMATO DA TOLI: sql/303", file (senza drop né delete: la policy si crea solo se manca),
 -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo: tutto true; provato in
