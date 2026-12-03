@@ -1240,6 +1240,10 @@ async function generaPdfFattura(fatturaId) {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const margine = 16;
   const destra = 194;
+  // CA.9 (js/132, sql/308): riepilogo per aliquota e diciture dal database per le
+  // fatture con i campi nuovi o del 2027; null = PDF di prima, identico.
+  const fisc = typeof datiFiscaliPdf === 'function' ? await datiFiscaliPdf(f, righe) : null;
+  if (fisc && fisc.errore) { toast(fisc.errore, 'err'); return null; }
   intestazionePdfToliFire(doc, nc ? 'Nota di credito' : 'Fattura');
 
   let y = 46;
@@ -1289,7 +1293,7 @@ async function generaPdfFattura(fatturaId) {
     head: [['Descrizione', 'Q.tà', 'U.M.', 'Prezzo unit.', 'Sconto', 'Importo']],
     body: righe.map(function(r) {
       return [
-        (r.descrizione || '—') + (r.natura_iva ? ' (N1 - esclusa art. 15 DPR 633/72)' : ''),
+        (r.descrizione || '—') + (fisc ? fisc.suffisso(r) : (r.natura_iva ? ' (N1 - esclusa art. 15 DPR 633/72)' : '')),
         String(Number(r.quantita) || 0).replace('.', ','),
         r.unita_misura || '',
         euroPreventivo(r.prezzo_unitario),
@@ -1311,16 +1315,18 @@ async function generaPdfFattura(fatturaId) {
   // sql/59: righe N1 (escluse dall'IVA) e split payment.
   const esente = Number(f.totale_esente) || 0;
   const split = !!f.split_payment;
-  const totali = [
+  const totali = fisc ? fisc.totali : [
     [esente ? 'Imponibile soggetto a IVA' : 'Imponibile', euroPreventivo(f.totale_imponibile)],
     ['IVA ' + String(Number(f.iva_perc ?? 22)).replace('.', ',') + '%' + (split ? ' (scissione pagamenti)' : ''), euroPreventivo(f.totale_iva)]
   ];
+  if (fisc) { /* totali dal database (CA.9) */ } else {
   if (esente) totali.push(['Escluse art. 15 (N1)', euroPreventivo(esente)]);
   if (split) {
     totali.push(['Totale documento', euroPreventivo((Number(f.totale_imponibile) || 0) + esente + (Number(f.totale_iva) || 0))]);
     totali.push([nc ? 'Netto della nota di credito' : 'Netto a pagare', euroPreventivo(f.totale)]);
   } else {
     totali.push([nc ? 'Totale nota di credito' : 'Totale documento', euroPreventivo(f.totale)]);
+  }
   }
   doc.setFontSize(10);
   totali.forEach(function(t, i) {
@@ -1357,8 +1363,11 @@ async function generaPdfFattura(fatturaId) {
       pagamento.push('Coordinate per il bonifico: ' + (banca.banca_azienda ? banca.banca_azienda + ' — ' : '') + 'IBAN ' + banca.iban_azienda + '. Causale: fattura n. ' + f.numero + '.');
     }
   }
+  if (fisc) fisc.diciture.forEach(function(t) { pagamento.push(t); });
+  else {
   if (split) pagamento.push('Scissione dei pagamenti (split payment) ai sensi dell\'art. 17-ter del D.P.R. 633/72: l\'IVA è versata dal cliente.');
   if (esente) pagamento.push('Le righe N1 sono escluse dalla base imponibile ai sensi dell\'art. 15 del D.P.R. 633/72 (spese anticipate in nome e per conto del cliente).');
+  }
   if (f.note) pagamento.push('Note: ' + f.note);
   if (pagamento.length) {
     const testo = doc.splitTextToSize(pagamento.join('\n'), destra - margine);

@@ -22,7 +22,10 @@ una sessione e l'altra.
    - Manodopera: `impostazioni.tariffa_oraria_standard` ×
      `schede_lavoro.ore_lavorate`.
    - Niente fatturazione elettronica SDI in questo modulo (Modulo 2 futuro).
-   - Una sola aliquota IVA per fattura.
+   - Una sola aliquota IVA per fattura. SUPERATA da CA.9 (sql/308, scelta di
+     Erika del 03/12): resta l'aliquota della fattura e con «Aliquote diverse»
+     ogni riga può avere la sua; in più N6.x, esigibilità, ritenuta, garanzia,
+     stato SDI (lo scrive CA.11) e il flag unico «contestata» (docs/database.md).
    - Snapshot dati fiscali cliente al momento dell'emissione.
    - Rate multiple per fattura (tabella `fatture_scadenze`).
    - Ogni fattura nasce da almeno una scheda di lavoro (vincolo UI).

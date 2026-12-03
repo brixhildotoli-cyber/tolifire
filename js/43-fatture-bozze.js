@@ -301,7 +301,8 @@ async function apriFattura(id) {
         descrizione: r.descrizione || '', quantita: Number(r.quantita) || 0, unita_misura: r.unita_misura || '',
         prezzo_unitario: Number(r.prezzo_unitario) || 0, prezzoProposto: Number(r.prezzo_unitario) || 0,
         sconto_perc: Number(r.sconto_perc) || 0, totale_riga: r.totale_riga, nota: '',
-        natura_iva: r.natura_iva || null
+        natura_iva: r.natura_iva || null,
+        aliquota_iva: r.aliquota_iva === undefined ? null : r.aliquota_iva   // CA.9 (sql/308, js/132)
       };
     }),
     split: !!f.split_payment
@@ -389,7 +390,7 @@ function disegnaRigheFattura() {
         '<div style="font-size:12px;color:var(--m);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:4px">' +
           '<span>' + esc(String(r.quantita).replace('.', ',')) + ' ' + esc(r.unita_misura || '') + ' × ' + esc(euroBuono(r.prezzo_unitario)) + (Number(r.sconto_perc) ? ' − ' + esc(String(r.sconto_perc).replace('.', ',')) + '%' : '') + '</span>' +
           '<strong>' + esc(euroBuono(r.totale_riga ?? totaleRigaBozza(r))) + '</strong></div>' +
-        '<div style="margin-top:4px">' + badge + (r.natura_iva ? ' <span class="bx bwarn" style="font-size:10px">N1 esclusa IVA art. 15</span>' : '') + '</div></div>';
+        '<div style="margin-top:4px">' + badge + (r.natura_iva === 'N1' ? ' <span class="bx bwarn" style="font-size:10px">N1 esclusa IVA art. 15</span>' : '') + '</div></div>';
     }
     const dis = r.bloccata ? ' disabled' : '';
     return '<div style="' + stile + '">' +
@@ -404,7 +405,7 @@ function disegnaRigheFattura() {
         '<div><div style="font-size:11px;color:var(--m)">Prezzo €</div><input type="text" inputmode="decimal" value="' + esc(String(r.prezzo_unitario).replace('.', ',')) + '"' + dis + ' oninput="cambiaRigaFattura(' + i + ',\'prezzo_unitario\',this.value)" style="width:100%"></div>' +
         '<div><div style="font-size:11px;color:var(--m)">Sconto %</div><input type="text" inputmode="decimal" value="' + esc(String(r.sconto_perc || 0).replace('.', ',')) + '"' + dis + ' oninput="cambiaRigaFattura(' + i + ',\'sconto_perc\',this.value)" style="width:100%"></div>' +
       '</div>' +
-      (ivaN1SplitAttivi ? '<label style="display:flex;align-items:flex-start;gap:6px;font-size:12px;cursor:pointer;margin:6px 0 0"><input type="checkbox" style="width:auto;margin-top:2px"' + (r.natura_iva ? ' checked' : '') + dis + ' onchange="cambiaRigaFattura(' + i + ',\'natura_iva\',this.checked?\'N1\':null)"> Esclusa dall\'IVA (N1, art. 15): spese pagate per conto del cliente, es. diritti VVF o bolli</label>' : '') +
+      (ivaN1SplitAttivi ? '<label style="display:flex;align-items:flex-start;gap:6px;font-size:12px;cursor:pointer;margin:6px 0 0"><input type="checkbox" style="width:auto;margin-top:2px"' + (r.natura_iva === 'N1' ? ' checked' : '') + dis + ' onchange="cambiaRigaFattura(' + i + ',\'natura_iva\',this.checked?\'N1\':null)"> Esclusa dall\'IVA (N1, art. 15): spese pagate per conto del cliente, es. diritti VVF o bolli</label>' : '') +
       '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:12px">' +
         '<span style="color:var(--a)">' + esc(r.nota || '') + '</span>' +
         '<span>Totale riga: <strong data-mfat-tot="' + i + '">' + esc(euroBuono(totaleRigaBozza(r))) + '</strong></span></div>' +
@@ -552,6 +553,8 @@ async function salvaBozzaFattura(opzioni) {
   };
   if (ivaN1SplitAttivi) parametri.p_split_payment = !!b.split;
   else if (righe.some(function(r) { return r.natura_iva; })) { erroreFattura('Le righe N1 non sono ancora attive (aggiornamento del database in attesa).'); return null; }
+  // CA.9 (js/132, sql/308): aliquote per riga, inversione contabile e dati fiscali
+  if (typeof campiFiscaliBozza === 'function' && !(await campiFiscaliBozza(parametri, scelte))) { btn.disabled = false; return null; }
   const { data, error } = await db.rpc('salva_bozza_fattura', parametri);
   btn.disabled = false;
   if (error) { erroreFattura('Non salvata: ' + (error.message || 'errore')); return null; }

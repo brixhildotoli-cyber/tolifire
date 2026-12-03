@@ -456,7 +456,10 @@ contabile; le scrivono solo le RPC delle distinte RIBA), solleciti
 (lettura; anche il rappresentante per i suoi clienti; li scrivono solo
 le RPC dei solleciti), js/45-fatture-riba-solleciti.js; colonne nuove
 clienti.banca_appoggio/abi_appoggio/cab_appoggio e
-impostazioni.banca_azienda/iban_azienda (scritte dal sito).
+impostazioni.banca_azienda/iban_azienda (scritte dal sito). Dopo sql/308 (CA.9, DA
+ESEGUIRE): fatture_parametri_fiscali (sola lettura: valori, diciture e
+norme fiscali con la fonte, js/132), colonne fiscali nuove di fatture,
+fatture_righe e clienti (vedi «Dopo sql/308» più sotto).
 
 Presenti nel DB ma NON usate dal frontend (19, al 22/10/2026; con sql/45
 fatture_righe passa tra le usate, con sql/46 fatture_scadenze, con sql/47
@@ -3335,6 +3338,42 @@ e 306 passano senza modifiche. Il controllo di sql/304 conta 14 funzioni in più
 Condizione di sql/304: nessun contratto vero prima della MFA del titolare e di R.85 (query in fondo
 al file). ROLLBACK: 307-...-ROLLBACK.sql (editor, contiene drop; si ferma se ci sono dati; prima di
 quelli di 305 e 304).
+Dopo sql/308 (CA.9 del Regista, campi fiscali delle fatture attive; il pacchetto F non li copre,
+esiti/CA.1-fonti.md V14; DA ESEGUIRE: backup, "CONFERMATO DA TOLI: sql/308", file, -REGISTRO-CANCELLAZIONI
+dall'editor, controllo in fondo atteso 1, 1, 24, 13, 1, 3, 9, 1, 0, 4, 1, 1, 4, t, 0, 0, 0, 0; richiede 59,
+67, 71, NON la Cassa (304); provato in locale con 308-...-PROVA.sql come supabase_admin: 77 ok tre volte,
+rollback con impronte identiche, test gestione-task/regista/test/ca9-campi-fiscali.sh e
+test/campi-fiscali-fatture.spec.js). SCELTE DI ERIKA del 03/12: nella fattura resta UNA aliquota
+(fatture.iva_perc); con «Aliquote diverse» colonna NUOVA fatture_righe.aliquota_iva (vuota = quella della
+fattura). Natura delle righe: N1 come sql/59, in più N6.1-N6.9 (inversione contabile, imponibile senza
+IVA; F23.7 non deve aggiungerla di nuovo). Colonne NUOVE di fatture: esigibilita_iva (I, D, S; S solo e
+sempre con lo split; vuota per le fatture di prima), ritenuta_aliquota e ritenuta_importo (oggi solo il
+condominio, dalla tabella dei valori; il totale da pagare è al netto), ritenuta_tipo e ritenuta_causale
+(vuote: le decide CA.10), garanzia_pct (trattenuta a garanzia: NON cambia totale né rate), stato_sdi e
+stato_sdi_il (le scrive SOLO il collegamento Aruba, CA.11: dal sito 42501), contestata (un solo flag, Z-32)
+con contestata_motivo, _da, _da_nome, _il: lo scrive solo segna_fattura_contestata(fattura, sì/no,
+motivo) (oggi solo il titolare, motivo 3-500, solo fatture emesse; quando arriverà il motore R.1a lo
+chiamerà la conferma del compito R-FAT-06). Colonne NUOVE di clienti: condominio_ritenuta,
+bonifico_detrazione, in_procedura (split_payment c'era già): li cambiano solo segreteria e titolare
+(trigger trg_clienti_dati_fiscali, anche "come"; il rappresentante li vede). Tabella NUOVA
+fatture_parametri_fiscali (valori, diciture e norme per periodo con la fonte: ritenuta del condominio 4%,
+ritenuta dei bonifici con detrazione 11%, «scissione dei pagamenti», «inversione contabile», norme N1,
+N6.3, N6.7 fino al 31/12/2026 e dal 2027 del Testo unico IVA, descrizioni Natura dello schema FatturaPA;
+lettura titolare, informatico, segreteria, contabile, commerciale, rappresentante; scrive solo
+l'editor; matrice 10 righe; registro azioni). RIDEFINITE: fatture_aggrega_totali (IVA per aliquota,
+arrotondata per aliquota: con l'aliquota unica identica a sql/59), fatture_split_payment (meno la
+ritenuta), salva_bozza_fattura (+ p_fiscali {esigibilita, garanzia_pct, ritenuta_condominio}, facoltativo;
+righe con aliquota_iva; split con N6 rifiutato). NUOVE: fattura_importi_fiscali(fattura) (riepilogo
+per aliquota e natura, IVA scissa, ritenuta, garanzia, incasso, diciture e segnalazioni; RLS di chi
+legge la fattura; incasso vuoto se il cliente paga con bonifico per detrazione o i totali non tornano;
+per la Cassa CA.18, il PDF e l'XML di CA.10), campi_fiscali_fatture_attivi(); interne
+fatture_parametro_fiscale, fatture_valori_fiscali (trigger: esigibilità, guardie di stato SDI e
+contestata, nota di credito FERMA per le fatture con aliquote per riga, N6, ritenuta, garanzia o IVA
+differita: CA.41), clienti_dati_fiscali. Fatture d'anticipo e finali: senza ritenuta del condominio
+(segnalazione condominio_senza_ritenuta). Sito: js/132 (con e senza sql/308), aggancio in js/43
+(campiFiscaliBozza) e js/45 (datiFiscaliPdf: riepilogo per aliquota e diciture solo per le fatture con i
+campi nuovi o del 2027; le altre escono identiche). ROLLBACK: 308-...-ROLLBACK.sql (editor, contiene
+drop; si ferma se i campi nuovi sono usati).
 Dopo sql/303 (R.57a del Regista, controllo di testi e nomi file; DA ESEGUIRE:
 backup, "CONFERMATO DA TOLI: sql/303", file (senza drop né delete: la policy si crea solo se manca),
 -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo: tutto true; provato in
