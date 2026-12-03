@@ -434,7 +434,8 @@ async function apriMieiPreventivi(s) {
     for (const s of sessioni) {
       if (s.stato.erroriJs.length) KO('errori JavaScript (' + s.stato.erroriJs.join(' | ') + ')');
       const rete = s.stato.rete.filter(x => (x.status >= 500 || /does not exist|Could not find/i.test(x.msg)) &&
-        !(SENZA && /sconto_rappresentante_attivo/.test(x.dove + x.msg)) && !/elenco_clienti_presidi_tecnico/.test(x.dove));
+        !(SENZA && /sconto_rappresentante_attivo/.test(x.dove + x.msg)) && !/elenco_clienti_presidi_tecnico/.test(x.dove) &&
+        !/sconto_per_voce_attivo/.test(x.dove)); // sql/309: domanda del sito, 404 senza sql/309
       if (rete.length) KO('errori del database: ' + rete.map(x => x.metodo + ' ' + x.dove + ' ' + x.status + ' ' + x.msg).join(' | '));
     }
   } catch (e) {

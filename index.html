@@ -3545,6 +3545,22 @@
         <b>Esempio</b><br>
         Il condominio Rossi ti chiede perché la fattura è di 5.900 € e non di 6.100 €: è la ritenuta del 4% che il condominio trattiene e versa allo Stato.
       </div>
+
+      <h4 id="info-rap-50">50. 🏷️ Sconto sulle singole voci del preventivo</h4>
+      <p>
+        Nella finestra <b>🏷️ Applica uno sconto</b> (o <b>✏️ Cambia lo sconto</b>) di <b>I miei preventivi</b> trovi prima l'elenco delle voci con quantità e prezzo al cliente: accanto a ogni voce scrivi lo <b>Sconto %</b> (vuoto = nessuno) e vedi subito il prezzo scontato della voce. Sotto resta lo <b>sconto su tutto il preventivo</b>, che si applica <b>dopo</b> quelli delle voci.
+      </p>
+      <ul>
+        <li>Ordine del calcolo: prima ogni voce scontata (arrotondata al centesimo), poi lo sconto sul totale. L'anteprima mostra le due righe e il totale scontato, IVA esclusa e inclusa.</li>
+        <li>Se <b>una qualsiasi percentuale</b> (di una voce o del totale) supera il <b>2%</b> la motivazione è obbligatoria; la leggete solo tu e il titolare.</li>
+        <li><b>💾 Applica e rifai il PDF</b>: nel PDF per il cliente le voci scontate hanno prezzo, <b>Sconto</b> e <b>Prezzo scontato</b>; in fondo "Sconti sulle voci", lo sconto sul totale e l'imponibile scontato. Mai la motivazione.</li>
+        <li><b>Togli lo sconto</b> toglie anche gli sconti delle voci.</li>
+        <li>Il prezzo che vedi è quello al cliente: se Acquisti ha già fatto un prezzo migliore su una voce, lo vedi già così.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Preventivo da 10.000 €: porte REI 4 x 1.000 € e posa 6.000 €. Il cliente chiede qualcosa sulle porte: porte <b>5</b>, posa <b>1</b>, motivazione "listino concorrente sulle porte" → 9.740 €. Poi <b>2</b> sul totale → 9.545,20 € + IVA.
+      </div>
       </div>
 
       <h4>Regole pratiche</h4>
@@ -4359,6 +4375,22 @@
         Avviso «P-83 quantità: trovate 12 invece di 10 (+20%)»: il contratto è a misura, scegli <b>A misura</b> e scrivi «12 pezzi nel SAL». Il capo tecnico riceve la decisione.
       </div>
       <div class="al2 i">Il supporto non compatibile con la certificazione lo decide l'ingegnere: lo vedi ma non lo decidi.</div>
+
+      <h4 id="info-com-53">53. 🏷️ Sconto di Acquisti su una voce</h4>
+      <p>
+        Nell'editor delle voci, sotto il prezzo unitario cliente, il campo <b>Sconto di Acquisti sulla voce %</b> (facoltativo) abbassa il prezzo di quella voce: sotto vedi il <b>prezzo al cliente</b>. Nel PDF per il cliente va solo il prezzo finale, senza dire che c'è uno sconto; il rappresentante vede anche lui solo il prezzo finale.
+      </p>
+      <ul>
+        <li>Solo per voce, mai sul totale (lo sconto sul totale lo mette il rappresentante o il titolare). Nessuna motivazione.</li>
+        <li>Puoi metterlo in bozza e anche dopo l'invio al rappresentante, finché il cliente non risponde; dopo l'esito il campo è bloccato (solo il titolare).</li>
+        <li>Se il rappresentante ha già messo i suoi sconti, i suoi si applicano dopo il tuo e il totale si ricalcola: rifai il PDF con <b>Genera PDF cliente</b> prima che lo mandi al cliente.</li>
+        <li>Le percentuali del rappresentante sulle voci le vedi nella riga 🏷️ della voce; la sua motivazione no.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        10 rilevatori di fumo a 100 €: scrivi <b>10</b> nello sconto di Acquisti → prezzo al cliente 90 €, totale della voce 900 €. Nel PDF il cliente legge "90,00 €".
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database il campo non compare.</div>
 
 
 <h4>Checklist prima dell’invio</h4>
@@ -7278,6 +7310,22 @@
         Il cliente scrive che le ore di manodopera della fattura 2026/0012 sono troppe: premi <b>⚠️ Segna contestata</b>, motivo «contesta le ore di manodopera». Dopo la telefonata premi <b>✅ Togli «contestata»</b>, motivo «chiarito con il cliente, paga entro il mese».
       </div>
       <div class="al2 i">Fino all'aggiornamento del database il bottone non compare.</div>
+
+      <h4 id="info-tit-98">98. 🏷️ Sconti sulle voci: rappresentante e Acquisti</h4>
+      <p>
+        Oltre allo sconto su tutto il preventivo, il rappresentante (e tu, anche con "Entra come") può mettere uno <b>sconto su ogni voce</b> dalla stessa finestra <b>🏷️ Sconto</b>; Acquisti può mettere uno <b>sconto di Acquisti sulla voce</b> nell'editor delle voci, senza motivazione, dalla bozza fino all'esito del cliente.
+      </p>
+      <ul>
+        <li>Ordine: 1) sconto di Acquisti sul prezzo della voce (il cliente e il rappresentante vedono solo il prezzo finale), 2) sconto del rappresentante sulla voce, 3) sconto sul totale. Arrotondamento al centesimo per voce.</li>
+        <li>Nella scheda del preventivo il riquadro <b>🏷️ Sconto del rappresentante</b> elenca le voci scontate; in <b>▸ Tutti i cambi</b> per ogni cambio vedi le voci, prima e dopo, e la motivazione. Gli sconti di Acquisti sono nel registro delle azioni (chi, quando, prima e dopo).</li>
+        <li>Motivazione obbligatoria se una percentuale del rappresentante supera il 2%. Il totale del preventivo è già scontato: commessa, anticipo e fattura finale lo usano.</li>
+        <li>Se Acquisti cambia il suo sconto dopo quello del rappresentante il totale si ricalcola; il PDF lo rifà Acquisti con "Genera PDF cliente".</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Rilevatori 10 x 100 €: Acquisti mette il 10% (prezzo al cliente 90 €). Il rappresentante poi mette il 5% sulla stessa voce: nel PDF la voce ha prezzo 90 €, sconto 5%, prezzo scontato 85,50 €.
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database gli sconti sulle voci non compaiono.</div>
 
 <h4>Regole pratiche</h4>
 

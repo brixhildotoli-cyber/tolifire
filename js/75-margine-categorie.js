@@ -28,7 +28,8 @@ function margineCategorieVoci(voci) {
     const q = Number(v.quantita) || 0;
     if (!per[c]) per[c] = { categoria: c, costo: 0, vendita: 0 };
     per[c].costo += q * (Number(v.costo_unitario) || 0);
-    per[c].vendita += q * (Number(v.prezzo_unitario) || 0);
+    // sql/309: prezzo al cliente dopo lo sconto di Acquisti (se c'è)
+    per[c].vendita += q * (typeof prezzoClienteVoce === 'function' ? prezzoClienteVoce(v) : (Number(v.prezzo_unitario) || 0));
   });
   return Object.keys(per).map(function(c) {
     const g = per[c];

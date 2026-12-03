@@ -3374,6 +3374,80 @@ differita: CA.41), clienti_dati_fiscali. Fatture d'anticipo e finali: senza rite
 (campiFiscaliBozza) e js/45 (datiFiscaliPdf: riepilogo per aliquota e diciture solo per le fatture con i
 campi nuovi o del 2027; le altre escono identiche). ROLLBACK: 308-...-ROLLBACK.sql (editor, contiene
 drop; si ferma se i campi nuovi sono usati).
+Dopo sql/309 (sconto del rappresentante anche SULLE VOCI e sconto di Acquisti per voce, richieste
+di Erika del 03/12, fuori piano; DA ESEGUIRE: pubblicare il sito, backup, anteprima in fondo al file
+(atteso false, 1, 1, 1, true), "CONFERMATO DA TOLI: sql/309", 309-sconto-rappresentante-per-voce.sql
+(senza parole di cancellazione, anche dal server MCP), controllo in fondo (atteso 6, 4, 5, 1, t, t,
+t, t, t, f, t, t, 0, 1, t); nessun -REGISTRO-CANCELLAZIONI (nessuna tabella nuova), matrice
+invariata; richiede 258 (e il suo -REGISTRO-CANCELLAZIONI), 161, 67, 71; il ROLLBACK di sql/161
+dopo questo file va fatto dopo il ROLLBACK di sql/309). Colonne NUOVE: preventivi_voci.sconto_perc
+(sconto del RAPPRESENTANTE sulla voce, 0 = nessuno; la legge chi legge le voci, il rappresentante
+la vede con dati_pdf_preventivo_cliente), preventivi_voci.sconto_acquisti_perc (sconto di
+ACQUISTI sulla voce, 0 = nessuno), preventivi.sconto_voci_importo (somma degli sconti del
+rappresentante sulle voci, vuota senza), preventivi_sconti.sconti_voci (jsonb: voci con lo sconto
+prima/dopo quel cambio, prezzo al cliente), sconto_voci_max, sconto_voci_importo (storico del
+rappresentante con le voci; motivazione con le stesse regole di sql/258). ORDINE DICHIARATO E
+ARROTONDAMENTI: 1) prezzo al cliente = round(round(prezzo, 2) x (100 - sconto Acquisti) / 100, 2)
+(prezzo_cliente_voce; il cliente e il rappresentante vedono solo questo, mai la percentuale né
+il prezzo pieno); 2) voce scontata dal rappresentante = round(round(q x prezzo al cliente, 2) x
+(100 - sconto voce) / 100, 2), arrotondamento PER RIGA; 3) imponibile = round((totale delle voci
+ai prezzi al cliente - sconti del rappresentante sulle voci) x (100 - sconto sul totale) / 100,
+2). preventivi.totale_imponibile resta GIÀ SCONTATO (scelta di sql/258: commessa, anticipo,
+fattura finale, extra, soglia dei 3.000 € e dashboard senza cambi); con uno sconto del
+rappresentante totale_prima_sconto = totale delle voci ai prezzi al cliente; con il solo sconto
+di Acquisti nessuno sconto "in corso" (totale_prima_sconto vuota). RPC NUOVE:
+sconto_per_voce_attivo() (il sito sa che il 309 c'è; js/69 ricorda false solo con PGRST202/42883),
+applica_sconto_preventivo_voci(p_preventivo, p_sconto, p_sconti_voci, p_motivazione)
+(p_sconti_voci = [{"id", "sconto"}], voci non elencate invariate; stesse condizioni di
+applica_sconto_preventivo: stato inviato_a_rappresentante, rappresentante del cliente o del
+preventivo, capo con rappresentante_gestito, titolare anche "Entra come", 3.000 € con il segno
+toli.sconto_preventivo, anticipo in importo, "il totale non torna con le voci"; motivazione
+obbligatoria se il totale O una voce supera il 2%, 2% + 2% no; controllo_sconto_preventivo
+chiamata con lo sconto EFFETTIVO sul totale delle voci). applica_sconto_preventivo (sql/258)
+ora passa dalla nuova: sconto > 0 = sconti delle voci invariati, 0 = toglie anche quelli
+delle voci. Ridefinite: trg_preventivi_sconto (protegge sconto_voci_importo, rimette i
+sconti quando le voci si risalvano, con il solo sconto di Acquisti rifà da sé il totale delle
+voci ai prezzi al cliente anche se il totale scritto è a prezzo pieno), prezzi_contratto_cliente
+(prezzo della voce del contratto = round(prezzo al cliente x (100 - sconto voce)/100 x (100 -
+sconto totale)/100, 2), prezzo_listino = prezzo al cliente, sconto_voce_perc). Agganci sul
+posto: dati_pdf_preventivo_cliente (voci con id, sconto_perc e prezzo al cliente; nel preventivo
+sconto_voci_importo), registra_pdf_preventivo_cliente (il rappresentante rifà il PDF anche con i
+soli sconti delle voci). Regola dei file preventivi_documenti_cliente_sconto riscritta (anche
+con i soli sconti delle voci e per il capo dei rappresentanti, che prima la RPC lasciava fare
+ma il caricamento no). Trigger NUOVO trg_preventivi_voci_sconto: lo sconto del rappresentante
+sulla voce solo con la RPC (42501), una voce nuova nasce a 0 (anche revisione F18.2 e sql/56);
+lo sconto di Acquisti solo commerciale e titolare (altri: 42501 / a 0 se inseriscono), due
+decimali, dopo l'esito del cliente (in attesa anticipo, accettato, rifiutato) solo il titolare,
+si COPIA nella revisione (come il prezzo), aggancio controllo_sconto_preventivo(preventivo,
+sconto della voce, 'acquisti_voce'). Storico dello sconto di Acquisti = registro delle azioni
+(chi, quando, prima/dopo; lettura del titolare), non preventivi_sconti. SCELTE DA FAR VEDERE A
+ERIKA: Acquisti mette lo sconto nell'editor delle voci senza motivazione e senza RPC (scrittura
+normale della voce); se lo cambia dopo il rappresentante il totale si ricalcola e il PDF lo rifà
+Acquisti con "Genera PDF cliente" (come oggi quando cambia una voce: nessun avviso nuovo al
+rappresentante); nel PDF lo sconto di Acquisti non si vede (solo il prezzo finale); revisioni e
+varianti non copiano lo sconto del rappresentante (come quello sul totale) ma copiano quello di
+Acquisti; il PDF mostra il prezzo unitario scontato arrotondato al centesimo (quantità x prezzo
+scontato può differire di qualche centesimo dal totale della riga); la motivazione è una per
+cambio. Sito: js/69 (finestra m-sconto-rappresentante con l'elenco delle voci creato da js,
+index.html invariato; "1. Sconto sulle singole voci", "2. Sconto su tutto il preventivo";
+riquadri "Sconti: sulle voci − X, poi Y% sul totale"; scheda con le voci scontate e lo storico
+con le voci), js/18c (prezzoClienteVoce, scontoVoceEuro, imponibileConScontiPreventivo, campo
+"Sconto di Acquisti sulla voce %" con il prezzo al cliente, riga dello sconto del
+rappresentante sulla voce, margine con gli sconti), js/18e (anticipo controllato sul totale
+con tutti gli sconti; PDF del cliente: prezzo = prezzo al cliente, colonne "Sconto" e "Prezzo
+scontato" se una voce ha lo sconto del rappresentante, "Totale voci a prezzo pieno", "Sconti
+sulle voci", "Totale voci scontate", "Sconto N% sul totale", mai la motivazione), js/75
+(margine per categoria al prezzo al cliente). Guide info-rap-50, info-tit-98, info-com-53.
+Prove: 309-...-PROVA.sql (supabase_admin, copia del database locale con lo Storage finto e la
+regola dei file: 126 ok due volte; rotture viste: sconti delle voci a 0, trigger delle voci
+aperto, regola dei file aperta, capo senza rappresentante_gestito, aggancio del margine, prezzo
+al cliente ignorato, blocco dopo l'esito tolto); ROLLBACK con schema identico (pg_dump) e numeri
+provati (senza esito: sconti del rappresentante sulle voci tolti, totale = voci meno lo sconto
+sul totale; con l'esito: totale invariato; sconto di Acquisti dentro il prezzo della voce);
+test/sconto-per-voce.spec.js (rappresentante a 390 px, Acquisti in bozza e dopo l'invio,
+console 42501, scheda di titolare e Acquisti; SCONTO_VOCE_SENZA_SQL=1 senza sql/309) TUTTO OK
+due volte; test/sconto-rappresentante.spec.js TUTTO OK con e senza sql/309; matrice TUTTO OK con
+e senza. Senza sql/309: tutto come prima (una chiamata RPC 404).
 Dopo sql/303 (R.57a del Regista, controllo di testi e nomi file; DA ESEGUIRE:
 backup, "CONFERMATO DA TOLI: sql/303", file (senza drop né delete: la policy si crea solo se manca),
 -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo: tutto true; provato in

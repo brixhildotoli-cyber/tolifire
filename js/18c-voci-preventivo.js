@@ -36,6 +36,9 @@ let timerModificaPreventivo = null;
 // (preventivi.sconto_perc; 0 = nessuno). Serve al margine con lo sconto e,
 // senza sql/258 (dopo il suo rollback), a scrivere il totale già scontato.
 let scontoPreventivoEditor = 0;
+// sql/309: sconto di Acquisti sulla voce (colonna sconto_acquisti_perc): il
+// campo compare solo se il database ha sql/309.
+let scontoAcquistiEditorDisponibile = false;
 
 // true se nell'editor delle voci ci sono modifiche non ancora salvate
 // (ogni modifica lascia un punto di "Annulla"; il ricaricamento li azzera).
@@ -205,15 +208,110 @@ async function totaleDaScrivereConSconto(sommaVoci, sconto) {
   return conSql ? sommaVoci : importoScontatoPreventivo(sommaVoci, sconto);
 }
 
+// sql/309: sconto del rappresentante sulla voce (preventivi_voci.sconto_perc,
+// c'è solo con sql/309; senza la colonna vale 0 e tutto è come prima).
+// Stessa formula del database, in centesimi interi:
+//   importo della voce = round(q × p, 2)
+//   voce scontata      = round(importo × (100 − sconto voce) / 100, 2)
+//   sconti sulle voci  = somma di (importo − voce scontata)
+//   imponibile         = round((totale delle voci − sconti sulle voci) × (100 − sconto sul totale) / 100, 2)
+function scontoVocePreventivo(voce) {
+  const s = Number(voce && voce.sconto_perc || 0);
+  return s > 0 && s < 100 ? s : 0;
+}
+
+// sql/309: prezzo al cliente della voce dopo lo sconto di ACQUISTI (lo vedono
+// cliente e rappresentante; senza sconto di Acquisti è il prezzo com'è).
+// Stessa formula del database: round(round(prezzo, 2) × (100 − sconto) / 100, 2).
+// Ordine: 1) sconto di Acquisti, 2) sconto del rappresentante sulla voce,
+// 3) sconto sul totale.
+function scontoAcquistiVocePreventivo(voce) {
+  const s = Number(voce && voce.sconto_acquisti_perc || 0);
+  return s > 0 && s < 100 ? s : 0;
+}
+
+function prezzoClienteVoce(voce) {
+  const prezzo = numeroPreventivo(voce && voce.prezzo_unitario);
+  const s = scontoAcquistiVocePreventivo(voce);
+  return s ? importoScontatoPreventivo(prezzo, s) : prezzo;
+}
+
+function importoVoceCentesimi(voce) {
+  return Math.round(numeroPreventivo(voce.quantita) * prezzoClienteVoce(voce) * 100);
+}
+
+// Sconto della voce in euro (0 senza sconto)
+function scontoVoceEuro(voce) {
+  const s = scontoVocePreventivo(voce);
+  if (!s) return 0;
+  const importo = importoVoceCentesimi(voce) / 100;
+  return Math.round((importo - importoScontatoPreventivo(importo, s)) * 100) / 100;
+}
+
+function scontiVociPreventivoEuro(voci) {
+  const centesimi = (voci || []).reduce(function(somma, voce) {
+    return somma + Math.round(scontoVoceEuro(voce) * 100);
+  }, 0);
+  return centesimi / 100;
+}
+
+function imponibileConScontiPreventivo(sommaVoci, voci, scontoTotale) {
+  const base = Math.round(Number(sommaVoci || 0) * 100) / 100;
+  const dopoVoci = Math.round((base - scontiVociPreventivoEuro(voci)) * 100) / 100;
+  return importoScontatoPreventivo(dopoVoci, scontoTotale);
+}
+
+function haScontiPreventivoEditor() {
+  return Number(scontoPreventivoEditor || 0) > 0 ||
+    (vociPreventivoDati || []).some(function(voce) { return scontoVocePreventivo(voce) > 0; });
+}
+
 // Riga "con lo sconto" sotto i margini dell'editor (vuota senza sconto).
 function htmlMargineConScontoPreventivo(costo, vendita) {
+  if (!haScontiPreventivoEditor()) return '';
   const s = Number(scontoPreventivoEditor || 0);
-  if (!(s > 0)) return '';
-  const scontato = importoScontatoPreventivo(vendita, s);
+  const conVoci = (vociPreventivoDati || []).some(function(v) { return scontoVocePreventivo(v) > 0; });
+  const scontato = imponibileConScontiPreventivo(vendita, vociPreventivoDati, s);
   const margine = scontato - costo;
   const perc = scontato > 0 ? (margine / scontato) * 100 : 0;
-  return `🏷️ Con lo sconto del ${esc(String(s).replace('.', ','))}%: imponibile <b>${euroPreventivo(scontato)}</b>,
+  const etichetta = conVoci
+    ? 'Con gli sconti del rappresentante (prima sulle voci − ' + euroPreventivo(scontiVociPreventivoEuro(vociPreventivoDati)) +
+      (s > 0 ? ', poi ' + esc(String(s).replace('.', ',')) + '% sul totale' : '') + ')'
+    : 'Con lo sconto del ' + esc(String(s).replace('.', ',')) + '%';
+  return `🏷️ ${etichetta}: imponibile <b>${euroPreventivo(scontato)}</b>,
     margine <b>${euroPreventivo(margine)}</b> (${perc.toFixed(1)}%)`;
+}
+
+// sql/309: sconto di Acquisti sulla voce (solo per voce, mai sul totale,
+// senza motivazione; dopo l'esito del cliente lo cambia solo il titolare).
+function htmlPrezzoClienteVocePreventivo(voce) {
+  const s = Number(voce && voce.sconto_acquisti_perc || 0);
+  if (!(s > 0)) return '';
+  if (!(s < 100)) return '<span style="color:var(--r)">lo sconto deve essere meno di 100%</span>';
+  return 'Prezzo al cliente: <b>' + euroPreventivo(prezzoClienteVoce(voce)) + '</b> (nel PDF solo questo prezzo, senza dire che c\'è uno sconto)';
+}
+
+function htmlScontoAcquistiVoceEditorPreventivo(voce, indice) {
+  if (!scontoAcquistiEditorDisponibile) return '';
+  const s = Number(voce.sconto_acquisti_perc || 0);
+  return `<div class="f">
+    <label>Sconto di Acquisti sulla voce % (facoltativo)</label>
+    <input type="text" inputmode="decimal" autocomplete="off" class="pvv-sconto-acquisti" id="pvv-sconto-acquisti-${indice}"
+      value="${s > 0 ? esc(String(s).replace('.', ',')) : ''}" placeholder="0"
+      oninput="virgolaCampoImportoPreventivo(this); aggiornaCampoVocePreventivo(${indice}, 'sconto_acquisti_perc', leggiImportoPreventivo(this.value))">
+    <div id="pvv-netto-${indice}" style="font-size:12px;color:var(--m);margin-top:4px">${htmlPrezzoClienteVocePreventivo(voce)}</div>
+  </div>`;
+}
+
+// sql/309: riga della voce con lo sconto del rappresentante (Acquisti e
+// titolare la vedono, non la cambiano: la mette il rappresentante)
+function htmlScontoVoceEditorPreventivo(voce) {
+  const s = scontoVocePreventivo(voce);
+  if (!s) return '';
+  return `<div class="al2 w" style="font-size:12px;margin:-4px 0 10px">
+    🏷️ Sconto del rappresentante su questa voce: <b>${esc(String(s).replace('.', ','))}%</b>
+    (− ${euroPreventivo(scontoVoceEuro(voce))}). Se cambi il prezzo lo sconto resta e si rimette sul nuovo importo.
+  </div>`;
 }
 
 function totaleVocePreventivo(voce, tipo) {
@@ -223,7 +321,8 @@ function totaleVocePreventivo(voce, tipo) {
     return quantita * numeroPreventivo(voce.costo_unitario);
   }
 
-  return quantita * numeroPreventivo(voce.prezzo_unitario);
+  // sql/309: il prezzo al cliente è quello dopo lo sconto di Acquisti
+  return quantita * prezzoClienteVoce(voce);
 }
 
 // Unità di misura delle voci come menu (richiesta di Erika del 12/11).
@@ -417,7 +516,8 @@ function aggiornaCampoVocePreventivo(indice, campo, valore) {
   const campiNumerici = [
     'quantita',
     'costo_unitario',
-    'prezzo_unitario'
+    'prezzo_unitario',
+    'sconto_acquisti_perc'
   ];
 
   vociPreventivoDati[indice][campo] =
@@ -437,6 +537,8 @@ function aggiornaCampoVocePreventivo(indice, campo, valore) {
 
   if (costoRiga) costoRiga.textContent = euroPreventivo(costo);
   if (venditaRiga) venditaRiga.textContent = euroPreventivo(vendita);
+  const nettoRiga = ge('pvv-netto-' + indice);
+  if (nettoRiga) nettoRiga.innerHTML = htmlPrezzoClienteVocePreventivo(voce);
   if (margineRiga) margineRiga.textContent = euroPreventivo(margine);
 
   const avvisoQuantita = ge('pvv-manca-q-' + indice);
@@ -484,7 +586,7 @@ function disegnaVociPreventivo() {
       ${ir('Margine preliminare', euroPreventivo(margine))}
       ${ir('Margine percentuale', marginePerc.toFixed(1) + '%')}
     </div>
-    ${scontoPreventivoEditor > 0 ? `<div class="al2 w" style="margin:-6px 0 14px;font-size:13px">${htmlMargineConScontoPreventivo(costo, vendita)}</div>` : ''}
+    ${haScontiPreventivoEditor() ? `<div class="al2 w" style="margin:-6px 0 14px;font-size:13px">${htmlMargineConScontoPreventivo(costo, vendita)}</div>` : ''}
 
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
       <button class="btn sm p" onclick="aggiungiVocePreventivo()">
@@ -607,6 +709,10 @@ ${typeof htmlCodiceEnteVocePreventivo === 'function' ? htmlCodiceEnteVocePrevent
                   >
                 </div>
 
+                ${htmlScontoAcquistiVoceEditorPreventivo(voce, indice)}
+
+                ${htmlScontoVoceEditorPreventivo(voce)}
+
                 <div id="pvv-manca-q-${indice}" class="pvv-manca-quantita" style="color:var(--r);font-size:13px;font-weight:600;margin:-4px 0 10px;${mancaQuantitaVocePreventivo(voce) ? '' : 'display:none'}">
                   Manca la quantità: il totale resta 0
                 </div>
@@ -646,7 +752,7 @@ ${typeof htmlCodiceEnteVocePreventivo === 'function' ? htmlCodiceEnteVocePrevent
         ${irHtmlPreventivo('Margine preliminare', `<span id="pvv-totale-margine">${euroPreventivo(margine)}</span>`)}
         ${irHtmlPreventivo('Margine percentuale', `<span id="pvv-totale-margine-perc">${marginePerc.toFixed(1)}%</span>`)}
       </div>
-      <div id="pvv-margine-sconto" class="${scontoPreventivoEditor > 0 ? 'al2 w' : ''}" style="${scontoPreventivoEditor > 0 ? 'margin-top:10px;font-size:13px' : ''}">${htmlMargineConScontoPreventivo(costo, vendita)}</div>
+      <div id="pvv-margine-sconto" class="${haScontiPreventivoEditor() ? 'al2 w' : ''}" style="${haScontiPreventivoEditor() ? 'margin-top:10px;font-size:13px' : ''}">${htmlMargineConScontoPreventivo(costo, vendita)}</div>
       <div id="pvv-margine-gruppi">${typeof htmlMargineCategoriePreventivo === 'function' ? htmlMargineCategoriePreventivo(vociPreventivoDati) : ''}</div>
 
       <div id="pvv-bottoni-fondo" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">

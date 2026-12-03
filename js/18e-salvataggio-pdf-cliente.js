@@ -27,6 +27,9 @@ async function renderCostiPreventivo() {
 
   // F4.2: i campi dell'anticipo solo se sql/24 è stato eseguito.
   const anticipoDisponibile = await verificaAnticipoPreventivoDisponibile();
+  // sql/309: campo dello sconto di Acquisti sulla voce
+  scontoAcquistiEditorDisponibile = typeof verificaScontoPerVoceDisponibile === 'function'
+    ? await verificaScontoPerVoceDisponibile() : false;
   const oggettoNotaDisponibile = await verificaOggettoNotaPreventivoDisponibile();
 
     const { data: preventivo } = await db
@@ -92,7 +95,8 @@ function aggiungiVocePreventivo() {
     quantita: 0,
     quantita_um: '',
     costo_unitario: 0,
-    prezzo_unitario: 0
+    prezzo_unitario: 0,
+    ...(scontoAcquistiEditorDisponibile ? { sconto_acquisti_perc: 0 } : {})
   });
 
   disegnaVociPreventivo();
@@ -162,6 +166,15 @@ async function eseguiSalvataggioVociPreventivo() {
     return false;
   }
 
+  // sql/309: sconto di Acquisti da 0 a meno di 100, due decimali (vincolo del database)
+  if (scontoAcquistiEditorDisponibile && vociPreventivoDati.some(function(voce) {
+    const s = Number(voce.sconto_acquisti_perc || 0);
+    return !(s >= 0 && s < 100) || Math.round(s * 100) !== s * 100;
+  })) {
+    toast('Lo sconto di Acquisti su una voce va da 0 a meno di 100, con al massimo due decimali', 'err');
+    return false;
+  }
+
   // sql/265: "Quantità x UM" (testo libero, stesso limite del vincolo)
   if (quantitaUmEditorDisponibile && vociPreventivoDati.some(function(voce) {
     return testoQuantitaUmVoce(voce.quantita_um).length > QUANTITA_UM_VOCE_MAX;
@@ -179,8 +192,11 @@ async function eseguiSalvataggioVociPreventivo() {
     return totale + totaleVocePreventivo(voce, 'vendita');
   }, 0);
 
-  // sql/258: con lo sconto l'anticipo si controlla sul totale scontato.
-  const totaleScontatoVoci = importoScontatoPreventivo(totaleImponibile, scontoPreventivoEditor);
+  // sql/258: con lo sconto l'anticipo si controlla sul totale scontato
+  // (sql/309: anche con gli sconti delle voci, prima quelli e poi il totale).
+  const totaleScontatoVoci = imponibileConScontiPreventivo(totaleImponibile, vociDaSalvare, scontoPreventivoEditor);
+  const conScontiAnticipo = scontoPreventivoEditor > 0 ||
+    vociDaSalvare.some(function(voce) { return scontoVocePreventivo(voce) > 0; });
   const datiPreventivo = {
     totale_imponibile: await totaleDaScrivereConSconto(totaleImponibile, scontoPreventivoEditor),
     note: notePreventivoCliente.trim() || null,
@@ -214,7 +230,7 @@ async function eseguiSalvataggioVociPreventivo() {
       anticipoPreventivoEditor.richiesto,
       anticipoPreventivoEditor.tipo,
       anticipoPreventivoEditor.valore,
-      scontoPreventivoEditor > 0 ? totaleScontatoVoci : totaleImponibile,
+      conScontiAnticipo ? totaleScontatoVoci : totaleImponibile,
       true
     );
 
@@ -266,6 +282,7 @@ async function eseguiSalvataggioVociPreventivo() {
     };
     if (quantitaUmEditorDisponibile) datiVoce.quantita_um = testoQuantitaUmVoce(voce.quantita_um) || null;
     if (typeof codiceClienteVociDisponibile !== 'undefined' && codiceClienteVociDisponibile === true) datiVoce.codice_cliente = testoCodiceClienteVoce(voce.codice_cliente) || null; // F16.34, sql/112
+    if (scontoAcquistiEditorDisponibile) datiVoce.sconto_acquisti_perc = Number(voce.sconto_acquisti_perc || 0); // sql/309
 
     const { error } = await db
       .from('preventivi_voci')
@@ -294,6 +311,7 @@ async function eseguiSalvataggioVociPreventivo() {
     };
     if (quantitaUmEditorDisponibile) riga.quantita_um = testoQuantitaUmVoce(voce.quantita_um) || null;
     if (typeof codiceClienteVociDisponibile !== 'undefined' && codiceClienteVociDisponibile === true) riga.codice_cliente = testoCodiceClienteVoce(voce.codice_cliente) || null; // F16.34, sql/112
+    if (scontoAcquistiEditorDisponibile) riga.sconto_acquisti_perc = Number(voce.sconto_acquisti_perc || 0); // sql/309
     righe.push(riga);
   });
 
@@ -386,6 +404,10 @@ async function generaPreventivoClientePDF(datiEsterni) {
   // sql/264 (computo): solo se le colonne ci sono (con i dati esterni li
   // porta dati_pdf_preventivo_cliente)
   const conComputo = !datiEsterni && await verificaComputoPreventivoDisponibile();
+  // sql/309: sconto delle voci (solo se la colonna c'è; con i dati esterni lo
+  // porta dati_pdf_preventivo_cliente)
+  const conScontoVoci = !datiEsterni && typeof verificaScontoPerVoceDisponibile === 'function'
+    ? await verificaScontoPerVoceDisponibile() : false;
   const [
     preventivoRes,
     vociRes
@@ -416,7 +438,7 @@ async function generaPreventivoClientePDF(datiEsterni) {
 
     db
       .from('preventivi_voci')
-      .select('descrizione,unita_misura,quantita,' + (conQuantitaUm ? 'quantita_um,' : '') + (conCodiceEnte ? 'codice_cliente,' : '') + 'prezzo_unitario,ordinamento')
+      .select('descrizione,unita_misura,quantita,' + (conQuantitaUm ? 'quantita_um,' : '') + (conCodiceEnte ? 'codice_cliente,' : '') + (conScontoVoci ? 'sconto_perc,sconto_acquisti_perc,' : '') + 'prezzo_unitario,ordinamento')
       .eq('preventivo_id', currentPreventivoId)
       .order('ordinamento')
       .order('creato_il')
@@ -457,10 +479,12 @@ async function generaPreventivoClientePDF(datiEsterni) {
     }
   }
 
+  // sql/309: prezzo al cliente = dopo lo sconto di Acquisti (nel PDF solo
+  // quello, senza dire che c'è uno sconto)
   const totaleImponibile = voci.reduce(function(totale, voce) {
     return totale +
       numeroPreventivo(voce.quantita) *
-      numeroPreventivo(voce.prezzo_unitario);
+      prezzoClienteVoce(voce);
   }, 0);
 
   // sql/258: sconto del rappresentante. totaleImponibile resta la somma delle
@@ -472,9 +496,15 @@ async function generaPreventivoClientePDF(datiEsterni) {
     scontoPerc = numeroPreventivo(scontoSalvato?.sconto_perc);
   }
   if (!(scontoPerc > 0 && scontoPerc < 100)) scontoPerc = 0;
-  const imponibilePdf = scontoPerc > 0
-    ? importoScontatoPreventivo(totaleImponibile, scontoPerc)
-    : totaleImponibile;
+  // sql/309: prima gli sconti delle voci (per riga, al centesimo), poi lo
+  // sconto sul totale. Senza sconti delle voci il calcolo è quello di prima.
+  const vociConSconto = voci.some(function(voce) { return scontoVocePreventivo(voce) > 0; });
+  const scontiVociPdf = vociConSconto ? scontiVociPreventivoEuro(voci) : 0;
+  const imponibilePdf = vociConSconto
+    ? imponibileConScontiPreventivo(totaleImponibile, voci, scontoPerc)
+    : scontoPerc > 0
+      ? importoScontatoPreventivo(totaleImponibile, scontoPerc)
+      : totaleImponibile;
 
   const ivaPerc = Number(preventivo.iva_perc ?? 22);
   const totaleIva = imponibilePdf * (ivaPerc / 100);
@@ -595,25 +625,36 @@ margin: {
 
     startY: y + 4,
     // F16.34: colonna "Cod." (codice dell'ente) solo se una voce ce l'ha
+    // sql/309: con gli sconti delle voci due colonne in più (Sconto, Prezzo
+    // scontato); il totale della riga è quello scontato
     head: [(colonnaCodiceEnte ? ['Cod.'] : []).concat([
       'Descrizione',
       'Q.tà',
       'U.M.',
-      'Prezzo unit.',
+      'Prezzo unit.'
+    ], vociConSconto ? ['Sconto', 'Prezzo scontato'] : [], [
       'Totale'
     ])],
     
     
     body: voci.map(function(voce) {
       const quantita = numeroPreventivo(voce.quantita);
-      const prezzo = numeroPreventivo(voce.prezzo_unitario);
+      const prezzo = prezzoClienteVoce(voce);
+      const scontoVoce = scontoVocePreventivo(voce);
+      const totaleRiga = scontoVoce
+        ? importoVoceCentesimi(voce) / 100 - scontoVoceEuro(voce)
+        : quantita * prezzo;
 
       return (colonnaCodiceEnte ? [voce.codice_cliente || ''] : []).concat([
         voce.descrizione || '—',
         String(quantita),
         voce.unita_misura || 'pz',
-        euroPreventivo(prezzo),
-        euroPreventivo(quantita * prezzo)
+        euroPreventivo(prezzo)
+      ], vociConSconto ? (scontoVoce ? [
+        String(scontoVoce).replace('.', ',') + '%',
+        euroPreventivo(importoScontatoPreventivo(prezzo, scontoVoce))
+      ] : ['', '']) : [], [
+        euroPreventivo(totaleRiga)
       ]);
     }),
     theme: 'grid',
@@ -626,7 +667,25 @@ margin: {
       fontSize: 8,
       cellPadding: 3
     },
-    columnStyles: colonnaCodiceEnte ? {
+    columnStyles: vociConSconto ? (colonnaCodiceEnte ? {
+      // sql/309: con gli sconti delle voci (178 mm in tutto)
+      0: { cellWidth: 18 },
+      1: { cellWidth: 44 },
+      2: { halign: 'right', cellWidth: 13 },
+      3: { cellWidth: 13 },
+      4: { halign: 'right', cellWidth: 24 },
+      5: { halign: 'right', cellWidth: 16 },
+      6: { halign: 'right', cellWidth: 24 },
+      7: { halign: 'right', cellWidth: 26 }
+    } : {
+      0: { cellWidth: 60 },
+      1: { halign: 'right', cellWidth: 14 },
+      2: { cellWidth: 14 },
+      3: { halign: 'right', cellWidth: 24 },
+      4: { halign: 'right', cellWidth: 16 },
+      5: { halign: 'right', cellWidth: 24 },
+      6: { halign: 'right', cellWidth: 26 }
+    }) : colonnaCodiceEnte ? {
       // F16.34: con "Cod." la descrizione si stringe (178 mm in tutto)
       0: { cellWidth: 22 },
       1: { cellWidth: 56 },
@@ -654,7 +713,25 @@ margin: {
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
-  if (scontoPerc > 0) {
+  if (vociConSconto) {
+    // sql/309: prima gli sconti delle voci, poi quello sul totale
+    const dopoVoci = Math.round((Math.round(totaleImponibile * 100) / 100 - scontiVociPdf) * 100) / 100;
+    doc.setFont('helvetica', 'normal');
+    doc.text('Totale voci a prezzo pieno: ' + euroPreventivo(totaleImponibile), 194, y, { align: 'right' });
+    y += 7;
+    doc.text('Sconti sulle voci: - ' + euroPreventivo(scontiVociPdf), 194, y, { align: 'right' });
+    y += 7;
+    if (scontoPerc > 0) {
+      doc.text('Totale voci scontate: ' + euroPreventivo(dopoVoci), 194, y, { align: 'right' });
+      y += 7;
+      doc.text(
+        'Sconto ' + String(scontoPerc).replace('.', ',') + '% sul totale: - ' + euroPreventivo(dopoVoci - imponibilePdf),
+        194, y, { align: 'right' }
+      );
+      y += 7;
+    }
+    doc.setFont('helvetica', 'bold');
+  } else if (scontoPerc > 0) {
     doc.setFont('helvetica', 'normal');
     doc.text('Totale voci: ' + euroPreventivo(totaleImponibile), 194, y, { align: 'right' });
     y += 7;
@@ -666,7 +743,7 @@ margin: {
     doc.setFont('helvetica', 'bold');
   }
   doc.text(
-    (scontoPerc > 0 ? 'Imponibile scontato: ' : 'Imponibile: ') + euroPreventivo(imponibilePdf),
+    (scontoPerc > 0 || vociConSconto ? 'Imponibile scontato: ' : 'Imponibile: ') + euroPreventivo(imponibilePdf),
     194,
     y,
     { align: 'right' }
