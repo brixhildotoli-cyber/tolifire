@@ -373,8 +373,13 @@ function rigaConFasciaDDT(r) {
 }
 
 // 'cliente' | 'non_cliente' | null (cliente non scelto o non si sa: prezzo cliente come oggi)
+// Prudente: "non cliente" solo se la lettura del contratto è RIUSCITA (risposta
+// in cache) e dice che non c'è; se la lettura è andata in errore non c'è nulla
+// in cache e la riga resta al prezzo cliente come oggi (con l'avviso).
 function fasciaClienteDDT() {
-  if (!v('ddt-cli')) return null;
+  const cli = v('ddt-cli');
+  if (!cli) return null;
+  if (!Object.prototype.hasOwnProperty.call(prezziContrattoCache, cli)) return null;
   const pr = ddtPrezziContratto;
   if (pr && pr.contratto) {
     const c = pr.contratto;
@@ -408,8 +413,19 @@ function applicaFasceRigheDDT() {
   const cambiate = [];
   (_ddtRighe || []).forEach(function(r, i) {
     const f = fasciaRigaDDT(r);
-    if (!f) return;
     const intatta = r._prezzoFascia === undefined || Math.abs((Number(r.prezzo_unitario) || 0) - r._prezzoFascia) < 0.005;
+    if (!f) {
+      // fascia del cliente non nota (nessun cliente o contratto non letto):
+      // la riga non cambiata a mano torna al prezzo cliente, come oggi
+      if (rigaConFasciaDDT(r) && intatta && r._fascia) {
+        const pc = Number(r._prod.prezzo_cliente) || 0;
+        if (Math.abs((Number(r.prezzo_unitario) || 0) - pc) >= 0.005) cambiate.push(i);
+        r.prezzo_unitario = pc;
+        r._prezzoFascia = pc;
+      }
+      if (r) r._fascia = null;
+      return;
+    }
     if (!intatta) { r._fascia = f.fascia; return; }
     if (Math.abs((Number(r.prezzo_unitario) || 0) - f.prezzo) >= 0.005) cambiate.push(i);
     r.prezzo_unitario = f.prezzo;
@@ -420,6 +436,9 @@ function applicaFasceRigheDDT() {
 }
 
 function htmlFasciaRigaDDT(r) {
+  if (rigaConFasciaDDT(r) && !r._fascia && v('ddt-cli') && !fasciaClienteDDT()) {
+    return '<span class="bx bwarn" style="font-size:10px">⚠️ contratto del cliente non letto: prezzo cliente come sempre, controlla</span>';
+  }
   if (!rigaConFasciaDDT(r) || !r._fascia) return '';
   let h = '<span class="bx bblue" style="font-size:10px">🏷️ fascia ' + esc(ETICHETTE_FASCIA_DDT[r._fascia] || r._fascia) + '</span>';
   const pav = typeof pavimentoProdotto === 'function' && r._prod.costo_fasce !== null && r._prod.costo_fasce !== undefined

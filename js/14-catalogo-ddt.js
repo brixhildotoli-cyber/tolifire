@@ -685,9 +685,16 @@ function prezziCatalogo(prod) {
     var f = prezziDaCosto(costoProdottoFasce(prod).costo, 0, { sottoMinimo: !!prod.sotto_minimo_ammesso });
     if (f) return { prezzo_cliente: f.cliente, prezzo_non_cliente: f.non_cliente, prezzo_grandi_quantita: f.grandi_quantita };
   }
+  // Senza fascia: la stessa formula di prima di Modifica e + Aggiungi
+  // (base = listino − listino × 0,70, poi base + base × 0,70 / 0,85 / 0,25),
+  // identica al centesimo; cambia solo lo sconto, che viene dalla regola.
   var listino = Math.max(Number(prod && prod.listino_base) || 0, 0);
-  var costo = listino - listino * scontoListinoCatalogo() / 100; // come prima: val - val × 0,70
-  return prezziMoltiplicatoriCatalogo(costo);
+  var base = listino - listino * (scontoListinoCatalogo() / 100);
+  return {
+    prezzo_cliente: Math.max(base + base*0.70, MOLTIPLICATORI_CATALOGO.minimo),
+    prezzo_non_cliente: Math.max(base + base*0.85, MOLTIPLICATORI_CATALOGO.minimo),
+    prezzo_grandi_quantita: Math.max(base + base*0.25, MOLTIPLICATORI_CATALOGO.minimo)
+  };
 }
 
 // ── IMPORT EXCEL CATALOGO ────────────────────────────────────

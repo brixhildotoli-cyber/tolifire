@@ -3606,13 +3606,17 @@ Nel sito: js/14 "una sola funzione" prezziCatalogo (fascia attiva = prezziDaCost
 fasce_prodotto: uguale al database su 1.000.000 di conti, ogni centesimo da 0,01 a 2.000 € per p 0;
 2,5; 5; 10; 12,5%; altrimenti i moltiplicatori di sempre 1,70/1,85/1,25, che restano) usata da
 anteprima e import (moltiplicatori; i prodotti accesi li ricalcola il trigger), Modifica (sconto
-del fornitore dalla regola: 70 = come prima, non più fisso) e + Aggiungi prodotto; js/134-fasce-
+del fornitore dalla regola: 70 = come prima, non più fisso) e + Aggiungi prodotto (senza fascia la
+formula di prima base = listino − listino × 0,70, base + base × 0,70 / 0,85 / 0,25: correzione del
+controllo, 0 differenze al centesimo su 300.000 listini, listino 7 = 3,57 / 3,89 / 3,00); js/134-fasce-
 prodotti.js (dopo js/133, prima di js/19): riga "🏷️ Fascia attiva" sotto la descrizione dei
 prodotti accesi (soglia GQ; costo per titolare e Acquisti, stima in giallo), bottone "🏷️ Fasce"
 del titolare → finestra m-fasce-prodotto con anteprima con e senza provvigione del tipo (5%/10%,
 regole di sql/92); js/42 DDT: righe del catalogo di un prodotto acceso (solo per chi vede i prezzi)
 al prezzo cliente (contratto valido) o non cliente, grandi quantità dalla soglia (somma della
-famiglia_gq), prezzo cambiato a mano non toccato, sotto il pavimento solo avviso giallo; js/43
+famiglia_gq), prezzo cambiato a mano non toccato, sotto il pavimento solo avviso giallo; "non cliente" solo se la
+lettura del contratto è riuscita: se va in errore la riga resta al prezzo cliente come oggi con
+l'avviso giallo "contratto del cliente non letto"; js/43
 invariato (le bozze prendono il prezzo del DDT). Guide info-com-55, info-tit-100.
 Prove: 94-...-PROVA.sql (supabase_admin, copia del database locale con sql/92: 0-5, PROVA sql/94
 OK due volte; conti, minimo, sotto minimo, nessuna fascia sotto il 29% su 5.000 costi × 5 p, fascia

@@ -397,6 +397,27 @@ const rigaDDT = (s, i) => s.page.evaluate(i => {
     const b70 = psql(`select prezzo_cliente::numeric(10,2) || '|' || prezzo_non_cliente::numeric(10,2) || '|' || prezzo_grandi_quantita::numeric(10,2) from public.prodotti_catalogo where id = '${idB}'`);
     if (b70 !== '10.20|11.10|7.50') KO('1: Modifica di ' + COD_B + ' (listino 20) con lo sconto 70: ' + b70);
     else righe.push('   Modifica di ' + COD_B + ' (senza fascia) listino 20: 10,20 / 11,10 / 7,50 come prima');
+    // correzione del controllo: stessa formula di prima al centesimo
+    t.stato.rispostaPrompt = '7';
+    await t.page.evaluate(id => openEditProdotto(id), idB);
+    await attendiQuiete(t.stato, 900);
+    const b7 = psql(`select prezzo_cliente::numeric(10,2) || '|' || prezzo_non_cliente::numeric(10,2) || '|' || prezzo_grandi_quantita::numeric(10,2) from public.prodotti_catalogo where id = '${idB}'`);
+    if (b7 !== '3.57|3.89|3.00') KO('1: Modifica di ' + COD_B + ' (listino 7) doveva dare 3,57 / 3,89 / 3,00: ' + b7);
+    else righe.push('   Modifica di ' + COD_B + ' listino 7: 3,57 / 3,89 / 3,00 (come la formula di prima)');
+    const confronto = await t.page.evaluate(() => {
+      let diversi = 0, primo = null, n = 0;
+      for (let c = 1; c <= 300000; c++) {
+        const val = c / 100; n++;
+        const base = val - (val * 0.70), MIN = 3.00;
+        const vecchio = [Math.max(base + base*0.70, MIN), Math.max(base + base*0.85, MIN), Math.max(base + base*0.25, MIN)];
+        const p = prezziCatalogo({ listino_base: val, fascia_attiva: false });
+        const nuovo = [p.prezzo_cliente, p.prezzo_non_cliente, p.prezzo_grandi_quantita];
+        if (vecchio.some((x, i) => x !== nuovo[i])) { diversi++; if (!primo) primo = [val, vecchio, nuovo]; }
+      }
+      return { diversi, primo, n };
+    });
+    if (confronto.diversi) KO('1: formula di Modifica diversa da prima su ' + confronto.diversi + ' listini, es. ' + JSON.stringify(confronto.primo));
+    else righe.push('   formula vecchia di Modifica / + Aggiungi = prezziCatalogo senza fascia su ' + confronto.n + ' listini (0,01-3.000 €): 0 differenze');
     if (!SENZA_SQL) {
       psql("update public.regole set valore = 60 where chiave = 'sconto_listino_fornitore_perc'");
       await t.page.evaluate(async () => { await caricaRegole(true); _catalogo = []; await loadCatalogo(); });
@@ -462,9 +483,29 @@ const rigaDDT = (s, i) => s.page.evaluate(i => {
     await t.page.evaluate(id => aggiungiDaCatalogo(id), idB);
     await attendiQuiete(t.stato, 500);
     const r1 = await rigaDDT(t, 1);
-    if (!uguale(r1.prezzo, 10.2) || r1.fascia) KO('2: prodotto senza fascia nel DDT: ' + JSON.stringify(r1));
-    else righe.push('   ' + COD_B + ' senza fascia: prezzo cliente di sempre (10,20), nessuna etichetta');
+    const pcB = psql(`select prezzo_cliente from public.prodotti_catalogo where id = '${idB}'`);
+    if (!uguale(r1.prezzo, pcB) || r1.fascia) KO('2: prodotto senza fascia nel DDT: ' + JSON.stringify(r1) + ' invece di ' + pcB);
+    else righe.push('   ' + COD_B + ' senza fascia: prezzo cliente del catalogo (' + Number(pcB).toFixed(2) + '), nessuna etichetta');
     await t.page.evaluate(() => closeM('m-ddt'));
+    if (!SENZA_SQL) {
+      // contratto del cliente non letto (RPC in errore): prezzo cliente come oggi, con l'avviso
+      await t.page.evaluate(() => {
+        window._rpcPrimaProva = db.rpc;
+        db.rpc = function(nome) {
+          if (nome === 'prezzi_contratto_cliente') return Promise.resolve({ data: null, error: { code: 'XX000', message: 'prova F16.3: errore della lettura' } });
+          return window._rpcPrimaProva.apply(this, arguments);
+        };
+        _catalogo = []; openM('m-ddt');
+      });
+      await attendiQuiete(t.stato, 1200);
+      await scegliClienteDDT(t, cliSenza);
+      await t.page.evaluate(id => aggiungiDaCatalogo(id), idA);
+      await attendiQuiete(t.stato, 500);
+      const rE = await rigaDDT(t, 0);
+      await t.page.evaluate(() => { db.rpc = window._rpcPrimaProva; closeM('m-ddt'); });
+      if (!uguale(rE.prezzo, 162) || !/contratto del cliente non letto/.test(rE.fascia)) KO('2: contratto non letto: ' + JSON.stringify(rE));
+      else righe.push('   contratto del cliente non letto (errore della lettura): resta 162,00 (prezzo cliente come oggi) "' + rE.fascia + '"');
+    }
     if (t.stato.erroriJs.length) KO('errori JavaScript del titolare: ' + t.stato.erroriJs.join(' | '));
     if (t.stato.rete.length) KO('richieste in errore del titolare: ' + JSON.stringify(t.stato.rete.slice(0, 5)));
     await chiudi(t);
