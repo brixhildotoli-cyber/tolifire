@@ -179,6 +179,8 @@ async function salvaFasceProdotto() {
     const r = (data || [])[0];
     if (!r) { toast('Il prodotto non è stato salvato (solo il titolare cambia il catalogo)', 'err'); return; }
     closeM('m-fasce-prodotto');
+    // F16.4 (js/135, sql/95): costo cambiato oltre la soglia = messaggio con i preventivi da rivalidare
+    if (typeof avvisoDopoCambioCosto === 'function') setTimeout(function() { avvisoDopoCambioCosto(p, d.costo_ultimo).catch(function(e) { console.warn(e); }); }, 2500);
     toast(r.fascia_attiva
       ? 'Fasce salvate: grandi q. ' + euroFasce(r.prezzo_grandi_quantita) + ', cliente ' + euroFasce(r.prezzo_cliente) + ', non cliente ' + euroFasce(r.prezzo_non_cliente)
       : 'Salvato: fascia spenta, prezzi invariati', 'ok');

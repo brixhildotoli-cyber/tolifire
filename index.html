@@ -4484,6 +4484,24 @@
       </div>
       <div class="al2 i">Fino all'aggiornamento del database, e finché il titolare non accende la fascia di un prodotto, catalogo e DDT funzionano come prima.</div>
 
+      <h4 id="info-com-56">56. 📈 Quando cambia il costo di un prodotto</h4>
+      <p>
+        Quando il titolare scrive un nuovo <b>ultimo costo d'acquisto</b> di un prodotto, il gestionale lo segna nello <b>storico dei costi</b>. Se il costo cambia più del <b>3%</b> (in su o in giù) ti arriva un avviso in <b>Cosa tocca a me</b>. Nessun prezzo cambia da solo: preventivi, DDT e fatture già fatti restano come sono.
+      </p>
+      <ul>
+        <li>Nell'editor delle voci premi <b>📦 Dal catalogo</b> (accanto a <b>+ Aggiungi voce</b>): cerchi il prodotto e la voce prende descrizione, unità, costo e prezzo cliente. Controlla quantità e prezzo, poi salva. Solo le voci prese così sono collegate al prodotto: quelle scritte a mano no.</li>
+        <li>Sotto una voce presa dal catalogo vedi <b>📦 Dal catalogo</b> con il codice. Se il costo di oggi è diverso da quello della voce compare l'avviso e il bottone <b>Usa il costo di oggi</b>: lo premi solo se vuoi aggiornare la voce.</li>
+        <li><b>Cosa tocca a me</b> → <b>📈 Costi dei prodotti cambiati</b> e <b>🔁 Preventivi inviati da rivalidare</b>: si apre l'elenco. Sui costi premi <b>✓ Visto</b> quando li hai guardati; sui preventivi premi <b>Apri</b>.</li>
+        <li>Un preventivo è <b>da rivalidare</b> se è inviato e non ancora accettato, contiene un prodotto il cui costo è salito e, con i costi di oggi, il margine dopo la provvigione scende sotto il 29%. Vale solo per i preventivi fatti con le nuove regole del margine. Esce dall'elenco quando fai una revisione, registri l'esito o il titolare sblocca il margine.</li>
+        <li>Se il costo <b>scende</b>, i preventivi già inviati non cambiano: il costo più basso vale solo per le voci nuove.</li>
+        <li>Nel <b>📦 Catalogo</b> il bottone <b>📈 Costi</b> mostra lo storico di un prodotto (data, costo di prima, costo nuovo, variazione, chi l'ha scritto).</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Preventivo inviato con un estintore a costo 100 € e totale 148 €: margine 30,41%. Il costo sale a 105 € (+5%): avviso in Cosa tocca a me e il preventivo compare tra quelli da rivalidare, perché con 105 € il margine sarebbe 26,93%. Il totale di 148 € resta quello: decidi tu se fare una revisione.
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database il bottone 📦 Dal catalogo e le righe dei costi non compaiono e tutto funziona come prima.</div>
+
 
 
 <h4>Checklist prima dell’invio</h4>
@@ -7452,6 +7470,23 @@
       </div>
       <div class="al2 i">Fino all'aggiornamento del database il bottone 🏷️ Fasce non compare.</div>
 
+      <h4 id="info-tit-101">101. 📈 Quando cambia il costo di un prodotto</h4>
+      <p>
+        Ogni volta che salvi un nuovo <b>ultimo costo d'acquisto</b> (finestra <b>🏷️ Fasce</b> del catalogo) il gestionale lo scrive nello <b>storico dei costi</b> con data e nome. Per i prodotti con la fascia accesa i tre prezzi del catalogo si ricalcolano come sempre; gli altri prodotti non cambiano prezzo. Preventivi, DDT e fatture già fatti non cambiano mai da soli.
+      </p>
+      <ul>
+        <li>Se il costo cambia più del <b>3%</b> (regola <b>📏 Regole</b> → Margini, "variazione costo"), dopo <b>💾 Salva</b> compare un messaggio e Acquisti e tu avete la riga <b>📈 Costi dei prodotti cambiati</b> in <b>Cosa tocca a me</b>, finché uno dei due preme <b>✓ Visto</b>.</li>
+        <li><b>🔁 Preventivi inviati da rivalidare</b>: preventivi inviati e non accettati con un prodotto (preso dal catalogo con <b>📦 Dal catalogo</b>) il cui costo è salito e il margine dopo la provvigione, con i costi di oggi, scende sotto il minimo. Non è un blocco e non è un nuovo stato: decidi tu o Acquisti se fare una revisione o se <b>🔓 sbloccare</b> il margine; dopo lo sblocco il preventivo esce dall'elenco.</li>
+        <li>Vale solo per i preventivi fatti con le nuove regole del margine; quelli di prima non entrano nell'elenco.</li>
+        <li>Se il costo scende, i preventivi già inviati restano come sono: il costo più basso vale per le voci nuove.</li>
+        <li><b>📦 Catalogo</b> → <b>📈 Costi</b>: lo storico di un prodotto. Lo storico parte dall'aggiornamento del database.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Estintore da 100 € a 105 € (+5%): fasce del catalogo 152,40 / 170,10 / 192,30 €; il preventivo inviato a 148 € (margine 30,41%) diventa da rivalidare perché con 105 € il margine sarebbe 26,93%. Il preventivo resta a 148 € finché qualcuno non fa una revisione.
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database non compare nulla di questo e tutto funziona come prima.</div>
+
 
 <h4>Regole pratiche</h4>
 
@@ -9720,6 +9755,35 @@
       <button class="btn" id="sbm-togli" style="color:var(--r);display:none" onclick="confermaSbloccoMargine(true)">✖ Togli lo sblocco</button>
       <button class="btn" onclick="closeM('m-sblocco-margine')">Annulla</button>
     </div>
+  </div>
+</div>
+
+<!-- F16.4 — COSTI DEL CATALOGO (js/135-costi-catalogo.js, sql/95): Acquisti e titolare -->
+<div class="mbg" id="m-catalogo-voce">
+  <div class="modal" style="max-width:560px">
+    <button class="x" onclick="closeM('m-catalogo-voce')">×</button>
+    <h3>📦 Voce dal catalogo</h3>
+    <div style="font-size:12px;color:var(--m);margin-bottom:10px">La voce prende descrizione, unità, costo e prezzo cliente del catalogo e ricorda il prodotto: se dopo l'invio il costo sale, il preventivo compare tra quelli da rivalidare. Quantità e prezzo li controlli tu prima di salvare.</div>
+    <div class="sb"><input type="text" id="cv-cerca" placeholder="Codice o descrizione (almeno 2 lettere)" autocomplete="off" oninput="cercaCatalogoVocePreventivo()"></div>
+    <div id="cv-risultati" style="max-height:55vh;overflow:auto"></div>
+  </div>
+</div>
+
+<div class="mbg" id="m-costi-cambiati">
+  <div class="modal" style="max-width:640px">
+    <button class="x" onclick="closeM('m-costi-cambiati')">×</button>
+    <h3>📈 Costi cambiati e preventivi da rivalidare</h3>
+    <div style="font-size:12px;color:var(--m);margin-bottom:12px">Solo avvisi: nessun prezzo di preventivi, DDT o fatture cambia da solo.</div>
+    <div id="cc-contenuto"></div>
+  </div>
+</div>
+
+<div class="mbg" id="m-storico-costi">
+  <div class="modal" style="max-width:560px">
+    <button class="x" onclick="closeM('m-storico-costi')">×</button>
+    <h3>📈 Storico dei costi</h3>
+    <div id="sc-titolo" style="font-size:13px;font-weight:600;margin-bottom:10px"></div>
+    <div id="sc-contenuto"></div>
   </div>
 </div>
 
@@ -13103,6 +13167,7 @@
 <script defer src="js/132-campi-fiscali-fatture.js?v=202612031611"></script>
 <script defer src="js/133-ricarico-scaglioni.js?v=202612031611"></script>
 <script defer src="js/134-fasce-prodotti.js?v=202612031611"></script>
+<script defer src="js/135-costi-catalogo.js?v=202612031611"></script>
 <script defer src="js/19-init.js?v=202612031611"></script>
 
 

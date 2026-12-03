@@ -22,6 +22,8 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
 - fornitori, fornitore_tipologie, preventivi_fornitori (offerte/richieste
   ai fornitori), preventivi_fornitori_allegati
 - pipeline_crm (trattative), lead_sito, appuntamenti_commerciali
+- storico_costi (dopo sql/95, F16.4, DA ESEGUIRE: storico degli ultimi costi d'acquisto del
+  catalogo, lo scrive il trigger; lettura solo Acquisti e titolare; vedi "Dopo sql/95")
 
 Dopo sql/69 (F14.14 assenze del personale, ESEGUITO il 05/11 con il -VINCOLO, backup pre69, richiede 07, 35, 47,
 63; 67 facoltativo; poi il file -VINCOLO dall'editor): nessuna tabella
@@ -3628,6 +3630,66 @@ regressioni ricarico-scaglioni, sconto-per-voce, annulla-preventivo e smoke TUTT
 (smoke anche senza); matrice dei permessi TUTTO OK con e senza sql/94.
 Nota: la pagina Catalogo e la ricerca del DDT leggono al massimo 1.000 prodotti (limite di PostgREST,
 già oggi: 1.364 nel catalogo); non toccato.
+Dopo sql/95 (F16.4 storico dei costi, avviso quando il costo cambia oltre la soglia, preventivi
+"da rivalidare"; piano del titolare e vincoli di Erika del 03/12/2026; DA ESEGUIRE: preparato e
+provato il 03/12 su una copia del database locale con sql/92 e sql/94; in produzione DOPO sql/94,
+la pubblicazione del sito, il backup (sql/BACKUP.md), l'anteprima e "CONFERMATO DA TOLI: sql/95";
+nessuna parola di cancellazione nel file (va anche dal server MCP), poi il
+-REGISTRO-CANCELLAZIONI dall'editor; richiede 62, 67, 92, 94). NULLA DI GIÀ FATTO SI TOCCA: nessun
+UPDATE/INSERT di prodotti, preventivi, voci, DDT o fatture; nessun ricalcolo automatico di prezzi
+quando cambia un costo (solo storico, avviso ed elenco da ricontrollare; chi vuole aggiorna a mano);
+il blocco del 29% resta quello di sql/92 (qui nessun blocco). Provato: impronte md5 di catalogo,
+preventivi, voci (colonne di prima), ddt, ddt_righe, fatture_righe identiche prima e dopo il file e
+dopo il rollback. TABELLA NUOVA storico_costi (id, prodotto_id, codice, costo_prima, costo,
+variazione_perc, soglia_perc, oltre_soglia, origine catalogo | editor | arrivo_merce | import,
+utente_id, utente_nome, creato_il, visto_il, visto_da, visto_da_nome; vincolo storico_costi_check;
+nessuna chiave esterna, come ddt_righe.prodotto_id): RLS, policy storico_costi_lettura (titolare e
+commerciale), nessuna scrittura dal sito (grant solo select), 10 righe nella matrice, registro delle
+azioni (insert/update nel file, delete nel -REGISTRO-CANCELLAZIONI). La scrive il trigger
+trg_prodotti_catalogo_storico_costi (AFTER INSERT OR UPDATE OF costo_ultimo su prodotti_catalogo:
+una riga per ogni costo nuovo e diverso; primo costo = storico senza avviso; origine dal parametro
+di sessione toli.origine_costo per F16.13, altrimenti catalogo dal sito o editor). COLONNA NUOVA
+preventivi_voci.prodotto_id (senza default né chiave esterna, indice parziale): la scrive il sito
+solo per le voci nuove prese con "📦 Dal catalogo"; nuova_revisione_preventivo la copia da sola
+(copia tutte le colonne). REGOLA NUOVA variazione_costo_avviso_perc 3 (gruppo margini, verso sopra,
+NON in REGOLE_PREDEFINITE di js/01: il sito sa che sql/95 c'è da questa regola). Le fasce dei
+prodotti accesi le ricalcola già il trigger di sql/94 (nessun cambio). "DA RIVALIDARE" (non una
+colonna né uno stato: preventivi_stato_check intatto, il preventivo non si riscrive) = calcolato da
+rivalidazione_calcolo(preventivo) (interna): stato inviato o inviato_a_rappresentante, non
+sostituito, controllo_margine (solo i preventivi nuovi di sql/92), una voce con prodotto_id il cui
+costo_ultimo è salito sopra costo_unitario e margine dopo la provvigione con i costi di oggi sotto la
+soglia (minimo o sblocco); conto = calcolo_prezzo_preventivo di sql/92 con il costo sostituito dal
+MAGGIORE tra costo della voce e costo di oggi (il calo non conta sui preventivi già fatti). Esce
+dall'elenco da solo: revisione (R0 sostituita), esito, sblocco del titolare, costo che torna giù.
+RPC del sito (solo titolare e commerciale, 42501 agli altri anche da console; anon no):
+rivalidazione_preventivo(id), preventivi_da_rivalidare() (jsonb: numero, revisione, cliente,
+margine_perc, margine_oggi_perc, soglia, prodotti_saliti...), avvisi_costi() (variazioni oltre la
+soglia non viste, con preventivi_inviati che contengono il prodotto), segna_variazione_costo_vista(id).
+Esempio (PROVA e test): costo 100 → 105 (+5%): fasce 152,40 / 170,10 / 192,30, preventivo inviato
+a 148 € da 30,41% a 26,93% = da rivalidare; 148 € e la voce a 100 restano. SCELTE DA CONFERMARE DA
+TOLI: storico solo da sql/95 in poi; avviso anche quando il costo scende oltre il 3%; Acquisti vede
+tutti i preventivi da rivalidare (come il riepilogo di sql/92); i preventivi di prima non entrano.
+Nel sito: js/135-costi-catalogo.js (dopo js/134, prima di js/19): bottone "📦 Dal catalogo" accanto
+a "+ Aggiungi voce" (js/18c, sopra e in fondo) → finestra m-catalogo-voce (voce con descrizione,
+unità NR = pz, costo del catalogo come costoProdottoFasce, prezzo cliente, prodotto_id; js/18e lo
+salva solo per le voci nuove); sotto la voce collegata "📦 Dal catalogo: codice" e, se il costo di
+oggi è diverso, "Usa il costo di oggi" (solo se premuto); in cima all'editor avviso giallo
+"🔁 Preventivo da rivalidare" (renderCostiPreventivo avvolta: legge i prodotti delle voci e
+rivalidazione_preventivo solo se c'è una voce collegata); js/14 Catalogo "📈 Costi" (prodotti con
+l'ultimo costo, titolare e Acquisti) → finestra m-storico-costi; js/46 righe "📈 Costi dei prodotti
+cambiati oltre la soglia" e "🔁 Preventivi inviati da rivalidare" (Acquisti e titolare) → finestra
+m-costi-cambiati con "✓ Visto" e "Apri"; js/134 dopo 💾 Salva del titolare messaggio con la
+variazione e i preventivi da rivalidare. Guide info-com-56, info-tit-101. Prove:
+95-...-PROVA.sql (supabase_admin, copia del database locale con sql/92 e sql/94: 0-12, PROVA sql/95
+OK due volte; storico, soglia, fasce, nessuna riscrittura, avvisi, elenco, preventivo di prima e
+bozza esclusi, calo, sblocco, esito, revisione, origine, permessi di tecnico, rappresentante,
+segreteria, anon, storico non scrivibile nemmeno dal titolare, Acquisti non cambia il costo);
+ROLLBACK con schema identico (pg_dump) e impronte identiche; test/costi-catalogo.spec.js (Acquisti
+anche a 390 px, titolare, rappresentante da console; copia con SMOKE_REST_URL e SMOKE_DB_NAME) TUTTO
+OK con sql/95 e con COSTI_SENZA_SQL=1 dopo il rollback; regressioni ricarico-scaglioni,
+fasce-prodotti, annulla-preventivo, sconto-per-voce e smoke TUTTO OK con sql/95 (smoke anche
+senza); matrice dei permessi TUTTO OK con sql/95. Senza sql/95: tutto come prima, nessuna richiesta
+in errore.
 Dopo sql/303 (R.57a del Regista, controllo di testi e nomi file; DA ESEGUIRE:
 backup, "CONFERMATO DA TOLI: sql/303", file (senza drop né delete: la policy si crea solo se manca),
 -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo: tutto true; provato in

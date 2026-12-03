@@ -336,6 +336,7 @@ async function eseguiSalvataggioVociPreventivo() {
     if (quantitaUmEditorDisponibile) riga.quantita_um = testoQuantitaUmVoce(voce.quantita_um) || null;
     if (typeof codiceClienteVociDisponibile !== 'undefined' && codiceClienteVociDisponibile === true) riga.codice_cliente = testoCodiceClienteVoce(voce.codice_cliente) || null; // F16.34, sql/112
     if (scontoAcquistiEditorDisponibile) riga.sconto_acquisti_perc = Number(voce.sconto_acquisti_perc || 0); // sql/309
+    if (voce.prodotto_id) riga.prodotto_id = voce.prodotto_id; // F16.4, sql/95: voce presa dal catalogo (js/135)
     righe.push(riga);
   });
 

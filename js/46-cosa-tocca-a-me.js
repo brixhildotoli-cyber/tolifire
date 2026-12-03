@@ -441,6 +441,27 @@ registraFonteToccaAMe({
   }
 });
 
+// ── Costi del catalogo (F16.4, js/135, sql/95) ─────────────────────
+// Acquisti (commerciale) e titolare. Senza sql/95 le due righe non ci sono
+// (contaCostiCambiatiTAM e contaPreventiviDaRivalidareTAM danno null).
+registraFonteToccaAMe({
+  id: 'costi-cambiati', ruoli: ['commerciale', 'titolare'], icona: '📈',
+  titolo: 'Costi dei prodotti cambiati oltre la soglia',
+  vai: function() { if (funzioneEsiste('apriCostiCambiati')) apriCostiCambiati(); },
+  conta: function(giro) {
+    return funzioneEsiste('contaCostiCambiatiTAM') ? contaCostiCambiatiTAM(giro) : null;
+  }
+});
+
+registraFonteToccaAMe({
+  id: 'preventivi-da-rivalidare', ruoli: ['commerciale', 'titolare'], icona: '🔁',
+  titolo: 'Preventivi inviati da rivalidare (costo salito)', livello: 'urgente',
+  vai: function() { if (funzioneEsiste('apriCostiCambiati')) apriCostiCambiati(); },
+  conta: function(giro) {
+    return funzioneEsiste('contaPreventiviDaRivalidareTAM') ? contaPreventiviDaRivalidareTAM(giro) : null;
+  }
+});
+
 // ── Anticipi (passo 6) ──────────────────────────────────────────────
 async function contaAnticipiTAM() {
   if (!funzioneEsiste('verificaAnticipoPreventivoDisponibile') || !(await verificaAnticipoPreventivoDisponibile())) return null;

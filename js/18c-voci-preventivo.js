@@ -750,6 +750,7 @@ function disegnaVociPreventivo() {
 
 
   box.innerHTML = `
+    ${typeof htmlRivalidazionePreventivo === 'function' ? htmlRivalidazionePreventivo() : ''}
     <div class="al2 i" style="margin-bottom:14px">
       Inserisci materiali, lavorazioni e servizi. I costi sono interni;
       il prezzo cliente determina imponibile e margine preliminare.
@@ -768,6 +769,7 @@ function disegnaVociPreventivo() {
       <button class="btn sm p" onclick="aggiungiVocePreventivo()">
         + Aggiungi voce
       </button>
+      ${typeof bottoneCatalogoVociPreventivo === 'function' ? bottoneCatalogoVociPreventivo(false) : ''}
 
       <button class="btn sm" onclick="apriImportComputoCliente()" title="Excel dell'ente con codice, descrizione, unità e quantità: le righe diventano voci">
         📥 Importa computo del cliente
@@ -836,6 +838,7 @@ ${typeof htmlCodiceEnteVocePreventivo === 'function' ? htmlCodiceEnteVocePrevent
                     oninput="aggiornaCampoVocePreventivo(${indice}, 'descrizione', this.value)"
                   >
                 </div>
+${typeof htmlProdottoVocePreventivo === 'function' ? htmlProdottoVocePreventivo(voce, indice) : ''}
 
                 <div class="fr">
                   <div class="f">
@@ -933,6 +936,7 @@ ${typeof htmlCodiceEnteVocePreventivo === 'function' ? htmlCodiceEnteVocePrevent
 
       <div id="pvv-bottoni-fondo" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
         <button class="btn sm p" onclick="aggiungiVocePreventivo(); restaSuiBottoniFondoPreventivo()">+ Aggiungi voce</button>
+        ${typeof bottoneCatalogoVociPreventivo === 'function' ? bottoneCatalogoVociPreventivo(true) : ''}
         <button class="btn sm info pvv-bottone-ricarico" onclick="applicaPropostaPrezziPreventivo(); restaSuiBottoniFondoPreventivo()">${testoBottoneRicaricoPreventivo(ricaricoFornitura)}</button>
       </div>
 

@@ -998,6 +998,8 @@ async function loadPaginaCatalogo() {
           '<button class="btn sm" onclick="openEditProdotto(\'' + p.id + '\')">Modifica</button>' : '';
         // F16.3 (js/134): bottone delle fasce del titolare e riga della fascia (solo dopo sql/94)
         if (typeof bottoneFasceProdotto === 'function') editBtn += bottoneFasceProdotto(p);
+        // F16.4 (js/135): storico dei costi per titolare e Acquisti (solo dopo sql/95)
+        if (typeof bottoneStoricoCostiProdotto === 'function') editBtn += bottoneStoricoCostiProdotto(p);
         var rigaFascia = typeof htmlFasciaProdotto === 'function' ? htmlFasciaProdotto(p) : '';
         return '<tr>' +
           '<td style="font-family:monospace;font-size:12px">' + p.codice + '</td>' +
