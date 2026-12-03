@@ -3300,8 +3300,8 @@ colonne dei dati. F23.2 non crea fatture_fornitori: estende queste. ROLLBACK:
 Dopo sql/307 (CA.16, fidi, finanziamenti e uscite fisse dai contratti; DA ESEGUIRE dopo sql/304 e
 305, con o senza 306: backup, "CONFERMATO DA TOLI: sql/307", file DALL'EDITOR (contiene un drop: il
 controllo della categoria, sostituito nella stessa transazione), -REGISTRO-CANCELLAZIONI dall'editor,
-controllo in fondo atteso 3, 3, 0, 0, 14, 4, 1, 0, 0, 5, 3, 3, 6, ok, 0; provato in locale con
-307-...-PROVA.sql come supabase_admin: 181 ok tre volte, rollback con impronte identiche, matrice
+controllo in fondo atteso 3, 3, 0, 0, 16, 6, 1, 0, 0, 6, 3, 3, 6, ok, 0; provato in locale con
+307-...-PROVA.sql come supabase_admin: 202 ok tre volte, rollback con impronte identiche, matrice
 TUTTO OK con e senza, 30 righe nuove tutte "no"; test gestione-task/regista/test/ca16-contratti.sh):
 nessuna funzione di sql/304 cambia. Categoria 'utenza' in cassa_uscite_fisse (importo stimato);
 colonna attivo in cassa_finanziamenti_rate (una rata tolta si spegne). Tabelle NUOVE
@@ -3313,7 +3313,9 @@ policy using (false); registro azioni senza dati per storico e importi. Funzioni
 l'informatico (porta di sql/304, solo campi del contratto): salva_piano_rate_seg(finanziamento,
 rate, debito_nuovo: obbligatorio), cambia_importo_uscita_seg(uscita, dal, importo, percorso, nome, attivo),
 dettagli_contratti_seg(). Solo il titolare con la MFA (porta della Cassa):
-cassa_storico_contratti(contratto). Interne, senza permessi: cassa_uscite_contratti(da, a, oggi)
+cassa_storico_contratti(contratto), cassa_usato_da_collegare(oggi) e cassa_collega_usato(usato,
+rata, RiBa) (decisione del 03/12: l'usato dei fidi lo collega solo il titolare, mai la Segreteria;
+il collegamento finisce nello storico). Interne, senza permessi: cassa_uscite_contratti(da, a, oggi)
 (uscite fisse, rate, commissioni trimestrali e interessi annui con la data slittata; una riga per
 origine, origine_id e scadenza; l'utenza è 'stima': CA.26 e CA.17 mettono la fattura passiva al suo
 posto, mai insieme), cassa_interessi_fidi, cassa_fidi_usato(oggi), cassa_anticipi_fatture(oggi)
@@ -3323,10 +3325,11 @@ cassa_fidi_periodi(oggi) (rinnovo di un fido: il vecchio finisce dove comincia i
 e ogni trimestre contati una volta, il maturato di un fido spento resta; alla chiusura definitiva gli
 interessi sono subito esigibili), cassa_contratto_caricato, cassa_storico_scrivi. Solo service_role:
 cassa_condizioni_contratti(oggi): usato non collegato, affidamento entro i giorni della regola,
-dato o piano delle rate mancante, fido spento senza giorno di chiusura, più contratti attivi, rinnovo
-sulla stessa riga, leasing anche tra i finanziamenti, con destinatario segreteria e testo senza importi; il compito lo
+dato o piano delle rate mancante (P.IVA chiesta per tutte le categorie tranne l'affitto), fido spento senza giorno di chiusura, più contratti attivi, rinnovo
+sulla stessa riga, leasing anche tra i finanziamenti, con destinatario segreteria (l'usato dei fidi: titolare, da mostrare nella Cassa) e testo senza
+importi; il compito lo
 creerà il motore del Regista (R.1a, fermo): oggi non nasce niente, nessun avviso. Le PROVE di 304, 305
-e 306 passano senza modifiche. Il controllo di sql/304 conta 11 funzioni in più (1 per login).
+e 306 passano senza modifiche. Il controllo di sql/304 conta 13 funzioni in più (3 per login).
 Condizione di sql/304: nessun contratto vero prima della MFA del titolare e di R.85 (query in fondo
 al file). ROLLBACK: 307-...-ROLLBACK.sql (editor, contiene drop; si ferma se ci sono dati; prima di
 quelli di 305 e 304).
