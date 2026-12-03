@@ -8,7 +8,8 @@ import { MAX_XML } from "./xml.ts";
 
 const MAX_BUSTE = 3;
 // Letture di elementi ASN.1 ammesse: poche, e in proporzione ai byte. Così il costo resta piccolo anche
-// con tanti file ostili nella stessa richiesta (il contenuto a pezzi da 160 byte in su ci sta).
+// con tanti file ostili nella stessa richiesta (il contenuto a pezzi da 50 byte in su ci sta).
+// Gli elementi a lunghezza indefinita già misurati si ricordano: ogni elemento si legge al massimo due volte.
 const maxLetture = (byte: number) => 1000 + byte / 20;
 const MAX_LIVELLI = 30;
 
@@ -25,6 +26,7 @@ type Elemento = { tag: number; inizio: number; fine: number; dopo: number };
 class Lettore {
   b: Uint8Array;
   letti = 0;
+  misurati = new Map<number, Elemento>();       // elementi a lunghezza indefinita, per posizione
   constructor(b: Uint8Array) { this.b = b; }
 
   leggi(p: number, limite: number, livello = 0): Elemento {
@@ -35,10 +37,16 @@ class Lettore {
     let inizio = p + 2;
     if (corto === 0x80) {               // lunghezza indefinita: finisce con due byte a zero
       if (!(tag & 0x20)) throw rotto();
+      const gia = this.misurati.get(p);
+      if (gia) { if (gia.dopo > limite) throw rotto(); return gia; }
       let q = inizio;
       for (;;) {
         if (q + 2 > limite) throw rotto();
-        if (this.b[q] === 0 && this.b[q + 1] === 0) return { tag, inizio, fine: q, dopo: q + 2 };
+        if (this.b[q] === 0 && this.b[q + 1] === 0) {
+          const e = { tag, inizio, fine: q, dopo: q + 2 };
+          this.misurati.set(p, e);
+          return e;
+        }
         q = this.leggi(q, limite, livello + 1).dopo;
       }
     }
@@ -109,7 +117,9 @@ async function apri(b: Uint8Array): Promise<Uint8Array> {
     return v[0];
   };
   const busta = l.leggi(0, b.length);
-  if (busta.tag !== 0x30 || busta.dopo !== b.length) throw rotto();       // niente byte in più
+  if (busta.tag !== 0x30) throw rotto();
+  // dopo la busta solo a capo e byte a zero (succede con i file passati dalla posta); altro = danneggiato
+  for (let p = busta.dopo; p < b.length; p++) if (b[p] !== 0x00 && b[p] !== 0x0a && b[p] !== 0x0d) throw rotto();
   const [tipo, involucro, ...altro] = l.figli(busta);
   if (tipo?.tag !== 0x06) throw rotto();
   if (uguali(l.byte(tipo), CIFRATO)) throw new ErroreFile("p7m_cifrato", "File .p7m cifrato: non si può leggere");
@@ -145,8 +155,11 @@ async function apri(b: Uint8Array): Promise<Uint8Array> {
       if (valori?.tag !== 0x31) throw rotto();
       const attesa = unisci(l.ottetti(solo(valori)));
       const nome = ALGORITMI.find(([o]) => nomeAlg?.tag === 0x06 && uguali(o, l.byte(nomeAlg)))?.[1];
-      if (nome && !impronte.has(nome)) impronte.set(nome, new Uint8Array(await crypto.subtle.digest(nome, documento.slice())));
-      if (!nome || !uguali(impronte.get(nome)!, attesa)) {
+      // un algoritmo non in elenco (SHA-224, SHA3, l'OID di una firma al posto di quello dell'impronta...) non
+      // si indovina: anche openssl rifiuta sha256WithRSAEncryption come algoritmo dell'impronta
+      if (!nome) throw new ErroreFile("p7m_algoritmo", "File .p7m con un algoritmo dell'impronta non gestito: va controllato a mano");
+      if (!impronte.has(nome)) impronte.set(nome, new Uint8Array(await crypto.subtle.digest(nome, documento.slice())));
+      if (!uguali(impronte.get(nome)!, attesa)) {
         throw new ErroreFile("p7m_impronta", "File .p7m danneggiato: il contenuto non corrisponde all'impronta scritta nella busta");
       }
     }

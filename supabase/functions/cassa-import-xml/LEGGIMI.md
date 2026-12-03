@@ -17,14 +17,16 @@ PEM (`PKCS7` o `CMS`), fino a 3 buste una dentro l'altra. Il nome deve finire in
 **La firma NON si verifica**: né firma, né certificati, né chi ha firmato (il valore legale sta nel Sistema di
 Interscambio; se un giorno servirà, è un'altra task). Nessun testo deve dire che una firma è valida. Si controlla solo
 che la busta sia intera e, quando la busta la porta, che il contenuto corrisponda alla sua impronta
-(messageDigest, SHA-1/256/384/512; algoritmo diverso = scartato): serve a fermare i file rovinati, non le
+(messageDigest, SHA-1/256/384/512; altro algoritmo = scartato con `p7m_algoritmo`, anche l'OID
+sha256WithRSAEncryption messo al posto dell'algoritmo dell'impronta: openssl 4.1 lo rifiuta, nessuna fonte per accettarlo): serve a fermare i file rovinati, non le
 falsificazioni. Una busta senza attributi firmati non ha l'impronta: passa come un XML semplice.
 
-Scarti: `p7m_rotto` (danneggiata, incompleta o con byte in più), `p7m_impronta`, `p7m_esterno` (solo la firma, senza il
+Scarti: `p7m_rotto` (danneggiata, incompleta o con byte in più dopo la busta: ammessi solo a capo e byte a
+zero), `p7m_impronta`, `p7m_algoritmo`, `p7m_esterno` (solo la firma, senza il
 documento), `p7m_cifrato`, `p7m_tipo` (non è un documento firmato), `non_p7m` (dentro non c'è una
 busta), `limiti`, `troppo_grande`, `zip_annidato`. Lettore ASN.1 scritto qui, senza librerie: serve leggere sei
 campi, le librerie pronte portano dipendenze e non tutte leggono il BER a pezzi. Limiti: 5 MB, elementi in proporzione ai byte
-(1.000 più uno ogni 20 byte), 30 livelli, lunghezze fino a 4 byte. Il contenuto è sempre più corto della busta: i 10 MB della richiesta valgono uguale.
+(1.000 più uno ogni 20 byte: il BER a pezzi da 50 byte in su passa), 30 livelli, lunghezze fino a 4 byte. Il contenuto è sempre più corto della busta: i 10 MB della richiesta valgono uguale.
 Se Aruba consegna già l'XML senza busta: si controlla in CA.11.
 
 Due chiavi, scelte con `openssl rand -hex 32`, SOLO nei segreti della funzione (mai nel
