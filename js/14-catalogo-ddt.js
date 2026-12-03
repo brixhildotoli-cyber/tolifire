@@ -575,6 +575,121 @@ doc.text('P.IVA: 02490980501 — amministrazione@toli-fire.com', 15, 30);
 
 // ── CATALOGO PAGE (visibile a chi può vedere prezzi) ──────────
 
+// ── F16.3 — PREZZI DEL CATALOGO: UNA SOLA FUNZIONE ─────────────────
+// (sql/94-pavimento-riga-provvigione-fasce; decisione di Toli T3)
+// prezziCatalogo(prodotto) è l'unico punto che calcola i 3 prezzi salvati
+// (prezzo_grandi_quantita, prezzo_cliente, prezzo_non_cliente: li leggono
+// DDT e bozze di fattura). Due strade:
+//  - prodotto con fascia_attiva (solo dopo sql/94, la accende il titolare):
+//    prezziDaCosto(costo, p) = pavimento costo / (0,71 − p) × 1,03 / 1,15 /
+//    1,30, per eccesso a 0,10 €, minimo 3 € (salvo sotto_minimo_ammesso);
+//    costo = voce di servizio (materiale + minuti × costo orario) o ultimo
+//    costo d'acquisto o, se manca, listino − sconto del fornitore (STIMA,
+//    in giallo). Gemella di fasce_prodotto del database (il trigger di
+//    sql/94 riscrive comunque i prezzi dei prodotti con la fascia).
+//  - tutti gli altri prodotti: i moltiplicatori di sempre (cliente × 1,70,
+//    non cliente × 1,85, grandi quantità × 1,25 sul costo, minimo 3 €), che
+//    restano finché Toli non dice altro (vincolo di Erika del 03/12).
+// Il costo dal listino usa lo sconto della regola
+// sconto_listino_fornitore_perc (70 = il numero fisso di prima); senza
+// sql/94 resta 70. p = provvigione della riga in frazione (0 di default;
+// F16.43 la passerà dal cliente). I numeri vengono dalle Regole (le regole
+// nuove di sql/94 non sono in REGOLE_PREDEFINITE: senza sql/94 valgono i
+// predefiniti qui sotto e le fasce non si usano).
+var PARAMETRI_FASCE_PREDEFINITI = {
+  margine_minimo_totale: 29, fascia_grandi_quantita_perc: 3, fascia_cliente_perc: 15,
+  fascia_non_cliente_perc: 30, prezzo_minimo_voce: 3, sconto_listino_fornitore_perc: 70,
+  costo_operaio_giorno: 150, costo_mezzo_giorno: 30, resa_lavoro_perc: 85, tecnici_voce_servizio: 1,
+  provvigione_forniture_perc: 5, provvigione_manutenzione_perc: 10
+};
+var MOLTIPLICATORI_CATALOGO = { cliente: 1.70, non_cliente: 1.85, grandi_quantita: 1.25, minimo: 3.00 };
+
+// sql/94 eseguito? Dalla regola fascia_cliente_perc (regole lette al login),
+// senza nessuna richiesta in più.
+function fascePronte() {
+  return !!(typeof REGOLE_STATO !== 'undefined' && REGOLE_STATO.righe && REGOLE_STATO.righe.fascia_cliente_perc);
+}
+
+function parametroFasce(chiave) {
+  var riga = typeof REGOLE_STATO !== 'undefined' && REGOLE_STATO.righe ? REGOLE_STATO.righe[chiave] : null;
+  var n = riga && riga.valore !== null && riga.valore !== undefined && riga.valore !== '' ? Number(riga.valore) : NaN;
+  return isFinite(n) ? n : PARAMETRI_FASCE_PREDEFINITI[chiave];
+}
+
+// Per eccesso a 0,10 € sul valore a 6 decimali (come ceil(round(x*10, 6))/10
+// del database): 145,0704 → 145,10; 103,00000000000001 → 103,00.
+function arrotondaEccesso10Cent(x) {
+  return Math.ceil(Number((Number(x) * 10).toFixed(6))) / 10;
+}
+
+function pavimentoProdotto(costo, p, margine) {
+  var m = margine === undefined || margine === null ? parametroFasce('margine_minimo_totale') : Number(margine);
+  var den = 1 - m / 100 - (Number(p) || 0);
+  if (!(den > 0.05)) return null;
+  return Number(((Number(costo) || 0) / den).toFixed(6));
+}
+
+// Le tre fasce (gemella di fasce_prodotto di sql/94). opz: { sottoMinimo }
+function prezziDaCosto(costo, p, opz) {
+  opz = opz || {};
+  var c = Math.max(Number(costo) || 0, 0);
+  var pav = pavimentoProdotto(c, p);
+  if (pav === null) return null;
+  var minimo = opz.sottoMinimo ? 0 : parametroFasce('prezzo_minimo_voce');
+  var fascia = function(perc) { return Math.max(arrotondaEccesso10Cent(pav * (1 + perc / 100)), minimo); };
+  return {
+    costo: c,
+    provvigione: Number(p) || 0,
+    pavimento: Math.round(pav * 100) / 100,
+    grandi_quantita: fascia(parametroFasce('fascia_grandi_quantita_perc')),
+    cliente: fascia(parametroFasce('fascia_cliente_perc')),
+    non_cliente: fascia(parametroFasce('fascia_non_cliente_perc'))
+  };
+}
+
+function scontoListinoCatalogo() {
+  return fascePronte() ? parametroFasce('sconto_listino_fornitore_perc') : PARAMETRI_FASCE_PREDEFINITI.sconto_listino_fornitore_perc;
+}
+
+// Costo orario delle voci di servizio: (costo giorno × tecnici + mezzo) / (8 × resa)
+function costoOrarioServizio() {
+  return (parametroFasce('costo_operaio_giorno') * parametroFasce('tecnici_voce_servizio') + parametroFasce('costo_mezzo_giorno')) /
+    (8 * Math.max(parametroFasce('resa_lavoro_perc'), 1) / 100);
+}
+
+// Costo del prodotto per le fasce (gemella di costo_prodotto_fasce di sql/94):
+// { costo, fonte: 'servizio' | 'ultimo' | 'listino' (stima) }
+function costoProdottoFasce(prod) {
+  prod = prod || {};
+  var minuti = Number(prod.minuti_lavoro) || 0;
+  if (minuti > 0) {
+    return { costo: Math.round(((Number(prod.materiale_costo) || 0) + minuti / 60 * costoOrarioServizio()) * 10000) / 10000, fonte: 'servizio' };
+  }
+  if (Number(prod.costo_ultimo) > 0) return { costo: Number(prod.costo_ultimo), fonte: 'ultimo' };
+  return { costo: Math.round(Math.max(Number(prod.listino_base) || 0, 0) * (1 - scontoListinoCatalogo() / 100) * 10000) / 10000, fonte: 'listino' };
+}
+
+// I moltiplicatori di sempre (prodotti senza fascia attiva)
+function prezziMoltiplicatoriCatalogo(costo) {
+  var M = MOLTIPLICATORI_CATALOGO;
+  return {
+    prezzo_cliente: Math.max(costo * M.cliente, M.minimo),
+    prezzo_non_cliente: Math.max(costo * M.non_cliente, M.minimo),
+    prezzo_grandi_quantita: Math.max(costo * M.grandi_quantita, M.minimo)
+  };
+}
+
+// L'unica funzione dei prezzi salvati di un prodotto (p = 0 nel catalogo).
+function prezziCatalogo(prod) {
+  if (prod && prod.fascia_attiva && fascePronte()) {
+    var f = prezziDaCosto(costoProdottoFasce(prod).costo, 0, { sottoMinimo: !!prod.sotto_minimo_ammesso });
+    if (f) return { prezzo_cliente: f.cliente, prezzo_non_cliente: f.non_cliente, prezzo_grandi_quantita: f.grandi_quantita };
+  }
+  var listino = Math.max(Number(prod && prod.listino_base) || 0, 0);
+  var costo = listino - listino * scontoListinoCatalogo() / 100; // come prima: val - val × 0,70
+  return prezziMoltiplicatoriCatalogo(costo);
+}
+
 // ── IMPORT EXCEL CATALOGO ────────────────────────────────────
 
 function aggiornaAnteprima() {
@@ -582,16 +697,21 @@ function aggiornaAnteprima() {
   if (sconto < 0) sconto = 0;
   if (sconto > 99) sconto = 99;
   var LISTINO = 100;
-  var MINIMO = 3.00;
   var costo = LISTINO * (1 - sconto / 100);
-  var cliente = Math.max(costo * 1.70, MINIMO);
-  var nonCliente = Math.max(costo * 1.85, MINIMO);
-  var grandi = Math.max(costo * 1.25, MINIMO);
-  var fmt = function(n) { return '\u20ac ' + n.toFixed(2); };
+  var pr = prezziMoltiplicatoriCatalogo(costo);
+  var fmt = function(n) { return '€ ' + n.toFixed(2); };
   ge('ap-costo').textContent = fmt(costo);
-  ge('ap-cliente').textContent = fmt(cliente);
-  ge('ap-noncliente').textContent = fmt(nonCliente);
-  ge('ap-grandi').textContent = fmt(grandi);
+  ge('ap-cliente').textContent = fmt(pr.prezzo_cliente);
+  ge('ap-noncliente').textContent = fmt(pr.prezzo_non_cliente);
+  ge('ap-grandi').textContent = fmt(pr.prezzo_grandi_quantita);
+  // F16.3: anteprima dei prodotti con fascia attiva (solo dopo sql/94)
+  var box = ge('ap-fasce');
+  if (box) {
+    var f = fascePronte() ? prezziDaCosto(costo, 0) : null;
+    box.style.display = f ? '' : 'none';
+    if (f) box.innerHTML = '🏷️ Prodotti con <b>fascia attiva</b> senza ultimo costo d\'acquisto (costo ' + fmt(costo) + '): grandi quantità ' +
+      fmt(f.grandi_quantita) + ' · cliente ' + fmt(f.cliente) + ' · non cliente ' + fmt(f.non_cliente) + '. Li calcola il database dal pavimento.';
+  }
 }
 
 async function importaExcelCatalogo(input) {
@@ -619,7 +739,6 @@ async function importaExcelCatalogo(input) {
 
     var prodotti = [];
     var codiciVuotiFile = [];
-    var PREZZO_MINIMO = 3.00;
 
     workbook.SheetNames.forEach(function(sheetName) {
       var ws = workbook.Sheets[sheetName];
@@ -659,18 +778,18 @@ async function importaExcelCatalogo(input) {
         var l = parseFloat(listino);
         // Calcolo prezzi: sconto configurabile dal titolare
         var costo = l * MOLTIPLICATORE_COSTO; // es. 70% sconto → pago 30% del listino
-        var prezzoCliente         = costo * 1.70;
-        var prezzoNonCliente      = costo * 1.85;
-        var prezzoGrandiQuantita  = costo * 1.25;
+        // F16.3: i moltiplicatori di sempre; i prodotti con fascia attiva li
+        // ricalcola il trigger di sql/94 dal pavimento (la fascia resta accesa).
+        var prezziImport = prezziMoltiplicatoriCatalogo(costo);
         prodotti.push({
           codice:                 String(codice).trim().toUpperCase(),
           articolo:               String(articolo || '').trim(),
           um:                     um ? String(um).trim() : null,
           pag_cat:                pagCat ? String(pagCat).trim() : null,
           listino_base:           l,
-          prezzo_cliente:         Math.max(prezzoCliente, PREZZO_MINIMO),
-          prezzo_non_cliente:     Math.max(prezzoNonCliente, PREZZO_MINIMO),
-          prezzo_grandi_quantita: Math.max(prezzoGrandiQuantita, PREZZO_MINIMO),
+          prezzo_cliente:         prezziImport.prezzo_cliente,
+          prezzo_non_cliente:     prezziImport.prezzo_non_cliente,
+          prezzo_grandi_quantita: prezziImport.prezzo_grandi_quantita,
           categoria:              categoriaCorrente,
           foglio:                 sheetName,
           attivo:                 true
@@ -859,9 +978,12 @@ async function loadPaginaCatalogo() {
       byCategoria[cat].map(function(p) {
         var editBtn = (ROLE==='titolare') ?
           '<button class="btn sm" onclick="openEditProdotto(\'' + p.id + '\')">Modifica</button>' : '';
+        // F16.3 (js/134): bottone delle fasce del titolare e riga della fascia (solo dopo sql/94)
+        if (typeof bottoneFasceProdotto === 'function') editBtn += bottoneFasceProdotto(p);
+        var rigaFascia = typeof htmlFasciaProdotto === 'function' ? htmlFasciaProdotto(p) : '';
         return '<tr>' +
           '<td style="font-family:monospace;font-size:12px">' + p.codice + '</td>' +
-          '<td>' + p.articolo + '</td>' +
+          '<td>' + p.articolo + rigaFascia + '</td>' +
           '<td style="color:var(--m)">' + (p.um||'—') + '</td>' +
           (mostraPrezzi ? '<td style="text-align:right;font-weight:500' + (p.prezzo_cliente <= 3.00 ? ';color:var(--a)' : '') + '">€ ' + p.prezzo_cliente.toFixed(2) + '</td>' : '') +
           (mostraPrezzi ? '<td style="text-align:right;color:var(--m)' + (p.prezzo_non_cliente <= 3.00 ? ';color:var(--a)' : '') + '">€ ' + p.prezzo_non_cliente.toFixed(2) + '</td>' : '') +
@@ -882,16 +1004,14 @@ function openEditProdotto(id) {
   if(nuovo === null) return;
   var val = parseFloat(nuovo);
   if(isNaN(val) || val < 0) { toast('Valore non valido', 'err'); return; }
-  // Ricalcola
-  var base = val - (val * 0.70);
-  var MINIMO = 3.00;
-  var payload = {
+  // Ricalcola con l'unica funzione dei prezzi (F16.3): fascia attiva =
+  // pavimento e fasce; altrimenti i moltiplicatori di sempre sul listino
+  // meno lo sconto del fornitore (regola, 70 come prima), non più fisso.
+  var prezzi = prezziCatalogo(Object.assign({}, p, { listino_base: val }));
+  var payload = Object.assign({
     listino_base: val,
-    prezzo_cliente: Math.max(base + base*0.70, MINIMO),
-    prezzo_non_cliente: Math.max(base + base*0.85, MINIMO),
-    prezzo_grandi_quantita: Math.max(base + base*0.25, MINIMO),
     aggiornato_il: new Date().toISOString()
-  };
+  }, prezzi);
   db.from('prodotti_catalogo').update(payload).eq('id', id).then(function(res) {
     if(res.error) { toast('Errore: ' + res.error.message, 'err'); return; }
     toast('Prodotto aggiornato', 'ok');
@@ -908,18 +1028,14 @@ async function addProdottoCatalogo() {
   if(isNaN(listino) || listino < 0) { toast('Prezzo non valido', 'err'); return; }
   var um = prompt('Unità di misura (es: NR, PZ, KG):') || '';
   var categoria = prompt('Categoria (opzionale):') || '';
-  var base = listino - (listino * 0.70);
-  var MINIMO = 3.00;
-  var payload = {
+  // F16.3: un prodotto nuovo nasce senza fascia (la accende il titolare)
+  var payload = Object.assign({
     codice: codice.trim().toUpperCase(),
     articolo: articolo.trim(),
     um: um.trim() || null,
     categoria: categoria.trim() || null,
-    listino_base: listino,
-    prezzo_cliente: Math.max(base + base*0.70, MINIMO),
-    prezzo_non_cliente: Math.max(base + base*0.85, MINIMO),
-    prezzo_grandi_quantita: Math.max(base + base*0.25, MINIMO)
-  };
+    listino_base: listino
+  }, prezziCatalogo({ listino_base: listino, fascia_attiva: false }));
   var res = await db.from('prodotti_catalogo').insert(payload);
   if(res.error) { 
     toast('Errore: ' + res.error.message + ' | ' + (res.error.details||'') + ' | ' + (res.error.hint||''), 'err'); 

@@ -36,8 +36,8 @@
 // provvigione_manutenzione_perc) NON sono in REGOLE_PREDEFINITE di js/01:
 // senza sql/92 comparirebbero nelle Regole del titolare e salvarle darebbe
 // errore; i valori arrivano da parametri_ricarico_scaglioni().
-// La sola fornitura dei prodotti con fascia attiva (F16.3, T3) userà le sue
-// fasce: F16.3 non c'è ancora nel sito.
+// La sola fornitura dei prodotti con fascia attiva (F16.3, T3) usa le sue
+// fasce: js/14 prezziDaCosto, js/42 (DDT), js/134 (sql/94).
 // =====================================================================
 
 let ricaricoScaglioniDisponibile = null;   // null = non si sa ancora

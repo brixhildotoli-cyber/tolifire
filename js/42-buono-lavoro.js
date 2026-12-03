@@ -354,6 +354,141 @@ aggiornaRiga = function(i, campo) {
   return r;
 };
 
+// ── F16.3 — FASCE DEI PRODOTTI NEL DDT (sql/94, decisione di Toli T3) ──
+// Solo per le righe prese dal catalogo di un prodotto con fascia_attiva (la
+// accende il titolare; senza sql/94 o senza prodotti accesi nulla cambia) e
+// solo per chi vede i prezzi. Le righe del catalogo sono sola fornitura:
+// lavori e manutenzioni restano al prezzo del contratto (punto 2 qui sopra).
+// Fascia: cliente con contratto (contratto non scaduto e non "non
+// rinnovato") = prezzo_cliente; senza contratto = prezzo_non_cliente;
+// quantità della riga (o delle righe della stessa famiglia_gq) dalla
+// soglia_gq in su = prezzo_grandi_quantita. I prezzi sono quelli salvati
+// nel catalogo (li calcola il database dal pavimento). Un prezzo cambiato
+// a mano non si tocca più; sotto il prezzo minimo (pavimento) compare solo
+// un avviso giallo, mai un blocco (vincolo di Erika del 03/12).
+const ETICHETTE_FASCIA_DDT = { grandi_quantita: 'grandi quantità', cliente: 'cliente con contratto', non_cliente: 'non cliente' };
+
+function rigaConFasciaDDT(r) {
+  return !!(r && r._prod && r._prod.fascia_attiva && typeof fascePronte === 'function' && fascePronte() && canSeePrezzi());
+}
+
+// 'cliente' | 'non_cliente' | null (cliente non scelto o non si sa: prezzo cliente come oggi)
+function fasciaClienteDDT() {
+  if (!v('ddt-cli')) return null;
+  const pr = ddtPrezziContratto;
+  if (pr && pr.contratto) {
+    const c = pr.contratto;
+    if (c.stato === 'non_rinnovato' || (c.fine && c.fine < dataLocaleISO(new Date()))) return 'non_cliente';
+    return 'cliente';
+  }
+  return prezziContrattoRpc === true ? 'non_cliente' : null;
+}
+
+function fasciaRigaDDT(r) {
+  if (!rigaConFasciaDDT(r)) return null;
+  const prod = r._prod;
+  let fascia = fasciaClienteDDT();
+  if (!fascia) return null;
+  const soglia = Number(prod.soglia_gq) || 0;
+  if (soglia > 0) {
+    const qta = _ddtRighe.reduce(function(t, x) {
+      if (!x || !x._prod) return t;
+      const stessa = prod.famiglia_gq ? x._prod.famiglia_gq === prod.famiglia_gq : x._prod.id === prod.id;
+      return stessa ? t + (Number(x.quantita) || 0) : t;
+    }, 0);
+    if (qta >= soglia) fascia = 'grandi_quantita';
+  }
+  const prezzo = Number(prod['prezzo_' + fascia]);
+  return isFinite(prezzo) ? { fascia: fascia, prezzo: prezzo } : null;
+}
+
+// Rimette il prezzo della fascia alle righe con la fascia non cambiate a
+// mano. Restituisce gli indici delle righe cambiate.
+function applicaFasceRigheDDT() {
+  const cambiate = [];
+  (_ddtRighe || []).forEach(function(r, i) {
+    const f = fasciaRigaDDT(r);
+    if (!f) return;
+    const intatta = r._prezzoFascia === undefined || Math.abs((Number(r.prezzo_unitario) || 0) - r._prezzoFascia) < 0.005;
+    if (!intatta) { r._fascia = f.fascia; return; }
+    if (Math.abs((Number(r.prezzo_unitario) || 0) - f.prezzo) >= 0.005) cambiate.push(i);
+    r.prezzo_unitario = f.prezzo;
+    r._prezzoFascia = f.prezzo;
+    r._fascia = f.fascia;
+  });
+  return cambiate;
+}
+
+function htmlFasciaRigaDDT(r) {
+  if (!rigaConFasciaDDT(r) || !r._fascia) return '';
+  let h = '<span class="bx bblue" style="font-size:10px">🏷️ fascia ' + esc(ETICHETTE_FASCIA_DDT[r._fascia] || r._fascia) + '</span>';
+  const pav = typeof pavimentoProdotto === 'function' && r._prod.costo_fasce !== null && r._prod.costo_fasce !== undefined
+    ? pavimentoProdotto(r._prod.costo_fasce, 0) : null;
+  if (pav !== null && (Number(r.prezzo_unitario) || 0) < pav - 0.005) {
+    h += ' <span class="bx bwarn" style="font-size:10px">⚠️ sotto il prezzo minimo (' + esc(euroBuono(pav)) + '): controlla</span>';
+  }
+  return h;
+}
+
+function decoraRigheDDTFasce() {
+  const righe = document.querySelectorAll('#ddt-righe-list tbody tr');
+  righe.forEach(function(tr, i) {
+    const r = _ddtRighe[i];
+    let el = ge('ddt-riga-fascia-' + i);
+    const html = htmlFasciaRigaDDT(r);
+    if (!html) { if (el) el.remove(); return; }
+    const td = tr.children[1];
+    if (!td) return;
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'ddt-riga-fascia-' + i;
+      el.style.marginTop = '3px';
+      td.appendChild(el);
+    }
+    el.innerHTML = html;
+  });
+}
+
+const aggiungiDaCatalogoPrimaFasce = aggiungiDaCatalogo;
+aggiungiDaCatalogo = async function() {
+  const prima = _ddtRighe.length;
+  const r = await aggiungiDaCatalogoPrimaFasce.apply(this, arguments);
+  if (_ddtRighe.length > prima) {
+    const riga = _ddtRighe[_ddtRighe.length - 1];
+    if (rigaConFasciaDDT(riga)) {
+      riga._prezzoFascia = Number(riga.prezzo_unitario) || 0;
+      renderRigheDDT(); // applica la fascia (render qui sotto)
+    }
+  }
+  return r;
+};
+
+const renderRigheDDTPrimaFasce = renderRigheDDT;
+renderRigheDDT = function() {
+  if ((_ddtRighe || []).some(rigaConFasciaDDT)) applicaFasceRigheDDT();
+  const r = renderRigheDDTPrimaFasce.apply(this, arguments);
+  decoraRigheDDTFasce();
+  return r;
+};
+
+const aggiornaRigaPrimaFasce = aggiornaRiga;
+aggiornaRiga = function(i, campo) {
+  const r = aggiornaRigaPrimaFasce.apply(this, arguments);
+  if (!(_ddtRighe || []).some(rigaConFasciaDDT)) return r;
+  if (campo === 'quantita') {
+    // la soglia delle grandi quantità può cambiare per più righe: si
+    // aggiornano i campi del prezzo senza ridisegnare (il cursore resta)
+    const righe = document.querySelectorAll('#ddt-righe-list tbody tr');
+    applicaFasceRigheDDT().forEach(function(k) {
+      const inp = righe[k] ? righe[k].querySelector('input[step="0.01"]') : null;
+      if (inp) inp.value = (Number(_ddtRighe[k].prezzo_unitario) || 0).toFixed(2);
+      aggiornaRigaCalcolo(k);
+    });
+  }
+  if (campo === 'quantita' || campo === 'prezzo_unitario') decoraRigheDDTFasce();
+  return r;
+};
+
 // DDT dell'intervento, aperto dal buono di lavoro con cliente e intervento già scelti.
 async function creaDDTDaBuono(schedaId) {
   if (!RUOLI_CREA_DDT_BUONO.includes(ROLE)) { toast('Il DDT lo prepara la segreteria', 'err'); return; }

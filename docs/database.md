@@ -3548,7 +3548,7 @@ PDF caricato e rifiutato dal database = file tolto (js/18e, js/53); quotazione d
 (js/18b) con il fattore del preventivo; Impostazioni > "📈 Ricarico a scaglioni dei preventivi"
 (si-ricarico-card, solo titolare, con esempi). ricaricoFornituraDaCosto (70/45/35/30/25 per
 riga) resta in js/18c per il sito senza sql/92, finché Toli non dice di toglierla. F16.3 (fasce dei
-prodotti con fascia attiva) non c'è ancora. Guide info-com-54, info-rap-51, info-tit-99.
+prodotti con fascia attiva): vedi "Dopo sql/94". Guide info-com-54, info-rap-51, info-tit-99.
 Prove: 92-...-PROVA.sql (copia del database locale: 0-11, PROVA sql/92 OK due volte; in più dopo
 il controllo: voci abbassate a 12.500 con il totale vecchio e totale alzato a 50.000 da console
 rifiutati; punto 10 preventivi di prima sotto il 29% con PDF, invio, sconto e PDF rifatto come
@@ -3564,6 +3564,66 @@ margine-categorie) TUTTO OK con sql/92 e con RICARICO_SENZA_SQL=1 dopo il rollba
 regressioni e lo smoke TUTTO OK con e senza sql/92. Senza sql/92: tutto come prima (anche l'impronta dei dati), nessuna
 richiesta in errore (il sito sa che il 92 c'è dalla regola riserva_imprevisti_perc, letta con le
 regole al login; solo allora chiama parametri_ricarico_scaglioni).
+Dopo sql/94 (F16.3 pavimento per riga con la provvigione e le tre fasce dei prodotti con
+fascia attiva; decisione di Toli T3 del 03/11 e vincoli di Erika del 03/12/2026; DA ESEGUIRE:
+preparato e provato il 03/12 su una copia del database locale con sql/92, in produzione solo dopo
+la pubblicazione del sito, il backup (sql/BACKUP.md), l'anteprima e "CONFERMATO DA TOLI: sql/94";
+nessuna parola di cancellazione, anche dal server MCP; richiede 62; sql/92 non serve ma ne usa le
+regole delle provvigioni nell'anteprima del sito). Nessuna tabella nuova (matrice invariata,
+nessun -REGISTRO-CANCELLAZIONI: il registro delle azioni del catalogo c'è già da sql/93).
+NULLA DI GIÀ FATTO SI TOCCA (vincolo di Erika): nessun UPDATE/INSERT di prodotti, DDT, preventivi o
+fatture; colonne con default costante (nessuna riga riscritta); fascia_attiva parte false per
+tutti (provato: impronta md5 del catalogo con le 14 colonne di prima e di ddt_righe,
+preventivi_voci, fatture_righe, ddt, preventivi identica prima e dopo il file e dopo il rollback).
+Il listino di prezzi-v2.md §2.3 NON si carica (serve l'ok del titolare); l'elenco dei prodotti da
+accendere lo approva Toli (seconda query dell'anteprima: candidati estintori, piantane, cartelli,
+registro, manichette, maniglioni con le righe di DDT del 2026 e il prezzo con la fascia).
+Colonne NUOVE di prodotti_catalogo: fascia_attiva (false), unita_prezzo, famiglia_gq, soglia_gq
+(> 0), minuti_lavoro, materiale_costo (voci di servizio), provvigionabile (true),
+tipo_provvigione (manutenzione | fornitura_lavori), sotto_minimo_ammesso (false), costo_ultimo,
+costo_ultimo_il (scritta dal trigger se non data), costo_fasce e costo_fasce_fonte (servizio |
+ultimo | listino: il costo dell'ultimo calcolo, solo il trigger); vincolo
+prodotti_catalogo_fasce_check. Regole NUOVE (gruppo margini, NON in REGOLE_PREDEFINITE di js/01;
+il sito sa che sql/94 c'è dalla regola fascia_cliente_perc): fascia_grandi_quantita_perc 3,
+fascia_cliente_perc 15, fascia_non_cliente_perc 30, prezzo_minimo_voce 3,
+sconto_listino_fornitore_perc 70, costo_mezzo_giorno 30, resa_lavoro_perc 85,
+tecnici_voce_servizio 1 (margine = margine_minimo_totale 29 già esistente). CONTI: pavimento =
+costo / (1 − 29% − p), p provvigione in frazione (0 di default, F16.43 la passerà dal cliente);
+fasce = pavimento × 1,03 / 1,15 / 1,30 per eccesso a 0,10 € (ceil sul valore a 6 decimali), mai
+sotto 3 € salvo sotto_minimo_ammesso; costo 100: 145,10 / 162,00 / 183,10, con p 10% GQ 168,90.
+Costo: voce di servizio (minuti_lavoro > 0) = materiale + minuti × (costo_operaio_giorno ×
+tecnici + costo_mezzo_giorno) / (8 × resa) (26,47 €/ora); poi costo_ultimo; altrimenti listino ×
+(1 − sconto_listino_fornitore_perc) = stima (in giallo nel sito). Funzioni: pavimento_prodotto(costo,
+p, margine) e fasce_prodotto(costo, p, margine, minimo, sotto_minimo, gq, cliente, non_cliente)
+(immutable, calcoli puri, utenti collegati sì, anon no); interne costo_prodotto_fasce e
+trg_prodotti_catalogo_fasce (BEFORE INSERT OR UPDATE: con fascia_attiva riscrive SEMPRE i 3 prezzi
+con p = 0, anche dopo l'import o un prezzo scritto a mano; senza fascia non tocca niente; spenta la
+fascia i prezzi restano gli ultimi). Permessi invariati: il catalogo lo scrive solo il titolare
+(cat_modify); Acquisti e gli altri da console: update 0 righe, insert 42501. SCELTE DA CONFERMARE
+DA TOLI: prezzi salvati con p = 0; cliente = contratto non scaduto e non "non rinnovato" (la soglia
+dei 300 € e la tolleranza di 30 giorni sono di F7.21); prodotto acceso con costo 0 = 3 €.
+Nel sito: js/14 "una sola funzione" prezziCatalogo (fascia attiva = prezziDaCosto, gemella di
+fasce_prodotto: uguale al database su 1.000.000 di conti, ogni centesimo da 0,01 a 2.000 € per p 0;
+2,5; 5; 10; 12,5%; altrimenti i moltiplicatori di sempre 1,70/1,85/1,25, che restano) usata da
+anteprima e import (moltiplicatori; i prodotti accesi li ricalcola il trigger), Modifica (sconto
+del fornitore dalla regola: 70 = come prima, non più fisso) e + Aggiungi prodotto; js/134-fasce-
+prodotti.js (dopo js/133, prima di js/19): riga "🏷️ Fascia attiva" sotto la descrizione dei
+prodotti accesi (soglia GQ; costo per titolare e Acquisti, stima in giallo), bottone "🏷️ Fasce"
+del titolare → finestra m-fasce-prodotto con anteprima con e senza provvigione del tipo (5%/10%,
+regole di sql/92); js/42 DDT: righe del catalogo di un prodotto acceso (solo per chi vede i prezzi)
+al prezzo cliente (contratto valido) o non cliente, grandi quantità dalla soglia (somma della
+famiglia_gq), prezzo cambiato a mano non toccato, sotto il pavimento solo avviso giallo; js/43
+invariato (le bozze prendono il prezzo del DDT). Guide info-com-55, info-tit-100.
+Prove: 94-...-PROVA.sql (supabase_admin, copia del database locale con sql/92: 0-5, PROVA sql/94
+OK due volte; conti, minimo, sotto minimo, nessuna fascia sotto il 29% su 5.000 costi × 5 p, fascia
+accesa con stima e ultimo costo, prezzo a mano e import riscritti, regola cambiata, fascia spenta,
+voce di servizio, vincolo, permessi di Acquisti, tecnico, anon); ROLLBACK con schema identico
+(pg_dump) e impronte identiche; test/fasce-prodotti.spec.js (titolare, Acquisti a 390 px; copia con
+SMOKE_REST_URL e SMOKE_DB_NAME) TUTTO OK con sql/94 e con FASCE_SENZA_SQL=1 dopo il rollback;
+regressioni ricarico-scaglioni, sconto-per-voce, annulla-preventivo e smoke TUTTO OK con sql/94
+(smoke anche senza); matrice dei permessi TUTTO OK con e senza sql/94.
+Nota: la pagina Catalogo e la ricerca del DDT leggono al massimo 1.000 prodotti (limite di PostgREST,
+già oggi: 1.364 nel catalogo); non toccato.
 Dopo sql/303 (R.57a del Regista, controllo di testi e nomi file; DA ESEGUIRE:
 backup, "CONFERMATO DA TOLI: sql/303", file (senza drop né delete: la policy si crea solo se manca),
 -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo: tutto true; provato in

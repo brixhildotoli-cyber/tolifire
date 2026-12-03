@@ -1676,7 +1676,7 @@
   <div class="sh">
     <div><div class="st">📦 Catalogo prodotti</div><div style="font-size:13px;color:var(--m);margin-top:2px">Listino prezzi Toli Fire</div></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button class="btn" id="btn-import-excel" onclick="openM('m-import-catalogo')" style="display:none">📥 Importa listino</button>
+      <button class="btn" id="btn-import-excel" onclick="openM('m-import-catalogo');aggiornaAnteprima()" style="display:none">📥 Importa listino</button>
       <button class="btn p" id="btn-add-prodotto" onclick="addProdottoCatalogo()" style="display:none">+ Aggiungi prodotto</button>
     </div>
   </div>
@@ -1708,12 +1708,45 @@
       <div style="display:flex;justify-content:space-between"><span>Non cliente <span style="color:var(--m)">(×1.85)</span>:</span><span id="ap-noncliente" style="font-weight:600">€ 55.50</span></div>
       <div style="display:flex;justify-content:space-between"><span>Grandi quantità <span style="color:var(--m)">(×1.25)</span>:</span><span id="ap-grandi" style="font-weight:600">€ 37.50</span></div>
       <div style="border-top:0.5px solid var(--bo);margin-top:4px;padding-top:6px;font-size:11px;color:var(--m)">Prezzo minimo applicato: € 3.00</div>
+      <div id="ap-fasce" style="display:none;font-size:11px;color:var(--m)"></div>
     </div>
   </div>
 
   <div style="display:flex;gap:8px;margin-top:16px">
     <button class="btn" onclick="closeM('m-import-catalogo')">Annulla</button>
     <button class="btn p" onclick="ge('excel-file-input').click();closeM('m-import-catalogo')">Scegli file Excel →</button>
+  </div>
+</div></div>
+<!-- F16.3 — FASCE DEL PRODOTTO (js/134-fasce-prodotti.js, sql/94): solo titolare -->
+<div class="mbg" id="m-fasce-prodotto"><div class="modal" style="max-width:560px">
+  <button class="x" onclick="closeM('m-fasce-prodotto')">×</button>
+  <h3>🏷️ Fasce del prodotto</h3>
+  <div id="fp-titolo" style="font-size:13px;font-weight:600;margin-bottom:4px"></div>
+  <div style="font-size:12px;color:var(--m);margin-bottom:12px">Listino: <span id="fp-listino"></span>. Le tre fasce (grandi quantità, cliente con contratto, non cliente) valgono solo per i prodotti più venduti con la fascia accesa e per la sola fornitura; lavori e manutenzioni restano al prezzo del preventivo o del contratto.</div>
+  <label style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600;margin-bottom:12px"><input type="checkbox" id="fp-fascia" style="width:18px;height:18px" onchange="anteprimaFasceProdotto()"> Fascia attiva (prodotto più venduto)</label>
+  <div class="fr">
+    <div class="f"><label>Ultimo costo d'acquisto € (senza IVA)</label><input type="text" inputmode="decimal" id="fp-costo-ultimo" autocomplete="off" placeholder="vuoto = stima dal listino" oninput="anteprimaFasceProdotto()"></div>
+    <div class="f"><label>Unità del prezzo</label><input type="text" id="fp-unita" maxlength="20" placeholder="es. pz, m, kg" oninput="anteprimaFasceProdotto()"></div>
+  </div>
+  <div class="fr">
+    <div class="f"><label>Grandi quantità da (quantità)</label><input type="text" inputmode="decimal" id="fp-soglia" autocomplete="off" placeholder="vuoto = mai" oninput="anteprimaFasceProdotto()"></div>
+    <div class="f"><label>Famiglia per la soglia</label><input type="text" id="fp-famiglia" maxlength="60" placeholder="es. estintori 6 kg" oninput="anteprimaFasceProdotto()"></div>
+  </div>
+  <div style="font-size:11px;color:var(--m);margin:-4px 0 10px">Nel DDT la fascia grandi quantità scatta quando la riga, o la somma delle righe della stessa famiglia, arriva alla soglia.</div>
+  <div class="fr">
+    <div class="f"><label>Voce di servizio: minuti di lavoro</label><input type="text" inputmode="decimal" id="fp-minuti" autocomplete="off" placeholder="vuoto = non è un servizio" oninput="anteprimaFasceProdotto()"></div>
+    <div class="f"><label>Materiale della voce €</label><input type="text" inputmode="decimal" id="fp-materiale" autocomplete="off" oninput="anteprimaFasceProdotto()"></div>
+  </div>
+  <div class="fr">
+    <div class="f"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="fp-provvigionabile" style="width:auto" onchange="anteprimaFasceProdotto()"> Si paga la provvigione</label>
+      <select id="fp-tipo-provvigione" onchange="anteprimaFasceProdotto()"><option value="">Tipo di provvigione...</option><option value="fornitura_lavori">Forniture e lavori</option><option value="manutenzione">Manutenzione</option></select></div>
+    <div class="f"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="fp-sotto-minimo" style="width:auto" onchange="anteprimaFasceProdotto()"> Sotto il minimo di 3 € ammesso</label>
+      <div style="font-size:11px;color:var(--m)">Solo per le voci piccole che si vendono a pezzi (es. sigilli).</div></div>
+  </div>
+  <div id="fp-anteprima" style="background:var(--bg);border-radius:var(--rs);padding:10px;margin:8px 0 12px"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn p" id="fp-salva" type="button" onclick="salvaFasceProdotto()">💾 Salva</button>
+    <button class="btn" type="button" onclick="closeM('m-fasce-prodotto')">Annulla</button>
   </div>
 </div></div>
   <div id="catalogo-import-bar" style="display:none;background:var(--bl);border:0.5px solid #378ADD;border-radius:var(--rs);padding:12px 16px;margin-bottom:12px;font-size:13px;display:none">
@@ -4435,6 +4468,21 @@
         Voci per 12.000 € di costo, cliente con il venditore al 5%: costo con la riserva 12.360 €, ricarico 1.400 + 4.400 + 1.062 → prezzo proposto <b>19.222,00 €</b>, margine dopo la provvigione 30,7%. Con 20.000 € di costo il prezzo sale da solo al pavimento: <b>31.212,12 €</b>.
       </div>
       <div class="al2 i">Fino all'aggiornamento del database il bottone resta "📈 Applica ricarico fornitura" come prima e non c'è nessun blocco.</div>
+      <h4 id="info-com-55">55. 🏷️ Fasce dei prodotti più venduti (catalogo e DDT)</h4>
+      <p>
+        Per i prodotti più venduti (estintori per tipo, piantane, cartelli, registro, manichette, maniglioni...) il titolare accende la <b>fascia</b>. Per loro i tre prezzi del catalogo non vengono più dai moltiplicatori ma dal <b>prezzo minimo</b> (pavimento: il costo diviso 0,71, così resta il 29%) più <b>3%</b> grandi quantità, <b>15%</b> cliente con contratto, <b>30%</b> non cliente, arrotondati in su ai 10 centesimi e mai sotto 3 €. Gli altri prodotti restano come oggi.
+      </p>
+      <ul>
+        <li>Nella pagina <b>📦 Catalogo</b> sotto la descrizione vedi <b>🏷️ Fascia attiva</b> e il costo usato: l'ultimo costo d'acquisto oppure, in giallo, il <b>costo stimato</b> dal listino meno lo sconto del fornitore. Il giallo è <b>solo un avviso</b>: di' al titolare l'ultimo prezzo pagato, così il calcolo è giusto.</li>
+        <li>Nel DDT una riga presa dal catalogo con la fascia prende da sola il prezzo <b>cliente</b> (contratto valido) o <b>non cliente</b>; dalla soglia delle grandi quantità in su (la riga o la somma della stessa famiglia) prende il prezzo <b>grandi quantità</b>. Se cambi il prezzo a mano resta il tuo; sotto il prezzo minimo compare un avviso giallo, nessun blocco.</li>
+        <li>Lavori e manutenzioni non cambiano: restano al prezzo del preventivo o del contratto del cliente.</li>
+        <li>Il catalogo lo cambia solo il titolare: anche dalla console il database non salva le modifiche del ruolo Acquisti.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Prodotto con la fascia e ultimo costo d'acquisto 100 €: prezzo minimo 140,85 €, grandi quantità <b>145,10 €</b>, cliente <b>162,00 €</b>, non cliente <b>183,10 €</b>. Con una provvigione del 10% il prezzo grandi quantità minimo sarebbe 168,90 €.
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database, e finché il titolare non accende la fascia di un prodotto, catalogo e DDT funzionano come prima.</div>
 
 
 
@@ -7387,6 +7435,22 @@
         Contratto di manutenzione con 6.000 € di costo e venditore al 10%: costo con la riserva 6.180 €, gli scaglioni darebbero 9.879 €, il pavimento <b>10.131,15 €</b> (margine 29% dopo il 10%): il prezzo proposto è il pavimento. Acquisti lo porta a 9.000 €: margine 21,3%, PDF fermo finché non sblocchi con "cliente storico, tre sedi in arrivo".
       </div>
       <div class="al2 i">Fino all'aggiornamento del database il riquadro non compare e i preventivi funzionano come prima.</div>
+      <h4 id="info-tit-100">100. 🏷️ Fasce dei prodotti più venduti</h4>
+      <p>
+        Le tre fasce (grandi quantità, cliente con contratto, non cliente) valgono <b>solo</b> per i prodotti che accendi tu e per la sola fornitura (tua decisione T3); lavori e manutenzioni restano al prezzo del preventivo o del contratto. Per un prodotto acceso il prezzo minimo è il costo diviso 0,71 (29% di margine), poi <b>+3%</b>, <b>+15%</b>, <b>+30%</b>, arrotondati in su ai 10 centesimi, mai sotto 3 €. All'inizio nessun prodotto è acceso: tutto funziona come prima.
+      </p>
+      <ul>
+        <li><b>📦 Catalogo</b> → accanto a <b>Modifica</b> premi <b>🏷️ Fasce</b>: spunta <b>Fascia attiva</b>, scrivi l'<b>ultimo costo d'acquisto</b> (vuoto = stima dal listino meno lo sconto del fornitore, in giallo), la soglia e la famiglia delle <b>grandi quantità</b>, per le voci di servizio i <b>minuti</b> e il materiale, la <b>provvigione</b> e se la voce può stare <b>sotto i 3 €</b>. L'anteprima mostra i prezzi con e senza provvigione; con <b>💾 Salva</b> i prezzi li calcola il database.</li>
+        <li>Voce di servizio: costo = materiale + minuti × costo orario della squadra, cioè (costo giorno × tecnici + mezzo) diviso (8 ore × resa): 150 €, 1 tecnico, 30 €, 85%.</li>
+        <li>Percentuali delle fasce, minimo di 3 €, sconto del fornitore (70%), mezzo, resa e tecnici sono in <b>📏 Regole</b> (gruppo Margini). Cambiando una regola, un prodotto si ricalcola quando lo risalvi.</li>
+        <li>Spegnendo la fascia i prezzi restano gli ultimi calcolati; per tornare ai moltiplicatori usa <b>Modifica</b>. DDT e fatture già fatti non cambiano mai.</li>
+        <li>L'elenco dei prodotti da accendere e il listino del piano prezzi si caricano solo con il tuo ok.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Estintore con ultimo costo 100 €: grandi quantità <b>145,10 €</b>, cliente <b>162,00 €</b>, non cliente <b>183,10 €</b>. Nel DDT di un cliente con contratto la riga prende 162,00 €; con la soglia a 10 pezzi, a 10 pezzi prende 145,10 €.
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database il bottone 🏷️ Fasce non compare.</div>
 
 
 <h4>Regole pratiche</h4>
@@ -13038,6 +13102,7 @@
 <script defer src="js/131-link-caricamento.js?v=202612031611"></script>
 <script defer src="js/132-campi-fiscali-fatture.js?v=202612031611"></script>
 <script defer src="js/133-ricarico-scaglioni.js?v=202612031611"></script>
+<script defer src="js/134-fasce-prodotti.js?v=202612031611"></script>
 <script defer src="js/19-init.js?v=202612031611"></script>
 
 
