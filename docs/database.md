@@ -3470,7 +3470,7 @@ console 42501, scheda di titolare e Acquisti; SCONTO_VOCE_SENZA_SQL=1 senza sql/
 due volte; test/sconto-rappresentante.spec.js TUTTO OK con e senza sql/309; matrice TUTTO OK con
 e senza. Senza sql/309: tutto come prima (una chiamata RPC 404).
 Dopo sql/310 (lo sconto messo dal titolare vale da sblocco del margine; richiesta di Erika del
-04/12/2026; DA ESEGUIRE, si può via MCP: niente drop/delete). Cambia solo
+04/12/2026; ESEGUITO il 04/12/2026 via MCP, backup 2026-12-04-163036-pre310, controllo t, corpo md5 9c1bc5b9…, permessi invariati: anon no, autenticati sì; database locale allineato). Cambia solo
 applica_sconto_preventivo_voci (copiata dalla produzione del 04/12, corpo md5 e104c82c…): se lo
 sconto porta il margine sotto il minimo di sql/92, il rappresentante resta fermato come prima; il
 titolare (ruolo_corrente() = 'titolare') passa e il database scrive lo sblocco del margine
