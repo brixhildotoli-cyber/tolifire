@@ -3469,6 +3469,18 @@ test/sconto-per-voce.spec.js (rappresentante a 390 px, Acquisti in bozza e dopo 
 console 42501, scheda di titolare e Acquisti; SCONTO_VOCE_SENZA_SQL=1 senza sql/309) TUTTO OK
 due volte; test/sconto-rappresentante.spec.js TUTTO OK con e senza sql/309; matrice TUTTO OK con
 e senza. Senza sql/309: tutto come prima (una chiamata RPC 404).
+Dopo sql/310 (lo sconto messo dal titolare vale da sblocco del margine; richiesta di Erika del
+04/12/2026; DA ESEGUIRE, si può via MCP: niente drop/delete). Cambia solo
+applica_sconto_preventivo_voci (copiata dalla produzione del 04/12, corpo md5 e104c82c…): se lo
+sconto porta il margine sotto il minimo di sql/92, il rappresentante resta fermato come prima; il
+titolare (ruolo_corrente() = 'titolare') passa e il database scrive lo sblocco del margine
+(margine dopo lo sconto meno 0,01; chi, quando; motivo "Sconto del titolare: <motivazione>"), così
+PDF e invio passano. Nessuna tabella nuova. Richiede 92 e 309. Rollback: il corpo di sql/309.
+Provato su una copia del database di prova: rappresentante al 40% fermato; titolare al 40% passa,
+sblocco a −8,01, PDF del cliente accettato dal trigger del margine; sconto dell'1% senza sblocco.
+Controllo: pg_get_functiondef di applica_sconto_preventivo_voci contiene 'sql/310' (t).
+Insieme: js/133, la finestra dello sblocco non propone più il margine di oggi quando è sopra il
+minimo (veniva rifiutato) e spiega di scrivere fino a che margine si accetta di scendere.
 Dopo sql/92 (F16.1 prezzo a scaglioni progressivi sul COSTO TOTALE, riserva imprevisti 3% e
 blocco del margine 29% dopo la provvigione; decisioni di Toli E4, E3, E12, G1, G2 e scelte di
 Erika del 03/12/2026; ESEGUITO il 03/12/2026 dall'editor (backup 2026-12-03-160847-pre92,

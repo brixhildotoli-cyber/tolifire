@@ -395,8 +395,17 @@ function apriSbloccoMargine(motivoApertura) {
   ge('sbm-campo-fino').style.display = titolare ? '' : 'none';
   ge('sbm-togli').style.display = titolare && r.sblocco_fino_a !== null && r.sblocco_fino_a !== undefined ? '' : 'none';
   ge('sbm-conferma').textContent = titolare ? (azioneDopoSbloccoMargine ? '🔓 Sblocca e continua' : '🔓 Sblocca') : '🙋 Manda la richiesta al titolare';
-  const proposta = salvato.margine_perc === null || salvato.margine_perc === undefined ? '' : Math.floor(Number(salvato.margine_perc) * 100) / 100;
+  // Proposta solo se il margine salvato è già sotto il minimo: sopra (es.
+  // prima dello sconto del rappresentante) il campo resta vuoto, altrimenti
+  // il numero proposto verrebbe rifiutato (sblocco solo sotto il minimo).
+  const sottoMinimo = salvato.margine_perc !== null && salvato.margine_perc !== undefined &&
+    Number(salvato.margine_perc) < Number(salvato.margine_minimo);
+  const proposta = sottoMinimo ? Math.floor(Number(salvato.margine_perc) * 100) / 100 : '';
   ge('sbm-fino').value = proposta === '' ? '' : String(proposta).replace('.', ',');
+  if (titolare && !sottoMinimo) {
+    ge('sbm-spiegazione').innerHTML += '<br>Il margine oggi è sopra il minimo: scrivi sotto fino a che margine accetti di scendere ' +
+      '(es. per lo sconto che chiede il rappresentante).';
+  }
   ge('sbm-motivo').value = '';
   ge('sbm-motivo').placeholder = titolare ? 'Es. cliente storico, gara con prezzo di riferimento' : 'Perché serve: es. concorrenza, cliente che porta altri lavori';
   openM('m-sblocco-margine');
@@ -412,7 +421,7 @@ async function confermaSbloccoMargine(togli) {
     if (!togli) {
       fino = Number(String(ge('sbm-fino').value || '').replace(/\s/g, '').replace(',', '.'));
       if (!isFinite(fino) || String(ge('sbm-fino').value || '').trim() === '') { toast('Scrivi fino a che margine (%) vale lo sblocco', 'err'); return; }
-      if (fino >= Number(r.margine_minimo)) { toast('Lo sblocco serve solo sotto il ' + percTestoScaglioni(r.margine_minimo), 'err'); return; }
+      if (fino >= Number(r.margine_minimo)) { toast('Scrivi un margine sotto il ' + percTestoScaglioni(r.margine_minimo) + ' (es. ' + Math.max(0, Math.floor(Number(r.margine_minimo)) - 5) + '): fin lì lo sblocco vale', 'err'); return; }
       if (motivo.length < 3) { toast('Scrivi il motivo dello sblocco', 'err'); return; }
     } else if (!confirm('Togliere lo sblocco del margine? Sotto il minimo PDF e invio si fermeranno di nuovo.')) {
       return;
