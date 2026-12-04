@@ -76,6 +76,11 @@ function calcolaUscita(d) {
   const pu = numeroUscita(d.p_uscita) || 0, pl = numeroUscita(d.p_lavoro) || 0;
   const pedDati = numeroUscita(d.pedaggi);
   const spese = numeroUscita(d.spese_accesso) || 0, mat = numeroUscita(d.materiale) || 0;
+  // Testo che non è un numero (es. "due"): fermarsi, non contarlo come 0.
+  const nonNumero = [['tecnici', 'i tecnici'], ['ore_lavoro', 'le ore di lavoro'], ['p_uscita', 'la provvigione'],
+    ['p_lavoro', 'la provvigione'], ['pedaggi', 'i pedaggi'], ['spese_accesso', 'le spese di accesso'], ['materiale', 'il materiale']]
+    .find(function (c) { return isNaN(numeroUscita(d[c[0]])); });
+  if (nonNumero) return { errore: 'Scrivi ' + nonNumero[1] + ' con un numero (es. 2 o 2,5)' };
   if (km === null || isNaN(km) || km < 0 || km > 5000) return { errore: 'Scrivi i km dalla base più vicina (da 0 a 5000)' };
   if (durata === null || isNaN(durata) || durata < 0 || durata > 6000) return { errore: 'Scrivi i minuti di viaggio delle mappe, solo andata (da 0 a 6000)' };
   if (!(n >= 1 && n <= 20)) return { errore: 'Tecnici: da 1 a 20' };
