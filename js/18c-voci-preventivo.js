@@ -938,6 +938,7 @@ ${typeof htmlProdottoVocePreventivo === 'function' ? htmlProdottoVocePreventivo(
       <div id="pvv-ricarico-scaglioni">${typeof htmlRiepilogoRicaricoScaglioni === 'function' ? htmlRiepilogoRicaricoScaglioni() : ''}</div>
       <div id="pvv-margine-gruppi">${typeof htmlMargineCategoriePreventivo === 'function' ? htmlMargineCategoriePreventivo(vociPreventivoDati) : ''}</div>
       <div id="pvv-giorni-uomo">${typeof htmlGiorniUomoPreventivo === 'function' ? htmlGiorniUomoPreventivo() : ''}</div>
+      <div id="pvv-diritto-uscita">${typeof htmlDirittoUscitaPreventivo === 'function' ? htmlDirittoUscitaPreventivo() : ''}</div>
 
       <div id="pvv-bottoni-fondo" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
         <button class="btn sm p" onclick="aggiungiVocePreventivo(); restaSuiBottoniFondoPreventivo()">+ Aggiungi voce</button>

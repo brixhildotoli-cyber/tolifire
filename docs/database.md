@@ -3893,6 +3893,73 @@ e con PREZZO_MERCATO_SENZA_SQL=1 dopo il rollback; regressioni ricarico-scaglion
 annulla-preventivo e smoke; matrice dei permessi TUTTO OK con sql/111. Senza sql/111: tutto come
 prima, nessuna richiesta in più. ROLLBACK: 111-...-ROLLBACK.sql (editor; si perdono solo i
 riferimenti del titolare).
+Dopo sql/114 (F16.36 diritto di uscita e visita minima, formula sui km reali; piano del titolare,
+vincoli di Erika del 03-04/12/2026; DA ESEGUIRE: preparato e provato il 04/12 su una copia del database
+locale con sql/96; in produzione DOPO sql/96 e la pubblicazione del sito, il backup (sql/BACKUP.md),
+l'anteprima e "CONFERMATO DA TOLI: sql/114"; il file NON ha drop né delete: editor o server MCP; poi
+il CONTROLLO in fondo; richiede 96 (e quindi 62, 07, 11); NON richiede 92, 94, 95, 104, 111. Annullare
+sql/96 solo DOPO il rollback di sql/114: il rollback di 96 toglie il gruppo prezzi e costo_orario_regole).
+SOLO UNA CALCOLATRICE: nessun UPDATE di preventivi, voci, schede di lavoro, DDT, fatture, impostazioni o
+regole esistenti (impronte md5 identiche prima e dopo il file e dopo il rollback; schema identico dopo il
+rollback con pg_dump); nessuna tabella e nessuna colonna nuova (matrice invariata, nessun
+-REGISTRO-CANCELLAZIONI); impostazioni.tariffa_oraria_standard, js/43 e le bozze di fattura invariati.
+REGOLE NUOVE (gruppo prezzi, solo se mancano): costo_km_euro 0,154 €/km (carburante e usura, dalla tabella
+delle corse), trasferta_oltre_ore 8, visita_minima_minuti 30. Le altre sono quelle di sql/62-96
+(costo_operaio_giorno, costo_mezzo_giorno, resa_lavoro_perc, giornata_prezzo_ore, margine_minimo_totale,
+maggiorazione_viaggio_perc, minuti_fissi_intervento, attesa_compresa_min, pasto_oltre_ore, costo_pasto,
+costo_pernotto, pratica_ufficio_euro, diritto_uscita_minimo, pedaggio_euro_km, pedaggio_oltre_km,
+km_limite_contratti). RPC NUOVA calcola_uscita(p_sede_id, p_tecnici 1, p_ore_lavoro 0, p_uscita 0,
+p_lavoro 0, p_km, p_durata_min, p_pedaggi null = stimati, p_spese_accesso, p_materiale 0) → jsonb
+(diritto_uscita, visita_minima, giorni, notti, pasti, costo_totale e il dettaglio, oltre_limite, avviso);
+stable, security definer; p_uscita e p_lavoro = provvigione in percentuale (il diritto di uscita non è
+provvigionabile: il sito passa 0); km e minuti delle mappe SOLO ANDATA, passati come parametri
+(sedi_cliente non ha km né durata: F16.17, F16.46; se un giorno avrà km_base, durata_base_min,
+pedaggi_euro, spese_accesso_euro la funzione li usa quando il parametro è vuoto, letti con to_jsonb:
+senza colonne nessun errore). FORMULA: c = costo_orario_regole(n, con il mezzo) (26,47 €/h con 1
+tecnico); viaggio di prezzo = 2 × minuti × 1,25; tempo = viaggio + 15 + 10 min; costo = tempo × c +
+km A/R × 0,154 + pedaggi (veri, o 0,06 × km A/R oltre 30 km) + spese di accesso + pasto 25 € a persona
+se viaggio + lavoro > 3 h + 6 €; oltre 8 h trasferta: giorni = ceil(ore / 8), notti giorni − 1 (35 € a
+persona), pasti 2 × giorni − 1, tempo almeno giorni × (150 × n + 30); D = costo / (1 − 29% − p_uscita),
+per eccesso a 5 €, minimo 35 €; visita minima = D + (30 min × c + materiale) / (0,71 − p_lavoro), per
+eccesso a 5 €. Oltre km_limite_contratti (300 km, «oltre» = più di 300): oltre_limite e avviso
+«niente contratto ordinario, preventivo dedicato con lo sblocco del titolare»: SOLO AVVISO, il calcolo
+si fa e nessun flusso si ferma. Ruoli: commerciale, capo_tecnico, segreteria, titolare (anche
+l'informatico, da ruolo_corrente), rappresentante con verifica_ruolo; tecnico, ingegnere, contabile
+rifiutati 42501; anon senza execute; dall'editor e dalle funzioni del database (auth.uid() vuoto, es.
+la prova del 29% di F16.38) sempre. FATTO QUANDO (regole di partenza, 1 tecnico; il piano non dà le
+durate delle mappe, quelle usate sono le prime che danno i suoi numeri): 10 km/15 min 55 € e visita
+75 €, 30/42 105/125, 60/73 205/225 (con il pasto), 150/134 355/375: tornano. 220 km: con durate
+realistiche da 193 a 317 min trasferta di 2 giorni con D 800 € e visita 820 € (non 815/835): il tempo
+vale il minimo di 2 giornate (2 × 180 = 360 €) + 67,76 km + 22,80 pedaggi + 75 pasti + 35 notte + 6 =
+566,56 € / 0,71 = 797,97 → 800; 815 solo con 325-327 minuti di mappe (5 h 25 min per 220 km); sotto 193 min un giorno solo (490 € a 192 min). Mancano circa
+10,6 € di costo (15 € di prezzo): DOMANDA PER TOLI (cosa c'è in più nella sua tabella a 220 km: pedaggi
+su tutti i km, la pratica per ogni giorno, il mezzo per ogni giorno di viaggio?). Con 2 tecnici la
+formula dà 85/120, 170/205, 350/385, 575/610, 1380/1415 contro 90/125, 175/210, 345/380, 560/595,
+1375/1410 della tabella del piano (scarti di 5-15 € che dipendono dalle durate delle mappe, non date).
+Agente al 10% sul lavoro: visita minima +5 € (80 €), come dice il piano. Nel sito: js/139-diritto-
+uscita.js (dopo js/138, prima di js/19): finestra «🚐 Diritto di uscita e visita minima»
+(m-diritto-uscita, in index.html dopo m-scheda così sta sopra la scheda del buono): km e minuti (solo
+andata) a mano, tecnici, ore di lavoro, pedaggi veri, spese di accesso, provvigione sul lavoro,
+materiale; conto mentre si scrive con calcolaUscita (gemella: 500 casi casuali identici alla funzione
+del database), avviso giallo oltre 300 km, «🧮 Conferma con il database» (RPC; se le Regole sono appena
+cambiate vale il database). Si apre da: editor delle voci del preventivo (riquadro pvv-diritto-uscita
+in js/18c sotto i giorni uomo, Acquisti e titolare; «➕ Aggiungi come voce» aggiunge dopo la conferma
+del database una voce NUOVA Trasporto «Diritto di uscita (N km dalla base, 1 tecnico)», 1 a corpo,
+costo = costo dell'uscita, prezzo = D, non salvata finché non si preme 💾 Salva; nessuna voce già
+scritta cambia), buono di lavoro (js/42: riga «🚐 Calcola uscita» con le ore della scheda, SOLO
+proposta: il buono e la bozza della fattura di js/43 calcolano come prima) e scheda del cliente
+(bottone «🚐 Uscita» cli-det-uscita, tutti e 5 i ruoli; menu delle sedi del cliente per quando avranno
+km e minuti). Senza sql/114 (regola costo_km_euro assente) niente riquadro, bottoni né richieste.
+Guide info-com-59, info-ct-65, info-seg-57, info-tit-105, info-rap-52. Prove:
+114-diritto-uscita-visita-minima-PROVA.sql (supabase_admin, copia con sql/96: PROVA sql/114 OK; casi
+del Fatto quando, 320 km, 300 km esatti, minimo 35, agente 10%, 2 tecnici, pedaggi veri e stimati,
+lavoro lungo, sede senza colonne, errori, titolare, informatico, Acquisti, capo tecnico, segreteria,
+rappresentante ammessi, tecnico 42501, anon rifiutato, regola letta al momento); ROLLBACK con schema
+identico e impronte identiche; test/diritto-uscita.spec.js (Acquisti anche a 390 px, capo tecnico,
+segreteria dal buono, rappresentante e tecnico da console; copia con SMOKE_REST_URL e SMOKE_DB_NAME)
+TUTTO OK con sql/114 e con DIRITTO_USCITA_SENZA_SQL=1 dopo il rollback; regressioni smoke e
+regole-prezzi (ora conta 21 + 3 regole del gruppo prezzi con sql/114) TUTTO OK; matrice dei permessi
+TUTTO OK con sql/114.
 Dopo sql/303 (R.57a del Regista, controllo di testi e nomi file; DA ESEGUIRE:
 backup, "CONFERMATO DA TOLI: sql/303", file (senza drop né delete: la policy si crea solo se manca),
 -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo: tutto true; provato in

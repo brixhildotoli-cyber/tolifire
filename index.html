@@ -1856,6 +1856,7 @@
     <div style="display:flex;gap:8px">
       <button class="btn" id="cli-det-link" onclick="copiaLinkCliente(currentCliId)" style="display:none">🔗 Link cliente</button>
       <button class="btn" id="cli-det-link-nuovo" onclick="copiaLinkCliente(currentCliId, true)" style="display:none" title="Il link inviato finora smette di funzionare">🔄 Nuovo link</button>
+      <button class="btn" id="cli-det-uscita" onclick="apriDirittoUscita({origine:'cliente',clienteId:currentCliId})" style="display:none" title="Diritto di uscita e visita minima dai km veri">🚐 Uscita</button>
       <button class="btn p" id="cli-det-add-presidio" onclick="openM('m-presidio')">+ Nuovo presidio</button>
     </div>
   </div>
@@ -3626,6 +3627,24 @@
       </div>
       <div class="al2 i">Fino all'aggiornamento del database gli sconti funzionano come prima.</div>
 
+      <h4 id="info-rap-52">52. 🚐 Diritto di uscita e visita minima per il cliente</h4>
+      <p>
+        Se il cliente chiede quanto costa un'uscita: nella scheda del cliente premi <b>🚐 Uscita</b>.
+      </p>
+      <ul>
+        <li>Scrivi i <b>km dalla base più vicina</b> e i <b>minuti di viaggio delle mappe</b>, solo andata (oggi la sede non li ha ancora salvati). Il conto compare mentre scrivi.</li>
+        <li>Il <b>diritto di uscita</b> paga il viaggio: tempo delle mappe più il 25%, 15 minuti fissi, 10 minuti di attesa, km, pedaggi, spese di accesso (ZTL, parcheggio), il pasto se l'uscita supera 3 ore, 6 € di gestione del buono. La <b>visita minima</b> è il diritto di uscita più mezz'ora di lavoro.</li>
+        <li>Se viaggio e lavoro superano 8 ore il conto passa alla <b>trasferta</b> su più giorni, con notti e pasti.</li>
+        <li><b>🧮 Conferma con il database</b> rifà il conto con le Regole di adesso. <b>Come si arriva al prezzo</b> mostra il dettaglio.</li>
+        <li>Sul diritto di uscita non c'è provvigione. La tua provvigione sulla mezz'ora della visita si scrive in <b>Altri dati</b>: con il 10% la visita minima sale di circa 5 €.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Sede a 30 km dalla base, 42 minuti di mappe, 1 tecnico: diritto di uscita <b>105 €</b>, visita minima <b>125 €</b>. Sede a 220 km (3 ore e 20 di mappe): trasferta di 2 giorni con una notte, diritto di uscita 800 €. Sede a 320 km: avviso giallo «niente contratto ordinario».
+      </div>
+      <div class="al2 w">Oltre 300 km dalla base più vicina compare un avviso giallo: niente contratto di manutenzione ordinario, solo un preventivo dedicato con lo sblocco del titolare. È solo un avviso: puoi continuare.</div>
+      <div class="al2 i">Fino all'aggiornamento del database il bottone 🚐 non compare e tutto funziona come prima.</div>
+
       </div>
 
       <h4>Regole pratiche</h4>
@@ -4549,6 +4568,24 @@
         Negli ultimi mesi tre offerte di porte REI sono state accettate con un costo di 1.000 €. Se scrivi un costo di 1.300 € la riga diventa gialla: 1.300 € è oltre 1.100 € (1.000 € + 10%), chiedi un'altra offerta. Un cartello con fascia 4,10 € e mediana di mercato 7,00 €: «stai lasciando margine».
       </div>
       <div class="al2 i">Fino all'aggiornamento del database la riga 📊 Mercato e gli avvisi non compaiono e tutto funziona come prima.</div>
+
+      <h4 id="info-com-59">59. 🚐 Diritto di uscita e visita minima nel preventivo</h4>
+      <p>
+        Nell'editor delle voci, sotto i giorni uomo, il riquadro <b>🚐 Diritto di uscita</b> con il bottone <b>🚐 Calcola uscita</b> (c'è anche nella scheda del cliente, <b>🚐 Uscita</b>).
+      </p>
+      <ul>
+        <li>Scrivi i <b>km dalla base più vicina</b> e i <b>minuti di viaggio delle mappe</b>, solo andata (oggi la sede non li ha ancora salvati). Il conto compare mentre scrivi.</li>
+        <li>Il <b>diritto di uscita</b> paga il viaggio: tempo delle mappe più il 25%, 15 minuti fissi, 10 minuti di attesa, km, pedaggi, spese di accesso (ZTL, parcheggio), il pasto se l'uscita supera 3 ore, 6 € di gestione del buono. La <b>visita minima</b> è il diritto di uscita più mezz'ora di lavoro.</li>
+        <li>Se viaggio e lavoro superano 8 ore il conto passa alla <b>trasferta</b> su più giorni, con notti e pasti.</li>
+        <li><b>🧮 Conferma con il database</b> rifà il conto con le Regole di adesso. <b>Come si arriva al prezzo</b> mostra il dettaglio.</li>
+        <li><b>➕ Aggiungi come voce</b> mette in fondo all'elenco una voce <b>Trasporto</b> «Diritto di uscita» con il prezzo calcolato. Non si salva finché non premi <b>💾 Salva</b> e nessuna voce già scritta cambia. Sul diritto di uscita non si paga provvigione.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Sede a 30 km dalla base, 42 minuti di mappe, 1 tecnico: diritto di uscita <b>105 €</b>, visita minima <b>125 €</b>. Sede a 220 km (3 ore e 20 di mappe): trasferta di 2 giorni con una notte, diritto di uscita 800 €. Sede a 320 km: avviso giallo «niente contratto ordinario».
+      </div>
+      <div class="al2 w">Oltre 300 km dalla base più vicina compare un avviso giallo: niente contratto di manutenzione ordinario, solo un preventivo dedicato con lo sblocco del titolare. È solo un avviso: puoi continuare.</div>
+      <div class="al2 i">Fino all'aggiornamento del database il bottone 🚐 non compare e tutto funziona come prima.</div>
 
 
 
@@ -6062,6 +6099,25 @@
         Preventivo con 6 porte REI e resa 3 al giorno con 2 persone: la proposta è «Porte e portoni REI 6 pz · dalla resa: 2 gg × 2 persone · 32 h stimate».
       </div>
       <div class="al2 i">Nelle rese non ci sono prezzi: il costo dei giorni lo vedono solo Acquisti e il titolare. Fino all'aggiornamento del database il bottone 📏 Rese e le righe «dalla resa» non compaiono.</div>
+
+      <h4 id="info-ct-65">65. 🚐 Diritto di uscita di un cliente</h4>
+      <p>
+        Quando un cliente chiede quanto costa farlo venire: nella scheda del cliente premi <b>🚐 Uscita</b>.
+      </p>
+      <ul>
+        <li>Scrivi i <b>km dalla base più vicina</b> e i <b>minuti di viaggio delle mappe</b>, solo andata (oggi la sede non li ha ancora salvati). Il conto compare mentre scrivi.</li>
+        <li>Il <b>diritto di uscita</b> paga il viaggio: tempo delle mappe più il 25%, 15 minuti fissi, 10 minuti di attesa, km, pedaggi, spese di accesso (ZTL, parcheggio), il pasto se l'uscita supera 3 ore, 6 € di gestione del buono. La <b>visita minima</b> è il diritto di uscita più mezz'ora di lavoro.</li>
+        <li>Se viaggio e lavoro superano 8 ore il conto passa alla <b>trasferta</b> su più giorni, con notti e pasti.</li>
+        <li><b>🧮 Conferma con il database</b> rifà il conto con le Regole di adesso. <b>Come si arriva al prezzo</b> mostra il dettaglio.</li>
+        <li>Se servono 2 tecnici scrivi 2 in <b>Tecnici</b>: il costo orario raddoppia.</li>
+        <li>È solo un calcolo: nessun prezzo, intervento o buono cambia.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Sede a 30 km dalla base, 42 minuti di mappe, 1 tecnico: diritto di uscita <b>105 €</b>, visita minima <b>125 €</b>. Sede a 220 km (3 ore e 20 di mappe): trasferta di 2 giorni con una notte, diritto di uscita 800 €. Sede a 320 km: avviso giallo «niente contratto ordinario».
+      </div>
+      <div class="al2 w">Oltre 300 km dalla base più vicina compare un avviso giallo: niente contratto di manutenzione ordinario, solo un preventivo dedicato con lo sblocco del titolare. È solo un avviso: puoi continuare.</div>
+      <div class="al2 i">Fino all'aggiornamento del database il bottone 🚐 non compare e tutto funziona come prima.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -7606,6 +7662,24 @@
       </div>
       <div class="al2 i">Fino all'aggiornamento del database la riga 📊 Mercato, gli avvisi e lo storico non compaiono e tutto funziona come prima.</div>
 
+      <h4 id="info-tit-105">105. 🚐 Diritto di uscita e visita minima (calcolatrice)</h4>
+      <p>
+        Acquisti, capo tecnico, segreteria, rappresentanti e tu calcolate il diritto di uscita dai km veri: nell'editor delle voci (<b>🚐 Calcola uscita</b>, con <b>➕ Aggiungi come voce</b>), nel buono di lavoro e nella scheda del cliente (<b>🚐 Uscita</b>).
+      </p>
+      <ul>
+        <li>Scrivi i <b>km dalla base più vicina</b> e i <b>minuti di viaggio delle mappe</b>, solo andata (oggi la sede non li ha ancora salvati). Il conto compare mentre scrivi.</li>
+        <li>Il <b>diritto di uscita</b> paga il viaggio: tempo delle mappe più il 25%, 15 minuti fissi, 10 minuti di attesa, km, pedaggi, spese di accesso (ZTL, parcheggio), il pasto se l'uscita supera 3 ore, 6 € di gestione del buono. La <b>visita minima</b> è il diritto di uscita più mezz'ora di lavoro.</li>
+        <li>Se viaggio e lavoro superano 8 ore il conto passa alla <b>trasferta</b> su più giorni, con notti e pasti.</li>
+        <li><b>🧮 Conferma con il database</b> rifà il conto con le Regole di adesso. <b>Come si arriva al prezzo</b> mostra il dettaglio.</li>
+        <li>Tutti i numeri sono nelle <b>Regole</b> (gruppo «Prezzi: giornata, uscite e viaggi»): costo operaio e mezzo, resa, margine 29%, +25% sul viaggio, 15 e 10 minuti, pasto, notte, 6 € del buono, minimo 35 €, pedaggi, <b>costo per km 0,154 €</b>, <b>trasferta oltre 8 ore</b>, <b>visita minima 30 minuti</b>, 300 km. Cambiata una regola, il conto cambia subito; i prezzi già salvati no.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Sede a 30 km dalla base, 42 minuti di mappe, 1 tecnico: diritto di uscita <b>105 €</b>, visita minima <b>125 €</b>. Sede a 220 km (3 ore e 20 di mappe): trasferta di 2 giorni con una notte, diritto di uscita 800 €. Sede a 320 km: avviso giallo «niente contratto ordinario».
+      </div>
+      <div class="al2 w">Oltre 300 km dalla base più vicina compare un avviso giallo: niente contratto di manutenzione ordinario, solo un preventivo dedicato con lo sblocco del titolare. È solo un avviso: puoi continuare.</div>
+      <div class="al2 i">Fino all'aggiornamento del database il bottone 🚐 non compare e tutto funziona come prima.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -8399,6 +8473,24 @@
       </div>
       <div class="al2 w">La nota di credito di una fattura con aliquote per riga, inversione contabile, ritenuta, garanzia o IVA differita non si fa ancora dal gestionale: senti il commercialista. Le fatture già fatte non cambiano.</div>
       <div class="al2 i">Fino all'aggiornamento del database la bozza resta come prima.</div>
+
+      <h4 id="info-seg-57">57. 🚐 Diritto di uscita dal buono o dalla scheda del cliente</h4>
+      <p>
+        Nel <b>buono di lavoro</b> c'è la riga <b>🚐 Diritto di uscita</b> con <b>🚐 Calcola uscita</b> (le ore della scheda sono già scritte); nella scheda del cliente il bottone <b>🚐 Uscita</b>.
+      </p>
+      <ul>
+        <li>Scrivi i <b>km dalla base più vicina</b> e i <b>minuti di viaggio delle mappe</b>, solo andata (oggi la sede non li ha ancora salvati). Il conto compare mentre scrivi.</li>
+        <li>Il <b>diritto di uscita</b> paga il viaggio: tempo delle mappe più il 25%, 15 minuti fissi, 10 minuti di attesa, km, pedaggi, spese di accesso (ZTL, parcheggio), il pasto se l'uscita supera 3 ore, 6 € di gestione del buono. La <b>visita minima</b> è il diritto di uscita più mezz'ora di lavoro.</li>
+        <li>Se viaggio e lavoro superano 8 ore il conto passa alla <b>trasferta</b> su più giorni, con notti e pasti.</li>
+        <li><b>🧮 Conferma con il database</b> rifà il conto con le Regole di adesso. <b>Come si arriva al prezzo</b> mostra il dettaglio.</li>
+        <li>È solo una proposta: il buono e la bozza della fattura restano come sono. Se il diritto di uscita va in fattura lo scrivi tu nella riga.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Sede a 30 km dalla base, 42 minuti di mappe, 1 tecnico: diritto di uscita <b>105 €</b>, visita minima <b>125 €</b>. Sede a 220 km (3 ore e 20 di mappe): trasferta di 2 giorni con una notte, diritto di uscita 800 €. Sede a 320 km: avviso giallo «niente contratto ordinario».
+      </div>
+      <div class="al2 w">Oltre 300 km dalla base più vicina compare un avviso giallo: niente contratto di manutenzione ordinario, solo un preventivo dedicato con lo sblocco del titolare. È solo un avviso: puoi continuare.</div>
+      <div class="al2 i">Fino all'aggiornamento del database il bottone 🚐 non compare e tutto funziona come prima.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -12647,6 +12739,42 @@
 </div>
 </div>
 
+<!-- F16.36 — DIRITTO DI USCITA E VISITA MINIMA (js/139-diritto-uscita.js, sql/114): commerciale, capo tecnico, segreteria, titolare, rappresentante; senza sql/114 non si apre. Dopo m-scheda: si apre anche dal buono -->
+<div class="mbg" id="m-diritto-uscita">
+  <div class="modal" style="max-width:620px">
+    <button class="x" onclick="closeM('m-diritto-uscita')">×</button>
+    <h3>🚐 Diritto di uscita e visita minima</h3>
+    <div id="du-nota-origine" style="font-size:12px;color:var(--m);margin-bottom:10px"></div>
+    <div class="f" id="du-sede-riga" style="display:none">
+      <label>Sede</label>
+      <select id="du-sede" onchange="sedeDirittoUscitaScelta()"></select>
+      <div id="du-sede-info" style="font-size:11px;color:var(--m);margin-top:3px"></div>
+    </div>
+    <div class="g2">
+      <div class="f"><label>Km dalla base più vicina (solo andata) *</label><input type="text" inputmode="decimal" id="du-km" placeholder="es. 30" autocomplete="off" oninput="aggiornaDirittoUscita()"></div>
+      <div class="f"><label>Minuti di viaggio delle mappe (solo andata) *</label><input type="text" inputmode="decimal" id="du-durata" placeholder="es. 40" autocomplete="off" oninput="aggiornaDirittoUscita()"></div>
+      <div class="f"><label>Tecnici</label><input type="number" min="1" max="20" step="1" id="du-tecnici" value="1" oninput="aggiornaDirittoUscita()"></div>
+      <div class="f"><label>Ore di lavoro previste</label><input type="text" inputmode="decimal" id="du-ore" value="0" autocomplete="off" oninput="aggiornaDirittoUscita()"></div>
+    </div>
+    <details style="margin-bottom:10px">
+      <summary style="font-size:13px;cursor:pointer">Altri dati (pedaggi, accessi, provvigione, materiale)</summary>
+      <div class="g2" style="margin-top:8px">
+        <div class="f"><label>Pedaggi veri A/R in € (vuoto = stimati)</label><input type="text" inputmode="decimal" id="du-pedaggi" autocomplete="off" oninput="aggiornaDirittoUscita()"></div>
+        <div class="f"><label>Spese di accesso in € (ZTL, parcheggio)</label><input type="text" inputmode="decimal" id="du-spese" value="0" autocomplete="off" oninput="aggiornaDirittoUscita()"></div>
+        <div class="f"><label>Provvigione sul lavoro della visita (%)</label><input type="text" inputmode="decimal" id="du-provv" value="0" autocomplete="off" oninput="aggiornaDirittoUscita()"></div>
+        <div class="f"><label>Materiale della visita minima in €</label><input type="text" inputmode="decimal" id="du-materiale" value="0" autocomplete="off" oninput="aggiornaDirittoUscita()"></div>
+      </div>
+    </details>
+    <div id="du-risultato"></div>
+    <div id="du-esito-db" style="margin-top:8px"></div>
+    <div class="ma">
+      <button class="btn" onclick="closeM('m-diritto-uscita')">Chiudi</button>
+      <button class="btn" id="du-verifica" onclick="calcoloUscitaDatabase()">🧮 Conferma con il database</button>
+      <button class="btn p" id="du-aggiungi" onclick="aggiungiVoceDirittoUscita()">➕ Aggiungi come voce</button>
+    </div>
+  </div>
+</div>
+
 <!--Rappresentante calendario-->
 <div class="mbg" id="m-appuntamento">
   <div class="modal">
@@ -13327,6 +13455,7 @@
 <script defer src="js/136-regole-prezzi.js?v=202612041630"></script>
 <script defer src="js/137-rese-giorni-uomo.js?v=202612041630"></script>
 <script defer src="js/138-prezzo-mercato.js?v=202612041630"></script>
+<script defer src="js/139-diritto-uscita.js?v=202612041630"></script>
 <script defer src="js/19-init.js?v=202612041630"></script>
 
 
