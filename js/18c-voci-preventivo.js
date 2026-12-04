@@ -716,6 +716,8 @@ function aggiornaCampoVocePreventivo(indice, campo, valore) {
   if (marginePercRiga) marginePercRiga.textContent = vendita > 0 ? ((margine / vendita) * 100).toFixed(1) + '%' : '—';
   const avvisoRiga = ge('pvv-avviso-riga-' + indice);
   if (avvisoRiga && typeof htmlAvvisoRigaScaglioni === 'function') avvisoRiga.innerHTML = htmlAvvisoRigaScaglioni(voce);
+  // F16.33 (js/138): semaforo del prezzo a mercato della voce
+  if (typeof aggiornaPrezzoMercatoVoce === 'function') aggiornaPrezzoMercatoVoce(indice);
 
   const avvisoQuantita = ge('pvv-manca-q-' + indice);
   if (avvisoQuantita) avvisoQuantita.style.display = mancaQuantitaVocePreventivo(voce) ? '' : 'none';
@@ -751,6 +753,7 @@ function disegnaVociPreventivo() {
 
   box.innerHTML = `
     ${typeof htmlRivalidazionePreventivo === 'function' ? htmlRivalidazionePreventivo() : ''}
+    ${typeof htmlAvvisiPrezzoMercato === 'function' ? htmlAvvisiPrezzoMercato() : ''}
     <div class="al2 i" style="margin-bottom:14px">
       Inserisci materiali, lavorazioni e servizi. I costi sono interni;
       il prezzo cliente determina imponibile e margine preliminare.
@@ -901,6 +904,7 @@ ${typeof htmlProdottoVocePreventivo === 'function' ? htmlProdottoVocePreventivo(
                   ${irHtmlPreventivo('Margine %', `<span id="pvv-margine-perc-riga-${indice}">${venditaRiga > 0 ? ((margineRiga / venditaRiga) * 100).toFixed(1) + '%' : '—'}</span>`)}
                 </div>
                 <div id="pvv-avviso-riga-${indice}">${typeof htmlAvvisoRigaScaglioni === 'function' ? htmlAvvisoRigaScaglioni(voce) : ''}</div>
+                ${typeof htmlPrezzoMercatoVoce === 'function' ? htmlPrezzoMercatoVoce(voce, indice) : ''}
               </div>
             `;
           }).join('')

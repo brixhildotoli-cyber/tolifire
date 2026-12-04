@@ -4531,6 +4531,25 @@
       <div class="al2 w">Se aggiungi la voce proposta e avevi già una voce di manodopera, controlla di non contare i giorni due volte.</div>
       <div class="al2 i">Fino all'aggiornamento del database il riquadro e l'avviso all'invio non compaiono e tutto funziona come prima.</div>
 
+      <h4 id="info-com-58">58. 📊 Prezzo a mercato: semaforo delle voci e delle offerte</h4>
+      <p>
+        Nell'editor delle voci, sotto ogni voce, c'è la riga <b>📊 Mercato</b>: confronta costo e prezzo che stai scrivendo con i prezzi veri degli ultimi mesi (voci dei preventivi accettati, fatture emesse, offerte dei fornitori) per la stessa voce e la stessa quantità (1-9, 10-99, 100 e oltre). Cambia mentre scrivi.
+      </p>
+      <ul>
+        <li>🟡 <b>Costo oltre il massimo</b> degli ultimi 6 mesi più il 10%: <b>chiedi un'altra offerta</b> al fornitore.</li>
+        <li>🟡 <b>Prezzo sotto il minimo accettato</b> degli ultimi 6 mesi meno il 10%: stai vendendo più basso di quanto i clienti hanno già accettato.</li>
+        <li>⚪ <b>Nessun riferimento</b>: ci sono meno di 3 prezzi per quella voce; se il titolare ha scritto un <b>📌 riferimento</b> si confronta con quello.</li>
+        <li>Voci prese dal catalogo (<b>voci di listino</b>): accanto alla <b>🏷️ Fascia</b> vedi la <b>mediana</b> dei prezzi degli ultimi 12 mesi. Fascia molto sotto il mercato = <b>stai lasciando margine</b>; molto sopra = <b>rischio di perdere il cliente</b>. È solo un segnale: il prezzo lo decidi tu, il gestionale non lo cambia mai.</li>
+        <li><b>📈 Storico</b> apre l'elenco dei prezzi di quella voce (data, preventivo o fattura, quantità, costo, prezzo).</li>
+        <li>Nella scheda dei <b>fornitori</b>, sotto il prezzo di ogni offerta, vedi lo stesso semaforo rispetto alle offerte della stessa tipologia.</li>
+        <li>Offerta <b>sopra 5.000 €</b> con una sola offerta per quella tipologia: avviso giallo «servono 2 offerte o l'OK del titolare». <b>Non blocca</b>: puoi andare avanti, ma conviene chiedere una seconda offerta.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Negli ultimi mesi tre offerte di porte REI sono state accettate con un costo di 1.000 €. Se scrivi un costo di 1.300 € la riga diventa gialla: 1.300 € è oltre 1.100 € (1.000 € + 10%), chiedi un'altra offerta. Un cartello con fascia 4,10 € e mediana di mercato 7,00 €: «stai lasciando margine».
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database la riga 📊 Mercato e gli avvisi non compaiono e tutto funziona come prima.</div>
+
 
 
 <h4>Checklist prima dell’invio</h4>
@@ -7570,6 +7589,23 @@
       </div>
       <div class="al2 i">Fino all'aggiornamento del database il riquadro in Impostazioni non compare e tutto funziona come prima. Le revisioni del preventivo non copiano i giorni uomo: si ricalcolano con il bottone.</div>
 
+      <h4 id="info-tit-104">104. 📊 Prezzo a mercato e prezzo di riferimento</h4>
+      <p>
+        Nell'editor del preventivo, sotto ogni voce, la riga <b>📊 Mercato</b> confronta costo e prezzo con i prezzi veri degli ultimi mesi: voci dei preventivi accettati, righe delle fatture emesse e offerte dei fornitori, per la stessa voce e la stessa quantità. La vedete solo tu e Acquisti (il rappresentante no, nemmeno i costi).
+      </p>
+      <ul>
+        <li>🟡 costo oltre il massimo degli ultimi 6 mesi + 10% → «chiedi un'altra offerta»; 🟡 prezzo sotto il minimo accettato − 10%; ⚪ meno di 3 prezzi = nessun riferimento.</li>
+        <li>Voci di listino: accanto alla <b>🏷️ Fascia</b> la <b>mediana</b> dei preventivi accettati e delle fatture degli ultimi 12 mesi. Fascia oltre il 30% sotto il mercato = <b>stai lasciando margine</b>; oltre il 50% sopra = <b>rischio di perdere il cliente</b>. Solo un segnale: nessun prezzo cambia da solo.</li>
+        <li><b>📈 Storico</b> → <b>📌 Prezzo di riferimento del titolare</b>: scrivi il costo e/o il prezzo giusto per quella voce (o per una tipologia di offerta) e premi <b>💾 Salva riferimento</b>. Vale quando ci sono meno di 3 prezzi. Dopo 6 mesi compare <b>da riconfermare</b>: riaprilo e premi <b>✓ Salva e riconferma con la data di oggi</b>.</li>
+        <li>Offerta di un fornitore sopra 5.000 € con una sola offerta per quella tipologia: avviso giallo «servono 2 offerte o l'OK del titolare». È solo un avviso, non blocca.</li>
+        <li>Durate e soglie (6 e 12 mesi, 10%, 3 prezzi, 30%, 50%, 5.000 €, 6 mesi del riferimento) sono nelle <b>Regole</b>, gruppo «Margini, prezzi e anticipo».</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Tre offerte di porte REI accettate a 1.000 € di costo: un preventivo nuovo con costo 1.300 € diventa giallo (oltre 1.100 €). Cartello di segnalazione con fascia 4,10 € e mediana di mercato 7,00 €: «stai lasciando margine», valuta se alzare la fascia del catalogo.
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database la riga 📊 Mercato, gli avvisi e lo storico non compaiono e tutto funziona come prima.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -9866,6 +9902,17 @@
     <h3>📈 Storico dei costi</h3>
     <div id="sc-titolo" style="font-size:13px;font-weight:600;margin-bottom:10px"></div>
     <div id="sc-contenuto"></div>
+  </div>
+</div>
+
+<!-- F16.33 — PREZZO A MERCATO (js/138-prezzo-mercato.js, sql/111): Acquisti e titolare -->
+<div class="mbg" id="m-storico-prezzi">
+  <div class="modal" style="max-width:640px">
+    <button class="x" onclick="closeM('m-storico-prezzi')">×</button>
+    <h3>📈 Storico prezzi</h3>
+    <div id="sp-titolo" style="font-size:13px;font-weight:600;margin-bottom:4px"></div>
+    <div style="font-size:12px;color:var(--m);margin-bottom:10px">Prezzi degli ultimi 12 mesi: voci dei preventivi accettati, fatture emesse e offerte dei fornitori. Solo per confronto: nessun prezzo cambia da qui.</div>
+    <div id="sp-contenuto"></div>
   </div>
 </div>
 
@@ -13279,6 +13326,7 @@
 <script defer src="js/135-costi-catalogo.js?v=202612041037"></script>
 <script defer src="js/136-regole-prezzi.js?v=202612041037"></script>
 <script defer src="js/137-rese-giorni-uomo.js?v=202612041037"></script>
+<script defer src="js/138-prezzo-mercato.js?v=202612041037"></script>
 <script defer src="js/19-init.js?v=202612041037"></script>
 
 

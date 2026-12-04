@@ -27,6 +27,9 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
 - rese, fattori_resa, preventivi_giorni_uomo (dopo sql/104, F16.18, DA ESEGUIRE: rese delle
   lavorazioni, condizioni del cantiere, giorni uomo e tempi di consegna del preventivo; vedi
   "Dopo sql/104")
+- prezzi_riferimento e vista storico_prezzi (dopo sql/111, F16.33, DA ESEGUIRE: prezzo di
+  riferimento del titolare e storico dei prezzi per il prezzo a mercato; lettura solo Acquisti e
+  titolare; vedi "Dopo sql/111")
 
 Dopo sql/69 (F14.14 assenze del personale, ESEGUITO il 05/11 con il -VINCOLO, backup pre69, richiede 07, 35, 47,
 63; 67 facoltativo; poi il file -VINCOLO dall'editor): nessuna tabella
@@ -3813,6 +3816,71 @@ giornale-caposquadra) TUTTO OK con sql/104 e con RESE_SENZA_SQL=1 dopo il rollba
 ricarico-scaglioni, regole-prezzi, annulla-preventivo, giornale-caposquadra e smoke; matrice dei
 permessi TUTTO OK con sql/104. Senza sql/104: tutto come prima, nessuna richiesta in più.
 ROLLBACK: 104-...-ROLLBACK.sql (editor; le voci di manodopera aggiunte restano voci normali).
+Dopo sql/111 (F16.33 prezzo a mercato: storico dei prezzi, semaforo delle voci e delle offerte,
+due offerte sopra 5.000 €, prezzo di riferimento del titolare, segnale delle voci di listino con la
+MODIFICA PREZZI; piano del titolare e vincoli di Erika del 03/12/2026; DA ESEGUIRE: preparato e
+provato il 04/12 su una copia del database locale (con sql/92, senza 94/95/96/104 come la
+produzione); in produzione dopo la pubblicazione del sito, il backup (sql/BACKUP.md), l'anteprima
+e "CONFERMATO DA TOLI: sql/111" (nessuna parola di cancellazione: va anche dal server MCP), poi il
+-REGISTRO-CANCELLAZIONI dall'editor; richiede 07, 62, 67; NON richiede 92, 94, 95, 96, 104; F16.13
+(offerte strutturate con il costo arrivato) NON fatta: quando ci sarà entra come quarta fonte).
+NULLA DI GIÀ FATTO SI TOCCA: nessun UPDATE/INSERT di prodotti, preventivi, voci, offerte, DDT o
+fatture; nessuna colonna aggiunta; solo letture e segnali, mai un prezzo automatico né un blocco
+(provato: impronte md5 di catalogo, preventivi, voci, offerte, ddt_righe, fatture, fatture_righe
+identiche prima e dopo il file). STORICO (storico_prezzi_calcolo, interna): voce_accettata (voci dei
+preventivi accettato o in_attesa_anticipo non sostituiti; costo e prezzo netto dopo sconto di
+Acquisti e sconto della voce; data = esito o emissione), fattura (righe delle fatture emesse, tipo
+fattura; prezzo netto dello sconto della riga; prodotto dalla riga del DDT con la stessa
+descrizione), offerta_fornitore (preventivi_fornitori con prezzo e stato risposta_ricevuta o
+selezionato, prezzo unico dell'offerta). CHIAVE: p:<prodotto> (preventivi_voci.prodotto_id di sql/95
+se c'è, letto con to_jsonb così il file vale anche senza; oppure descrizione = articolo unico del
+catalogo), d:<descrizione minuscola, spazi uniti>|<unità> (unita_prezzo: NR, pz, cad → pz; mq → m²;
+metri → ml; a corpo), t:<tipologia> per le offerte. CLASSE di quantità (classe_quantita_prezzo): 1-9,
+10-99, 100+, corpo. TABELLA NUOVA prezzi_riferimento (chiave unica, descrizione, unita_misura,
+costo_riferimento, prezzo_riferimento (almeno uno), nota, confermato_il, confermato_da,
+confermato_da_nome, creato_il, aggiornato_il; vincolo prezzi_riferimento_check): RLS, policy
+prezzi_riferimento_lettura (titolare e commerciale), grant solo select (scrive solo la RPC), 10 righe
+nella matrice, registro delle azioni (delete nel -REGISTRO-CANCELLAZIONI). VISTA storico_prezzi
+(security_invoker, ultimi 12 mesi) = storico_prezzi_righe(365). REGOLE NUOVE (gruppo margini, ordine
+100-107, NON in REGOLE_PREDEFINITE di js/01; il sito sa che sql/111 c'è da offerte_doppie_sopra_euro):
+offerte_doppie_sopra_euro 5000, prezzo_mercato_tolleranza_perc 10, prezzo_mercato_campioni_minimi 3,
+prezzo_mercato_giorni 180, prezzo_mercato_listino_giorni 365, prezzo_mercato_margine_perc 30,
+prezzo_mercato_rischio_perc 50, prezzo_riferimento_validita_giorni 180. RPC (titolare e commerciale,
+42501 agli altri anche da console; anon no): storico_prezzi_righe(giorni), prezzo_mercato_voci
+(preventivo, voci jsonb [{k, descrizione, unita_misura, quantita, prodotto_id, costo_unitario,
+prezzo_netto}]) → jsonb {regole, voci [chiave, classe, campioni e max del costo, campioni e min del
+prezzo (6 mesi, voci accettate), mediana e campioni del mercato (12 mesi, voci accettate e fatture),
+fascia = prezzo_cliente del prodotto, semaforo_costo, semaforo_vendita, segnale_listino
+(lasciando_margine | rischio_cliente | in_linea | nessun_riferimento), riferimento con
+da_riconfermare], offerte [semaforo sulle offerte della stessa tipologia di altri preventivi],
+gruppi_sopra_soglia [tipologie con offerta oltre 5.000 € e meno di 2 offerte]}; il preventivo aperto
+non entra nel proprio confronto; salva_prezzo_riferimento(chiave, descrizione, unità, costo, prezzo,
+nota) SOLO titolare (upsert, data di oggi = riconferma). SEMAFORO: costo > max × (1 + 10%) giallo,
+prezzo < min × (1 − 10%) giallo, meno di 3 campioni = riferimento del titolare se c'è, altrimenti
+grigio; listino: fascia < mediana × 0,70 "stai lasciando margine", > mediana × 1,50 "rischio di
+perdere il cliente". SCELTE DA CONFERMARE DA TOLI: "gruppo" dei 5.000 € = tipologia dell'offerta;
+l'OK del titolare non si registra (l'avviso resta, solo avviso); offerte confrontate sul prezzo
+totale (senza quantità fino a F16.13); Acquisti vede i prezzi di tutti i preventivi accettati; classi
+1-9 / 10-99 / 100+; fascia = prezzo cliente del catalogo. Nel sito: js/138-prezzo-mercato.js (dopo
+js/137, prima di js/19): riga "📊 Mercato" sotto ogni voce (htmlPrezzoMercatoVoce in
+disegnaVociPreventivo di js/18c, aggiornata mentre si scrive da aggiornaCampoVocePreventivo con
+semaforoMercatoVoce, gemella dei conti del database; nuova voce o descrizione cambiata = rilettura
+dopo 0,9 s), avviso giallo dei 5.000 € in cima all'editor (pvv-mercato-avvisi) e nella scheda dei
+fornitori (renderFornitoriPreventivo avvolta: semaforo sotto il prezzo di ogni offerta, avviso
+pvf-mercato-due-offerte), finestra m-storico-prezzi ("📈 Storico": righe della chiave; per il
+titolare "📌 Prezzo di riferimento" con "💾 Salva riferimento" / "✓ Salva e riconferma");
+renderCostiPreventivo avvolta per la lettura. Guide info-com-58, info-tit-104. Prove:
+111-prezzo-mercato-PROVA.sql (supabase_admin, copia: PROVA sql/111 OK; fonti, rifiutati e bozze
+esclusi, 6 e 12 mesi, classi, 3 a 1.000 € e 1.300 € giallo, 1.100 € verde, prezzo sotto il minimo,
+fascia 4,10 / mediana 7 "lasciando margine", 10,51 rischio, 4,90 in linea, offerte gialla e grigia,
+avviso 5.000 € che sparisce con la seconda offerta, riferimento e da riconfermare, permessi di
+Acquisti, rappresentante, tecnico, anon; con sql/95 anche prodotto_id); ROLLBACK con schema identico
+(pg_dump) e impronte identiche; test/prezzo-mercato.spec.js (Acquisti anche a 390 px, titolare,
+rappresentante e tecnico da console; copia con SMOKE_REST_URL e SMOKE_DB_NAME) TUTTO OK con sql/111
+e con PREZZO_MERCATO_SENZA_SQL=1 dopo il rollback; regressioni ricarico-scaglioni, fasce-prodotti,
+annulla-preventivo e smoke; matrice dei permessi TUTTO OK con sql/111. Senza sql/111: tutto come
+prima, nessuna richiesta in più. ROLLBACK: 111-...-ROLLBACK.sql (editor; si perdono solo i
+riferimenti del titolare).
 Dopo sql/303 (R.57a del Regista, controllo di testi e nomi file; DA ESEGUIRE:
 backup, "CONFERMATO DA TOLI: sql/303", file (senza drop né delete: la policy si crea solo se manca),
 -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo: tutto true; provato in
