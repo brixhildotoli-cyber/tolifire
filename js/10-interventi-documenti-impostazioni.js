@@ -570,7 +570,7 @@ async function salvaRegoleImpostazioni(){
   if(!modifiche.length){toast('Nessuna regola cambiata','ok');return;}
   const motivo=String(v('si-regole-motivo')||'').trim().slice(0,500)||null;
   const bt=ge('si-regole-salva');if(bt)bt.disabled=true;
-  let salvate=0;
+  let salvate=0,rifiutataProva=false;
   const chiaviSalvate=[];
   try{
     for(const [i,m] of modifiche.entries()){
@@ -578,7 +578,7 @@ async function salvaRegoleImpostazioni(){
       // prodotti accesi e lancia la prova del 29% (F16.38): se rifiuta, qui il suo messaggio
       const {error}=await db.rpc('salva_regola',{p_chiave:m.r.chiave,p_valore:m.n,p_nota:motivo});
       // F16.38 (sql/116): rifiuto della prova del 29% → finestra con il caso e il motivo per salvare lo stesso (js/141)
-      if(error&&error.hint==='prova_29_uscita'&&typeof apriProvaUscita29==='function'){apriProvaUscita29(error,modifiche.slice(i),motivo);break;}
+      if(error&&error.hint==='prova_29_uscita'&&typeof apriProvaUscita29==='function'){rifiutataProva=true;apriProvaUscita29(error,modifiche.slice(i),motivo);break;}
       if(error){toast('“'+m.r.descrizione+'”: '+error.message,'err');break;}
       salvate++;chiaviSalvate.push(m.r.chiave);
     }
@@ -589,6 +589,9 @@ async function salvaRegoleImpostazioni(){
     const mo=ge('si-regole-motivo');if(mo)mo.value='';
   }
   svuotaCacheRegole();
+  // Rifiuto della prova del 29%: non ridisegnare, così con Annulla restano
+  // scritti i valori non salvati (la finestra di js/141 ricarica dopo il salvataggio)
+  if(rifiutataProva)return;
   await loadImp(); // rilegge anche le 4 colonne di impostazioni e ridisegna
 }
 async function apriRegistroRegole(){
