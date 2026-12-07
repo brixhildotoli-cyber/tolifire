@@ -38,6 +38,10 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
 - basi_operative (dopo sql/115, F16.37, DA ESEGUIRE: basi da cui partono le uscite, interna o
   subappaltatore locale con subappaltatore_id -> subappaltatori; lettura ai 5 ruoli della calcolatrice
   dell'uscita, scrittura solo titolare, niente cancellazioni; vedi "Dopo sql/115")
+- attribuzioni_cliente, zone_esclusive, richieste_sconto_venditore (dopo sql/120, F16.42, DA ESEGUIRE:
+  storico del venditore del cliente (clienti.rappresentante_id resta il venditore attuale), zone in
+  esclusiva degli agenti, sconti sotto il minimo chiesti al titolare; lettura titolare e rappresentante
+  per le sue righe (richieste solo titolare), scrittura solo da trigger e RPC; vedi "Dopo sql/120")
 
 Dopo sql/69 (F14.14 assenze del personale, ESEGUITO il 05/11 con il -VINCOLO, backup pre69, richiede 07, 35, 47,
 63; 67 facoltativo; poi il file -VINCOLO dall'editor): nessuna tabella
@@ -4176,6 +4180,110 @@ capo tecnico e tecnico 42501 da console) TUTTO OK con sql/118 e con CONTRATTO_SE
 fasce-prodotti.spec.js (il caso "contratto non letto" ora rompe anche fascia_cliente) e smoke TUTTO OK con
 sql/118; matrice dei permessi TUTTO OK. ROLLBACK: 118-...-ROLLBACK.sql (editor: drop delle tre colonne,
 che perdono i valori scritti; query per salvarli prima; i file restano nel bucket).
+Dopo sql/120 (F16.42 agenti: attribuzione del cliente e sconti sotto il minimo; piano del titolare, decisioni
+di Toli E10 ed E12, vincoli di Erika del 07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del
+database locale con sql/94 e 95; in produzione dopo la pubblicazione del sito (js/143), il backup (sql/BACKUP.md),
+l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/120"; il file NON ha drop né delete (editor o server MCP), poi
+120-...-REGISTRO-CANCELLAZIONI dall'editor; CONTROLLO in fondo (atteso tabelle 3, rls 3, policy 3, regole 2, funzioni
+15, trigger 4, cancellazioni_registrate 3, periodi = clienti_con_venditore dell'anteprima, aperti_uguali true,
+richieste 0, zone 0, anon false, sito true, interne_chiuse true, scrittura_sito false); richiede 07, 58, 62, 65, 67,
+73, 92, 161, 309 (si ferma da solo se manca qualcosa); 94 e 95 facoltativi (tipo_provvigione del prodotto e
+prodotto_id della voce; senza, la voce si riconosce dalla descrizione uguale a un prodotto, altrimenti 5%).
+NULLA DI GIÀ FATTO SI TOCCA: clienti.rappresentante_id resta il venditore attuale; policy di sql/08 e sql/161,
+assegna_rappresentante_cliente (sql/58), sconto del rappresentante (sql/258, 309), rifiuto sotto il minimo (sql/92),
+sblocco del titolare (sql/92, 310) identici; nessuna funzione esistente ridefinita; nessun UPDATE di clienti,
+preventivi, voci, fatture (provato: impronte md5 di clienti e preventivi identiche prima e dopo il file e dopo il
+rollback; schema dopo il ROLLBACK identico con pg_dump). TABELLE NUOVE (RLS, grant solo select, 30 righe nella
+matrice, registro delle azioni insert/update nel file e delete nel -REGISTRO-CANCELLAZIONI):
+attribuzioni_cliente (id, cliente_id -> clienti on delete cascade, venditore_id -> utenti on delete set null,
+venditore_nome, dal, al, origine esistente | assegnazione, note, modificato_da/_nome/_il, creato_il,
+aggiornato_il; indice unico: un solo periodo aperto per cliente): policy attribuzioni_cliente_lettura (titolare
+e rappresentante con rappresentante_gestito(venditore_id)); nasce con una riga per ogni cliente col venditore
+(dal = creato_il del cliente, origine esistente); trigger trg_clienti_zz_attribuzione (AFTER INSERT OR UPDATE OF
+rappresentante_id su clienti: chiude il periodo aperto fino a ieri, o a oggi se è nato oggi, e ne apre uno da
+oggi; non ferma MAI il salvataggio del cliente: in caso di errore solo un warning nel log). zone_esclusive (id,
+venditore_id -> utenti, venditore_nome, zona, stato concessa | non_concessa, dal, al, fatturato, motivo,
+deciso_da/_nome, creato_il, aggiornato_il; una sola esclusiva aperta per zona): policy zone_esclusive_lettura
+(titolare e rappresentante per le sue). richieste_sconto_venditore (id, preventivo_id -> preventivi on delete
+cascade, cliente_id, venditore_id/_nome, sconto_perc, sconti_voci jsonb = sconto finale di TUTTE le voci,
+motivo, imponibile_prima/_dopo, sconto_importo, sconto_effettivo_perc, pavimento, sotto_pavimento,
+provvigione_perc/_prima/_dopo/_scalata, margine_dopo_perc, stato in_attesa | approvata | rifiutata | annullata,
+avviso_id, esito_motivo, sblocco_fino_a, deciso_da/_nome/_il; una sola in attesa per preventivo): policy
+richieste_sconto_venditore_lettura SOLO titolare (pavimento e margine). REGOLE NUOVE (contratti_prezzi, unità
+numero, NON in REGOLE_PREDEFINITE di js/01; il sito sa che sql/120 c'è da attribuzione_cliente_mesi):
+attribuzione_cliente_mesi 24, esclusiva_zona_dopo_mesi 12. CONTI: zona del cliente = provincia, se vuota
+provincia di fatturazione, se vuota città (maiuscole); prima fattura incassata = la prima fattura emessa e
+pagata dal giorno di inizio del periodo, data dell'incasso = data_pagamento, o l'ultimo pagamento, o
+l'emissione; protetto fino al = incasso + 24 mesi (solo informazione). Provvigione per riga
+(provvigione_venditore_preventivo): venditore = periodo in corso alla data del preventivo (data_emissione o
+creato_il), anche se il preventivo l'ha fatto l'ufficio; aliquota 10% (provvigione_manutenzione_perc) se il
+preventivo è di un contratto (clienti_periodicita o rinnovi, come sql/92) o se il prodotto della voce ha
+tipo_provvigione 'manutenzione' (sql/94), 0 se provvigionabile false o nessun venditore, altrimenti 5%
+(provvigione_forniture_perc); imponibile della riga = q × prezzo al cliente, meno lo sconto della voce, meno lo
+sconto sul totale (arrotondato per riga); pavimento della riga = costo con la riserva / (1 − 29% − aliquota).
+SOLO MOSTRATA: il blocco del 29% resta quello di sql/92 (aliquota del preventivo intero). Sconto ipotetico
+(sconto_venditore_calcolo, interna): stessi controlli e stesso ordine di applica_sconto_preventivo_voci, rifiuto =
+controllo_sconto_preventivo di sql/92, margine e pavimento = calcolo_prezzo_preventivo (come sql/310: base ×
+(100 − sconto effettivo − 0,005)), provvigione_dopo = imponibile scontato × aliquota di sql/92, sotto_pavimento =
+pavimento − imponibile scontato (mai sotto 0), provvigione_scalata = provvigione_dopo − sotto_pavimento (mai sotto
+0). Esempio (PROVA e test): costo 50 + 40, prezzo 170, 5% → pavimento 140,45; sconto 20% = 136,00, margine 26,83%,
+4,45 sotto, provvigione da 6,80 a 2,35. RPC del sito (security definer, search_path vuoto; anon nessun execute):
+attribuzione_cliente_scheda(cliente) (titolare; rappresentante con cliente_visibile, solo i suoi periodi, senza
+chi ha modificato; avvisi al titolare: periodo chiuso con il venditore ancora sul cliente, periodo in corso di un
+altro, cliente nuovo di una zona in esclusiva), imposta_attribuzione_cliente(id, dal, al, note) (titolare: niente
+periodi sovrapposti, un solo aperto; NON cambia clienti.rappresentante_id), provvigione_venditore_preventivo(id)
+(titolare e Acquisti con costi e pavimenti; rappresentante del cliente o del preventivo senza), anteprima_sconto_
+venditore(id, sconto, sconti_voci) (rappresentante come sql/310 e titolare; al rappresentante senza pavimento e
+margine), chiedi_sconto_venditore(id, sconto, sconti_voci, motivo) (solo rappresentante; preventivo inviato al
+rappresentante, motivo 3-1000, solo se lo sconto è davvero sotto il minimo; la richiesta in attesa precedente si
+annulla; decisione al titolare con apri_decisione_titolare('decisione_sconto_venditore', testo con i numeri,
+imponibile, 'richieste_sconto_venditore', id)), decidi_sconto_venditore(id, approva, motivo) (titolare: approvata
+= sblocca_margine_preventivo di sql/92 fino al margine dopo lo sconto meno 0,01, o lo sblocco già più basso, con
+il motivo "Sconto del venditore approvato: …"; numeri rifatti e salvati; la decisione si chiude con
+segna_avviso_fatto e l'esito; avviso esito_sconto_venditore al venditore), richieste_sconto_venditore_elenco(
+preventivo) (titolare tutte, rappresentante le sue; da_applicare = approvata, preventivo ancora inviato al
+rappresentante e sconto non ancora rimesso dopo la decisione), proposte_esclusiva_zona() (titolare: per ogni
+rappresentante attivo con il primo periodo più vecchio di 12 mesi, senza esclusiva in corso e senza un "non ora"
+degli ultimi 12 mesi, la zona col fatturato più alto degli ultimi 12 mesi (fatture emesse dei clienti suoi alla
+data della fattura, note di credito in meno); zone concesse; clienti nuovi delle zone (ultimi 90 giorni, dopo
+l'inizio dell'esclusiva) con un altro venditore o senza), decidi_esclusiva_zona(venditore, zona, concedi, dal,
+motivo, fatturato) e revoca_esclusiva_zona(id, motivo) (titolare, motivo obbligatorio). Interne: zona_cliente,
+attribuzione_cliente_alla_data, prima_fattura_incassata, sconto_venditore_calcolo, trg_clienti_attribuzione.
+SITO: js/143-agenti-attribuzione.js (dopo js/142, prima di js/19; finestre create da sé m-ag-date, m-ag-sconto,
+m-ag-zone, m-ag-richieste): js/09 riquadro «🤝 Venditore del cliente» nella scheda del cliente (tab Info, sopra
+«Modifica cliente») per titolare e rappresentante, «✏️ Date» del titolare; js/18 riquadro «🤝 Venditore e
+provvigione» nel riepilogo del preventivo (titolare, Acquisti, rappresentante; pavimento della riga solo a
+titolare e Acquisti); js/69 dopo il rifiuto dello sconto per il margine (messaggio "serve lo sblocco del
+titolare", il rifiuto resta com'è) finestra «🙋 Chiedi lo sconto al titolare» con imponibile, provvigione oggi e
+con lo sconto, parte sotto il minimo e provvigione se approva; nelle schede di «I miei preventivi» lo stato della
+richiesta e «🏷️ Applica lo sconto approvato» (applica_sconto_preventivo_voci con i valori della richiesta, poi il
+PDF rifatto come sempre); js/60 tipo di decisione decisione_sconto_venditore (✅ Approva / ❌ Rifiuta con il motivo,
+«📄 Apri il preventivo»); fonti di Cosa tocca a me 'esclusiva-zona' (titolare, anche in ⚖️ Decisioni: ✅ Concedi /
+✋ Non ora / Revoca, «👤 Assegna a …» con assegna_rappresentante_cliente di sql/58 solo se il cliente non ha
+venditore) e 'sconti-approvati' (rappresentante). Guide info-tit-110, info-rap-55. Senza sql/120 (regola
+assente): nessun riquadro, nessuna finestra, nessuna fonte, nessuna richiesta in più (provato).
+SCELTE DICHIARATE / DOMANDE PER TOLI: provvigione scalata = solo la parte di sconto sotto il pavimento (non tutto lo
+sconto); zona = provincia (poi provincia di fatturazione, poi città); fatturato dell'esclusiva = fatture emesse
+degli ultimi 12 mesi; mandato iniziato = primo periodo del venditore (i clienti di oggi partono dalla data di
+creazione del cliente: il titolare corregge con «✏️ Date»); 24 mesi dalla prima fattura incassata dal giorno di
+inizio del periodo, solo informazione (nessun cliente torna libero da solo); periodo chiuso con il venditore
+ancora sul cliente = solo avviso; il blocco del margine resta con l'aliquota del preventivo intero (5% o 10%), la
+provvigione per riga è solo mostrata (F16.43); il titolare non chiede a sé stesso (il suo sconto vale già da
+sblocco, sql/310); decide solo il titolare (nessuna delega per questo tipo).
+PROVE: 120-...-PROVA.sql (supabase_admin sulla copia con 94 e 95: PROVA sql/120 OK due volte, 90 controlli:
+periodi di partenza, trigger di inserimento, cambio e tolto, altre modifiche senza storico, date del titolare,
+rappresentante/scrittura diretta rifiutati, scheda di titolare, rappresentante, non suo, segreteria, anon;
+provvigione per riga 10%/5% con pavimenti 84,43 e 62,42, rappresentante senza costi, Acquisti, tecnico e
+segreteria rifiutati; sconto del 20% fermato come prima, anteprima 136/6,80/4,45/2,35, richiesta non necessaria,
+senza motivo, titolare e tecnico rifiutati, decisione aperta con i numeri, tabella illeggibile al rappresentante,
+approvazione con sblocco di sql/92 e avviso al venditore, sconto applicato con la RPC di sempre, da_applicare,
+rifiuto senza cambi, sconto sulla voce, sql/310 invariato; esclusiva: proposta LU 900.000, nessuna esclusiva da
+sola, protetto fino al +24 mesi, concessa, doppia rifiutata, cliente nuovo segnalato senza assegnarlo, avviso
+nella scheda, lettura del rappresentante e della segreteria, revoca, non ora; registro delle azioni); ROLLBACK
+con schema identico (pg_dump) e impronte identiche; test/agenti-attribuzione.spec.js (titolare, rappresentante a
+390 px, segreteria e tecnico rifiutati da console e dal database; SMOKE_REST_URL e SMOKE_DB_NAME della copia)
+TUTTO OK con sql/120 e con AGENTI_SENZA_SQL=1 dopo il rollback; regressioni sconto-rappresentante,
+sconto-per-voce, ricarico-scaglioni TUTTO OK con e senza sql/120; matrice dei permessi TUTTO OK con e senza.
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup

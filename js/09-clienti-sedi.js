@@ -177,6 +177,8 @@ if (!erroreClienteAggiornato && clienteAggiornato) {
         : ''
     }
 
+    ${typeof htmlAttribuzioneClienteBox === 'function' ? htmlAttribuzioneClienteBox() : ''}
+
     ${
       puoModificare
         ? `<div style="margin-top:14px;display:flex;gap:8px">
@@ -187,6 +189,8 @@ if (!erroreClienteAggiornato && clienteAggiornato) {
         : ''
     }
   `;
+  // F16.42 (js/143, sql/120): venditore del cliente, periodi e 24 mesi
+  if (typeof caricaAttribuzioneCliente === 'function') caricaAttribuzioneCliente(id).catch(function(e) { console.warn('Venditore del cliente:', e); });
   // 20/11: email e richieste dal sito del cliente (js/112)
   caricaRichiesteSitoCliente(id, 'cd-richieste-sito').catch(function(e) { console.warn('Richieste del cliente:', e); });
   // F19.12 (sql/169, js/121): DUVRI di ogni sede

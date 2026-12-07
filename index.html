@@ -3687,6 +3687,24 @@
       </div>
       <div class="al2 i">Fino all'aggiornamento del database il riquadro non compare e tutto funziona come prima.</div>
 
+      <h4 id="info-rap-55">55. 🤝 I tuoi clienti, la provvigione e lo sconto chiesto al titolare</h4>
+      <p>
+        Nella scheda del cliente (tab Info) c'è il riquadro <b>🤝 Venditore del cliente</b>: da quando il cliente è tuo, la prima fattura incassata e fino a quando resta tuo.
+      </p>
+      <ul>
+        <li>Il cliente resta tuo per <b>24 mesi dalla prima fattura incassata</b>, anche se ordina direttamente all'ufficio: nella scheda del preventivo il riquadro <b>🤝 Venditore e provvigione</b> dice «Preventivo fatto dall'ufficio: la provvigione resta del venditore del cliente».</li>
+        <li>Provvigione uguale per venditore interno (a partita IVA) ed esterno: <b>10%</b> sulle voci di manutenzione ordinaria, <b>5%</b> su straordinari e forniture. Il riquadro mostra l'aliquota di ogni riga e la provvigione stimata.</li>
+        <li>Se lo sconto che scrivi porta il margine sotto il minimo, il gestionale lo ferma come sempre. Subito dopo si apre <b>🙋 Chiedi lo sconto al titolare</b>: vedi l'imponibile scontato, la tua provvigione ricalcolata e la parte di sconto sotto il minimo che si toglie dalla tua provvigione. Scrivi il motivo e premi <b>🙋 Manda la richiesta al titolare</b>.</li>
+        <li>Quando il titolare approva ti arriva l'avviso e in «I miei preventivi» (e in Cosa tocca a me) compare <b>🏷️ Applica lo sconto approvato</b>: lo sconto si applica e il PDF per il cliente si rifà da solo.</li>
+        <li>Le date del mandato e le zone in esclusiva le decide il titolare: tu le vedi solo.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Preventivo da 170,00 € (controlli ed estintori), sconto del 20%: il gestionale lo ferma. In «Chiedi lo sconto al titolare» leggi: imponibile 136,00 €, provvigione 6,80 € con lo sconto, 4,45 € sotto il minimo, <b>provvigione se il titolare approva: 2,35 €</b>. Mandi la richiesta con il motivo; approvata, premi «🏷️ Applica lo sconto approvato».
+      </div>
+      <div class="al2 w">Senza l'approvazione lo sconto sotto il minimo non si applica e il PDF per il cliente resta quello di prima: non promettere lo sconto al cliente prima della risposta del titolare.</div>
+      <div class="al2 i">Fino all'aggiornamento del database i riquadri e la richiesta non compaiono e tutto funziona come prima.</div>
+
       </div>
 
       <h4>Regole pratiche</h4>
@@ -7800,6 +7818,25 @@
       <div class="al2 w">Nessun prezzo cambia da solo: il controllo segnala e basta. Il prezzo nuovo vale solo dopo la tua scelta e solo dalla data che scrivi. Le voci non collegate a un prodotto del catalogo non hanno un costo da controllare.</div>
       <div class="al2 w">I contratti di oggi partono senza clausola (va segnata con <b>✏️ Clausola e durata</b> se il contratto la prevede). Al rinnovo i prezzi non si ricalcolano dalle fasce: restano quelli in vigore.</div>
       <div class="al2 i">Fino all'aggiornamento del database il riquadro e la riga in Decisioni non compaiono e tutto funziona come prima.</div>
+
+      <h4 id="info-tit-110">110. 🤝 Agenti: venditore del cliente, provvigioni, sconti sotto il minimo e zone</h4>
+      <p>
+        Il venditore sul cliente resta quello di sempre (chi vede il cliente non cambia). In più il gestionale tiene lo <b>storico</b>: nella scheda del cliente (tab Info) il riquadro <b>🤝 Venditore del cliente</b> mostra ogni periodo (dal, al), la prima fattura incassata e fino a quando il cliente resta del venditore (<b>24 mesi</b> dalla prima fattura incassata, anche se ordina all'ufficio).
+      </p>
+      <ul>
+        <li><b>✏️ Date</b>: correggi l'inizio e la fine del mandato. Le date non cambiano il venditore sul cliente: per cambiarlo usa la scheda del cliente come sempre (il periodo nuovo nasce da solo).</li>
+        <li>A fine mandato la provvigione vale solo sugli incassi delle fatture già emesse: il riquadro te lo ricorda se sul cliente c'è ancora il venditore con il periodo chiuso.</li>
+        <li>Nella scheda del preventivo il riquadro <b>🤝 Venditore e provvigione</b> mostra per ogni riga l'aliquota (<b>10%</b> manutenzione ordinaria, <b>5%</b> straordinari e forniture, uguali per interno ed esterno), la provvigione e il pavimento della riga. Il blocco del margine del 29% dopo la provvigione resta quello di sempre.</li>
+        <li><b>Sconto sotto il minimo</b>: se il venditore lo chiede, in <b>⚖️ Decisioni</b> trovi «🏷️ Sconto sotto il minimo chiesto dal venditore» con imponibile, margine, parte sotto il pavimento e provvigione scalata. <b>✅ Approva</b> (con il motivo) dà lo sblocco del margine come sempre e salva la provvigione scalata; <b>❌ Rifiuta</b> non cambia niente. <b>📄 Apri il preventivo</b> per vedere le voci.</li>
+        <li><b>Zone in esclusiva</b> (Decisioni e Cosa tocca a me, «🗺️ Zone in esclusiva degli agenti»): nessuna all'avvio; dopo un anno di mandato ti proponiamo la zona dove l'agente ha fatturato di più. <b>✅ Concedi l'esclusiva</b> o <b>✋ Non ora</b> (torna fra 12 mesi), sempre con il motivo; <b>Revoca</b> quando serve. I clienti nuovi della zona ti vengono segnalati: <b>👤 Assegna a …</b> solo se il cliente non ha venditore, altrimenti decidi dalla scheda.</li>
+        <li>I 24 mesi e i 12 mesi dell'esclusiva sono nelle <b>Regole</b> (Prezzi: contratti, giri e venditori).</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Cliente del venditore da 6 mesi che chiede all'ufficio controlli ed estintori: il riquadro mostra il controllo al 10% (pavimento della riga 84,43 €) e gli estintori al 5% (pavimento 62,42 €). Il venditore chiede il 20% di sconto su 170,00 €: margine 26,83%, 4,45 € sotto il pavimento. Se approvi, la sua provvigione passa da 6,80 € a 2,35 €.
+      </div>
+      <div class="al2 w">Nessun cliente si sposta da solo e nessuna esclusiva si dà da sola: il gestionale propone e segnala, decidi tu.</div>
+      <div class="al2 i">Fino all'aggiornamento del database i riquadri e le righe in Decisioni non compaiono e tutto funziona come prima.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -13703,6 +13740,7 @@
 <script defer src="js/140-basi-operative.js?v=202612071459"></script>
 <script defer src="js/141-prova-29-uscita.js?v=202612071459"></script>
 <script defer src="js/142-prezzi-bloccati.js?v=202612071459"></script>
+<script defer src="js/143-agenti-attribuzione.js?v=202612071459"></script>
 <script defer src="js/19-init.js?v=202612071459"></script>
 
 

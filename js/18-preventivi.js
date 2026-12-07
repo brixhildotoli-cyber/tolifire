@@ -138,6 +138,7 @@ async function openPreventivoDetail(preventivoId) {
     ` : ''}
 
 <div id="pvd-sconto"></div>
+<div id="pvd-provvigione-venditore"></div>
 
 ${cardEsitoPreventivo(preventivo)}
 
@@ -363,6 +364,8 @@ ${ROLE === 'titolare' ? `
   if (typeof caricaSchedaOggetto === 'function') await caricaSchedaOggetto('preventivo', preventivo, 'pvd-scheda-oggetto');
   // sql/258: sconto del rappresentante (js/69; senza sql/258 non mostra nulla)
   if (typeof caricaScontoPreventivoDettaglio === 'function') caricaScontoPreventivoDettaglio(preventivo, 'pvd-sconto');
+  // F16.42 (js/143, sql/120): provvigione del venditore per riga (solo da leggere)
+  if (typeof caricaProvvigioneVenditorePreventivo === 'function') caricaProvvigioneVenditorePreventivo(preventivo, 'pvd-provvigione-venditore');
   gotoPage('preventivo-detail');
   
 }

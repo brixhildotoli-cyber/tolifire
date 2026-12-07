@@ -159,6 +159,8 @@ async function caricaScontiRappresentante(contenitore) {
     const el = posti.find(function(x) { return x.dataset.preventivo === p.id; });
     if (el) el.innerHTML = htmlScontoRappresentante(p);
   });
+  // F16.42 (js/143, sql/120): stato degli sconti chiesti al titolare
+  if (typeof aggiungiRichiesteScontoVenditore === 'function') await aggiungiRichiesteScontoVenditore(posti);
 }
 
 function htmlScontoRappresentante(p) {
@@ -419,7 +421,12 @@ async function salvaScontoRappresentante(togli) {
       : await db.rpc('applica_sconto_preventivo', {
           p_preventivo: id, p_sconto: s, p_motivazione: motivo || null
         });
-    if (error) { toast('Sconto non salvato: ' + error.message, 'err'); return; }
+    if (error) {
+      toast('Sconto non salvato: ' + error.message, 'err');
+      // F16.42 (js/143, sql/120): sconto sotto il minimo → richiesta al titolare
+      if (!togli && typeof offriRichiestaScontoVenditore === 'function') await offriRichiestaScontoVenditore(id, s, vociFin, motivo, error);
+      return;
+    }
     closeM('m-sconto-rappresentante');
     const attivo = s > 0 || maxVoci > 0;
     toast(attivo
