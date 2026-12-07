@@ -26,6 +26,9 @@
 // la scheda lo suggerisce a titolare e capo tecnico.
 // Senza sql/40: avviso "non ancora attivo" nella scheda, nessuna lista.
 // Finestra m-rinnovo-contratto (id rnc-).
+// F16.41 (sql/119): sotto il preventivo del contratto il riquadro «🔒 Prezzi
+// bloccati del contratto» di js/142 (titolare, segreteria, rappresentante).
+// Collegando un preventivo il database copia le sue voci in prezzi_contratto.
 // =====================================================================
 
 const RUOLI_ESITO_RINNOVO = ['titolare', 'segreteria', 'capo_tecnico', 'rappresentante'];
@@ -206,9 +209,12 @@ async function caricaContrattoManutenzione(cliId, perio) {
 
   // F16.40 (sql/118): tipo, valore annuo, contratto firmato e fascia del cliente
   const htmlSoglia = typeof htmlContrattoSoglia === 'function' ? htmlContrattoSoglia(cliId, perio) : '';
-  box.innerHTML = htmlSoglia + htmlPreventivo + '<div id="perio-rinnovo-box" style="margin-top:12px"></div>';
+  // F16.41 (sql/119): prezzi bloccati del contratto (js/142); senza sql/119 niente
+  const htmlBloccati = typeof htmlPrezziBloccatiBox === 'function' ? htmlPrezziBloccatiBox(perio) : '';
+  box.innerHTML = htmlSoglia + htmlPreventivo + htmlBloccati + '<div id="perio-rinnovo-box" style="margin-top:12px"></div>';
   await caricaRinnovoContrattoScheda(cliId, perio);
   if (htmlSoglia && typeof caricaFasciaClienteScheda === 'function') await caricaFasciaClienteScheda(cliId, perio);
+  if (htmlBloccati) await caricaPrezziBloccatiScheda(cliId);
 }
 
 async function caricaRinnovoContrattoScheda(cliId, perio) {

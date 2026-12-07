@@ -16,6 +16,9 @@ ddt, ddt_righe, prodotti_catalogo, cicli_pianificati, clienti_periodicita,
 calendario_personale, impostazioni, utenti
 (clienti_periodicita: dopo sql/118, F16.40, DA ESEGUIRE, anche tipo_contratto, valore_annuo e
 documento_firmato_path; RPC fascia_cliente; vedi "Dopo sql/118")
+prezzi_contratto (dopo sql/119, F16.41, DA ESEGUIRE: prezzi bloccati del contratto, una riga per voce
+del preventivo collegato a clienti_periodicita (D1) e per periodo; lettura solo titolare, si scrive solo con
+le RPC; segreteria e rappresentante leggono con prezzi_bloccati_cliente; vedi "Dopo sql/119")
 
 Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
 - preventivi, preventivi_voci, preventivi_certificati
@@ -4173,6 +4176,95 @@ capo tecnico e tecnico 42501 da console) TUTTO OK con sql/118 e con CONTRATTO_SE
 fasce-prodotti.spec.js (il caso "contratto non letto" ora rompe anche fascia_cliente) e smoke TUTTO OK con
 sql/118; matrice dei permessi TUTTO OK. ROLLBACK: 118-...-ROLLBACK.sql (editor: drop delle tre colonne,
 che perdono i valori scritti; query per salvarli prima; i file restano nel bucket).
+Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
+D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
+locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup
+(sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/119"; il file NON ha drop né delete (editor o server
+MCP), poi 119-...-REGISTRO-CANCELLAZIONI dall'editor; CONTROLLO in fondo (atteso tabella 1, rls true, policy 1,
+regola 1, funzioni 16, trigger 3, cancellazioni_registrate 1, righe = voci_da_copiare dell'anteprima, decise 0,
+stessi_prezzi true, anon false, sito true, interne_chiuse true, scrittura_sito false; modello 1 con sql/98);
+richiede 07, 40, 62, 67, 92, 96, 118, 309 (si ferma da solo se manca qualcosa); 95 e 98 facoltativi). D1: il
+contratto resta la riga di clienti_periodicita, la tabella contratti NON si usa. TABELLA NUOVA prezzi_contratto
+(id, periodicita_id -> clienti_periodicita on delete cascade, cliente_id, preventivo_id -> preventivi, voce_id ->
+preventivi_voci on delete set null, prodotto_id, categoria, descrizione, unita_misura, quantita, ordinamento,
+prezzo, prezzo_prima, costo_riferimento, valido_dal, valido_fino, clausola_adeguamento (predefinito false),
+soglia_perc 5, preavviso_gg 30, origine preventivo | adeguamento | revisione_bando, sostituisce_id, decisione
+adeguamento | assorbi | non_rinnovare | revisione_bando, decisione_motivo, deciso_da/_nome/_il, assorbi_fino,
+margine_al_controllo, costo_al_controllo, lettera_il, lettera_da_nome, creato_il, aggiornato_il; vincolo
+prezzi_contratto_check; indice unico per contratto, preventivo, voce e valido_dal): RLS, policy
+prezzi_contratto_lettura (SOLO titolare, anche l'informatico, perché ci sono i costi), grant solo select (nessuna
+scrittura dal sito), 10 righe nella matrice, registro delle azioni (insert/update nel file, delete nel
+-REGISTRO-CANCELLAZIONI). Trigger trg_prezzi_contratto_prima (cliente dal contratto, campi fissi, blocco al
+massimo prezzi_bloccati_mesi mesi da valido_dal, appalto pubblico fino alla fine dell'appalto: 22023) e
+trg_clienti_periodicita_prezzi_contratto (AFTER INSERT OR UPDATE OF preventivo_id: collegando un preventivo le
+sue voci diventano righe; quelle vecchie restano). Si RIEMPIE da preventivi_voci (prezzo = quello di
+prezzi_contratto_cliente, costo_riferimento = costo della voce o costo_ultimo del prodotto, prodotto = voce.
+prodotto_id di sql/95 o l'unico prodotto con la stessa descrizione o con il codice nella descrizione, blocco
+da data_inizio_contratto per 12 mesi entro la fine del contratto) al collegamento, nel file per i contratti
+che hanno già il preventivo, e da prezzi_bloccati_cliente (titolare e segreteria), imposta_prezzi_bloccati e
+controllo_prezzi_contratto per le voci aggiunte dopo: nessuna riga esistente cambia. prezzi_contratto_cliente
+(sql/44, 258, 309) RIDEFINITA: stessi ruoli e controlli, il calcolo passa in prezzi_contratto_cliente_calcolo
+(cliente, data) interna, identico a sql/309 tranne il prezzo della voce quando l'ultima riga di prezzi_contratto
+con valido_dal <= oggi è un adeguamento o una revisione del bando (prezzo_unitario e prezzo_listino = prezzo
+deciso, sconto_voce_perc 0); NESSUNA CHIAVE NUOVA nel risultato. PROVATO: stesso risultato prima e dopo il file
+per ogni contratto della copia (8 contratti di prova con sconto sul totale, per voce, di Acquisti, senza voci,
+preventivo di un altro cliente, appalto: diff del testo restituito vuoto, anche dopo il rollback) e controllo
+stessi_prezzi (confronto con la versione di sql/309) per ogni cliente. REGOLA NUOVA prezzi_bloccati_mesi
+(contratti_prezzi, 12 mesi; il sito sa che sql/119 c'è da questa regola); riusate clausola_adeguamento_perc 5,
+clausola_adeguamento_preavviso_gg 30, tetto_aumento_annuo_perc 25 (sql/96), margine_minimo_totale 29 (sql/62) e
+aliquota_provvigione_preventivo (sql/92: 10% contratto di manutenzione con venditore, 0 senza). MODELLO PDF NUOVO
+lettera_adeguamento in modelli_pdf (se c'è sql/98; testi premessa e chiusura). CONTROLLO (solo segnalazioni,
+nessun prezzo cambia da solo): prezzi_contratto_conti(data, contratto, riga) interna sulle righe in vigore
+collegate a un prodotto con costo_ultimo: margine = (prezzo − costo_ultimo − prezzo × provvigione) / prezzo,
+segnalata se sotto il 29% o se il costo è salito oltre soglia_perc dal costo_riferimento (anche sopra il 29%),
+non se c'è già un prezzo futuro, assorbita fino a una data >= oggi, "non rinnovare" deciso nel periodo del
+contratto o contratto non rinnovato; prezzo proposto = il maggiore tra il pavimento costo / (1 − (29 +
+provvigione)/100) e il prezzo aumentato come il costo (oltre il tetto solo avviso); decorrenza minima
+dell'adeguamento oggi + preavviso con la clausola, senza dopo la fine del blocco (e con il preavviso); revisione
+del bando da domani. RPC del sito (security definer, search_path vuoto; anon nessun execute):
+prezzi_bloccati_cliente(cliente) (titolare, segreteria, rappresentante con cliente_visibile; righe con stato
+in_vigore | futuro | passato, impostazioni, lettere; costi e conti solo al titolare, motivo a titolare e
+segreteria, lettere a titolare e segreteria), controllo_prezzi_contratto() (titolare), decidi_prezzo_contratto
+(id, scelta, motivo, prezzo, decorrenza, assorbi_fino) (titolare: motivo obbligatorio; adeguamento e revisione
+del bando = riga nuova dalla decorrenza con prezzo_prima, la vecchia finisce il giorno prima; assorbi = assorbi_fino;
+non_rinnovare = solo nota, contratto_stato NON cambia; appalto pubblico solo assorbi o revisione_bando, gli altri
+non la revisione), imposta_prezzi_bloccati(cliente, clausola, soglia, preavviso, valido_fino) (titolare e
+segreteria), lettere_adeguamento(cliente default null) (titolare e segreteria: gruppi per contratto e decorrenza
+con indirizzo e PEC del cliente; senza cliente quelle da fare e degli ultimi 60 giorni),
+segna_lettera_adeguamento(cliente, decorrenza) (titolare e segreteria). Interne: prezzi_contratto_testo,
+prodotto_voce_contratto, prezzo_voce_contratto, prezzi_contratto_fine, prezzi_contratto_allinea,
+prezzi_contratto_cliente_calcolo, prezzi_contratto_conti e i due trigger. SITO: js/142-prezzi-bloccati.js (dopo
+js/141, prima di js/19; finestre create da sé m-pb-imp, m-pb-controllo, m-pb-decidi, m-pb-lettere): riquadro
+«🔒 Prezzi bloccati del contratto» nella scheda del cliente (tab Periodicità, sotto il preventivo del contratto:
+due righe in caricaContrattoManutenzione di js/39) per titolare, segreteria e rappresentante (sola lettura),
+«✏️ Clausola e durata» per titolare e segreteria, «📄 Lettera di adeguamento dal …»; fonte del titolare
+'prezzi-bloccati-controllo' (pagina ⚖️ Decisioni e Cosa tocca a me, urgente se c'è un margine sotto il minimo)
+con le scelte 📈 Adeguamento con lettera / 🤝 Assorbi fino al… / ✋ Non rinnovare (appalto: 🤝 Assorbi / 📑
+Revisione prezzi del bando) e «📄 Scarica la lettera»; fonte della segreteria 'lettere-adeguamento' con «📄
+Genera la lettera» (generaPdfDaModello('lettera_adeguamento') di js/00, poi segna_lettera_adeguamento); js/42
+riga «🔒 Prezzi del contratto bloccati fino al … · prezzi nuovi dal …» nel riquadro del contratto del DDT (i
+prezzi li dà sempre prezzi_contratto_cliente). Guide info-seg-59, info-tit-109, info-rap-54. Senza sql/119
+(regola assente): nessun riquadro, nessuna fonte, nessuna richiesta in più. SCELTE DICHIARATE / DOMANDE PER
+TOLI: clausola predefinita NO per i contratti di oggi; blocco dei 12 mesi dall'inizio del contratto; al rinnovo
+nessun ricalcolo dalle fasce (restano i prezzi in vigore); controllo solo sulle voci con un prodotto del
+catalogo, costo senza la riserva imprevisti del 3%; prezzo proposto come sopra; il prezzo deciso resta anche
+dopo la fine del blocco; "non rinnovare" è solo una nota; costo di riferimento dei contratti di oggi = costo
+della voce del preventivo (può segnalare subito i contratti vecchi: l'anteprima lo dice prima); voce del
+preventivo cancellata e rifatta = il prezzo deciso non si aggancia più (torna il prezzo della voce). PROVE:
+119-...-PROVA.sql (supabase_admin sulla copia: PROVA sql/119 OK, 83 controlli: collegamento, prodotti, stessi
+prezzi, costo +10% segnalato con margine 28,89 e proposta 198, costo +20% con margine 30 solo avviso, assorbi
+fino al 31/12 e ritorno dal 1° gennaio, registro delle azioni, adeguamento senza clausola rifiutato prima della
+fine del blocco, clausola della segreteria, preavviso, prezzo 180 fino al giorno prima e 198 dalla decorrenza,
+lettera e segna, non rinnovare, appalto pubblico con blocco fino alla fine dell'appalto, solo assorbi/revisione,
+permessi di informatico, segreteria, rappresentante, Acquisti, capo tecnico, tecnico, contabile, ingegnere, anon,
+tabella, insert e update diretti e funzione interna rifiutati, durata del blocco, preventivo nuovo collegato,
+voce aggiunta dopo, impronte md5 di preventivi, voci, contratti, catalogo e DDT identiche); ROLLBACK con schema
+identico (pg_dump uguale a una copia nuova con 94, 95, 96, 118); test/prezzi-bloccati.spec.js (titolare:
+Decisioni, controllo, clausola, adeguamento, lettera, appalto assorbito, DDT; segreteria: lettere, PDF, scheda,
+console 42501; rappresentante a 390 px e console; capo tecnico e tecnico 42501; copia con SMOKE_REST_URL e
+SMOKE_DB_NAME) TUTTO OK con sql/119 e con PREZZI_SENZA_SQL=1 dopo il rollback; matrice dei permessi TUTTO OK con
+sql/119. ROLLBACK: 119-...-ROLLBACK.sql (editor: drop della tabella e delle funzioni, prezzi_contratto_cliente
+come in sql/309, delete della regola e del modello; le decisioni si perdono, query per salvarle prima).
 Dopo sql/303 (R.57a del Regista, controllo di testi e nomi file; DA ESEGUIRE:
 backup, "CONFERMATO DA TOLI: sql/303", file (senza drop né delete: la policy si crea solo se manca),
 -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo: tutto true; provato in

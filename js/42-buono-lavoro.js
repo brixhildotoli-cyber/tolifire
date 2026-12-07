@@ -49,6 +49,9 @@
 //    titolare le legge (policy di oggi su preventivi_voci). È il primo
 //    passo del modulo "Listini per cliente" (CLAUDE.md, Moduli punto 1):
 //    il listino del cliente con contratto è il preventivo del contratto.
+//    F16.41 (sql/119): prezzi_contratto_cliente legge prima prezzi_contratto
+//    (prezzo deciso dal titolare dalla decorrenza in poi); qui solo la riga
+//    «🔒 Prezzi bloccati» nel riquadro (js/142).
 // 3. RIPARTENZA DEL CICLO: "🔁 Controlli scaduti: da ripianificare" nella
 //    dashboard del capo tecnico (Responsabile Service, ct-ripartenza) e in
 //    testa al Piano mensile del mese corrente: clienti con controlli del
@@ -268,6 +271,11 @@ async function caricaPrezziContrattoDDT(cliId) {
   if (c.stato === 'non_rinnovato') html += '<div style="font-size:12px;color:var(--r);margin-top:6px">⚠️ Contratto non rinnovato.</div>';
   else if (c.fine && c.fine < oggi) html += '<div style="font-size:12px;color:var(--r);margin-top:6px">⚠️ Contratto scaduto il ' + esc(fd(c.fine)) + '.</div>';
   html += htmlFasciaClienteBoxDDT(cliId); // F16.40 (sql/118)
+  // F16.41 (sql/119): fine del blocco e prezzi nuovi decisi (js/142); senza sql/119 niente
+  if (prezzi.preventivo && typeof htmlPrezziBloccatiDDT === 'function' && typeof prezziBloccatiPronti === 'function' && prezziBloccatiPronti()) {
+    try { html += await htmlPrezziBloccatiDDT(cliId); } catch (e) { console.warn('Prezzi bloccati nel DDT:', e); }
+    if (v('ddt-cli') !== cliId) return;
+  }
   box.innerHTML = '<div style="background:var(--bg);border-radius:var(--rs);padding:10px;overflow-wrap:anywhere">' + html + '</div>';
   box.style.display = 'block';
   renderRigheDDT();
