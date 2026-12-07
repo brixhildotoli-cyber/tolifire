@@ -4184,11 +4184,17 @@ Dopo sql/120 (F16.42 agenti: attribuzione del cliente e sconti sotto il minimo; 
 di Toli E10 ed E12, vincoli di Erika del 07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del
 database locale con sql/94 e 95; in produzione dopo la pubblicazione del sito (js/143), il backup (sql/BACKUP.md),
 l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/120"; il file NON ha drop né delete (editor o server MCP), poi
-120-...-REGISTRO-CANCELLAZIONI dall'editor; CONTROLLO in fondo (atteso tabelle 3, rls 3, policy 3, regole 2, funzioni
-15, trigger 4, cancellazioni_registrate 3, periodi = clienti_con_venditore dell'anteprima, aperti_uguali true,
+120-...-REGISTRO-CANCELLAZIONI dall'editor; ANTEPRIMA e CONTROLLO in fondo (copiarli fino alla riga "====" e
+togliere i primi "-- ": le righe di spiegazione restano commenti; atteso tabelle 3, rls 3, policy 3, regole 2, funzioni
+16, trigger 4, cancellazioni_registrate 3, periodi = clienti_con_venditore dell'anteprima, aperti_uguali true,
 richieste 0, zone 0, anon false, sito true, interne_chiuse true, scrittura_sito false); richiede 07, 58, 62, 65, 67,
-73, 92, 161, 309 (si ferma da solo se manca qualcosa); 94 e 95 facoltativi (tipo_provvigione del prodotto e
-prodotto_id della voce; senza, la voce si riconosce dalla descrizione uguale a un prodotto, altrimenti 5%).
+73, 92, 161, 309 (si ferma da solo se manca qualcosa). ORDINE: sql/94 e sql/95 vanno eseguiti PRIMA di sql/120:
+sql/94 (prodotti_catalogo.tipo_provvigione) serve per il 10% sulle voci di manutenzione FUORI da un contratto (es.
+il controllo ordinato all'ufficio), sql/95 (preventivi_voci.prodotto_id) per riconoscere la voce dal prodotto.
+Senza sql/94 il file si esegue lo stesso con un WARNING, ma il 10% vale solo sui preventivi di un contratto e
+tutto il resto al 5%; senza sql/95 la voce si riconosce solo dalla descrizione uguale a un prodotto. L'ANTEPRIMA
+lo dice (tipo_provvigione e prodotto_voce devono essere true); la PROVA senza sql/94 scrive "PROVA sql/120 OK
+SENZA sql/94: il 10% ... NON è stato provato".
 NULLA DI GIÀ FATTO SI TOCCA: clienti.rappresentante_id resta il venditore attuale; policy di sql/08 e sql/161,
 assegna_rappresentante_cliente (sql/58), sconto del rappresentante (sql/258, 309), rifiuto sotto il minimo (sql/92),
 sblocco del titolare (sql/92, 310) identici; nessuna funzione esistente ridefinita; nessun UPDATE di clienti,
@@ -4215,7 +4221,8 @@ attribuzione_cliente_mesi 24, esclusiva_zona_dopo_mesi 12. CONTI: zona del clien
 provincia di fatturazione, se vuota città (maiuscole); prima fattura incassata = la prima fattura emessa e
 pagata dal giorno di inizio del periodo, data dell'incasso = data_pagamento, o l'ultimo pagamento, o
 l'emissione; protetto fino al = incasso + 24 mesi (solo informazione). Provvigione per riga
-(provvigione_venditore_preventivo): venditore = periodo in corso alla data del preventivo (data_emissione o
+(provvigione_venditore_preventivo, calcolo nell'interna provvigione_voci_venditore, la STESSA usata per lo
+sconto chiesto al titolare): venditore = periodo in corso alla data del preventivo (data_emissione o
 creato_il), anche se il preventivo l'ha fatto l'ufficio; aliquota 10% (provvigione_manutenzione_perc) se il
 preventivo è di un contratto (clienti_periodicita o rinnovi, come sql/92) o se il prodotto della voce ha
 tipo_provvigione 'manutenzione' (sql/94), 0 se provvigionabile false o nessun venditore, altrimenti 5%
@@ -4224,38 +4231,45 @@ sconto sul totale (arrotondato per riga); pavimento della riga = costo con la ri
 SOLO MOSTRATA: il blocco del 29% resta quello di sql/92 (aliquota del preventivo intero). Sconto ipotetico
 (sconto_venditore_calcolo, interna): stessi controlli e stesso ordine di applica_sconto_preventivo_voci, rifiuto =
 controllo_sconto_preventivo di sql/92, margine e pavimento = calcolo_prezzo_preventivo (come sql/310: base ×
-(100 − sconto effettivo − 0,005)), provvigione_dopo = imponibile scontato × aliquota di sql/92, sotto_pavimento =
-pavimento − imponibile scontato (mai sotto 0), provvigione_scalata = provvigione_dopo − sotto_pavimento (mai sotto
-0). Esempio (PROVA e test): costo 50 + 40, prezzo 170, 5% → pavimento 140,45; sconto 20% = 136,00, margine 26,83%,
-4,45 sotto, provvigione da 6,80 a 2,35. RPC del sito (security definer, search_path vuoto; anon nessun execute):
+(100 − sconto effettivo − 0,005)), IDENTICI a oggi; provvigione_prima e provvigione_dopo RIGA PER RIGA con
+provvigione_voci_venditore (oggi e con gli sconti ipotetici: coincidono con il riquadro «🤝 Venditore e
+provvigione» prima e dopo lo sconto), provvigione_perc = aliquota media delle righe dopo lo sconto (solo da
+leggere), sotto_pavimento = pavimento di sql/92 − imponibile scontato (mai sotto 0), provvigione_scalata =
+provvigione_dopo − sotto_pavimento (mai sotto 0). Esempio (PROVA e test): costo 50 + 40, controllo 90 al 10% ed
+estintori 80 al 5% = 170, pavimento di sql/92 140,45; sconto 20% = 136,00, margine 26,83%, 4,45 sotto,
+provvigione 13,00 oggi, 10,40 con lo sconto (72 al 10% + 64 al 5%), scalata 5,95 se approvata. RPC del sito (security definer, search_path vuoto; anon nessun execute):
 attribuzione_cliente_scheda(cliente) (titolare; rappresentante con cliente_visibile, solo i suoi periodi, senza
 chi ha modificato; avvisi al titolare: periodo chiuso con il venditore ancora sul cliente, periodo in corso di un
 altro, cliente nuovo di una zona in esclusiva), imposta_attribuzione_cliente(id, dal, al, note) (titolare: niente
 periodi sovrapposti, un solo aperto; NON cambia clienti.rappresentante_id), provvigione_venditore_preventivo(id)
 (titolare e Acquisti con costi e pavimenti; rappresentante del cliente o del preventivo senza), anteprima_sconto_
-venditore(id, sconto, sconti_voci) (rappresentante come sql/310 e titolare; al rappresentante senza pavimento e
-margine), chiedi_sconto_venditore(id, sconto, sconti_voci, motivo) (solo rappresentante; preventivo inviato al
+venditore(id, sconto, sconti_voci) (rappresentante come sql/310 e titolare; al rappresentante senza pavimento,
+margine, sblocco, base, parte sotto il pavimento e provvigione scalata), chiedi_sconto_venditore(id, sconto, sconti_voci, motivo) (solo rappresentante; preventivo inviato al
 rappresentante, motivo 3-1000, solo se lo sconto è davvero sotto il minimo; la richiesta in attesa precedente si
-annulla; decisione al titolare con apri_decisione_titolare('decisione_sconto_venditore', testo con i numeri,
+annulla; risposta al rappresentante con gli stessi campi tolti dell'anteprima; decisione al titolare con apri_decisione_titolare('decisione_sconto_venditore', testo con i numeri,
 imponibile, 'richieste_sconto_venditore', id)), decidi_sconto_venditore(id, approva, motivo) (titolare: approvata
 = sblocca_margine_preventivo di sql/92 fino al margine dopo lo sconto meno 0,01, o lo sblocco già più basso, con
 il motivo "Sconto del venditore approvato: …"; numeri rifatti e salvati; la decisione si chiude con
 segna_avviso_fatto e l'esito; avviso esito_sconto_venditore al venditore), richieste_sconto_venditore_elenco(
-preventivo) (titolare tutte, rappresentante le sue; da_applicare = approvata, preventivo ancora inviato al
+preventivo) (titolare tutte con pavimento, margine, parte sotto il pavimento e scalata; rappresentante le sue,
+mai pavimento, margine e parte sotto, la provvigione scalata solo quando la richiesta è approvata; da_applicare = approvata, preventivo ancora inviato al
 rappresentante e sconto non ancora rimesso dopo la decisione), proposte_esclusiva_zona() (titolare: per ogni
 rappresentante attivo con il primo periodo più vecchio di 12 mesi, senza esclusiva in corso e senza un "non ora"
 degli ultimi 12 mesi, la zona col fatturato più alto degli ultimi 12 mesi (fatture emesse dei clienti suoi alla
 data della fattura, note di credito in meno); zone concesse; clienti nuovi delle zone (ultimi 90 giorni, dopo
 l'inizio dell'esclusiva) con un altro venditore o senza), decidi_esclusiva_zona(venditore, zona, concedi, dal,
 motivo, fatturato) e revoca_esclusiva_zona(id, motivo) (titolare, motivo obbligatorio). Interne: zona_cliente,
-attribuzione_cliente_alla_data, prima_fattura_incassata, sconto_venditore_calcolo, trg_clienti_attribuzione.
+attribuzione_cliente_alla_data, prima_fattura_incassata, provvigione_voci_venditore, sconto_venditore_calcolo,
+trg_clienti_attribuzione.
 SITO: js/143-agenti-attribuzione.js (dopo js/142, prima di js/19; finestre create da sé m-ag-date, m-ag-sconto,
 m-ag-zone, m-ag-richieste): js/09 riquadro «🤝 Venditore del cliente» nella scheda del cliente (tab Info, sopra
 «Modifica cliente») per titolare e rappresentante, «✏️ Date» del titolare; js/18 riquadro «🤝 Venditore e
 provvigione» nel riepilogo del preventivo (titolare, Acquisti, rappresentante; pavimento della riga solo a
 titolare e Acquisti); js/69 dopo il rifiuto dello sconto per il margine (messaggio "serve lo sblocco del
-titolare", il rifiuto resta com'è) finestra «🙋 Chiedi lo sconto al titolare» con imponibile, provvigione oggi e
-con lo sconto, parte sotto il minimo e provvigione se approva; nelle schede di «I miei preventivi» lo stato della
+titolare", il rifiuto resta com'è) finestra «🙋 Chiedi lo sconto al titolare» con imponibile, provvigione riga per riga oggi e
+con lo sconto e la frase "con lo sconto sotto il minimo la provvigione cala ancora: decide il titolare" (niente
+parte sotto il minimo né provvigione scalata prima della risposta); dopo l'approvazione «la tua provvigione …» nelle
+richieste; nelle schede di «I miei preventivi» lo stato della
 richiesta e «🏷️ Applica lo sconto approvato» (applica_sconto_preventivo_voci con i valori della richiesta, poi il
 PDF rifatto come sempre); js/60 tipo di decisione decisione_sconto_venditore (✅ Approva / ❌ Rifiuta con il motivo,
 «📄 Apri il preventivo»); fonti di Cosa tocca a me 'esclusiva-zona' (titolare, anche in ⚖️ Decisioni: ✅ Concedi /
@@ -4268,13 +4282,27 @@ degli ultimi 12 mesi; mandato iniziato = primo periodo del venditore (i clienti 
 creazione del cliente: il titolare corregge con «✏️ Date»); 24 mesi dalla prima fattura incassata dal giorno di
 inizio del periodo, solo informazione (nessun cliente torna libero da solo); periodo chiuso con il venditore
 ancora sul cliente = solo avviso; il blocco del margine resta con l'aliquota del preventivo intero (5% o 10%), la
-provvigione per riga è solo mostrata (F16.43); il titolare non chiede a sé stesso (il suo sconto vale già da
+provvigione per riga è solo mostrata (il calcolo delle provvigioni è F16.45); COSA VEDE IL RAPPRESENTANTE: mai
+pavimento, costo, margine, sblocco proposto, parte sotto il pavimento; la provvigione scalata solo DOPO
+l'approvazione (prima, da provvigione con lo sconto − scalata si ricaverebbe la parte sotto il pavimento e quindi
+il pavimento). Restano imponibile scontato e provvigione con lo sconto (li calcola da sé dallo sconto che sceglie
+e dalle aliquote delle Regole) e il sì/no "serve il titolare", che è lo stesso rifiuto di oggi di
+applica_sconto_preventivo_voci. Dopo l'approvazione la scalata dice al venditore di quanto lo sconto approvato
+era sotto il pavimento di QUEL preventivo: è la regola stessa ("scala la provvigione dello stesso importo"), la
+decide il titolare approvando. La decisione con i numeri è un avviso al titolare, illeggibile al rappresentante
+(policy di sql/65). Il titolare vede tutto; il titolare non chiede a sé stesso (il suo sconto vale già da
 sblocco, sql/310); decide solo il titolare (nessuna delega per questo tipo).
-PROVE: 120-...-PROVA.sql (supabase_admin sulla copia con 94 e 95: PROVA sql/120 OK due volte, 90 controlli:
+PROVE (rifatte il 07/12 dopo il controllo: provvigione per riga nello sconto, campi tolti al rappresentante, 94
+prima di 120): 120-...-PROVA.sql (supabase_admin sulla copia con 94 e 95: PROVA sql/120 OK; su una copia senza 94
+e 95 i WARNING del file e "PROVA sql/120 OK SENZA sql/94"; oltre 100 controlli:
 periodi di partenza, trigger di inserimento, cambio e tolto, altre modifiche senza storico, date del titolare,
 rappresentante/scrittura diretta rifiutati, scheda di titolare, rappresentante, non suo, segreteria, anon;
 provvigione per riga 10%/5% con pavimenti 84,43 e 62,42, rappresentante senza costi, Acquisti, tecnico e
-segreteria rifiutati; sconto del 20% fermato come prima, anteprima 136/6,80/4,45/2,35, richiesta non necessaria,
+segreteria rifiutati; sconto del 20% fermato come prima, anteprima del rappresentante 136 e provvigione per riga
+13,00 → 10,40 senza pavimento, parte sotto né scalata (nemmeno 140.45 o 4.45 nel testo della risposta), del
+titolare con pavimento 140,45, 4,45 sotto e scalata 5,95, risposta della richiesta ed elenco del rappresentante
+senza quei campi, decisione del titolare illeggibile al rappresentante, riquadro dopo lo sconto = 10,40 come
+l'anteprima, richiesta per riga 11,00, richiesta non necessaria,
 senza motivo, titolare e tecnico rifiutati, decisione aperta con i numeri, tabella illeggibile al rappresentante,
 approvazione con sblocco di sql/92 e avviso al venditore, sconto applicato con la RPC di sempre, da_applicare,
 rifiuto senza cambi, sconto sulla voce, sql/310 invariato; esclusiva: proposta LU 900.000, nessuna esclusiva da
@@ -4282,7 +4310,9 @@ sola, protetto fino al +24 mesi, concessa, doppia rifiutata, cliente nuovo segna
 nella scheda, lettura del rappresentante e della segreteria, revoca, non ora; registro delle azioni); ROLLBACK
 con schema identico (pg_dump) e impronte identiche; test/agenti-attribuzione.spec.js (titolare, rappresentante a
 390 px, segreteria e tecnico rifiutati da console e dal database; SMOKE_REST_URL e SMOKE_DB_NAME della copia)
-TUTTO OK con sql/120 e con AGENTI_SENZA_SQL=1 dopo il rollback; regressioni sconto-rappresentante,
+TUTTO OK con sql/120 (anche: finestra senza 4,45/5,95, console del rappresentante senza campi del pavimento,
+decisione del titolare con 4,45 e 10,40 → 5,95, «la tua provvigione 5,95» dopo l'approvazione, riquadro a 10,40)
+e con AGENTI_SENZA_SQL=1 dopo il rollback; regressioni sconto-rappresentante,
 sconto-per-voce, ricarico-scaglioni TUTTO OK con e senza sql/120; matrice dei permessi TUTTO OK con e senza.
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database

@@ -12,12 +12,17 @@
 //     proposta LU, «✅ Concedi».
 //  2. rappresentante (390 px): scheda in sola lettura; sconto del 20% →
 //     fermato come sempre → «🙋 Chiedi lo sconto al titolare» con la
-//     provvigione ricalcolata (2,35) → richiesta; da console decidere e
-//     proposte 42501. Sconto dell'1% su un altro preventivo: come prima.
-//  3. titolare: ⚖️ Decisioni «Sconto sotto il minimo» → ✅ Approva con il
-//     motivo → sblocco del margine; lo sblocco di sempre da console.
-//  4. rappresentante: «🏷️ Sconti approvati da applicare» → «Applica lo sconto
-//     approvato» → 136,00 e PDF rifatto.
+//     provvigione riga per riga (13,00 oggi, 10,40 con lo sconto) e SENZA
+//     parte sotto il pavimento né provvigione scalata (da lì si ricava il
+//     pavimento) → richiesta (scalata 5,95 nel database); da console
+//     decidere e proposte 42501, anteprima senza quei campi. Sconto dell'1%
+//     su un altro preventivo: come prima.
+//  3. titolare: ⚖️ Decisioni «Sconto sotto il minimo» (4,45 sotto il
+//     pavimento, provvigione 10,40 → 5,95) → ✅ Approva con il motivo →
+//     sblocco del margine; lo sblocco di sempre da console.
+//  4. rappresentante: «🏷️ Sconti approvati da applicare» con la sua
+//     provvigione 5,95 → «Applica lo sconto approvato» → 136,00, PDF rifatto,
+//     riquadro della provvigione a 10,40 come l'anteprima.
 //  5. segreteria (ruolo non ammesso): nessun riquadro; da console 42501;
 //     tecnico dal database 42501.
 // Con AGENTI_SENZA_SQL=1 (copia senza sql/120, dopo il ROLLBACK): niente
@@ -461,14 +466,15 @@ function creaPreventivo(cli, com, voci) {
       if (fin.ags) KO('2: senza sql/120 si apre la richiesta al titolare');
       else righe.push('   sconto del 20%: fermato come prima (messaggio del database), nessuna finestra nuova');
     } else {
-      if (!fin.ags || !/136,00/.test(fin.testo) || !/6,80/.test(fin.testo) || !/4,45/.test(fin.testo) || !/approva: 2,35/.test(fin.testo)) KO('2: finestra della richiesta: ' + JSON.stringify(fin));
+      if (!fin.ags || !/136,00/.test(fin.testo) || !/13,00/.test(fin.testo) || !/10,40/.test(fin.testo) || !/decide il titolare/.test(fin.testo)
+          || /4,45|5,95|140,45/.test(fin.testo)) KO('2: finestra della richiesta: ' + JSON.stringify(fin));
       else righe.push('   sconto del 20%: fermato come sempre → «🙋 Chiedi lo sconto al titolare»: "' + fin.testo.replace(/\s+/g, ' ').slice(0, 260) + '"');
       await r.page.screenshot({ path: path.join(CARTELLA_OUT, '2-rappresentante-richiesta-390.png'), fullPage: true });
       await r.page.evaluate(() => mandaRichiestaScontoVenditore());
       await attendiQuiete(r.stato, 1500);
       const req = psql(`select stato || '|' || provvigione_scalata from public.richieste_sconto_venditore where preventivo_id = ${q(prev)}`);
-      if (req !== 'in_attesa|2.35') KO('2: richiesta nel database: ' + req);
-      else righe.push('   «🙋 Manda la richiesta al titolare»: richiesta in attesa, provvigione scalata 2,35');
+      if (req !== 'in_attesa|5.95') KO('2: richiesta nel database: ' + req);
+      else righe.push('   «🙋 Manda la richiesta al titolare»: richiesta in attesa, provvigione scalata 5,95 (solo nel database e al titolare)');
       await r.page.evaluate(async () => { gotoPage('preventivi-rapp'); await loadPreventiviRappresentante(); });
       await attendiQuiete(r.stato, 1500);
       const card = await r.page.evaluate(id => { const e = document.querySelector('.sconto-rapp[data-preventivo="' + id + '"] .ag-richiesta'); return e ? e.innerText : ''; }, prev);
@@ -476,14 +482,24 @@ function creaPreventivo(cli, com, voci) {
       else righe.push('   «I miei preventivi»: "' + card.replace(/\s+/g, ' ') + '"');
       const larga = await r.page.evaluate(() => document.documentElement.scrollWidth);
       if (larga > 392) KO('2: a 390 px la pagina scorre in orizzontale (' + larga + ')');
-      const cons = await r.page.evaluate(async id => {
+      const cons = await r.page.evaluate(async (id, prev) => {
         const d = await db.rpc('decidi_sconto_venditore', { p_id: id, p_approva: true, p_motivo: 'da console' });
         const z = await db.rpc('proposte_esclusiva_zona');
         const t = await db.from('richieste_sconto_venditore').select('id');
-        return { decidi: d.error ? d.error.code : 'deciso', zone: z.error ? z.error.code : 'letto', tabella: t.error ? t.error.code : (t.data || []).length + ' righe' };
-      }, psql(`select id from public.richieste_sconto_venditore where preventivo_id = ${q(prev)}`));
-      if (cons.decidi !== '42501' || cons.zone !== '42501' || cons.tabella !== '0 righe') KO('2: console del rappresentante: ' + JSON.stringify(cons));
-      else righe.push('   console: decidere ' + cons.decidi + ', zone ' + cons.zone + ', tabella delle richieste ' + cons.tabella);
+        const an = await db.rpc('anteprima_sconto_venditore', { p_preventivo: prev, p_sconto: 20, p_sconti_voci: null });
+        const el = await db.rpc('richieste_sconto_venditore_elenco', { p_preventivo: prev });
+        const av = await db.from('avvisi').select('id').eq('tipo', 'decisione_sconto_venditore');
+        const nascosti = ['pavimento', 'sotto_pavimento', 'provvigione_scalata', 'margine_dopo_perc', 'sblocco_proposto', 'base'];
+        const visti = []
+          .concat(an.data ? nascosti.filter(k => k in an.data) : ['anteprima: ' + (an.error && an.error.message)])
+          .concat((el.data || []).flatMap(x => nascosti.filter(k => k in x)));
+        return { decidi: d.error ? d.error.code : 'deciso', zone: z.error ? z.error.code : 'letto', tabella: t.error ? t.error.code : (t.data || []).length + ' righe',
+                 campi: visti.join(',') || 'nessuno', avvisi: av.error ? av.error.code : (av.data || []).length + ' righe',
+                 dopo: an.data ? an.data.provvigione_dopo : null };
+      }, psql(`select id from public.richieste_sconto_venditore where preventivo_id = ${q(prev)}`), prev);
+      if (cons.decidi !== '42501' || cons.zone !== '42501' || cons.tabella !== '0 righe' || cons.campi !== 'nessuno' || cons.avvisi !== '0 righe' || Number(cons.dopo) !== 10.4) KO('2: console del rappresentante: ' + JSON.stringify(cons));
+      else righe.push('   console: decidere ' + cons.decidi + ', zone ' + cons.zone + ', tabella delle richieste ' + cons.tabella + ', decisione del titolare ' + cons.avvisi
+        + '; anteprima ed elenco senza pavimento, parte sotto, scalata, margine (campi trovati: ' + cons.campi + '), provvigione con lo sconto ' + cons.dopo);
     }
     if (r.stato.erroriJs.length) KO('errori JavaScript del rappresentante: ' + r.stato.erroriJs.join(' | '));
     const reteR = r.stato.rete.filter(x => !rifiutiAttesi(x));
@@ -501,7 +517,8 @@ function creaPreventivo(cli, com, voci) {
       const d = await t2.page.evaluate(() => { const x = DECISIONI.righe.find(r => r.genere === 'decisione' && r.a.tipo === 'decisione_sconto_venditore' && /F16\.42/.test(r.a.testo)); return x ? { id: x.a.id, testo: x.a.testo } : null; });
       if (!d) KO('3: decisione dello sconto non in Decisioni');
       else {
-        righe.push('3. titolare, ⚖️ Decisioni: "' + d.testo.slice(0, 260) + '"');
+        righe.push('3. titolare, ⚖️ Decisioni: "' + d.testo.slice(0, 320) + '"');
+        if (!/4,45 € sotto il pavimento/.test(d.testo) || !/Provvigione da 10,40 a 5,95/.test(d.testo)) KO('3: numeri della decisione: ' + d.testo);
         await t2.page.screenshot({ path: path.join(CARTELLA_OUT, '3-titolare-decisioni.png'), fullPage: true });
         await t2.page.evaluate(id => apriDecisione(id, 'approva'), d.id);
         await t2.page.type('#dec-m-motivo', 'Cliente strategico (prova F16.42)');
@@ -536,6 +553,7 @@ function creaPreventivo(cli, com, voci) {
       await attendiQuiete(r2.stato, 1500);
       const el = await r2.page.evaluate(() => ge('agr-elenco').innerText);
       righe.push('4. rappresentante, Cosa tocca a me «🏷️ Sconti approvati da applicare» (' + n + '): "' + el.replace(/\s+/g, ' ').slice(0, 200) + '"');
+      if (!/la tua provvigione 5,95/.test(el.replace(/\u00a0/g, ' ')) || /4,45/.test(el)) KO('4: dopo l\'approvazione il rappresentante deve vedere la sua provvigione 5,95 (e non la parte sotto il pavimento): ' + el);
       await r2.page.screenshot({ path: path.join(CARTELLA_OUT, '4-rappresentante-approvati-390.png') });
       const idReq = psql(`select id from public.richieste_sconto_venditore where preventivo_id = ${q(prev)}`);
       await r2.page.evaluate(id => applicaScontoApprovato(id), idReq);
@@ -543,6 +561,9 @@ function creaPreventivo(cli, com, voci) {
       const fine = psql(`select totale_imponibile || '|' || (preventivo_cliente_pdf_generato_il >= sconto_il) from public.preventivi where id = ${q(prev)}`);
       if (fine !== '136.00|true') KO('4: sconto approvato applicato: ' + fine);
       else righe.push('   «🏷️ Applica lo sconto approvato»: preventivo a 136,00 € + IVA, PDF per il cliente rifatto');
+      const box = await r2.page.evaluate(async id => { const x = await db.rpc('provvigione_venditore_preventivo', { p_preventivo: id }); return x.error ? x.error.message : x.data.provvigione; }, prev);
+      if (Number(box) !== 10.4) KO('4: il riquadro «🤝 Venditore e provvigione» non coincide con l\'anteprima (10,40): ' + box);
+      else righe.push('   riquadro «🤝 Venditore e provvigione» dopo lo sconto: provvigione 10,40, come l\'anteprima');
       const n2 = await r2.page.evaluate(async () => FONTI_TOCCA_A_ME.find(x => x.id === 'sconti-approvati').conta());
       if (Number(n2) !== 0) KO('4: dopo l\'applicazione la fonte conta ' + n2);
       if (r2.stato.erroriJs.length) KO('errori JavaScript del rappresentante (4): ' + r2.stato.erroriJs.join(' | '));

@@ -245,9 +245,8 @@ async function offriRichiestaScontoVenditore(preventivoId, sconto, vociFin, moti
   ge('ags-testo').innerHTML =
     '<div class="al2 w" style="font-size:12px;margin-bottom:8px">Questo sconto porta il margine sotto il minimo: senza l\'approvazione del titolare non si può applicare (e il PDF resta quello di adesso).</div>' +
     'Imponibile: ' + esc(euroAG(data.imponibile_prima)) + ' → <b>' + esc(euroAG(data.imponibile_dopo)) + '</b> (− ' + esc(euroAG(data.sconto_importo)) + ')<br>' +
-    'La tua provvigione (' + esc(percAG(data.provvigione_perc)) + '): ' + esc(euroAG(data.provvigione_prima)) + ' oggi, ' + esc(euroAG(data.provvigione_dopo)) + ' con lo sconto<br>' +
-    'Parte dello sconto sotto il minimo: <b>' + esc(euroAG(data.sotto_pavimento)) + '</b>, che si toglie dalla tua provvigione<br>' +
-    '<b>Provvigione se il titolare approva: ' + esc(euroAG(data.provvigione_scalata)) + '</b>';
+    'La tua provvigione, riga per riga come nel riquadro «🤝 Venditore e provvigione»: ' + esc(euroAG(data.provvigione_prima)) + ' oggi, ' + esc(euroAG(data.provvigione_dopo)) + ' con lo sconto<br>' +
+    '<b>Con lo sconto sotto il minimo la provvigione cala ancora: decide il titolare.</b> Se approva, la provvigione che ti resta la vedi sul preventivo, in «I miei preventivi».';
   ge('ags-motivo').value = motivo || '';
   closeM('m-sconto-rappresentante');
   openM('m-ag-sconto');
@@ -282,7 +281,7 @@ async function leggiRichiesteScontoVenditore(preventivoId) {
 function testoStatoRichiestaSconto(r) {
   if (r.stato === 'in_attesa') return '⏳ Sconto chiesto al titolare il ' + dataAG(r.creato_il) + ': in attesa';
   if (r.stato === 'approvata') return '✅ Sconto approvato dal titolare il ' + dataAG(r.deciso_il) + (r.esito_motivo ? ' («' + r.esito_motivo + '»)' : '') +
-    ' · provvigione ' + euroAG(r.provvigione_scalata);
+    (r.provvigione_scalata !== null && r.provvigione_scalata !== undefined ? ' · la tua provvigione ' + euroAG(r.provvigione_scalata) : '');
   if (r.stato === 'rifiutata') return '❌ Sconto non approvato il ' + dataAG(r.deciso_il) + (r.esito_motivo ? ': ' + r.esito_motivo : '');
   return '';
 }
