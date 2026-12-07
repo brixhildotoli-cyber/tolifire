@@ -1415,6 +1415,7 @@ function renderProspectListT(data) {
     relazionale: 'Relazionale',
     sito_web: 'Sito web',
     telefonata: 'Telefonata',
+    email: 'Email',
     evento: 'Evento',
     altro: 'Altro'
   };
