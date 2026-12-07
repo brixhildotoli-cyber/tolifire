@@ -523,6 +523,8 @@ async function mostraRegoleImpostazioni(){
   filtraRegoleImpostazioni();
   // F16.5: conti delle regole dei prezzi (costo orario, fasce), solo con sql/96 (js/136)
   if(typeof mostraContiRegolePrezzi==='function')mostraContiRegolePrezzi();
+  // F16.38: bottone della prova del 29% sull'uscita, solo con sql/116 (js/141)
+  if(typeof mostraProvaUscita29==='function')mostraProvaUscita29();
 }
 // Cerca: nasconde le righe senza ridisegnare (i valori scritti restano)
 function filtraRegoleImpostazioni(){
@@ -571,10 +573,12 @@ async function salvaRegoleImpostazioni(){
   let salvate=0;
   const chiaviSalvate=[];
   try{
-    for(const m of modifiche){
+    for(const [i,m] of modifiche.entries()){
       // con sql/96 il database, dopo ogni regola dei prezzi, ricalcola le fasce dei
       // prodotti accesi e lancia la prova del 29% (F16.38): se rifiuta, qui il suo messaggio
       const {error}=await db.rpc('salva_regola',{p_chiave:m.r.chiave,p_valore:m.n,p_nota:motivo});
+      // F16.38 (sql/116): rifiuto della prova del 29% → finestra con il caso e il motivo per salvare lo stesso (js/141)
+      if(error&&error.hint==='prova_29_uscita'&&typeof apriProvaUscita29==='function'){apriProvaUscita29(error,modifiche.slice(i),motivo);break;}
       if(error){toast('“'+m.r.descrizione+'”: '+error.message,'err');break;}
       salvate++;chiaviSalvate.push(m.r.chiave);
     }

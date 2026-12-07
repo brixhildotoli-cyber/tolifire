@@ -2512,6 +2512,8 @@
       <div style="font-size:13px;font-weight:600">📏 Regole: soglie e tempi</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="btn sm" id="si-regole-registro" onclick="apriRegistroRegole()">📜 Registro delle modifiche</button>
+        <!-- F16.38 — PROVA DEL 29% SULL'USCITA (js/141, sql/116): senza sql/116 nascosto -->
+        <button class="btn sm" id="si-prova29-bt" style="display:none" title="Rifà i conti delle uscite con le regole (o con i valori scritti, senza salvarli)" onclick="eseguiProvaUscita29()">🧪 Prova del 29%</button>
         <button class="btn sm" title="Rileggi" onclick="mostraRegoleImpostazioni()">↻</button>
       </div>
     </div>
@@ -2519,6 +2521,7 @@
     <div class="al2 i" id="si-regole-stato" style="display:none"></div>
     <!-- F16.5 — CONTI DELLE REGOLE DEI PREZZI (js/136, sql/96): senza sql/96 nascosto -->
     <div id="si-regole-conti" style="display:none;margin-bottom:8px"></div>
+    <div id="si-prova29-esito" style="display:none;margin-bottom:8px"></div>
     <div class="f"><input type="text" id="si-regole-cerca" placeholder="Cerca una regola (es. margine, anticipo, km)" oninput="filtraRegoleImpostazioni()"></div>
     <div id="si-regole"><div class="load">Caricamento...</div></div>
     <div class="f" style="margin-top:12px"><label>Motivo della modifica (facoltativo, va nel registro)</label><input type="text" id="si-regole-motivo" maxlength="500" placeholder="Es. nuovo accordo con i fornitori"></div>
@@ -7633,7 +7636,7 @@
         <b>Esempio: resa dall'85% al 75%</b><br>
         Scrivi 75 nella resa: il riquadro dei conti passa subito da 22,06 a <b>25,00 €/ora</b> a persona e da 26,47 a <b>30,00 €/ora</b> con il mezzo. Premi <b>💾 Salva regole</b>: la voce di servizio da 10 minuti con la fascia attiva passa da 6,50 / 7,20 / 8,10 € a <b>7,30 / 8,10 / 9,20 €</b>. La tariffa fatturata resta 35 €/ora.
       </div>
-      <div class="al2 w">Quando arriverà la prova automatica del 29% sulle uscite, una regola che porta un'uscita sotto il 29% non si salverà: vedrai il motivo nel messaggio rosso.</div>
+      <div class="al2 w">Una regola che porta il margine peggiore delle uscite sotto il 29% non si salva: si apre la finestra della prova con il caso che non tiene e puoi salvarla lo stesso solo scrivendo il motivo (vedi il punto 107).</div>
       <div class="al2 i">Fino all'aggiornamento del database i due gruppi e il riquadro dei conti non compaiono e tutto funziona come prima.</div>
 
 
@@ -7708,6 +7711,25 @@
       </div>
       <div class="al2 w">Oltre 300 km dalla base più vicina, o se nessuna base è attiva per quel lavoro, compare un avviso giallo: niente contratto di manutenzione ordinaria in quell'area, solo un preventivo dedicato con il tuo sblocco. È solo un avviso: nessun preventivo, buono o contratto si ferma e nessun prezzo salvato cambia.</div>
       <div class="al2 i">Fino all'aggiornamento del database il riquadro 🏠 Basi operative non compare e tutto funziona come prima.</div>
+
+      <h4 id="info-tit-107">107. 🧪 Prova del 29% sull'uscita (Regole)</h4>
+      <p>
+        Ogni volta che cambi una regola che entra nei prezzi delle uscite (costo operaio, mezzo, resa, maggiorazione del viaggio, pasto, trasferta, margine minimo, minimi, fasce, provvigioni) il gestionale rifà da solo i conti di circa 330.000 uscite finte: da 0 a 600 km, da 1 a 300 pezzi, 1 e 2 tecnici, quattro voci di manutenzione, provvigioni da 0 al 12,5%. Le confronta con il costo vero (tecnici, mezzo, km, pedaggi, pasto oltre 4 ore, notti, giornate intere in trasferta, pratica d'ufficio). Ci vuole un secondo o due.
+      </p>
+      <ul>
+        <li>Se il margine peggiore resta almeno al <b>29%</b>, con il viaggio uguale alle mappe e con il viaggio vero 25% più lungo (entro 300 km), la regola si salva come sempre.</li>
+        <li>Se scende sotto, la regola <b>non si salva</b> e si apre la finestra <b>🧪 Prova del 29% sull'uscita</b> con il caso che non tiene: km, pezzi, voce, tecnici, provvigione, margine trovato.</li>
+        <li>Puoi premere <b>Annulla</b> e correggere il valore, oppure scrivere il <b>motivo</b> (almeno 10 caratteri) e premere <b>💾 Salva lo stesso con il motivo</b>. Nel <b>📜 Registro delle modifiche</b> resta «PROVA DEL 29% FORZATA» con il margine trovato, il motivo, chi e quando.</li>
+        <li>Il bottone <b>🧪 Prova del 29%</b> in cima alle Regole fa la prova senza salvare niente: con le regole salvate o, se hai già scritto valori nuovi, con quelli tutti insieme.</li>
+        <li>Se cambi più regole insieme, la prova si fa per ognuna nell'ordine della pagina: prima di salvare prova con 🧪 i valori scritti.</li>
+        <li>Le regole che non entrano nei prezzi delle uscite (per esempio l'anticipo) si salvano senza prova. La soglia della prova è la regola «Prova automatica dell'uscita» (29%): si può alzare, non abbassare.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Porti la maggiorazione del viaggio da 25 a 10 (K_viaggio 1,10) e premi <b>💾 Salva regole</b>: la finestra dice che a 200 km, con 4 controlli di porte REI e 2 tecnici, se il viaggio dura il 25% più delle mappe la seconda giornata non è pagata e il margine scende sotto lo zero. La regola resta a 25. Se è una prova voluta, scrivi «prova di un mese sui clienti vicini» e salvi lo stesso.
+      </div>
+      <div class="al2 w">I costi (giornata, mezzo, resa, km, pasti, notti) la prova li prende dalle Regole: se un costo scritto è sbagliato la prova non lo può sapere. Le quattro voci di prova e i loro minuti sono stime, da rivedere con i tempi veri dei buoni.</div>
+      <div class="al2 i">Fino all'aggiornamento del database il bottone 🧪 non compare e le Regole si salvano come prima.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -10583,6 +10605,21 @@
     <div style="font-size:12px;color:var(--m);margin-bottom:8px">Le ultime 300 modifiche: chi, quando, valore prima e dopo, motivo. Comprende le soglie cambiate da “Soglie e tariffe”.</div>
     <div id="mrr-elenco" style="max-height:60vh;overflow:auto"></div>
     <div class="ma"><button class="btn" onclick="closeM('m-registro-regole')">Chiudi</button></div>
+  </div>
+</div>
+
+<!-- F16.38 — PROVA DEL 29% SULL'USCITA: rifiuto al salvataggio delle Regole e motivo per salvare lo stesso (js/141, sql/116) -->
+<div class="mbg" id="m-prova-29">
+  <div class="modal" style="max-width:600px">
+    <button class="x" onclick="closeM('m-prova-29')">×</button>
+    <h3>🧪 Prova del 29% sull'uscita</h3>
+    <div id="mp29-testo"></div>
+    <div style="font-size:12px;color:var(--m);margin-bottom:8px">Puoi correggere il valore (<b>Annulla</b>) oppure salvarlo lo stesso: il motivo, il margine trovato, chi e quando restano nel <b>📜 Registro delle modifiche</b>.</div>
+    <div class="f"><label>Motivo (obbligatorio, almeno 10 caratteri)</label><textarea id="mp29-motivo" rows="2" maxlength="300" placeholder="Es. prova di un mese sui clienti vicini, poi si rivede"></textarea></div>
+    <div class="ma">
+      <button class="btn" onclick="closeM('m-prova-29')">Annulla</button>
+      <button class="btn p" id="mp29-salva" onclick="salvaRegoleConMotivo29()">💾 Salva lo stesso con il motivo</button>
+    </div>
   </div>
 </div>
 
@@ -13559,6 +13596,7 @@
 <script defer src="js/138-prezzo-mercato.js?v=202612071149"></script>
 <script defer src="js/139-diritto-uscita.js?v=202612071149"></script>
 <script defer src="js/140-basi-operative.js?v=202612071149"></script>
+<script defer src="js/141-prova-29-uscita.js?v=202612071149"></script>
 <script defer src="js/19-init.js?v=202612071149"></script>
 
 

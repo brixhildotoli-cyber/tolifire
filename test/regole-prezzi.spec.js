@@ -385,7 +385,11 @@ const regola = k => psql(`select coalesce(valore::text, 'vuota') from public.reg
       const tl = await t.page.evaluate(async () => ({ t: await leggiTariffaOraria(), r: rigaManodopera(2, await leggiTariffaOraria()).prezzo_unitario }));
       if (Number(tl.t) !== Number(tariffaPrima) || Number(tl.r) !== Number(tariffaPrima)) KO('1: bozze di fattura: ' + JSON.stringify(tl));
       else righe.push('   bozze di fattura: manodopera ancora a ' + tl.r + ' €/ora');
-      // aggancio F16.38: prova finta che rifiuta una resa sotto il 70%
+      // aggancio F16.38: prova finta che rifiuta una resa sotto il 70% (con sql/116 la
+      // prova vera c'è già: la prova la fa test/prova-29-uscita.spec.js)
+      const con116 = psql("select count(*) from public.regole where chiave = 'margine_prova_uscita'") === '1';
+      if (con116) righe.push('   aggancio F16.38: c\'è la prova vera (sql/116), la prova finta si salta');
+      else {
       psql(`create function public.prova_margine_uscita() returns void language plpgsql security definer set search_path to '' as $f$
             begin if (select valore from public.regole where chiave = 'resa_lavoro_perc') < 70 then
               raise exception 'Prova del 29%%: con questa resa un''uscita resta sotto il minimo' using errcode = '22023'; end if; end $f$;
@@ -398,6 +402,7 @@ const regola = k => psql(`select coalesce(valore::text, 'vuota') from public.reg
       else righe.push('   aggancio F16.38 (prova finta del 29%): resa 65 rifiutata "' + msgNo + '", nel database ancora 75');
       await t.page.screenshot({ path: path.join(CARTELLA_OUT, '1-titolare-prova29-rifiuta.png'), fullPage: false });
       psql('drop function public.prova_margine_uscita()'); finta = false;
+      }
       // ↺ rimette 85
       await apriRegole(t);
       await t.page.evaluate(() => ripristinaRegolaCampo('resa_lavoro_perc'));

@@ -4022,6 +4022,92 @@ rappresentante da console) TUTTO OK con sql/115 e con BASI_SENZA_SQL=1 dopo il r
 richiesta in più); diritto-uscita.spec.js TUTTO OK con sql/115, dopo il rollback e senza sql/114;
 regole-prezzi.spec.js (ora conta anche la regola di sql/115) e smoke TUTTO OK; matrice dei permessi
 TUTTO OK con sql/115.
+Dopo sql/116 (F16.38 prova automatica del 29% sull'uscita; piano del titolare, vincoli di Erika del
+03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database locale con 96, 114, 115;
+in produzione DOPO sql/96, 114, 115, la pubblicazione del sito, il backup (sql/BACKUP.md), l'ANTEPRIMA e
+"CONFERMATO DA TOLI: sql/116"; il file NON ha drop né delete: editor o server MCP; poi il CONTROLLO in fondo
+(atteso regola 1, funzioni 5, superata true, coerente true, puntuale 29.85, viaggio_115 30.34, viaggio_125
+29.15, con_k110 false, anon false, sito_prova false, sito_esito true, sito_motivo true, circa 1300 ms);
+richiede 96 (l'aggancio nel trigger), 114, 115 (conto_uscita), quindi 62, 07, 11; NON richiede 94.
+Annullare 96, 114 o 115 solo DOPO il rollback di sql/116). NESSUNA TABELLA NUOVA (matrice invariata,
+TUTTO OK; nessun -REGISTRO-CANCELLAZIONI): le forzature vanno in regole_storico di sql/62. NULLA DI GIÀ
+FATTO SI TOCCA: nessun UPDATE di regole, impostazioni, preventivi, voci, prodotti, DDT, fatture (impronte
+md5 identiche prima e dopo il file; schema identico dopo il rollback con pg_dump); salva_regola,
+calcola_uscita, conto_uscita e il trigger di sql/96 invariati. REGOLA NUOVA margine_prova_uscita (gruppo
+margini, 29, minimo 29, massimo 60: la soglia si può solo alzare; il sito sa che sql/116 c'è da questa
+regola, letta al login). FUNZIONI: prova_margine_uscita_esito(p_regole jsonb default '{}') → jsonb
+(superata, soglia = max(29, margine_prova_uscita), coerente_con_calcolatrice, casi, millisecondi e i tre
+casi peggiori puntuale / viaggio_115 / viaggio_125 con margine, km, durata, tecnici, voce, pezzi,
+provvigione sul lavoro e sull'uscita, diritto di uscita, visita minima, prezzo della voce, incasso, costo
+vero); p_regole = valori da provare senza salvarli; RPC solo titolare (verifica_ruolo; informatico da
+ruolo_corrente), dall'editor e dalle funzioni sempre, anon senza execute. prova_margine_uscita() (la
+chiama l'AGGANCIO di sql/96 dopo il cambio di valore di una regola dei gruppi margini, prezzi,
+contratti_prezzi; interna, nessun execute agli utenti): gira solo se tra le regole cambiate nella
+transazione (modificata_il = now(), scritto da salva_regola) c'è una delle 26 che entrano nel conto
+(dall'editor, senza modificata_il, sempre); sotto la soglia errore P0001 con hint prova_29_uscita,
+dettaglio = l'esito, messaggio «Prova del 29% sull'uscita: con questo valore il margine peggiore scende al
+X% (sotto il 29%): N km, N pezzi (voce), N tecnici, provvigione N% sul lavoro|su tutto, viaggio …
+(diritto di uscita, incasso, costo vero). Regola non salvata: …» e salva_regola si annulla.
+testo_prova_margine_uscita(jsonb) e numero_prova_29(numeric, boolean) interne (testo e numeri
+all'italiana senza dipendere dal locale). RPC salva_regola_con_motivo(p_chiave, p_valore, p_motivo
+10-300 caratteri, p_nota) solo titolare: prova con il valore nuovo; se passa = salva_regola con la nota;
+se no salva lo stesso con la nota «PROVA DEL 29% FORZATA: margine peggiore X% (km, pezzi, tecn., provv.,
+viaggio x1,25). Motivo: … — nota» (max 500) in regole_storico (chi, ruolo, quando, prima, dopo); la prova
+del trigger non si rifà (toli.prova_29_fatta locale alla transazione, poi svuotata).
+MODELLO (uguale a sql/116-prova-automatica-29-sull-uscita-VERIFICA.py, la verifica esterna in Python: gli
+script prezzi_calc/calc3.py e stress3.py del piano non ci sono più, cercati in /private/tmp, nel repo e in
+gestione-task; ricostruiti dalla formula del piano): km 0-600 a passi di 5 (viaggio vero = mappe) e 0-300
+(viaggio vero x1,15 e x1,25); durata delle mappe = spezzata per i punti del CONTROLLO di sql/114 (10 km
+15', 30 km 42', 60 km 73', 150 km 134', 220 km 200', poi 0,8'/km); 1 e 2 tecnici; 4 voci tipo (STIME:
+controllo estintore 6 min + 0,20 €, idrante o naspo 12 min + 0,20 €, porta REI 15 min, lampada di
+emergenza 4 min); provvigione 0 / 2,5 / 5 / 10 / 12,5% sul lavoro (più le due delle Regole) e 12,5% su
+tutto. Prezzo = D di conto_uscita (ore di lavoro = pezzi x minuti / tecnici, p_uscita 12,5 nel caso «su
+tutto») + pezzi x prezzo della voce (pavimento costo / (0,71 − p) x fascia più bassa, per eccesso a 0,10,
+minimo prezzo_minimo_voce), mai sotto la visita minima. Costo vero = costo orario delle Regole x (viaggio
+VERO A/R + minuti fissi + attesa + lavoro), km, pedaggi stimati, pratica, materiale, pasto oltre 4 ore
+(fatto del piano, non la regola di prezzo di 3 h), oltre la giornata giornate intere, notti, 2 pasti al
+giorno meno uno. Superata se puntuale e x1,25 sono almeno alla soglia (x1,15 solo informazione). Conti in
+double precision; i tre casi peggiori rifatti con conto_uscita (D e visita minima identici, altrimenti
+non superata). VELOCITÀ (vincolo di Erika): griglia completa (pezzi 1-300, 3 fasce, circa 12 milioni di
+casi) 44 s in Python e oltre 40 s in SQL; ridotta: SOLO la fascia più bassa (a parità di costo un prezzo
+più alto dà un margine più alto) e pezzi 1-15 uno per uno, poi 20, 25, 30, 40, 50, 60, 80, 100, 125, 150,
+200, 250, 300 (326.592 casi): circa 1,3 s sul Postgres locale. I casi peggiori stanno sui pezzi piccoli
+(scambio con la visita minima tra 1 e 15 pezzi) o sui salti delle giornate. Griglia completa e ridotta
+in Python: regole di partenza 29,8518 / 30,3402 / 29,1503 (completa) e 29,8518 / 30,3402 / 29,1503
+(ridotta), stesso minimo; K 1,10 stesso esito (puntuale 29,8135 uguale, x1,25 −34,6689 uguale, x1,15
+−27,88 contro −27,42 solo informazione); cambi vicini alla soglia (K 22 e 24, pasto 4 h, margine 28,5: stesso minimo; trasferta 9 h: −25,41 contro
+−22,92, stesso esito) e 8 insiemi di regole a caso (stesso esito in tutti e 8; il minimo esatto cambia
+solo nei casi già molto sotto lo zero). Con la prova a x1,25 ogni K_viaggio sotto 25 è rifiutato (anche
+24: a 200-220 km il viaggio vero più lungo fa scattare una giornata in più non pagata). NUMERI DEL PIANO (29,01% puntuale 0-600 km,
+29,03% con il viaggio x1,25 0-300 km) NON tornano e NON sono stati forzati: questa prova dà 29,85% (565
+km, 4 controlli estintore, 1 tecnico, 12,5% su tutto) e 29,15% (180 km, 2 porte REI, 1 tecnico, 2,5% sul
+lavoro); la differenza dipende da ciò che gli script del piano non scrivono: le voci e i loro minuti, le
+durate delle mappe, come si conta il costo vero (pasto, giornate, attesa) e cosa vuol dire «puntuale»
+(qui viaggio vero = mappe). DOMANDA PER TOLI: voci, minuti e durate di calc3.py, se ci sono ancora.
+K_viaggio 1,10 → RIFIUTATO (x1,25: 200 km, 4 porte REI, 2 tecnici, margine −34,67%: con il viaggio vero
+più lungo scatta la seconda giornata non pagata), come chiede il Fatto quando. Altri rifiuti provati:
+margine minimo 27% (27,91%), pasto di prezzo oltre 6 h (19,97%), soglia 30% (29,85%). LIMITI DICHIARATI:
+ogni regola si prova da sola nell'ordine della pagina (salva_regola è una richiesta per regola): se un
+cambio a metà scende sotto, serve il motivo anche se il cambio finale terrebbe (il bottone 🧪 prova i
+valori scritti tutti insieme); con le regole già sotto il 29% (forzate) ogni cambio di una delle 26 regole
+chiede di nuovo il motivo. Nel sito: js/141-prova-29-uscita.js (dopo js/140, prima di js/19): bottone
+«🧪 Prova del 29%» (si-prova29-bt, riquadro si-prova29-esito) nelle Regole, con le regole salvate o con i
+valori scritti e non salvati (p_regole, niente si salva); finestra m-prova-29 (in index.html dopo
+m-registro-regole) aperta da salvaRegoleImpostazioni di js/10 quando l'errore ha hint prova_29_uscita:
+messaggio, regola rifiutata, dettaglio, motivo obbligatorio, «💾 Salva lo stesso con il motivo» (le
+modifiche rimaste con salva_regola_con_motivo, toast «prova del 29% forzata con il motivo (nel
+registro)»), «Annulla». js/10: due righe (bottone e finestra), nessun altro cambio. Guida info-tit-107
+(nuova) e avviso di info-tit-102 aggiornato. Senza sql/116: niente bottone, Regole salvate come prima,
+nessuna richiesta in più. Prove: 116-...-PROVA.sql (supabase_admin, copia con 96, 114, 115: PROVA sql/116
+OK; esito, valori da provare, K 1,10 rifiutato con messaggio e dettaglio, regola e registro invariati,
+K 1,30 salvato, margine 27 e pasto 6 h rifiutati, soglia 28 e 30 rifiutate, motivo corto e vuoto, forzatura
+con nota e chi, regola fuori dal conto senza prova, informatico, Acquisti, capo tecnico, segreteria,
+rappresentante, tecnico 42501, prova interna negata anche al titolare, anon, update dall'editor
+rifiutato); ROLLBACK con schema identico (pg_dump); test/prova-29-uscita.spec.js (titolare: 🧪, valori
+scritti, finestra, motivo corto, forzatura, registro, ritorno a 25; Acquisti a 390 px e rappresentante da
+console 42501; copia con SMOKE_REST_URL e SMOKE_DB_NAME) TUTTO OK con sql/116 e con PROVA29_SENZA_SQL=1
+dopo il rollback (PGRST202 da console, nessun bottone); regole-prezzi.spec.js (con sql/116 salta la prova
+finta) e smoke TUTTO OK con sql/116; matrice dei permessi TUTTO OK con sql/116.
 Dopo sql/303 (R.57a del Regista, controllo di testi e nomi file; DA ESEGUIRE:
 backup, "CONFERMATO DA TOLI: sql/303", file (senza drop né delete: la policy si crea solo se manca),
 -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo: tutto true; provato in
