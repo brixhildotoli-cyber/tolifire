@@ -30,6 +30,9 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
 - prezzi_riferimento e vista storico_prezzi (dopo sql/111, F16.33, DA ESEGUIRE: prezzo di
   riferimento del titolare e storico dei prezzi per il prezzo a mercato; lettura solo Acquisti e
   titolare; vedi "Dopo sql/111")
+- basi_operative (dopo sql/115, F16.37, DA ESEGUIRE: basi da cui partono le uscite, interna o
+  subappaltatore locale con subappaltatore_id -> subappaltatori; lettura ai 5 ruoli della calcolatrice
+  dell'uscita, scrittura solo titolare, niente cancellazioni; vedi "Dopo sql/115")
 
 Dopo sql/69 (F14.14 assenze del personale, ESEGUITO il 05/11 con il -VINCOLO, backup pre69, richiede 07, 35, 47,
 63; 67 facoltativo; poi il file -VINCOLO dall'editor): nessuna tabella
@@ -3960,6 +3963,65 @@ segreteria dal buono, rappresentante e tecnico da console; copia con SMOKE_REST_
 TUTTO OK con sql/114 e con DIRITTO_USCITA_SENZA_SQL=1 dopo il rollback; regressioni smoke e
 regole-prezzi (ora conta 21 + 3 regole del gruppo prezzi con sql/114) TUTTO OK; matrice dei permessi
 TUTTO OK con sql/114.
+Dopo sql/115 (F16.37 basi operative e subappaltatori locali; piano del titolare, vincoli di Erika del
+03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database locale con 96 e 114;
+in produzione DOPO sql/96, sql/114, la pubblicazione del sito, il backup (sql/BACKUP.md), l'anteprima e
+"CONFERMATO DA TOLI: sql/115"; il file NON ha drop né delete: editor o server MCP; poi
+115-...-REGISTRO-CANCELLAZIONI.sql dall'editor e il CONTROLLO in fondo (atteso tabella 1, rls true,
+policy 3, regola_doc 1, basi 0, funzioni 3, trigger_registro 1, cancellazioni_registrate 1, cancella_sito
+false, anon_legge false, conto_al_sito false, sito_esegue true, d10 55, v10 75, d220 800); richiede 114
+(quindi 96, 62, 07, 11), 32, 67. Annullare sql/114 solo DOPO il rollback di sql/115). TABELLA NUOVA
+basi_operative (id, nome unico senza maiuscole e spazi, indirizzo, citta, tipo interna | subappaltatore,
+subappaltatore_id -> subappaltatori on delete restrict, obbligatorio solo per il tipo subappaltatore;
+lavori_abilitati text[] tra manutenzione_ordinaria, manutenzione_straordinaria, installazione, almeno
+uno; costo_operaio_giorno e costo_mezzo_giorno solo interna, vuoti = Regole; prezzo_uscita_euro (a corpo,
+viaggio compreso), prezzo_ora_euro e prezzi_voci jsonb [{voce, prezzo}] solo subappaltatore; attiva,
+attiva_dal, attiva_al; note; creato_da, creato_il, aggiornato_il; vincoli basi_operative_*_check, indice
+unico basi_operative_nome_key; trigger trg_basi_operative_prima: spazi, aggiornato_il, creatore che non
+cambia). Nessuna colonna di distanza né coordinate: km e minuti si scrivono nella calcolatrice (F16.46
+non c'è). subappaltatori (sql/32) NON cambia. RLS: basi_operative_lettura (commerciale, capo_tecnico,
+segreteria, titolare, rappresentante), basi_operative_inserimento e basi_operative_modifica (solo
+titolare, da ruolo_corrente: anche l'informatico); grant select, insert, update (niente delete: una base
+si mette non attiva); 10 righe in sql/matrice_permessi.csv; trg_registro_azioni (insert/update, senza
+aggiornato_il) e la versione con delete nel -REGISTRO-CANCELLAZIONI. REGOLA NUOVA (gruppo prezzi, solo
+se manca): documentazione_subappaltatore 6 € per uscita; il sito sa che sql/115 c'è da questa regola
+(letta al login, nessuna richiesta in più). FUNZIONI: conto_uscita(...) interna (il conto di sql/114
+spostato, con costo del tecnico e del mezzo della base e un costo aggiunto facoltativi; revocata ad anon
+e authenticated); calcola_uscita RIDEFINITA con create or replace, stessa firma e stessi numeri (500 casi
+casuali: jsonb identici prima e dopo il file e dopo il rollback, che rimette il testo di sql/114);
+RPC NUOVA calcola_uscita_basi(p_distanze jsonb [{base_id, km, durata_min}], p_tipo_lavoro
+'manutenzione_ordinaria' (null = qualsiasi), p_sede_id, p_tecnici, p_ore_lavoro, p_uscita, p_lavoro,
+p_pedaggi, p_spese_accesso, p_materiale) → jsonb: base più vicina (km, poi minuti) tra quelle attive oggi
+(attiva, attiva_dal, attiva_al, ora italiana) e abilitate al lavoro; elenco basi con motivo («non
+attiva», «non abilitata a questo lavoro»...). Interna: conto dei km di sql/114 con i suoi costi (modo
+km). Subappaltatore con prezzo a corpo (modo prezzo_subappaltatore): costo = prezzo + coordinamento
+(coordinamento_subappaltatore di sql/96, 25 €) + documentazione (6 €) + spese di accesso; D = costo /
+(1 − 29% − p_uscita), per eccesso a 5 €, minimo 35 €; visita minima = D + (30 min × prezzo orario del
+subappaltatore × tecnici, o costo orario delle Regole, + materiale) / (0,71 − p_lavoro). Subappaltatore
+senza prezzo (modo km_subappaltatore): conto dei km più il coordinamento. Oltre km_limite_contratti o
+nessuna base usabile (nessuna_base): AVVISO «niente contratto ordinario» (vincolo di Erika: mai blocco,
+nessun flusso si ferma, nessun contratto toccato). Ruoli: i 5 della calcolatrice con verifica_ruolo;
+tecnico, ingegnere, contabile 42501; anon senza execute. FATTO QUANDO: subappaltatore a Bologna (40 € a
+corpo, 30 €/ora), sede a 15 km da lui e 380 km dalla sede centrale: base Bologna, (40 + 25 + 6) / 0,71 =
+D 100 €, visita 125 €; base di Bologna non attiva: la stessa sede parte dalla sede centrale a 380 km,
+oltre_limite e avviso (D 895 €, il conto si fa). Nel sito: js/140-basi-operative.js (dopo js/139, prima
+di js/19): riquadro si-basi-card in Impostazioni (solo titolare, finestre m-basi-operative e
+m-base-operativa: nuova, modifica, ⏸️ Non attiva / ▶️ Riattiva, listino «voce = prezzo» per riga),
+riquadro «🏠 Basi operative» nella scheda del subappaltatore (js/30: le sue basi; il titolare ne aggiunge
+con il subappaltatore già scelto); calcolatrice di js/139 (calcolaUscita ha un secondo argomento
+facoltativo con i costi della base: senza, numeri di sql/114): con basi inserite menu «Lavoro» e tabella
+km/minuti per base (solo quelle attive e abilitate), riga «📍 Base più vicina», conferma con
+calcola_uscita_basi, voce «Diritto di uscita (N km dalla base <nome>, …)»; nessuna base usabile per quel
+lavoro = avviso giallo e km a mano come prima; nessuna base inserita = calcolatrice di F16.36.
+calcolaUscitaBasi gemella: 400 casi casuali identici a calcola_uscita_basi. Guide info-tit-106 (nuova) e
+una riga in info-tit-105, info-com-59, info-ct-65, info-seg-57, info-rap-52. Prove:
+115-...-PROVA.sql (supabase_admin, copia con 96 e 114: PROVA sql/115 OK); ROLLBACK con schema identico
+(pg_dump), impronte e numeri identici; test/basi-operative.spec.js (titolare da Impostazioni e dalla
+scheda del subappaltatore, Acquisti con Bologna e oltre 300 km anche a 390 px, tecnico, segreteria e
+rappresentante da console) TUTTO OK con sql/115 e con BASI_SENZA_SQL=1 dopo il rollback (nessuna
+richiesta in più); diritto-uscita.spec.js TUTTO OK con sql/115, dopo il rollback e senza sql/114;
+regole-prezzi.spec.js (ora conta anche la regola di sql/115) e smoke TUTTO OK; matrice dei permessi
+TUTTO OK con sql/115.
 Dopo sql/303 (R.57a del Regista, controllo di testi e nomi file; DA ESEGUIRE:
 backup, "CONFERMATO DA TOLI: sql/303", file (senza drop né delete: la policy si crea solo se manca),
 -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo: tutto true; provato in

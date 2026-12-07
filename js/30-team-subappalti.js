@@ -507,6 +507,8 @@ async function caricaSchedaDocumenti() {
     ge('sdoc-titolo').textContent = '🏗️ ' + scheda.dati.ragione_sociale;
     ge('sdoc-sottotitolo').textContent = 'Subappaltatore' + (scheda.dati.attivo === false ? ' · non attivo' : '');
     anagrafica.innerHTML = htmlAnagraficaSubappaltatore(scheda.dati);
+    // F16.37 (js/140): basi operative del subappaltatore (solo con sql/115)
+    if (typeof mostraBasiSubappaltatore === 'function') mostraBasiSubappaltatore(scheda.dati).catch(function(e) { console.warn('Basi operative:', e); });
   }
 
   if (error) {

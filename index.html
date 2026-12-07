@@ -2652,6 +2652,12 @@
     <div style="font-size:12px;color:var(--m);margin-bottom:8px">Quante unità di ogni lavorazione fa una squadra in un giorno (con quante persone e da dove viene il numero) e le condizioni del cantiere che allungano i tempi. Acquisti le usa per i giorni uomo e la voce di manodopera del preventivo; il capo tecnico per le ore stimate della commessa.</div>
     <button class="btn p" type="button" onclick="apriReseFattori()">📏 Apri rese e fattori</button>
   </div>
+  <!-- F16.37 — BASI OPERATIVE (js/140, sql/115): solo titolare; senza sql/115 nascosto -->
+  <div class="card" id="si-basi-card" style="margin-top:14px;display:none">
+    <div style="font-size:13px;font-weight:600;margin-bottom:6px">🏠 Basi operative</div>
+    <div style="font-size:12px;color:var(--m);margin-bottom:8px">I punti da cui partono le uscite: la sede (base interna) e i subappaltatori locali. La calcolatrice del diritto di uscita propone la base più vicina, attiva e abilitata al lavoro. Oltre 300 km, o senza una base attiva, compare l'avviso «niente contratto ordinario».</div>
+    <button class="btn p" type="button" onclick="apriBasiOperative()">🏠 Apri le basi operative</button>
+  </div>
   <!-- F19.1 — CATALOGO CORSI E ABILITAZIONI (js/91-catalogo-corsi.js, sql/152): solo titolare -->
   <div class="card" id="si-corsi-card" style="margin-top:14px">
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px">
@@ -3633,6 +3639,7 @@
       </p>
       <ul>
         <li>Scrivi i <b>km dalla base più vicina</b> e i <b>minuti di viaggio delle mappe</b>, solo andata (oggi la sede non li ha ancora salvati). Il conto compare mentre scrivi.</li>
+        <li>Se ci sono le <b>basi operative</b> (la sede e i subappaltatori locali) scegli il <b>Lavoro</b> e scrivi km e minuti da una o più basi: il conto parte dalla <b>più vicina</b>, attiva e abilitata a quel lavoro (riga «📍 Base più vicina»). Con un subappaltatore il diritto di uscita è il suo prezzo a corpo più 25 € di coordinamento e 6 € di documentazione, diviso 0,71. Se nessuna base è attiva per quel lavoro compare un avviso giallo e i km si scrivono a mano, come prima.</li>
         <li>Il <b>diritto di uscita</b> paga il viaggio: tempo delle mappe più il 25%, 15 minuti fissi, 10 minuti di attesa, km, pedaggi, spese di accesso (ZTL, parcheggio), il pasto se l'uscita supera 3 ore, 6 € di gestione del buono. La <b>visita minima</b> è il diritto di uscita più mezz'ora di lavoro.</li>
         <li>Se viaggio e lavoro superano 8 ore il conto passa alla <b>trasferta</b> su più giorni, con notti e pasti.</li>
         <li><b>🧮 Conferma con il database</b> rifà il conto con le Regole di adesso. <b>Come si arriva al prezzo</b> mostra il dettaglio.</li>
@@ -4575,6 +4582,7 @@
       </p>
       <ul>
         <li>Scrivi i <b>km dalla base più vicina</b> e i <b>minuti di viaggio delle mappe</b>, solo andata (oggi la sede non li ha ancora salvati). Il conto compare mentre scrivi.</li>
+        <li>Se ci sono le <b>basi operative</b> (la sede e i subappaltatori locali) scegli il <b>Lavoro</b> e scrivi km e minuti da una o più basi: il conto parte dalla <b>più vicina</b>, attiva e abilitata a quel lavoro (riga «📍 Base più vicina»). Con un subappaltatore il diritto di uscita è il suo prezzo a corpo più 25 € di coordinamento e 6 € di documentazione, diviso 0,71. Se nessuna base è attiva per quel lavoro compare un avviso giallo e i km si scrivono a mano, come prima.</li>
         <li>Il <b>diritto di uscita</b> paga il viaggio: tempo delle mappe più il 25%, 15 minuti fissi, 10 minuti di attesa, km, pedaggi, spese di accesso (ZTL, parcheggio), il pasto se l'uscita supera 3 ore, 6 € di gestione del buono. La <b>visita minima</b> è il diritto di uscita più mezz'ora di lavoro.</li>
         <li>Se viaggio e lavoro superano 8 ore il conto passa alla <b>trasferta</b> su più giorni, con notti e pasti.</li>
         <li><b>🧮 Conferma con il database</b> rifà il conto con le Regole di adesso. <b>Come si arriva al prezzo</b> mostra il dettaglio.</li>
@@ -6106,6 +6114,7 @@
       </p>
       <ul>
         <li>Scrivi i <b>km dalla base più vicina</b> e i <b>minuti di viaggio delle mappe</b>, solo andata (oggi la sede non li ha ancora salvati). Il conto compare mentre scrivi.</li>
+        <li>Se ci sono le <b>basi operative</b> (la sede e i subappaltatori locali) scegli il <b>Lavoro</b> e scrivi km e minuti da una o più basi: il conto parte dalla <b>più vicina</b>, attiva e abilitata a quel lavoro (riga «📍 Base più vicina»). Con un subappaltatore il diritto di uscita è il suo prezzo a corpo più 25 € di coordinamento e 6 € di documentazione, diviso 0,71. Se nessuna base è attiva per quel lavoro compare un avviso giallo e i km si scrivono a mano, come prima.</li>
         <li>Il <b>diritto di uscita</b> paga il viaggio: tempo delle mappe più il 25%, 15 minuti fissi, 10 minuti di attesa, km, pedaggi, spese di accesso (ZTL, parcheggio), il pasto se l'uscita supera 3 ore, 6 € di gestione del buono. La <b>visita minima</b> è il diritto di uscita più mezz'ora di lavoro.</li>
         <li>Se viaggio e lavoro superano 8 ore il conto passa alla <b>trasferta</b> su più giorni, con notti e pasti.</li>
         <li><b>🧮 Conferma con il database</b> rifà il conto con le Regole di adesso. <b>Come si arriva al prezzo</b> mostra il dettaglio.</li>
@@ -7668,6 +7677,7 @@
       </p>
       <ul>
         <li>Scrivi i <b>km dalla base più vicina</b> e i <b>minuti di viaggio delle mappe</b>, solo andata (oggi la sede non li ha ancora salvati). Il conto compare mentre scrivi.</li>
+        <li>Se ci sono le <b>basi operative</b> (la sede e i subappaltatori locali) scegli il <b>Lavoro</b> e scrivi km e minuti da una o più basi: il conto parte dalla <b>più vicina</b>, attiva e abilitata a quel lavoro (riga «📍 Base più vicina»). Con un subappaltatore il diritto di uscita è il suo prezzo a corpo più 25 € di coordinamento e 6 € di documentazione, diviso 0,71. Se nessuna base è attiva per quel lavoro compare un avviso giallo e i km si scrivono a mano, come prima.</li>
         <li>Il <b>diritto di uscita</b> paga il viaggio: tempo delle mappe più il 25%, 15 minuti fissi, 10 minuti di attesa, km, pedaggi, spese di accesso (ZTL, parcheggio), il pasto se l'uscita supera 3 ore, 6 € di gestione del buono. La <b>visita minima</b> è il diritto di uscita più mezz'ora di lavoro.</li>
         <li>Se viaggio e lavoro superano 8 ore il conto passa alla <b>trasferta</b> su più giorni, con notti e pasti.</li>
         <li><b>🧮 Conferma con il database</b> rifà il conto con le Regole di adesso. <b>Come si arriva al prezzo</b> mostra il dettaglio.</li>
@@ -7679,6 +7689,25 @@
       </div>
       <div class="al2 w">Oltre 300 km dalla base più vicina compare un avviso giallo: niente contratto di manutenzione ordinario, solo un preventivo dedicato con lo sblocco del titolare. È solo un avviso: puoi continuare.</div>
       <div class="al2 i">Fino all'aggiornamento del database il bottone 🚐 non compare e tutto funziona come prima.</div>
+
+      <h4 id="info-tit-106">106. 🏠 Basi operative e subappaltatori locali</h4>
+      <p>
+        Le basi operative sono i punti da cui partono le uscite: la sede (base <b>interna</b>) e i subappaltatori locali che fanno le manutenzioni della loro zona. Le inserisci in <b>Impostazioni → 🏠 Basi operative</b> (<b>🏠 Apri le basi operative</b>, poi <b>➕ Nuova base</b>) oppure dalla scheda del subappaltatore in Team e subappalti (<b>➕ Base operativa</b>, con il subappaltatore già scelto).
+      </p>
+      <ul>
+        <li>Per ogni base: nome, indirizzo, città, <b>lavori abilitati</b> (manutenzione ordinaria, straordinaria e riparazioni, installazioni e cantieri), <b>attiva dal</b> e <b>attiva fino al</b>.</li>
+        <li><b>Base interna</b>: costo di un tecnico e del mezzo al giorno. Vuoti = quelli delle Regole.</li>
+        <li><b>Base subappaltatrice</b>: il subappaltatore (anagrafica di Team e subappalti, che non cambia), il <b>prezzo a corpo dell'uscita</b> (viaggio compreso), il prezzo orario di un suo tecnico e il listino a corpo per voce (una per riga: «Revisione estintore = 9,50»).</li>
+        <li>Nella calcolatrice <b>🚐 Diritto di uscita</b> si scrivono km e minuti delle mappe da una o più basi e il conto parte dalla <b>più vicina</b>, attiva e abilitata al lavoro scelto. Con un subappaltatore: suo prezzo + <b>coordinamento</b> (25 €) + <b>documentazione</b> (6 €) + spese di accesso, diviso 0,71: il 29% resta dopo la provvigione del venditore. Coordinamento e documentazione sono nelle <b>Regole</b> (gruppo prezzi).</li>
+        <li>Una base non si cancella: <b>⏸️ Non attiva</b> (o «attiva fino al») e non viene più proposta. <b>▶️ Riattiva</b> la rimette.</li>
+        <li>Finché non inserisci nessuna base la calcolatrice chiede i km a mano, come prima. Le basi le vedono Acquisti, capo tecnico, segreteria e rappresentanti nella calcolatrice; le cambi solo tu.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Subappaltatore a Bologna con l'uscita a 40 €: sede del cliente a 15 km da lui e 380 km dalla sede centrale. La calcolatrice propone Bologna: (40 + 25 + 6) ÷ 0,71 = diritto di uscita <b>100 €</b>, visita minima 125 €. Metti la base di Bologna <b>non attiva</b>: la stessa sede parte dalla sede centrale a 380 km e compare l'avviso giallo «niente contratto ordinario».
+      </div>
+      <div class="al2 w">Oltre 300 km dalla base più vicina, o se nessuna base è attiva per quel lavoro, compare un avviso giallo: niente contratto di manutenzione ordinaria in quell'area, solo un preventivo dedicato con il tuo sblocco. È solo un avviso: nessun preventivo, buono o contratto si ferma e nessun prezzo salvato cambia.</div>
+      <div class="al2 i">Fino all'aggiornamento del database il riquadro 🏠 Basi operative non compare e tutto funziona come prima.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -8480,6 +8509,7 @@
       </p>
       <ul>
         <li>Scrivi i <b>km dalla base più vicina</b> e i <b>minuti di viaggio delle mappe</b>, solo andata (oggi la sede non li ha ancora salvati). Il conto compare mentre scrivi.</li>
+        <li>Se ci sono le <b>basi operative</b> (la sede e i subappaltatori locali) scegli il <b>Lavoro</b> e scrivi km e minuti da una o più basi: il conto parte dalla <b>più vicina</b>, attiva e abilitata a quel lavoro (riga «📍 Base più vicina»). Con un subappaltatore il diritto di uscita è il suo prezzo a corpo più 25 € di coordinamento e 6 € di documentazione, diviso 0,71. Se nessuna base è attiva per quel lavoro compare un avviso giallo e i km si scrivono a mano, come prima.</li>
         <li>Il <b>diritto di uscita</b> paga il viaggio: tempo delle mappe più il 25%, 15 minuti fissi, 10 minuti di attesa, km, pedaggi, spese di accesso (ZTL, parcheggio), il pasto se l'uscita supera 3 ore, 6 € di gestione del buono. La <b>visita minima</b> è il diritto di uscita più mezz'ora di lavoro.</li>
         <li>Se viaggio e lavoro superano 8 ore il conto passa alla <b>trasferta</b> su più giorni, con notti e pasti.</li>
         <li><b>🧮 Conferma con il database</b> rifà il conto con le Regole di adesso. <b>Come si arriva al prezzo</b> mostra il dettaglio.</li>
@@ -12739,6 +12769,66 @@
 </div>
 </div>
 
+<!-- F16.37 — BASI OPERATIVE (js/140-basi-operative.js, sql/115): elenco e scheda della base, solo titolare -->
+<div class="mbg" id="m-basi-operative">
+  <div class="modal" style="max-width:640px">
+    <button class="x" onclick="closeM('m-basi-operative')">×</button>
+    <h3>🏠 Basi operative</h3>
+    <div style="font-size:12px;color:var(--m);margin-bottom:10px">Una base non si cancella: si mette <b>non attiva</b> (o si scrive «attiva fino al»). Le basi non attive non vengono proposte nella calcolatrice dell'uscita.</div>
+    <div id="mbo-elenco"></div>
+    <div class="ma">
+      <button class="btn" onclick="closeM('m-basi-operative')">Chiudi</button>
+      <button class="btn p" onclick="apriBaseOperativa()">➕ Nuova base</button>
+    </div>
+  </div>
+</div>
+<div class="mbg" id="m-base-operativa">
+  <div class="modal" style="max-width:600px">
+    <button class="x" onclick="closeM('m-base-operativa')">×</button>
+    <h3 id="mbo1-titolo">🏠 Nuova base operativa</h3>
+    <input type="hidden" id="mbo1-id">
+    <div class="g2">
+      <div class="f"><label>Nome *</label><input type="text" id="mbo1-nome" maxlength="120" placeholder="es. Sede centrale, Base Bologna"></div>
+      <div class="f"><label>Tipo</label>
+        <select id="mbo1-tipo" onchange="tipoBaseOperativaCambiato()">
+          <option value="interna">Interna (nostri tecnici)</option>
+          <option value="subappaltatore">Subappaltatore locale</option>
+        </select>
+      </div>
+      <div class="f"><label>Indirizzo</label><input type="text" id="mbo1-indirizzo" maxlength="300"></div>
+      <div class="f"><label>Città</label><input type="text" id="mbo1-citta" maxlength="120"></div>
+    </div>
+    <div class="f" id="mbo1-riga-sub"><label>Subappaltatore *</label><select id="mbo1-sub"></select></div>
+    <div class="f"><label>Lavori abilitati *</label>
+      <div style="display:flex;flex-direction:column;gap:4px;font-size:13px">
+        <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="mbo1-lavoro" value="manutenzione_ordinaria" style="width:auto"> Manutenzione ordinaria</label>
+        <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="mbo1-lavoro" value="manutenzione_straordinaria" style="width:auto"> Manutenzione straordinaria e riparazioni</label>
+        <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="mbo1-lavoro" value="installazione" style="width:auto"> Installazioni e cantieri</label>
+      </div>
+    </div>
+    <div class="g2" id="mbo1-interna">
+      <div class="f"><label>Costo di un tecnico al giorno (€, vuoto = Regole)</label><input type="text" inputmode="decimal" id="mbo1-costo-tecnico" autocomplete="off"></div>
+      <div class="f"><label>Costo del mezzo al giorno (€, vuoto = Regole)</label><input type="text" inputmode="decimal" id="mbo1-costo-mezzo" autocomplete="off"></div>
+    </div>
+    <div id="mbo1-subappalto">
+      <div class="g2">
+        <div class="f"><label>Prezzo a corpo dell'uscita (€, viaggio compreso)</label><input type="text" inputmode="decimal" id="mbo1-prezzo-uscita" autocomplete="off" placeholder="vuoto = conto dei km"></div>
+        <div class="f"><label>Prezzo orario di un suo tecnico (€)</label><input type="text" inputmode="decimal" id="mbo1-prezzo-ora" autocomplete="off" placeholder="vuoto = costo delle Regole"></div>
+      </div>
+      <div class="f"><label>Listino a corpo per voce (una per riga: «Revisione estintore = 9,50»)</label><textarea id="mbo1-voci" rows="3"></textarea></div>
+    </div>
+    <div class="g2">
+      <div class="f"><label>Attiva dal</label><input type="date" id="mbo1-dal"></div>
+      <div class="f"><label>Attiva fino al (vuoto = senza scadenza)</label><input type="date" id="mbo1-al"></div>
+    </div>
+    <div class="f"><label>Note</label><textarea id="mbo1-note" rows="2" maxlength="1000"></textarea></div>
+    <div class="ma">
+      <button class="btn" onclick="closeM('m-base-operativa')">Annulla</button>
+      <button class="btn p" id="mbo1-salva" onclick="salvaBaseOperativa()">💾 Salva</button>
+    </div>
+  </div>
+</div>
+
 <!-- F16.36 — DIRITTO DI USCITA E VISITA MINIMA (js/139-diritto-uscita.js, sql/114): commerciale, capo tecnico, segreteria, titolare, rappresentante; senza sql/114 non si apre. Dopo m-scheda: si apre anche dal buono -->
 <div class="mbg" id="m-diritto-uscita">
   <div class="modal" style="max-width:620px">
@@ -12749,6 +12839,17 @@
       <label>Sede</label>
       <select id="du-sede" onchange="sedeDirittoUscitaScelta()"></select>
       <div id="du-sede-info" style="font-size:11px;color:var(--m);margin-top:3px"></div>
+    </div>
+    <!-- F16.37 — BASI OPERATIVE (js/140, sql/115): senza sql/115 o senza basi inserite resta nascosto -->
+    <div id="du-basi-riga" style="display:none;margin-bottom:10px">
+      <div class="f"><label>Lavoro</label>
+        <select id="du-lavoro" onchange="lavoroUscitaCambiato()">
+          <option value="manutenzione_ordinaria">Manutenzione ordinaria</option>
+          <option value="manutenzione_straordinaria">Manutenzione straordinaria e riparazioni</option>
+          <option value="installazione">Installazioni e cantieri</option>
+        </select>
+      </div>
+      <div id="du-basi"></div>
     </div>
     <div class="g2">
       <div class="f"><label>Km dalla base più vicina (solo andata) *</label><input type="text" inputmode="decimal" id="du-km" placeholder="es. 30" autocomplete="off" oninput="aggiornaDirittoUscita()"></div>
@@ -13457,6 +13558,7 @@
 <script defer src="js/137-rese-giorni-uomo.js?v=202612071019"></script>
 <script defer src="js/138-prezzo-mercato.js?v=202612071019"></script>
 <script defer src="js/139-diritto-uscita.js?v=202612071019"></script>
+<script defer src="js/140-basi-operative.js?v=202612071019"></script>
 <script defer src="js/19-init.js?v=202612071019"></script>
 
 

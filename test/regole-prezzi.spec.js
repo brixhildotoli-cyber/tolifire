@@ -349,9 +349,11 @@ const regola = k => psql(`select coalesce(valore::text, 'vuota') from public.reg
       else righe.push('   bozze di fattura: tariffa oraria letta ' + tl + ' (come prima)');
       await t.page.screenshot({ path: path.join(CARTELLA_OUT, '1-titolare-senza-sql96.png'), fullPage: false });
     } else {
-      // 21 regole di sql/96, 24 con le 3 di sql/114 (F16.36: costo_km_euro, trasferta_oltre_ore, visita_minima_minuti)
+      // 21 regole di sql/96, 24 con le 3 di sql/114 (F16.36: costo_km_euro, trasferta_oltre_ore, visita_minima_minuti), 25 con sql/115
       const prezzi114 = psql("select count(*) from public.regole where chiave = 'costo_km_euro'") === '1' ? 3 : 0;
-      if (gruppi.prezzi !== 21 + prezzi114 || gruppi.contratti !== 13 || !/🧮 Prezzi: giornata, uscite e viaggi/.test(gruppi.titoli) || !/📑 Prezzi: contratti, giri e venditori/.test(gruppi.titoli)) KO('1: gruppi nuovi: ' + JSON.stringify(gruppi));
+      // + 1 con sql/115 (F16.37: documentazione_subappaltatore)
+      const prezzi115 = psql("select count(*) from public.regole where chiave = 'documentazione_subappaltatore'") === '1' ? 1 : 0;
+      if (gruppi.prezzi !== 21 + prezzi114 + prezzi115 || gruppi.contratti !== 13 || !/🧮 Prezzi: giornata, uscite e viaggi/.test(gruppi.titoli) || !/📑 Prezzi: contratti, giri e venditori/.test(gruppi.titoli)) KO('1: gruppi nuovi: ' + JSON.stringify(gruppi));
       else righe.push('1. titolare: Regole con i gruppi nuovi (prezzi ' + gruppi.prezzi + ', contratti ' + gruppi.contratti + ')');
       if (!/€\/km/.test(gruppi.pedaggio) || !/0,06/.test(gruppi.pedaggio) || !/mesi/.test(gruppi.mesi)) KO('1: unità nuove: ' + gruppi.pedaggio + ' / ' + gruppi.mesi);
       else righe.push('   unità nuove: "' + gruppi.pedaggio.slice(0, 90) + '" · "' + gruppi.mesi.slice(0, 80) + '"');

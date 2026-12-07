@@ -66,10 +66,20 @@ function numeroUscita(x) {
   return isFinite(n) ? n : NaN;
 }
 
-// Gemella di calcola_uscita (sql/114). d = { km, durata_min, tecnici,
-// ore_lavoro, p_uscita, p_lavoro (percentuali), pedaggi (null = stimati),
-// spese_accesso, materiale }. Ritorna il conto o { errore }.
-function calcolaUscita(d) {
+// Gemella di calcola_uscita (sql/114; il conto è conto_uscita di sql/115).
+// d = { km, durata_min, tecnici, ore_lavoro, p_uscita, p_lavoro
+// (percentuali), pedaggi (null = stimati), spese_accesso, materiale }.
+// base (facoltativo, F16.37 js/140) = { costo_operaio_giorno,
+// costo_mezzo_giorno (base interna, vuoti = Regole), costo_aggiunto (es. il
+// coordinamento del subappaltatore) }: senza, i numeri di sql/114.
+// Ritorna il conto o { errore }.
+function calcolaUscita(d, base) {
+  const b = base || {};
+  const opGiorno = numeroUscita(b.costo_operaio_giorno), mezzoGiorno = numeroUscita(b.costo_mezzo_giorno);
+  const aggiunto = numeroUscita(b.costo_aggiunto) || 0;
+  const costiBase = (opGiorno !== null && !isNaN(opGiorno)) || (mezzoGiorno !== null && !isNaN(mezzoGiorno));
+  const giornoOp = costiBase && opGiorno !== null && !isNaN(opGiorno) ? opGiorno : regolaUscita('costo_operaio_giorno');
+  const giornoMezzo = costiBase && mezzoGiorno !== null && !isNaN(mezzoGiorno) ? mezzoGiorno : regolaUscita('costo_mezzo_giorno');
   const km = numeroUscita(d.km), durata = numeroUscita(d.durata_min);
   const n = Math.round(numeroUscita(d.tecnici) || 1);
   const lavoro = numeroUscita(d.ore_lavoro) || 0;
@@ -93,8 +103,8 @@ function calcolaUscita(d) {
   const denU = 1 - margine / 100 - pu / 100, denL = 1 - margine / 100 - pl / 100;
   if (denU <= 0.05 || denL <= 0.05) return { errore: 'Margine minimo più provvigione troppo alti: il prezzo non si può calcolare' };
 
-  const c = typeof costoOrarioRegole === 'function' ? costoOrarioRegole(n, true, false)
-    : Math.round((regolaUscita('costo_operaio_giorno') * n + regolaUscita('costo_mezzo_giorno')) /
+  const c = !costiBase && typeof costoOrarioRegole === 'function' ? costoOrarioRegole(n, true, false)
+    : Math.round((giornoOp * n + giornoMezzo) /
       (Math.max(regolaUscita('giornata_prezzo_ore'), 1) * Math.max(regolaUscita('resa_lavoro_perc'), 1) / 100) * 10000) / 10000;
   const viaggio = 2 * durata * (1 + regolaUscita('maggiorazione_viaggio_perc') / 100) / 60;
   const tempo = viaggio + (regolaUscita('minuti_fissi_intervento') + regolaUscita('attesa_compresa_min')) / 60;
@@ -105,7 +115,7 @@ function calcolaUscita(d) {
     giorni = Math.ceil(stimata / trasferta);
     notti = giorni - 1;
     pasti = 2 * giorni - 1;
-    costoTempo = Math.max(costoTempo, giorni * (regolaUscita('costo_operaio_giorno') * n + regolaUscita('costo_mezzo_giorno')));
+    costoTempo = Math.max(costoTempo, giorni * (giornoOp * n + giornoMezzo));
   } else if (stimata > regolaUscita('pasto_oltre_ore')) {
     pasti = 1;
   }
@@ -114,7 +124,7 @@ function calcolaUscita(d) {
   const costoPasti = pasti * regolaUscita('costo_pasto') * n;
   const costoNotti = notti * regolaUscita('costo_pernotto') * n;
   const pratica = regolaUscita('pratica_ufficio_euro');
-  const costo = costoTempo + costoKm + pedaggi + spese + costoPasti + costoNotti + pratica;
+  const costo = costoTempo + costoKm + pedaggi + spese + costoPasti + costoNotti + pratica + aggiunto;
   const dCalc = costo / denU;
   const minimo = regolaUscita('diritto_uscita_minimo');
   const D = Math.max(arrotondaEccesso5(dCalc), minimo);
@@ -166,6 +176,8 @@ async function apriDirittoUscita(opzioni) {
     : (uscitaModulo.origine === 'preventivo'
       ? 'Niente cambia da solo: con <b>➕ Aggiungi come voce</b> la voce si aggiunge in fondo all\'elenco e si salva con 💾 Salva.'
       : 'Solo calcolo: nessun prezzo salvato cambia.');
+  // F16.37 (js/140): basi operative, solo con sql/115 (nessuna richiesta senza)
+  if (typeof preparaBasiUscita === 'function') await preparaBasiUscita();
   aggiornaDirittoUscita();
   openM('m-diritto-uscita');
   if (uscitaModulo.clienteId) {
@@ -213,6 +225,8 @@ function aggiornaDirittoUscita() {
   if (ge('du-esito-db')) ge('du-esito-db').innerHTML = '';
   const box = ge('du-risultato');
   if (!box) return;
+  // F16.37 (js/140): con le basi operative il conto parte dalla più vicina
+  if (typeof basiUscitaInUso === 'function' && basiUscitaInUso()) { aggiornaUscitaBasi(box); return; }
   const d = datiModuloUscita();
   if (!String(d.km).trim() || !String(d.durata_min).trim()) {
     box.innerHTML = '<div style="font-size:13px;color:var(--m)">Scrivi i km e i minuti di viaggio: il conto compare qui.</div>';
@@ -261,6 +275,7 @@ function euroOraUscita(n) {
 
 // Calcolo del database (stesse regole): conferma e rifiuto dei ruoli non ammessi
 async function calcoloUscitaDatabase() {
+  if (typeof basiUscitaInUso === 'function' && basiUscitaInUso()) return calcoloUscitaBasiDatabase();
   const d = datiModuloUscita();
   const r = calcolaUscita(d);
   if (r.errore) { toast(r.errore, 'err'); return null; }
@@ -294,7 +309,7 @@ async function aggiungiVoceDirittoUscita() {
       typeof vociPreventivoDati === 'undefined') return;
   const r = await calcoloUscitaDatabase();
   if (!r) return;
-  const dettaglio = numeroIt(r.km) + ' km dalla base, ' + r.tecnici + (Number(r.tecnici) === 1 ? ' tecnico' : ' tecnici') +
+  const dettaglio = numeroIt(r.km) + ' km dalla base' + (r.base_nome ? ' ' + r.base_nome : '') + ', ' + r.tecnici + (Number(r.tecnici) === 1 ? ' tecnico' : ' tecnici') +
     (Number(r.giorni) > 1 ? ', trasferta di ' + r.giorni + ' giorni' : '');
   if (typeof registraStatoUndoPreventivo === 'function') registraStatoUndoPreventivo('diritto-uscita-' + Date.now());
   vociPreventivoDati.push({
