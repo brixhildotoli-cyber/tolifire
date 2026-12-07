@@ -541,6 +541,114 @@ aggiornaRiga = function(i, campo) {
   return r;
 };
 
+// ── F16.43 — PREZZO PROPOSTO NEL DDT (sql/121, decisione di Toli T3) ──
+// SOLO UNA PROPOSTA accanto alle righe con la fascia (prodotto con
+// fascia_attiva, sola fornitura): il prezzo del DDT resta quello di oggi
+// (Toli 10.5, fasce di F16.3 qui sopra). La proposta (prezzi_proposti_righe)
+// aggiunge la provvigione del venditore del cliente e le grandi quantità
+// SENZA SCALINI (sotto la soglia il totale non supera quello della soglia in
+// grandi quantità). Compare solo se è diversa dal prezzo della riga, con
+// «Usa»: il prezzo cambia solo se lo preme chi fa il DDT (poi la riga conta
+// come cambiata a mano). Costi e provvigione non si mostrano qui.
+// Senza sql/121 (regola proposta_prezzo_fornitura assente) niente, nessuna
+// richiesta.
+const RUOLI_PROPOSTA_DDT = ['titolare', 'segreteria', 'commerciale'];
+const propostaDDT = { firma: '', righe: {}, timer: null };
+
+function puoPropostaDDT() {
+  return typeof propostePrezzoPronte === 'function' && propostePrezzoPronte() && RUOLI_PROPOSTA_DDT.includes(ROLE) && canSeePrezzi();
+}
+
+function righePropostaDDT() {
+  return (_ddtRighe || []).map(function(r, i) {
+    return rigaConFasciaDDT(r) ? { chiave: i, prodotto_id: r._prod.id, quantita: Number(r.quantita) || 0 } : null;
+  }).filter(Boolean);
+}
+
+function firmaPropostaDDT(cli, righe) {
+  return cli + '|' + (v('ddt-data') || '') + '|' + JSON.stringify(righe.map(function(x) { return [x.chiave, x.prodotto_id, x.quantita]; }));
+}
+
+function chiediPropostaDDT() {
+  if (!puoPropostaDDT()) return;
+  const cli = v('ddt-cli');
+  const righe = righePropostaDDT();
+  if (!cli || !righe.length) { propostaDDT.firma = ''; propostaDDT.righe = {}; decoraPropostaDDT(); return; }
+  const firma = firmaPropostaDDT(cli, righe);
+  if (firma === propostaDDT.firma) { decoraPropostaDDT(); return; }
+  clearTimeout(propostaDDT.timer);
+  propostaDDT.timer = setTimeout(async function() {
+    const { data, error } = await db.rpc('prezzi_proposti_righe', {
+      p_preventivo_id: null, p_cliente_id: cli, p_righe: righe, p_data: v('ddt-data') || null
+    });
+    if (error) { console.warn('Prezzo proposto nel DDT:', error.message); return; }
+    if (firmaPropostaDDT(v('ddt-cli'), righePropostaDDT()) !== firma) return; // cambiato nel frattempo
+    propostaDDT.firma = firma;
+    propostaDDT.righe = {};
+    ((data && data.righe) || []).forEach(function(x) { propostaDDT.righe[x.chiave] = x; });
+    decoraPropostaDDT();
+  }, 350);
+}
+
+function htmlPropostaDDT(r, i) {
+  const x = propostaDDT.righe[i];
+  if (!x || !x.applicabile || !rigaConFasciaDDT(r)) return '';
+  const prop = Number(x.prezzo_proposto);
+  if (!isFinite(prop) || Math.abs((Number(r.prezzo_unitario) || 0) - prop) < 0.005) return '';
+  const perche = x.regola === 'grandi_quantita' ? ' (grandi quantità)'
+    : x.regola === 'senza_scalini' ? ' (non più del totale di ' + String(Number(x.soglia)).replace('.', ',') + ' in grandi quantità)' : '';
+  return '<span style="font-size:10px;color:var(--m)">💡 Proposto ' + esc(euroBuono(prop)) + esc(perche) + '</span> ' +
+    '<button class="btn sm" type="button" style="font-size:10px;padding:1px 6px" onclick="usaPropostaDDT(' + i + ')">Usa</button>';
+}
+
+function decoraPropostaDDT() {
+  const righe = document.querySelectorAll('#ddt-righe-list tbody tr');
+  righe.forEach(function(tr, i) {
+    let el = ge('ddt-riga-proposta-' + i);
+    const html = puoPropostaDDT() ? htmlPropostaDDT(_ddtRighe[i], i) : '';
+    if (!html) { if (el) el.remove(); return; }
+    const td = tr.children[1];
+    if (!td) return;
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'ddt-riga-proposta-' + i;
+      el.style.marginTop = '3px';
+      td.appendChild(el);
+    }
+    el.innerHTML = html;
+  });
+}
+
+function usaPropostaDDT(i) {
+  const r = _ddtRighe[i];
+  const x = propostaDDT.righe[i];
+  if (!r || !x || !x.applicabile) return;
+  r.prezzo_unitario = Number(x.prezzo_proposto) || 0;
+  const tr = document.querySelectorAll('#ddt-righe-list tbody tr')[i];
+  const inp = tr ? tr.querySelector('input[step="0.01"]') : null;
+  if (inp) inp.value = r.prezzo_unitario.toFixed(2);
+  aggiornaRigaCalcolo(i);
+  decoraRigheDDTFasce();
+  decoraPropostaDDT();
+  toast('Prezzo proposto messo nella riga: ora conta come scritto a mano', 'ok');
+}
+
+const renderRigheDDTPrimaProposta = renderRigheDDT;
+renderRigheDDT = function() {
+  const r = renderRigheDDTPrimaProposta.apply(this, arguments);
+  if (puoPropostaDDT()) { decoraPropostaDDT(); chiediPropostaDDT(); }
+  return r;
+};
+
+const aggiornaRigaPrimaProposta = aggiornaRiga;
+aggiornaRiga = function(i, campo) {
+  const r = aggiornaRigaPrimaProposta.apply(this, arguments);
+  if (!puoPropostaDDT()) return r;
+  if (campo === 'quantita') chiediPropostaDDT();
+  else if (campo === 'prezzo_unitario') decoraPropostaDDT();
+  return r;
+};
+
 // DDT dell'intervento, aperto dal buono di lavoro con cliente e intervento già scelti.
 async function creaDDTDaBuono(schedaId) {
   if (!RUOLI_CREA_DDT_BUONO.includes(ROLE)) { toast('Il DDT lo prepara la segreteria', 'err'); return; }

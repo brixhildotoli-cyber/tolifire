@@ -3705,6 +3705,21 @@
       <div class="al2 w">Senza l'approvazione lo sconto sotto il minimo non si applica e il PDF per il cliente resta quello di prima: non promettere lo sconto al cliente prima della risposta del titolare.</div>
       <div class="al2 i">Fino all'aggiornamento del database i riquadri e la richiesta non compaiono e tutto funziona come prima.</div>
 
+      <h4 id="info-rap-56">56. 🏷️ Prezzi proposti delle forniture e grandi quantità</h4>
+      <p>
+        Per i prodotti più venduti (estintori, piantane, cartelli, registri, manichette, maniglioni…) venduti come <b>sola fornitura</b>, il gestionale propone il prezzo dalla fascia del cliente (con contratto o no) e dalle <b>grandi quantità</b>. Lavori e manutenzioni restano al prezzo del preventivo o del contratto.
+      </p>
+      <ul>
+        <li>Grandi quantità: quando nello stesso preventivo i pezzi della stessa famiglia arrivano alla soglia. Sotto la soglia il totale non supera mai quello della soglia (24 pezzi non costano più di 25).</li>
+        <li>Nella finestra dello <b>sconto</b> («I miei preventivi»), se con lo sconto una voce di fornitura scende sotto il prezzo proposto compare un avviso giallo: il prezzo si può alzare, non abbassare. È solo un avviso: lo sconto si salva come sempre e sotto il minimo decide il titolare (<b>🙋 Chiedi lo sconto al titolare</b>).</li>
+        <li>Se il cliente <b>rende</b> merce e la quantità fatturata scende sotto la soglia delle grandi quantità, ti arriva l'avviso <b>📦 Reso sotto le grandi quantità</b> con il ricalcolo proposto (quanto costerebbe la quantità che resta). Nessun importo cambia da solo: decidi con il cliente. Una consegna in più volte non conta: conta solo il reso.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Il cliente ha comprato 30 estintori a 31,30 € (grandi quantità da 25) e ne rende 10: ti arriva l'avviso «da 30 a 20 pz, ricalcolo proposto» con la differenza sui 20 che restano.
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database gli avvisi non compaiono e tutto funziona come prima.</div>
+
       </div>
 
       <h4>Regole pratiche</h4>
@@ -4647,6 +4662,28 @@
       </div>
       <div class="al2 w">Oltre 300 km dalla base più vicina compare un avviso giallo: niente contratto di manutenzione ordinario, solo un preventivo dedicato con lo sblocco del titolare. È solo un avviso: puoi continuare.</div>
       <div class="al2 i">Fino all'aggiornamento del database il bottone 🚐 non compare e tutto funziona come prima.</div>
+
+
+      <h4 id="info-com-60">60. 🏷️ Prezzo proposto: fasce e grandi quantità nelle forniture</h4>
+      <p>
+        Sotto le voci prese con <b>📦 Dal catalogo</b> di un prodotto con la fascia attiva (estintori, piantane, cartelli, registri, manichette, maniglioni… li accende il titolare) e di <b>sola fornitura</b> (categoria <b>Materiale</b>) compare la riga <b>🏷️ Prezzo proposto</b>. È solo una proposta: il prezzo della voce non cambia da solo.
+      </p>
+      <ul>
+        <li>La proposta parte dalla <b>fascia del cliente</b> (cliente con contratto o non cliente) e aggiunge la provvigione del venditore del cliente. Accanto vedi il <b>minimo</b> con la provvigione.</li>
+        <li><b>Grandi quantità</b>: se nello stesso preventivo i pezzi della stessa famiglia (es. tutti gli estintori) arrivano alla soglia, la proposta è il prezzo delle grandi quantità per tutte quelle voci.</li>
+        <li><b>Senza scalini</b>: sotto la soglia il totale non supera mai quello della soglia in grandi quantità. 24 estintori non costano più di 25.</li>
+        <li><b>Usa il prezzo proposto</b> mette la proposta nella voce; poi premi <b>💾 Salva</b>. Se non lo premi, resta il tuo prezzo.</li>
+        <li>Se il prezzo al cliente è <b>sotto</b> la proposta compare un avviso giallo: si può alzare, non abbassare. Se togli pezzi e la quantità scende sotto la soglia mentre la voce ha ancora il prezzo delle grandi quantità, l'avviso dice il <b>ricalcolo proposto</b>. È solo un avviso: il blocco del margine resta quello di sempre.</li>
+        <li>Voci di <b>lavoro</b> o di <b>servizio</b>, voci di <b>manutenzione</b> e preventivi del <b>contratto</b>: una riga grigia ti ricorda che restano al prezzo del preventivo o del contratto.</li>
+        <li>Se nel testo per il cliente (oggetto, nota, note, modalità di pagamento, voci) ci sono parole interne come <b>pavimento</b>, <b>fascia</b>, <b>quota di giro</b>, <b>integrazione</b>, in cima all'editor compare un avviso giallo e un altro quando generi il PDF. Il PDF si genera lo stesso: se è il significato vero (es. «piantana a pavimento») lasciala, altrimenti cambiala.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Estintore 6 kg, cliente con contratto e venditore: grandi quantità da 25 pezzi a 31,30 €, fascia cliente 34,90 €. Con 24 pezzi la proposta è 32,60 € (24 × 32,60 = 782,40 €, meno dei 782,50 € di 25 pezzi). Con 30 pezzi è 31,30 €; se poi scendi a 20 con 31,30 € compare l'avviso con il ricalcolo proposto a 34,90 €. Il controllo semestrale della stessa offerta resta a 9,00 €.
+      </div>
+      <div class="al2 w">Nel DDT la proposta compare accanto alla riga con il bottone <b>Usa</b>, ma il prezzo del DDT resta quello di sempre finché non lo premi.</div>
+      <div class="al2 i">Fino all'aggiornamento del database il prezzo proposto e gli avvisi non compaiono e tutto funziona come prima.</div>
+
 
 
 
@@ -7837,6 +7874,26 @@
       </div>
       <div class="al2 w">Nessun cliente si sposta da solo e nessuna esclusiva si dà da sola: il gestionale propone e segnala, decidi tu.</div>
       <div class="al2 i">Fino all'aggiornamento del database i riquadri e le righe in Decisioni non compaiono e tutto funziona come prima.</div>
+
+      <h4 id="info-tit-111">111. 🏷️ Fasce e grandi quantità nel preventivo: prezzo proposto</h4>
+      <p>
+        Per i prodotti con la <b>fascia attiva</b> (li accendi tu dal Catalogo, <b>🏷️ Fasce</b>) e solo per le righe di <b>sola fornitura</b>, il gestionale propone il prezzo: fascia del cliente, provvigione del venditore del cliente, grandi quantità senza scalini. Lavori e manutenzioni restano al prezzo del preventivo o del contratto (la tua decisione T3); niente prezzo storico del cliente.
+      </p>
+      <ul>
+        <li>Nell'editor delle voci, sotto le voci prese dal catalogo: <b>🏷️ Prezzo proposto</b>, il minimo con la provvigione e <b>Usa il prezzo proposto</b>. Nessun prezzo cambia da solo.</li>
+        <li><b>Grandi quantità</b> dalla soglia della famiglia nello stesso preventivo o DDT; <b>senza scalini</b>: sotto la soglia il totale non supera quello della soglia in grandi quantità.</li>
+        <li>Il venditore può alzare, non abbassare: prezzo sotto la proposta o sconto che ci porta sotto = <b>solo avviso giallo</b>. Il blocco del margine del 29% resta quello di sempre.</li>
+        <li><b>Reso</b> (nota di credito parziale) che porta la quantità fatturata sotto la soglia: l'avviso con il ricalcolo va al venditore del cliente (a te se il cliente non ha venditore). Fattura e nota non cambiano.</li>
+        <li>Nel DDT la proposta compare accanto alla riga con <b>Usa</b>; il prezzo del DDT resta quello di sempre.</li>
+        <li>PDF per il cliente: avviso se nei testi ci sono parole interne (pavimento, fascia, quota di giro, integrazione); nelle condizioni generali «fascia premium» diventa «gamma superiore».</li>
+        <li>La regola <b>Prezzo proposto sulle righe di sola fornitura</b> (Regole, margini: 1 = mostrato, 0 = spento) accende o spegne le proposte.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Estintore 6 kg a costo 20 €, cliente con contratto e venditore al 5%: grandi quantità 31,30 €, cliente 34,90 €. 24 pezzi: proposta 32,60 € (782,40 € in tutto, meno dei 782,50 € di 25 pezzi). Con un agente al 10% il minimo diventa 32,79 € (costo / 0,61) e nessuna proposta va sotto.
+      </div>
+      <div class="al2 w">La proposta è un aiuto: decide chi scrive il preventivo. Se un prezzo è sotto la proposta il preventivo si salva e si manda lo stesso.</div>
+      <div class="al2 i">Fino all'aggiornamento del database il prezzo proposto e gli avvisi non compaiono e tutto funziona come prima.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -13741,6 +13798,7 @@
 <script defer src="js/141-prova-29-uscita.js?v=202612071613"></script>
 <script defer src="js/142-prezzi-bloccati.js?v=202612071613"></script>
 <script defer src="js/143-agenti-attribuzione.js?v=202612071613"></script>
+<script defer src="js/144-prezzo-proposto.js?v=202612071613"></script>
 <script defer src="js/19-init.js?v=202612071613"></script>
 
 

@@ -19,6 +19,9 @@ documento_firmato_path; RPC fascia_cliente; vedi "Dopo sql/118")
 prezzi_contratto (dopo sql/119, F16.41, DA ESEGUIRE: prezzi bloccati del contratto, una riga per voce
 del preventivo collegato a clienti_periodicita (D1) e per periodo; lettura solo titolare, si scrive solo con
 le RPC; segreteria e rappresentante leggono con prezzi_bloccati_cliente; vedi "Dopo sql/119")
+(prodotti_catalogo, preventivi_voci, ddt_righe, fatture: dopo sql/121, F16.43, DA ESEGUIRE, NESSUNA tabella
+né colonna nuova: solo la regola proposta_prezzo_fornitura e le RPC prezzo_proposto_riga, prezzi_proposti_righe,
+prezzi_proposti_preventivo, ricontrollo_grandi_quantita_fattura (prezzo proposto, solo proposta); vedi "Dopo sql/121")
 
 Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
 - preventivi, preventivi_voci, preventivi_certificati
@@ -4314,6 +4317,86 @@ TUTTO OK con sql/120 (anche: finestra senza 4,45/5,95, console del rappresentant
 decisione del titolare con 4,45 e 10,40 → 5,95, «la tua provvigione 5,95» dopo l'approvazione, riquadro a 10,40)
 e con AGENTI_SENZA_SQL=1 dopo il rollback; regressioni sconto-rappresentante,
 sconto-per-voce, ricarico-scaglioni TUTTO OK con e senza sql/120; matrice dei permessi TUTTO OK con e senza.
+Dopo sql/121 (F16.43 fasce e grandi quantità nel preventivo; piano del titolare, decisione di Toli T3 del
+03/11, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
+locale con 94, 95, 96, 118, 119 e 120; in produzione DOPO sql/94 (obbligatorio: senza, il file si ferma) e
+possibilmente dopo 95, 118, 119, 120 (ordine 94 → 95 → 96 → 118 → 119 → 120 → 121), la pubblicazione del sito
+(js/144), il backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/121"; il file NON ha drop né
+delete (editor o server MCP); ANTEPRIMA e CONTROLLO in fondo (copiarli fino alla riga "====" e togliere i primi
+"-- "; atteso nell'anteprima sql94 true, gia_121 false, sql95/118/119/120 true; nel controllo regola 1, funzioni
+7, anon false, sito true, interne_chiuse true, tabelle_nuove 0, valore_regola 1); richiede 07, 54, 62, 65, 92,
+94, 161, 309; FACOLTATIVI con WARNING: 95 (senza: voci riconosciute solo dalla descrizione), 118 (senza: fascia
+con la regola di prima, contratto attivo e non scaduto = Cliente), 119 (senza: nessun controllo dei prezzi
+bloccati), 120 (senza: venditore = quello scritto sul cliente)). NESSUNA TABELLA NUOVA (matrice invariata,
+nessun -REGISTRO-CANCELLAZIONI: gli avvisi hanno già il registro). NULLA DI GIÀ FATTO SI TOCCA: nessun
+UPDATE/INSERT di prodotti, preventivi, voci, DDT, fatture; nessuna funzione esistente ridefinita; schema dopo il
+ROLLBACK identico (pg_dump). NESSUNA RISCRITTURA AUTOMATICA DEI PREZZI: le funzioni danno una PROPOSTA che il
+sito mostra accanto alla riga con un bottone per usarla; il DDT resta al prezzo di oggi (Toli 10.5).
+REGOLA NUOVA proposta_prezzo_fornitura (margini, ordine 98, numero 0/1, predefinita 1, NON in
+REGOLE_PREDEFINITE di js/01): il sito sa che sql/121 c'è da questa regola (proposteFasceInstallate e
+propostePrezzoPronte in js/14); con 0 le funzioni rispondono "spento" e il sito non mostra proposte.
+CONTI (prezzo_proposto_calcolo, interna): SOLO prodotti con fascia_attiva e righe di sola fornitura (T3):
+categoria della voce diversa da "materiale" = "Voce di lavoro o di servizio: resta al prezzo del preventivo";
+prodotto con tipo_provvigione 'manutenzione' o minuti di lavoro = "Voce di manutenzione: resta al prezzo del
+contratto o del preventivo"; preventivo di un contratto (clienti_periodicita o rinnovi) e prezzo bloccato del
+contratto (prezzi_contratto, sql/119) = prezzi del contratto. DECISO (T3): niente prezzo storico 12 mesi del
+cliente. Fascia del cliente = fascia_cliente_calcolo di sql/118 (o la regola di prima). p = provvigione_
+forniture_perc (5%) se il cliente ha il venditore alla data (attribuzione_cliente_alla_data di sql/120, o
+clienti.rappresentante_id) e il prodotto è provvigionabile, altrimenti 0. Prezzi = fasce_prodotto di sql/94
+con quel p (costo da costo_prodotto_fasce, regole del momento). GRANDI QUANTITÀ = quantità della stessa
+famiglia_gq (o dello stesso prodotto) nello stesso documento (preventivo o DDT, solo righe di sola fornitura)
+>= soglia_gq. SENZA SCALINI: sotto la soglia prezzo proposto = min(prezzo della fascia, soglia × prezzo GQ /
+quantità), per difetto al centesimo (mai sotto il prezzo GQ): esempio della prova, costo 20, venditore al 5%:
+GQ 31,30, Cliente 34,90, 24 pz a 32,60 = 782,40 ≤ 25 × 31,30 = 782,50. Agente al 10%: nessuna proposta sotto
+costo / 0,61 (provato da 1 a 60 pezzi per riga). RPC (security definer, search_path vuoto, anon nessun
+execute): prezzo_proposto_riga(cliente, prodotto, quantità, quantità della famiglia, data) e
+prezzi_proposti_righe(preventivo | cliente, righe [{chiave, prodotto_id, quantita, categoria, prezzo}], data)
+(titolare, commerciale, segreteria, rappresentante per i suoi clienti/preventivi con cliente_visibile e
+rappresentante_gestito; costo, fonte del costo, provvigione e PAVIMENTO solo a titolare e commerciale;
+sotto_proposto = prezzo scritto sotto la proposta, solo avviso); prezzi_proposti_preventivo(preventivo,
+sconto, sconti_voci) (titolare, commerciale, rappresentante del preventivo: voci salvate con gli sconti di oggi
+o ipotetici, come sql/309/120, contro la proposta: "il venditore alza ma non abbassa", solo avviso);
+ricontrollo_grandi_quantita_fattura(fattura, avvisa) (titolare, segreteria, commerciale: righe della fattura
+→ prodotto dalla riga del DDT con la stessa descrizione, o dall'articolo uguale del catalogo; resi = righe con
+la stessa descrizione delle note di credito emesse sulla fattura; per famiglia: fatturata >= soglia e netta <
+soglia → ricalcolo proposto alla data della fattura sulla quantità che resta, differenza in euro; con avvisa
+l'avviso grandi_quantita_reso al venditore del cliente (o al titolare senza venditore) con crea_avviso di
+sql/65, uno solo aperto per fattura; NESSUN importo cambia; una consegna parziale con fatture separate sotto la
+soglia non dà avviso). Interne: prezzo_proposto_calcolo, prezzi_proposti_calcolo, prezzo_proposto_senza_costi.
+SITO: js/144-prezzo-proposto.js (dopo js/143, prima di js/19): editor delle voci (titolare e Acquisti) riga
+«🏷️ Prezzo proposto» sotto le voci prese «📦 Dal catalogo» (fascia o grandi quantità o senza scalini, minimo
+con la provvigione del venditore) con «Usa il prezzo proposto» (solo se premuto; la voce si salva con 💾 Salva),
+avviso giallo «si può alzare, non abbassare» e, se la quantità scende sotto la soglia col prezzo GQ,
+«Ricalcolo proposto»; righe grigie per lavoro, manutenzione, contratto; finestra dello sconto del
+rappresentante (js/69) avviso se con lo sconto una voce di fornitura scende sotto la proposta (lo sconto si
+salva come sempre); nota di credito parziale (js/52, salvaNotaCredito avvolta) dopo l'emissione ricontrollo e
+messaggio «Avviso mandato al venditore»; tipo di avviso grandi_quantita_reso; PDF del cliente: avviso (toast,
+e riquadro giallo pvv-parole-interne nell'editor) se oggetto, nota, note, modalità di pagamento o voci
+contengono pavimento, fascia, quota di giro, integrazione (il PDF si genera lo stesso: "a pavimento" o "fascia
+intumescente" possono essere il significato vero), e nelle condizioni generali "prodotti di fascia premium" →
+"prodotti di gamma superiore" (js/18e, solo con sql/121). js/42 DDT (titolare, segreteria, Acquisti): accanto
+alle righe con la fascia «💡 Proposto … (grandi quantità / non più del totale di N in grandi quantità)» con
+«Usa» solo se diverso dal prezzo della riga; il prezzo del DDT resta quello di F16.3. js/14:
+proposteFasceInstallate, propostePrezzoPronte. Guide info-com-60, info-rap-56, info-tit-111. Senza sql/121:
+nessuna riga, nessun avviso, nessuna richiesta, PDF identico (provato).
+PROVE: 121-...-PROVA.sql (supabase_admin sulla copia con 94, 95, 96, 118, 119, 120: PROVA sql/121 OK; 10/24/25
+pezzi, famiglia a 30, non cliente senza venditore = prezzo del catalogo, manutenzione, senza fascia, righe
+dell'editor con famiglia 15 + 10 = 25, manodopera/servizio/voce senza prodotto, sotto_proposto, 20 pz al
+prezzo GQ, agente al 10% da 1 a 60 pezzi, sconto del 20% del rappresentante senza costi, preventivo del
+contratto, prezzo bloccato di sql/119, permessi di rappresentante (cliente non suo 42501), segreteria senza
+costi e rifiutata sul preventivo, tecnico, capo tecnico, anon, interne chiuse; reso di 10 su 30: ricalcolo
++22,00, avviso al rappresentante senza costi, nessun doppione, fattura invariata; regola a 0; prezzi del
+catalogo e voci non riscritti); ROLLBACK con schema identico (pg_dump); test/prezzo-proposto.spec.js
+(commerciale, rappresentante a 390 px, segreteria, titolare, capo tecnico e tecnico da console/database; il
+reso con emetti_nota_credito_parziale e ricontrolloGrandiQuantitaDopoReso chiamata dalla pagina)
+TUTTO OK con sql/121 e con PROPOSTE_SENZA_SQL=1 dopo il rollback. GIÀ OGGI (non di sql/121, da decidere con
+Toli/Erika): la policy cat_select di prodotti_catalogo fa leggere a tutti gli utenti collegati anche
+costo_ultimo e costo_fasce (il rappresentante li legge da console): le RPC di sql/121 non li danno, ma la
+tabella sì. DOMANDE PER TOLI: p solo dalla provvigione delle forniture (5%) anche per i clienti con venditore
+al 10%?; avviso del reso senza venditore al titolare; categoria "Materiale" = sola fornitura; parole vietate
+anche quando hanno il significato vero (fascia intumescente, a pavimento): oggi solo avviso; diciture del
+diritto di uscita (oggi la voce di js/139 è «Diritto di uscita (N km dalla base …)»: il piano vuole «Diritto
+di uscita (viaggio e mezzo)», non cambiata qui).
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup

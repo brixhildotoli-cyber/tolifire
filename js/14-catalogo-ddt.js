@@ -621,6 +621,17 @@ function fascePronte() {
   return !!(typeof REGOLE_STATO !== 'undefined' && REGOLE_STATO.righe && REGOLE_STATO.righe.fascia_cliente_perc);
 }
 
+// F16.43 (sql/121): prezzo proposto delle righe di sola fornitura. sql/121 c'è
+// se esiste la regola proposta_prezzo_fornitura (letta al login, nessuna
+// richiesta in più); le proposte si mostrano solo con la regola a 1.
+function proposteFasceInstallate() {
+  return !!(typeof REGOLE_STATO !== 'undefined' && REGOLE_STATO.righe && REGOLE_STATO.righe.proposta_prezzo_fornitura);
+}
+function propostePrezzoPronte() {
+  if (!fascePronte() || !proposteFasceInstallate()) return false;
+  return Number(REGOLE_STATO.righe.proposta_prezzo_fornitura.valore) === 1;
+}
+
 function parametroFasce(chiave) {
   var riga = typeof REGOLE_STATO !== 'undefined' && REGOLE_STATO.righe ? REGOLE_STATO.righe[chiave] : null;
   var n = riga && riga.valore !== null && riga.valore !== undefined && riga.valore !== '' ? Number(riga.valore) : NaN;

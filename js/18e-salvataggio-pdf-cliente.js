@@ -499,6 +499,10 @@ async function generaPreventivoClientePDF(datiEsterni) {
     return;
   }
 
+  // F16.43 (js/144, sql/121): parole interne nei testi del cliente = solo
+  // avviso (il PDF si genera lo stesso); senza sql/121 nessun controllo
+  if (typeof avvisaParoleInternePdfCliente === 'function') avvisaParoleInternePdfCliente(preventivo, voci);
+
   // sql/264: computo dell'ingegnere (Excel = tabella, PDF = immagini delle pagine).
   // Se non si legge il PDF non si genera: senza il computo sarebbe diverso
   // da quello che Acquisti ha preparato.
@@ -1212,7 +1216,8 @@ function aggiungiCondizioniGeneraliPreventivo(testo) {
   footerCondizioni();
 }
 
-aggiungiCondizioniGeneraliPreventivo(condizioniGenerali);
+// F16.43 (js/144): con sql/121 nei testi fissi niente parole interne ("fascia premium" → "gamma superiore")
+aggiungiCondizioniGeneraliPreventivo(typeof testoPdfSenzaParoleInterne === 'function' ? testoPdfSenzaParoleInterne(condizioniGenerali) : condizioniGenerali);
 
 
 
