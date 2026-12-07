@@ -3720,6 +3720,24 @@
       </div>
       <div class="al2 i">Fino all'aggiornamento del database gli avvisi non compaiono e tutto funziona come prima.</div>
 
+      <h4 id="info-rap-57">57. 🏷️ Prezzi del contratto al rinnovo e lettera per il cliente</h4>
+      <p>
+        Due mesi prima della fine del contratto (la lista <b>📄 Contratti in scadenza</b> della dashboard) il gestionale controlla se il cliente paga le voci del contratto meno del minimo. Se sì, sotto il contratto compare <b>🏷️ Prezzi al rinnovo: in attesa della decisione del titolare</b>: il titolare decide se e quanto aumentare. Nessun prezzo cambia da solo.
+      </p>
+      <ul>
+        <li>Quando il titolare decide ti arriva l'avviso <b>🏷️ Prezzi del rinnovo decisi</b>; sotto il contratto (e nella scheda del cliente, tab <b>Periodicità</b>, riquadro <b>🏷️ Prezzi del rinnovo</b>) vedi per ogni voce il prezzo di oggi, quello nuovo e da quando vale.</li>
+        <li>Premi <b>📄 Lettera dei prezzi del rinnovo</b>: scarichi il PDF da mandare al cliente (PEC o email) prima della data. Dopo che l'hai scaricata risulta «generata il … da te» e la segreteria non ne manda un'altra.</li>
+        <li>Un <b>prezzo intermedio</b> si vede in giallo con «fino al …»: se il titolare ha deciso anche il ritorno al prezzo pieno, la lettera e il riquadro dicono da quando.</li>
+        <li>«Restano quelli di oggi» vuol dire che il titolare ha deciso di non aumentare: rinnova come sempre.</li>
+        <li>Il rinnovo lo registri come oggi (<b>✅ Rinnovato</b> / <b>❌ Non rinnovato</b>): la decisione dei prezzi non lo blocca.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Controllo semestrale a 3,00 €, contratto che finisce il 04/02. A dicembre sotto il contratto leggi «in attesa della decisione del titolare». Il titolare sceglie un prezzo intermedio: ti arriva l'avviso e leggi «Controllo semestrale: 3,00 € → 3,75 € dal 05/02, prezzo intermedio fino al 04/08, poi 4,10 € dal 05/08». Scarichi la lettera e la mandi al cliente.
+      </div>
+      <div class="al2 w">Non anticipare al cliente aumenti o percentuali prima della decisione del titolare.</div>
+      <div class="al2 i">Fino all'aggiornamento del database la riga e il riquadro non compaiono e tutto funziona come prima.</div>
+
       </div>
 
       <h4>Regole pratiche</h4>
@@ -7894,6 +7912,25 @@
       </div>
       <div class="al2 w">La proposta è un aiuto: decide chi scrive il preventivo. Se un prezzo è sotto la proposta il preventivo si salva e si manda lo stesso.</div>
       <div class="al2 i">Fino all'aggiornamento del database il prezzo proposto e gli avvisi non compaiono e tutto funziona come prima.</div>
+
+      <h4 id="info-tit-112">112. 🏷️ Prezzi dei contratti al rinnovo: dal prezzo storico al nuovo listino</h4>
+      <p>
+        Quando un contratto entra nei <b>📄 Contratti in scadenza</b> (60 giorni prima della fine, preavviso in Impostazioni), il gestionale confronta per ogni voce collegata a un prodotto del catalogo il <b>prezzo che il cliente paga oggi</b> (con accanto l'ultimo prezzo dei 12 mesi da preventivi accettati e fatture) con il <b>minimo</b>: costo del catalogo diviso (1 − 29% − provvigione del venditore). Sopra il minimo resta tutto com'è; sotto, ti arriva la <b>proposta</b> di portarlo al minimo dal giorno dopo la fine del contratto. Vale per i prezzi dei contratti al rinnovo (la tua decisione T3); i preventivi dei lavori restano come sono.
+      </p>
+      <ul>
+        <li>La trovi in <b>⚖️ Decisioni</b> (e in Cosa tocca a me): «🏷️ Prezzi dei contratti al rinnovo da decidere», e sotto il contratto nei Contratti in scadenza con <b>⚖️ Decidi</b>. Per ogni contratto: voci sotto il minimo con costo, provvigione e storico, totale annuo di oggi e al minimo, <b>aumento del cliente</b> e se supera il <b>tetto del 25%</b> (Regole).</li>
+        <li>Scegli sempre con il motivo: <b>✅ Applica tutto</b> (al minimo; puoi scrivere di più, non di meno), <b>🟡 Prezzo intermedio</b> (tra il prezzo di oggi e il minimo, con una scadenza al massimo di 12 mesi) o <b>✋ Lascia andare</b> (nessun aumento).</li>
+        <li>Con il prezzo intermedio, la casella <b>Dal giorno dopo la scadenza torna al minimo</b> decide se alla scadenza il prezzo sale da solo al minimo (scritto nella lettera). Senza la spunta il prezzo intermedio resta; in tutti e due i casi alla scadenza ti arriva un avviso. Fino alla scadenza il prezzo si vede in giallo.</li>
+        <li>Dopo la scelta il venditore riceve l'avviso e scarica la <b>lettera dei prezzi del rinnovo</b> per il cliente (anche la segreteria la trova tra le lettere di adeguamento). Il DDT usa i prezzi nuovi solo dalla data decisa.</li>
+        <li>Senza la tua decisione il rinnovo va avanti come sempre (i controlli del cliente non si fermano): dopo <b>2 giorni lavorativi</b> ti arriva un promemoria, dopo <b>5</b> un secondo promemoria urgente (giorni nelle Regole).</li>
+        <li><b>Grandi quantità</b>: un contratto con voci in grandi quantità non riceve aumenti finché la sede non ha <b>3 mesi di tempi reali</b> (Regole): compare in Decisioni come «⏳ in attesa dei tempi reali», senza scelte. Gli appalti pubblici restano come da bando.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Controllo semestrale a 3,00 € (10 all'anno), costo 2,50 €, venditore al 10%: minimo 2,50 / 0,61 = 4,10 €. Aumento del cliente +36,67%, oltre il tetto del 25%: in Decisioni scegli «🟡 Prezzo intermedio» 3,75 € fino al 30/06 con la spunta del ritorno al minimo. Il DDT usa 3,00 € fino alla fine del contratto, 3,75 € dal rinnovo al 30/06 e 4,10 € dal 1° luglio; il 30/06 ti arriva l'avviso.
+      </div>
+      <div class="al2 w">Nessun prezzo cambia da solo e nessuno scende: il gestionale propone, tu decidi. Il venditore non vede costi né minimi: vede solo i prezzi che hai deciso.</div>
+      <div class="al2 i">Fino all'aggiornamento del database la riga in Decisioni e le righe dei contratti non compaiono e tutto funziona come prima.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -13799,6 +13836,7 @@
 <script defer src="js/142-prezzi-bloccati.js?v=202612071658"></script>
 <script defer src="js/143-agenti-attribuzione.js?v=202612071658"></script>
 <script defer src="js/144-prezzo-proposto.js?v=202612071658"></script>
+<script defer src="js/145-prezzi-rinnovo.js?v=202612071658"></script>
 <script defer src="js/19-init.js?v=202612071658"></script>
 
 

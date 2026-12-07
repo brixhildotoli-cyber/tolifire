@@ -29,6 +29,10 @@
 // F16.41 (sql/119): sotto il preventivo del contratto il riquadro «🔒 Prezzi
 // bloccati del contratto» di js/142 (titolare, segreteria, rappresentante).
 // Collegando un preventivo il database copia le sue voci in prezzi_contratto.
+// F16.44 (sql/122): sotto ogni contratto in scadenza la riga «🏷️ Prezzi al
+// rinnovo» e nella scheda il riquadro «🏷️ Prezzi del rinnovo» di js/145
+// (titolare con la proposta, rappresentante e segreteria solo lo stato e i
+// prezzi decisi). Senza sql/122 nessuna riga e nessuna richiesta.
 // =====================================================================
 
 const RUOLI_ESITO_RINNOVO = ['titolare', 'segreteria', 'capo_tecnico', 'rappresentante'];
@@ -211,10 +215,13 @@ async function caricaContrattoManutenzione(cliId, perio) {
   const htmlSoglia = typeof htmlContrattoSoglia === 'function' ? htmlContrattoSoglia(cliId, perio) : '';
   // F16.41 (sql/119): prezzi bloccati del contratto (js/142); senza sql/119 niente
   const htmlBloccati = typeof htmlPrezziBloccatiBox === 'function' ? htmlPrezziBloccatiBox(perio) : '';
-  box.innerHTML = htmlSoglia + htmlPreventivo + htmlBloccati + '<div id="perio-rinnovo-box" style="margin-top:12px"></div>';
+  // F16.44 (sql/122): prezzi del rinnovo (js/145); senza sql/122 niente
+  const htmlRinnovoPrezzi = typeof htmlPrezziRinnovoBox === 'function' ? htmlPrezziRinnovoBox(perio) : '';
+  box.innerHTML = htmlSoglia + htmlPreventivo + htmlBloccati + htmlRinnovoPrezzi + '<div id="perio-rinnovo-box" style="margin-top:12px"></div>';
   await caricaRinnovoContrattoScheda(cliId, perio);
   if (htmlSoglia && typeof caricaFasciaClienteScheda === 'function') await caricaFasciaClienteScheda(cliId, perio);
   if (htmlBloccati) await caricaPrezziBloccatiScheda(cliId);
+  if (htmlRinnovoPrezzi) await caricaPrezziRinnovoScheda(cliId);
 }
 
 async function caricaRinnovoContrattoScheda(cliId, perio) {
@@ -549,6 +556,7 @@ async function caricaContrattiInScadenzaDashboard() {
       <div style="font-size:12px;color:var(--m);margin-top:2px">${esc(dettagli.join(' · '))}</div>
       ${presidi ? '<div style="font-size:12px;color:var(--m)">Previsti: ' + esc(presidi) + '</div>' : ''}
       ${chi}
+      ${typeof htmlSegnapostoPrezziRinnovo === 'function' ? htmlSegnapostoPrezziRinnovo(c.cliente_id) : ''}
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
         <button class="btn sm" data-cli="${esc(c.cliente_id)}" onclick="apriContrattoCliente(this.dataset.cli)">Apri contratto</button>
         ${puoRegistrareRinnovo() ? `<button class="btn sm p" data-cli="${esc(c.cliente_id)}" onclick="apriRinnovoContratto(this.dataset.cli,'rinnovato')">✅ Rinnovato</button>
@@ -564,6 +572,10 @@ async function caricaContrattiInScadenzaDashboard() {
       ${righe}
     </div>
   `;
+  // F16.44 (sql/122): riga «🏷️ Prezzi al rinnovo» di ogni contratto (js/145)
+  if (typeof caricaPrezziRinnovoScadenza === 'function') {
+    caricaPrezziRinnovoScadenza(contratti).catch(function(e) { console.warn('Prezzi al rinnovo:', e); });
+  }
 }
 
 // =====================================================================

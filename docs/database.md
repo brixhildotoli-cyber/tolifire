@@ -22,6 +22,10 @@ le RPC; segreteria e rappresentante leggono con prezzi_bloccati_cliente; vedi "D
 (prodotti_catalogo, preventivi_voci, ddt_righe, fatture: dopo sql/121, F16.43, DA ESEGUIRE, NESSUNA tabella
 né colonna nuova: solo la regola proposta_prezzo_fornitura e le RPC prezzo_proposto_riga, prezzi_proposti_righe,
 prezzi_proposti_preventivo, ricontrollo_grandi_quantita_fattura (prezzo proposto, solo proposta); vedi "Dopo sql/121")
+proposte_rinnovo_prezzi (dopo sql/122, F16.44, DA ESEGUIRE: una riga per contratto e per fine del periodo con la
+proposta dei prezzi al rinnovo (storico contro pavimento), la decisione del titolare e i promemoria; lettura solo
+titolare, si scrive solo con le RPC; vista interna prezzo_storico_cliente (12 mesi di preventivi accettati e
+fatture registrate, nessun permesso agli utenti); vedi "Dopo sql/122")
 
 Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
 - preventivi, preventivi_voci, preventivi_certificati
@@ -4397,6 +4401,80 @@ al 10%?; avviso del reso senza venditore al titolare; categoria "Materiale" = so
 anche quando hanno il significato vero (fascia intumescente, a pavimento): oggi solo avviso; diciture del
 diritto di uscita (oggi la voce di js/139 è «Diritto di uscita (N km dalla base …)»: il piano vuole «Diritto
 di uscita (viaggio e mezzo)», non cambiata qui).
+Dopo sql/122 (F16.44 passaggio dal prezzo storico al nuovo listino al rinnovo; piano del titolare, decisioni di
+Toli D1 e T3 del 03/11, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia
+del database locale con 94, 95, 96, 118, 119, 120 e 121; in produzione DOPO sql/119 (INDISPENSABILE: senza, il
+file si ferma; quindi anche 94, 96, 118), ordine 94 → 95 → 96 → 118 → 119 → 120 → 121 → 122, la pubblicazione del
+sito (js/145), il backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/122"; il file NON ha drop né
+delete (editor o server MCP), poi il -REGISTRO-CANCELLAZIONI dall'editor; ANTEPRIMA e CONTROLLO in fondo
+(copiarli fino alla riga "====" e togliere i primi "-- "; atteso nel controllo tabella 1, rls true, policy 1,
+vista 1, regole 3, funzioni 7, trigger 1, cancellazioni 1 (dopo il -REGISTRO-CANCELLAZIONI), decise 0,
+righe_rinnovo 0, anon false, sito true, interne_chiuse true, scrittura_sito false, vista_chiusa true, modello 1);
+richiede 07, 40, 62, 63, 65, 67, 92, 94, 96, 118, 119, 309; FACOLTATIVI con WARNING: 120 (senza: il venditore
+avvisato è quello scritto sul cliente), 98 (senza: niente modello in modelli_pdf, la lettera usa i testi del
+sito); 95 e 121 non servono). TABELLA NUOVA proposte_rinnovo_prezzi (RLS: lettura solo titolare con
+ruolo_corrente(), anche l'informatico; grant solo select, scrivono le RPC; 10 righe in sql/matrice_permessi.csv;
+trigger del registro trg_registro_azioni con 'aggiornato_il' fuori, la versione "or delete" nel
+-REGISTRO-CANCELLAZIONI); VISTA NUOVA prezzo_storico_cliente (interna, revocata a authenticated e anon).
+NULLA DI GIÀ FATTO SI TOCCA: nessuna funzione esistente ridefinita, nessun UPDATE di preventivi, voci,
+contratti, DDT, fatture, catalogo; prezzi_contratto_cliente e il DDT restituiscono lo stesso di oggi per ogni
+contratto finché il titolare non decide, e dopo la decisione cambiano solo dalla decorrenza (provato contratto
+per contratto a +0/+60/+200/+400 giorni). NESSUNA RISCRITTURA AUTOMATICA DEI PREZZI: solo proposte.
+CONTI (prezzi_rinnovo_calcolo, interna): contratti attivi che scadono entro giorni_preavviso_rinnovo (60, la
+lista "Contratti in scadenza" di js/39), con il preventivo collegato, non appalto pubblico; per ogni voce in
+vigore di prezzi_contratto collegata a un prodotto con costo_ultimo: storico = prezzo in vigore (accanto, per il
+titolare, l'ultimo prezzo dei 12 mesi della vista con la fonte), pavimento = costo_ultimo / (1 − (29 +
+provvigione)/100) per eccesso al centesimo (provvigione = aliquota_provvigione_preventivo, 10% con venditore,
+0 senza), storico < pavimento = voce da alzare dal rinnovo (decorrenza = giorno dopo la fine, non prima di oggi
++ clausola_adeguamento_preavviso_gg); aumento annuo = Σ quantità × prezzo nuovo contro quello di oggi, oltre
+tetto_aumento_annuo_perc (25%) "oltre il tetto". Stati: nessun_aumento, da_decidere, in_attesa_tempi (voce in
+fascia grandi quantità: fascia_attiva, soglia_gq e quantità della famiglia nel contratto >= soglia, senza
+tempi_reali_mesi_gq = 3 mesi di tempi reali: F22.13 non c'è, la funzione facoltativa
+public.tempi_reali_mesi_cliente(uuid) → numeric si usa se esiste), decisa, superata (il contratto è cambiato:
+rinnovato o non rinnovato). Esempio della prova: controllo a 3,00 € × 10, costo 2,50, venditore al 10% →
+pavimento 4,10 €, totale annuo 30,00 → 41,00 = +36,67% oltre il tetto. REGOLE NUOVE (contratti_prezzi):
+promemoria_prezzi_rinnovo_1_gg 2 e promemoria_prezzi_rinnovo_2_gg 5 (giorni lavorativi), tempi_reali_mesi_gq 3
+(mesi); il sito sa che sql/122 c'è da promemoria_prezzi_rinnovo_1_gg (REGOLE_STATO, letta al login). RPC
+(security definer, search_path vuoto, anon nessun execute): proposte_prezzi_rinnovo() (titolare: proposte
+aperte con pavimento, costo, storico, giorni lavorativi e massimo dell'intermedio), prezzi_rinnovo_clienti(uuid[])
+(titolare, segreteria, rappresentante solo per i suoi clienti con cliente_visibile, altrimenti 42501: stato
+in_attesa_titolare / decisa / invariata e i prezzi DECISI, senza costi, pavimenti, aumento né motivo per il
+rappresentante), decidi_prezzi_rinnovo(id, scelta, motivo, prezzi, fino, poi_pieno) (titolare, motivo
+obbligatorio; applica = prezzo >= pavimento; intermedio = tra oggi e il pavimento con fino entro 12 mesi dalla
+decorrenza, ritorno al pavimento dal giorno dopo SOLO con poi_pieno spuntato nella finestra; lascia = nessun
+aumento; rifiutate applica/intermedio con in_attesa_tempi; scrive righe origine 'adeguamento' in prezzi_contratto
+come decidi_prezzo_contratto, motivo "Rinnovo: …", e avvisa il venditore con prezzi_rinnovo_decisi),
+lettera_rinnovo_prezzi(cliente) e segna_lettera_rinnovo_prezzi(proposta) (titolare, segreteria, rappresentante
+dei suoi clienti). Interne: prezzi_rinnovo_calcolo, prezzi_rinnovo_allinea (chiamata dalle RPC: proposte,
+promemoria con crea_avviso prezzi_rinnovo_promemoria dopo 2 gg lav. e prezzi_rinnovo_sollecito urgente dopo 5,
+avviso prezzi_rinnovo_intermedio al titolare alla scadenza dell'intermedio, chiusura dei promemoria senza
+proposte da decidere). SENZA DECISIONE IL RINNOVO FUNZIONA COME OGGI (solo avvisi). La riga del report del
+venerdì la aggiunge F24.2 (report non ancora fatto): legge proposte_rinnovo_prezzi con stato 'da_decidere'.
+MODELLO PDF lettera_rinnovo_prezzi (se c'è sql/98; il rollback lo toglie spegnendo
+trg_modelli_pdf_nessuna_cancellazione come il rollback di 119).
+SITO: js/145-prezzi-rinnovo.js (dopo js/144, prima di js/19): Decisioni e Cosa tocca a me del titolare (fonti
+prezzi-rinnovo, urgente dopo il primo promemoria, e prezzi-rinnovo-tempi «In attesa dei tempi reali: nessun
+aumento per …»), finestra «Prezzi dei contratti al rinnovo» con ✅ Applica tutto / 🟡 Prezzo intermedio (proposto
++tetto% sotto il pavimento, data fino al massimo 12 mesi, spunta «dal giorno dopo torna al minimo» NON spuntata di
+partenza) / ✋ Lascia andare, sempre con il motivo; js/39: sotto ogni contratto di «Contratti in scadenza» (titolare,
+segreteria, rappresentante) la riga 🏷️ (rappresentante: «in attesa della decisione del titolare», poi i prezzi
+decisi in giallo fino alla fine dell'intermedio e «📄 Lettera dei prezzi del rinnovo») e il riquadro
+perio-prezzi-rinnovo-box nella scheda del contratto; tipi di avviso con azioni rapide. Guide info-rap-57 e
+info-tit-112. Senza sql/122: nessuna riga, nessuna richiesta, nessun errore (provato).
+PROVE: 122-...-PROVA.sql (supabase_admin sulla copia: PROVA sql/122 OK, 94 controlli: contratti A-I, storico da
+fattura, GQ in attesa, esclusioni, rifiuti per ruolo, prezzi prima/dopo, promemoria, intermedio 3,75 fino al
+30/06 con ritorno a 4,10, applica, lascia, intermedio senza ritorno con avviso alla scadenza, superata);
+ROLLBACK con schema identico (pg_dump; le righe di prezzi_contratto create dalle decisioni restano, sono prezzi
+decisi dal titolare); matrice dei permessi TUTTO OK; test/prezzi-rinnovo.spec.js (rappresentante a 390 px con
+console, titolare in Decisioni con l'intermedio fino al 30/06, rappresentante con la lettera PDF senza parole
+interne, segreteria, capo tecnico e tecnico rifiutati) TUTTO OK con sql/122 e con RINNOVO_SENZA_SQL=1 dopo il
+rollback; regressioni prezzi-bloccati, contratto-soglia, prezzo-proposto, agenti-attribuzione,
+sconto-rappresentante, ricarico-scaglioni con e senza sql/122. DOMANDE PER TOLI: prezzo storico = prezzo in
+vigore del contratto (quello dei 12 mesi solo come informazione)?; anche sotto il tetto decide il titolare
+(oggi nulla è automatico)?; «lascia andare» = nessun aumento, il contratto non cambia stato; appalto pubblico
+escluso; costo = costo_ultimo come sql/119; un preventivo nuovo collegato al rinnovo fa ripartire la proposta
+(le righe decise sul vecchio non valgono più); la segreteria vede anche il motivo del titolare; riga del report
+del venerdì rinviata a F24.2; tempi reali in attesa di F22.13.
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup
