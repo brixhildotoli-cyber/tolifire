@@ -331,15 +331,17 @@ function htmlRigaBaseOperativa(b, conBottoni) {
   return '<div class="card" style="margin-bottom:8px;padding:10px">' +
     '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-start">' +
       '<div style="min-width:0"><div style="font-weight:700">' + (b.tipo === 'subappaltatore' ? '🏗️ ' : '🏢 ') + esc(b.nome) +
-        ' <span class="bx ' + (attiva ? 'bgreen' : 'bgray') + '">' + (attiva ? 'Attiva' : 'Non attiva') + '</span></div>' +
+        ' <span class="bx ' + (attiva ? 'bgreen' : 'bgray') + '">' + (attiva ? 'Attiva' : (b.attiva === false ? 'Non attiva' : 'Fuori dalle date: cambiale con ✏️ Modifica')) + '</span></div>' +
         '<div style="font-size:12px;color:var(--m)">' + esc([b.indirizzo, b.citta].filter(Boolean).join(', ') || 'indirizzo non indicato') + '</div>' +
         '<div style="font-size:12px">' + (b.lavori_abilitati || []).map(nomeLavoroBase).map(esc).join(' · ') + '</div>' +
         '<div style="font-size:12px;color:var(--m)">' + esc(dettagli.join(' · ')) +
           ' · dal ' + esc(fd(b.attiva_dal)) + (b.attiva_al ? ' al ' + esc(fd(b.attiva_al)) : '') + '</div></div>' +
       (conBottoni ? '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
         '<button class="btn sm" type="button" onclick="apriBaseOperativa(\'' + esc(b.id) + '\')">✏️ Modifica</button>' +
+        // Fuori dalle date (ma non messa «non attiva»): il bottone non serve, si cambiano le date
+        (b.attiva !== false && !attiva ? '' :
         '<button class="btn sm" type="button" onclick="cambiaAttivaBaseOperativa(\'' + esc(b.id) + '\',' + (b.attiva === false ? 'true' : 'false') + ')">' +
-          (b.attiva === false ? '▶️ Riattiva' : '⏸️ Non attiva') + '</button></div>' : '') +
+          (b.attiva === false ? '▶️ Riattiva' : '⏸️ Non attiva') + '</button>') + '</div>' : '') +
     '</div></div>';
 }
 
