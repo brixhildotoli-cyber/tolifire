@@ -459,9 +459,15 @@ async function scaricaLetteraGruppo(g) {
     toast('Lettera non generata: ' + (e.message || e), 'err');
     return false;
   }
-  const { error } = await db.rpc('segna_lettera_adeguamento', { p_cliente_id: g.cliente_id, p_decorrenza: g.decorrenza });
-  if (error) console.warn('Lettera di adeguamento:', error.message);
-  toast('Lettera scaricata: mandala al cliente prima del ' + dataPB(g.decorrenza), 'ok');
+  // Segnata come fatta solo quando la scarica la segreteria (chi la manda):
+  // se il titolare la scarica per vederla resta nelle cose da fare della segreteria
+  if (typeof ROLE !== 'undefined' && ROLE === 'segreteria') {
+    const { error } = await db.rpc('segna_lettera_adeguamento', { p_cliente_id: g.cliente_id, p_decorrenza: g.decorrenza });
+    if (error) console.warn('Lettera di adeguamento:', error.message);
+    toast('Lettera scaricata: mandala al cliente prima del ' + dataPB(g.decorrenza), 'ok');
+  } else {
+    toast('Lettera scaricata (la segreteria la manda al cliente prima del ' + dataPB(g.decorrenza) + ')', 'ok');
+  }
   return true;
 }
 
