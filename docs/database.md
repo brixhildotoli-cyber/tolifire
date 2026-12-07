@@ -14,6 +14,8 @@ schede_presidi, schede_manichette, sopralluoghi, relazioni_tecniche,
 richieste_modifica_odl, ticket_clienti, ticket_allegati, documenti_cliente,
 ddt, ddt_righe, prodotti_catalogo, cicli_pianificati, clienti_periodicita,
 calendario_personale, impostazioni, utenti
+(clienti_periodicita: dopo sql/118, F16.40, DA ESEGUIRE, anche tipo_contratto, valore_annuo e
+documento_firmato_path; RPC fascia_cliente; vedi "Dopo sql/118")
 
 Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
 - preventivi, preventivi_voci, preventivi_certificati
@@ -4108,6 +4110,69 @@ scritti, finestra, motivo corto, forzatura, registro, ritorno a 25; Acquisti a 3
 console 42501; copia con SMOKE_REST_URL e SMOKE_DB_NAME) TUTTO OK con sql/116 e con PROVA29_SENZA_SQL=1
 dopo il rollback (PGRST202 da console, nessun bottone); regole-prezzi.spec.js (con sql/116 salta la prova
 finta) e smoke TUTTO OK con sql/116; matrice dei permessi TUTTO OK con sql/116.
+Dopo sql/118 (F16.40 contratto attivo con soglia di valore; decisioni di Toli D1 e T3, vincoli di Erika
+del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database locale con 94 e 96;
+in produzione DOPO sql/94 e sql/96, la pubblicazione del sito, il backup (sql/BACKUP.md), l'ANTEPRIMA e
+"CONFERMATO DA TOLI: sql/118"; il file NON ha drop né delete: editor o server MCP; poi il CONTROLLO in fondo
+(atteso colonne 3, vincolo true, trigger 1, regola 30, funzioni 3, tutti_manutenzione true, valori_vuoti
+true, stessi_clienti true, anon false, sito true, interne_chiuse true); richiede 07, 40, 58, 46, 62, 94, 96
+(si ferma da solo se manca qualcosa). D1: NESSUNA TABELLA NUOVA (matrice invariata, TUTTO OK; nessun
+-REGISTRO-CANCELLAZIONI), la tabella contratti NON si usa e NON si tocca. COLONNE NUOVE su
+clienti_periodicita: tipo_contratto text not null default 'manutenzione' (manutenzione | accordo_quadro |
+subappalto_continuativo | appalto_pubblico), valore_annuo numeric(12,2) (vuoto per tutti i contratti di
+oggi), documento_firmato_path text (bucket documenti-clienti, <cliente>/contratto/<file>); vincolo
+clienti_periodicita_soglia_check; TRIGGER trg_clienti_periodicita_contratto_soglia (le tre colonne le
+cambiano solo titolare, anche l'informatico, e segreteria, 42501 agli altri; dall'editor sempre; il capo
+tecnico salva la Periodicità come prima, il rappresentante corregge i presidi con sql/58 come prima).
+REGOLA NUOVA insoluto_non_cliente_gg (contratti_prezzi, 30 giorni); riusate soglia_contratto_cliente 300 e
+tolleranza_contratto_gg 30 (sql/96), giorni_preavviso_rinnovo 60 (sql/62, colonna di impostazioni) per
+"in rinnovo". Il sito sa che sql/118 c'è dalla regola insoluto_non_cliente_gg (contrattoSogliaPronto di
+js/39). FUNZIONI: fascia_cliente(p_cliente_id uuid, p_data date default null) → jsonb (RPC: titolare,
+segreteria, commerciale, contabile, rappresentante per i suoi clienti con cliente_visibile, come
+prezzi_contratto_cliente di sql/44; capo tecnico, tecnico, ingegnere 42501; anon senza execute) = {fascia
+cliente|non_cliente, etichetta, regola come_oggi|soglia|nessun_contratto, data, motivi[], avvisi[], soglia,
+tolleranza_gg, insoluto_gg, contratto{tipo, valore_annuo, stato, inizio, fine, documento_firmato,
+in_rinnovo}, prima_fattura{numero, data, incassata}|null, insoluto{scadenze, importo, dal}};
+fascia_cliente_calcolo(uuid, date) interna (nessun execute) e clienti_periodicita_contratto_soglia()
+(trigger). REGOLA DELLA FASCIA (solo prodotti con fascia_attiva e sola fornitura, T3): SENZA valore annuo
+= regola di prima, identica a fasciaClienteDDT di js/42 (contratto non "non rinnovato" e fine >= data =
+Cliente) + avvisi «Valore annuo da scrivere» e, con un insoluto, «… sarebbe Non cliente»: nessun cliente
+cambia fascia con il file (controllo stessi_clienti). CON valore annuo = Cliente solo se attivo, già
+iniziato, non scaduto oltre la tolleranza, valore >= soglia, prima fattura del contratto incassata (quella
+collegata al preventivo del contratto, altrimenti la prima emessa dall'inizio del contratto che non sia una
+vendita; incassata = rate pagate entro la data con fatture_pagamenti, o stato_pagamento pagata se non ha
+rate) e nessuna rata scaduta da più di insoluto_non_cliente_gg giorni con residuo (fatture emesse non
+contestate né cancellate). Solo AVVISI: documento firmato da caricare, in rinnovo / scaduto in tolleranza,
+insoluto («gli interventi del contratto restano come sono, decide il titolare»: nessun flusso cambia),
+appalto pubblico («durata e revisione come da bando, niente pagamento anticipato»). DOMANDE PER TOLI:
+default senza valore annuo (come prima + avviso), quale è la "prima fattura del contratto", documento
+firmato solo avviso, appalto pubblico con le stesse regole, fattura contestata non è insoluto, la regola
+insoluto_non_cliente_gg nuova accanto a cliente_bloccato_scaduto_gg (sql/62, non usata) o una sola.
+SITO: js/39 (scheda cliente, tab Periodicità: Tipo di contratto, Valore annuo per chi vede i prezzi,
+Contratto firmato con «📄 Apri il contratto firmato» e il file che si carica con «Salva periodicità», solo
+titolare e segreteria; riquadro «🏷️ Fascia del cliente» con motivi e avvisi per chi vede i prezzi;
+fasciaClienteContratto/fasciaClienteInMemoria; valore annuo nei Contratti in scadenza), js/42 (il DDT legge
+fascia_cliente alla scelta del cliente e fasciaClienteDDT la usa per prima; motivo accanto alla fascia
+"non cliente" e riga «🏷️ Fascia dei prodotti con fascia» nel riquadro del contratto; lettura non riuscita
+= regola di prima), js/54 (tipo e valore annuo nei Contratti da richiamare). js/18 non toccato
+(preventivi: lavori, fuori dalla fascia per T3). Guide info-seg-58, info-rap-53, info-tit-108. Senza
+sql/118: nessun campo nuovo, nessuna richiesta a fascia_cliente, DDT come prima. NULLA DI GIÀ FATTO SI
+TOCCA: impronte md5 di clienti_periodicita (colonne di prima), fatture, fatture_pagamenti,
+prodotti_catalogo, rinnovi, preventivi identiche prima e dopo il file; schema identico dopo il rollback
+(pg_dump). Prove: 118-...-PROVA.sql (supabase_admin, copia con 94 e 96: PROVA sql/118 OK; contratti di oggi
+= regola di prima, 15 € Non cliente, 400 € non incassato Non cliente e incassato Cliente (anche alla data
+di ieri Non cliente), abbonamento 95 € Non cliente, tolleranza 10/31 giorni, in rinnovo, insoluto 31/29
+giorni e regola a 20, contestata, soglia a 600, appalto pubblico, non iniziato; lettura per titolare,
+informatico, segreteria, rappresentante (un cliente non suo 42501), commerciale, contabile; capo tecnico,
+tecnico, ingegnere 42501, anon, calcolo interno negato; scrittura segreteria e titolare sì, capo tecnico
+42501 sulle colonne nuove ma Periodicità e contratto nuovo come prima, rappresentante 0 righe e presidi con
+sql/58, vincoli, rinnovo che lascia valore e documento); test/contratto-soglia.spec.js (segreteria: 400 €
+Non cliente → scrive tipo, valore 450 e file → pagamento → Cliente; DDT 183,10 per 15 € e 95 €, 162,00 per
+400 € incassato e per il contratto senza valore; rappresentante a 390 px campi bloccati e console; titolare;
+capo tecnico e tecnico 42501 da console) TUTTO OK con sql/118 e con CONTRATTO_SENZA_SQL=1 dopo il rollback;
+fasce-prodotti.spec.js (il caso "contratto non letto" ora rompe anche fascia_cliente) e smoke TUTTO OK con
+sql/118; matrice dei permessi TUTTO OK. ROLLBACK: 118-...-ROLLBACK.sql (editor: drop delle tre colonne,
+che perdono i valori scritti; query per salvarli prima; i file restano nel bucket).
 Dopo sql/303 (R.57a del Regista, controllo di testi e nomi file; DA ESEGUIRE:
 backup, "CONFERMATO DA TOLI: sql/303", file (senza drop né delete: la policy si crea solo se manca),
 -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo: tutto true; provato in

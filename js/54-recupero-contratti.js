@@ -159,6 +159,7 @@ async function leggiContrattiDaRichiamare() {
   const { data, error } = await db
     .from('clienti_periodicita')
     .select('id, cliente_id, data_inizio_contratto, data_fine_contratto, durata_contratto, presidi_contratto, recupero_stato, recupero_dal, ' +
+      (typeof contrattoSogliaPronto === 'function' && contrattoSogliaPronto() ? 'tipo_contratto, valore_annuo, ' : '') + // F16.40 (sql/118)
       'clienti(ragione_sociale, rappresentante_id, eliminato_il, referente_nome, referente_telefono, utenti!clienti_rappresentante_id_fkey(nome, cognome))')
     .eq('recupero_stato', 'da_richiamare')
     .order('recupero_dal', { ascending: true });
@@ -201,7 +202,9 @@ async function caricaContrattiDaRichiamareDashboard() {
         '<div style="font-weight:600;min-width:0;overflow-wrap:anywhere">' + esc(cli.ragione_sociale || 'Cliente') + '</div>' +
         (giorni !== null ? '<span class="bx ' + (giorni > 14 ? 'berr' : 'bwarn') + '">da ' + giorni + (giorni === 1 ? ' giorno' : ' giorni') + '</span>' : '') +
       '</div>' +
-      '<div style="font-size:12px;color:var(--m);margin-top:2px">Contratto ' + esc(c.durata_contratto === 'quinquennale' ? 'quinquennale' : 'annuale') + (c.data_fine_contratto ? ' fino al ' + esc(fd(c.data_fine_contratto)) : '') + '</div>' +
+      '<div style="font-size:12px;color:var(--m);margin-top:2px">Contratto ' + esc(c.durata_contratto === 'quinquennale' ? 'quinquennale' : 'annuale') + (c.data_fine_contratto ? ' fino al ' + esc(fd(c.data_fine_contratto)) : '') +
+        // F16.40 (sql/118): tipo e valore annuo, per sapere quanto vale richiamarlo
+        (typeof testoValoreContrattoScadenza === 'function' && testoValoreContrattoScadenza(c) ? ' · ' + esc(testoValoreContrattoScadenza(c)) : '') + '</div>' +
       (m ? '<div style="font-size:12px;overflow-wrap:anywhere">Motivo: ' + esc(m.motivo || '—') + (m.registrato_da_nome ? ' <span style="color:var(--m)">(' + esc(m.registrato_da_nome) + ')</span>' : '') + '</div>' : '') +
       chi +
       '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + tel +

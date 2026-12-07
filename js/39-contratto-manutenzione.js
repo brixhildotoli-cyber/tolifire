@@ -204,8 +204,11 @@ async function caricaContrattoManutenzione(cliId, perio) {
     htmlPreventivo = `<div style="font-size:13px;margin-top:10px"><b>Preventivo del contratto:</b> ${p ? esc(testoPreventivoContratto(p)) : 'collegato (non visibile per il tuo ruolo)'}</div>`;
   }
 
-  box.innerHTML = htmlPreventivo + '<div id="perio-rinnovo-box" style="margin-top:12px"></div>';
+  // F16.40 (sql/118): tipo, valore annuo, contratto firmato e fascia del cliente
+  const htmlSoglia = typeof htmlContrattoSoglia === 'function' ? htmlContrattoSoglia(cliId, perio) : '';
+  box.innerHTML = htmlSoglia + htmlPreventivo + '<div id="perio-rinnovo-box" style="margin-top:12px"></div>';
   await caricaRinnovoContrattoScheda(cliId, perio);
+  if (htmlSoglia && typeof caricaFasciaClienteScheda === 'function') await caricaFasciaClienteScheda(cliId, perio);
 }
 
 async function caricaRinnovoContrattoScheda(cliId, perio) {
@@ -328,6 +331,8 @@ async function completaPayloadContratto(payload) {
   if (sel && puoCollegarePreventivoContratto() && sel.value !== (sel.dataset.originale || '')) {
     payload.preventivo_id = sel.value || null;
   }
+  // F16.40 (sql/118): tipo, valore annuo e contratto firmato (solo titolare e segreteria)
+  if (typeof completaPayloadContrattoSoglia === 'function' && !(await completaPayloadContrattoSoglia(payload))) return false;
   return true;
 }
 
@@ -486,6 +491,7 @@ async function caricaContrattiInScadenzaDashboard() {
   const { data, error } = await db
     .from('clienti_periodicita')
     .select('id, cliente_id, durata_contratto, data_inizio_contratto, data_fine_contratto, presidi_contratto, preventivo_id, contratto_stato, ' +
+      (typeof contrattoSogliaPronto === 'function' && contrattoSogliaPronto() ? 'tipo_contratto, valore_annuo, ' : '') + // F16.40 (sql/118)
       'clienti(ragione_sociale, rappresentante_id, eliminato_il, referente_telefono, utenti!clienti_rappresentante_id_fkey(nome, cognome)), ' +
       'preventivi!clienti_periodicita_preventivo_id_fkey(numero)')
     .eq('contratto_stato', 'attivo')
@@ -524,6 +530,8 @@ async function caricaContrattiInScadenzaDashboard() {
       c.durata_contratto === 'quinquennale' ? 'quinquennale' : 'annuale'
     ];
     if (c.preventivi && c.preventivi.numero !== undefined && c.preventivi.numero !== null) dettagli.push('preventivo n. ' + c.preventivi.numero);
+    const valoreAnnuo = testoValoreContrattoScadenza(c); // F16.40
+    if (valoreAnnuo) dettagli.push(valoreAnnuo);
     const chi = ROLE === 'rappresentante' ? '' : (c.clienti.rappresentante_id
       ? '<div style="font-size:12px;color:var(--m)">Rappresentante: ' + esc(rapp.trim() || '—') + '</div>'
       : '<div style="font-size:12px;color:var(--r)">Cliente senza rappresentante</div>');
@@ -550,4 +558,193 @@ async function caricaContrattiInScadenzaDashboard() {
       ${righe}
     </div>
   `;
+}
+
+// =====================================================================
+// F16.40 — CONTRATTO ATTIVO CON SOGLIA DI VALORE (sql/118; decisioni di
+// Toli D1 e T3; vincoli di Erika del 03-07/12/2026).
+// Il contratto resta in clienti_periodicita (D1: nessuna tabella nuova, la
+// tabella "contratti" non si usa). Con sql/118, nella scheda del cliente
+// (tab Periodicità):
+//   - Tipo di contratto (manutenzione, accordo quadro, subappalto
+//     continuativo, appalto pubblico), Valore annuo (€ senza IVA) e il
+//     Contratto firmato (file nel bucket documenti-clienti, cartella
+//     <cliente>/contratto/). Li scrivono titolare e segreteria con
+//     "Salva periodicità"; NON sono obbligatori (solo avvisi). Gli altri
+//     ruoli li vedono (il capo tecnico senza il valore: non vede i prezzi).
+//   - Riquadro "🏷️ Fascia del cliente" letto da fascia_cliente(cliente) del
+//     database, l'unica fonte: Cliente / Non cliente con i motivi e gli
+//     avvisi. Vale SOLO per i prodotti con la fascia accesa e la sola
+//     fornitura (T3): lavori e manutenzioni restano al prezzo del
+//     preventivo o del contratto. La usa anche il DDT (js/42).
+//   - Senza valore annuo (tutti i contratti di oggi) la fascia segue la
+//     regola di prima (contratto attivo e non scaduto = Cliente) con
+//     l'avviso «valore annuo da scrivere»: nessun cliente cambia fascia
+//     da un giorno all'altro.
+//   - Insoluto: solo un avviso, gli interventi non cambiano (decide il
+//     titolare).
+// Il sito sa che sql/118 c'è dalla regola insoluto_non_cliente_gg (regole
+// lette al login): senza sql/118 nessuna richiesta in più e tutto come prima.
+// =====================================================================
+const TIPI_CONTRATTO = {
+  manutenzione: 'Manutenzione',
+  accordo_quadro: 'Accordo quadro',
+  subappalto_continuativo: 'Subappalto continuativo',
+  appalto_pubblico: 'Appalto pubblico'
+};
+const RUOLI_CONTRATTO_SOGLIA = ['titolare', 'segreteria'];
+// Chi vede la fascia: chi vede i prezzi (come prezzi_contratto_cliente, sql/44)
+const RUOLI_FASCIA_CLIENTE = ['titolare', 'segreteria', 'commerciale', 'contabile', 'rappresentante'];
+const fasciaClienteCache = {}; // cliente -> risultato di fascia_cliente | null (lettura non riuscita)
+
+// sql/118 eseguito? Dalla regola insoluto_non_cliente_gg, senza richieste.
+function contrattoSogliaPronto() {
+  return !!(typeof REGOLE_STATO !== 'undefined' && REGOLE_STATO.righe && REGOLE_STATO.righe.insoluto_non_cliente_gg);
+}
+
+function puoScrivereContrattoSoglia() {
+  return RUOLI_CONTRATTO_SOGLIA.includes(ROLE);
+}
+
+function puoLeggereFasciaCliente() {
+  return RUOLI_FASCIA_CLIENTE.includes(ROLE) && typeof canSeePrezzi === 'function' && canSeePrezzi();
+}
+
+function euroContratto(n) {
+  return typeof euro === 'function' ? euro(n) : (Number(n) || 0).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
+}
+
+// Fascia del cliente dal database (fascia_cliente di sql/118). null = sql/118
+// non eseguito, ruolo senza prezzi o lettura non riuscita (si usa la regola
+// di prima). forza = rilegge anche se già letta.
+async function fasciaClienteContratto(cliId, forza) {
+  if (!cliId || !contrattoSogliaPronto() || !puoLeggereFasciaCliente()) return null;
+  if (!forza && Object.prototype.hasOwnProperty.call(fasciaClienteCache, cliId)) return fasciaClienteCache[cliId];
+  const { data, error } = await db.rpc('fascia_cliente', { p_cliente_id: cliId });
+  if (error) {
+    console.warn('Fascia del cliente:', error.message);
+    delete fasciaClienteCache[cliId]; // si riprova la prossima volta
+    return null;
+  }
+  fasciaClienteCache[cliId] = data || null;
+  return fasciaClienteCache[cliId];
+}
+
+// Solo dalla memoria (per i conti sincroni del DDT): undefined = non letta.
+function fasciaClienteInMemoria(cliId) {
+  return cliId && Object.prototype.hasOwnProperty.call(fasciaClienteCache, cliId) ? fasciaClienteCache[cliId] : undefined;
+}
+
+// Campi del contratto nella scheda (prima del preventivo del contratto).
+function htmlContrattoSoglia(cliId, perio) {
+  perio = perio || {};
+  if (!contrattoSogliaPronto() && !Object.prototype.hasOwnProperty.call(perio, 'valore_annuo')) return '';
+  const scrive = puoScrivereContrattoSoglia();
+  const prezzi = typeof canSeePrezzi === 'function' && canSeePrezzi();
+  const tipo = perio.tipo_contratto || 'manutenzione';
+  const valore = perio.valore_annuo !== null && perio.valore_annuo !== undefined ? Number(perio.valore_annuo) : null;
+  const dis = scrive ? '' : ' disabled';
+  const opzioni = Object.keys(TIPI_CONTRATTO).map(function(k) {
+    return '<option value="' + esc(k) + '"' + (k === tipo ? ' selected' : '') + '>' + esc(TIPI_CONTRATTO[k]) + '</option>';
+  }).join('');
+  let h = '<div id="perio-soglia-box" style="margin-top:10px"><div class="fr">' +
+    '<div class="f"><label for="perio-tipo-contratto">Tipo di contratto</label>' +
+    '<select id="perio-tipo-contratto" data-originale="' + esc(tipo) + '" style="width:100%"' + dis + '>' + opzioni + '</select></div>';
+  if (prezzi) {
+    h += '<div class="f"><label for="perio-valore-annuo">Valore annuo (€ senza IVA)</label>' +
+      '<input type="number" id="perio-valore-annuo" min="0" max="10000000" step="0.01" inputmode="decimal" placeholder="Da scrivere"' +
+      ' data-originale="' + (valore === null ? '' : esc(String(valore))) + '" value="' + (valore === null ? '' : esc(String(valore))) + '"' + dis + '></div>';
+  }
+  h += '</div>';
+  h += '<div class="f"><label' + (scrive ? ' for="perio-documento-file"' : '') + '>Contratto firmato</label>';
+  if (perio.documento_firmato_path) {
+    h += '<div style="margin-bottom:6px"><button class="btn sm" type="button" data-path="' + esc(perio.documento_firmato_path) + '" onclick="apriContrattoFirmato(this.dataset.path)">📄 Apri il contratto firmato</button></div>';
+  } else {
+    h += '<div style="font-size:12px;color:var(--m);margin-bottom:6px">Non ancora caricato.</div>';
+  }
+  if (scrive) {
+    h += '<input type="file" id="perio-documento-file" accept=".pdf,image/*" style="width:100%;font-size:12px">' +
+      '<div style="font-size:11px;color:var(--m);margin-top:4px">' + (perio.documento_firmato_path ? 'Scegli un file solo per sostituirlo. ' : '') +
+      'Tipo, valore e file si salvano con "Salva periodicità". Non sono obbligatori.</div>';
+  }
+  h += '</div><div id="perio-fascia-box"></div></div>';
+  return h;
+}
+
+async function apriContrattoFirmato(path) {
+  if (!path) return;
+  const { data, error } = typeof firmaFile === 'function'
+    ? await firmaFile('documenti-clienti', path, 3600)
+    : await db.storage.from('documenti-clienti').createSignedUrl(path, 3600);
+  if (error || !data || !data.signedUrl) { toast('Contratto firmato non disponibile: ' + ((error && error.message) || 'file non trovato'), 'err'); return; }
+  window.open(data.signedUrl, '_blank', 'noopener');
+}
+
+function htmlFasciaCliente(f) {
+  if (!f) return '';
+  const cliente = f.fascia === 'cliente';
+  const motivi = (f.motivi || []).map(function(m) { return '<li>' + esc(m) + '</li>'; }).join('');
+  const avvisi = (f.avvisi || []).map(function(a) { return '<div class="al2 w" style="margin-top:6px;font-size:12px">⚠️ ' + esc(a) + '</div>'; }).join('');
+  const c = f.contratto || {};
+  const dettagli = [];
+  if (c.valore_annuo !== null && c.valore_annuo !== undefined) dettagli.push('valore annuo ' + euroContratto(c.valore_annuo) + ' (soglia ' + euroContratto(f.soglia) + ')');
+  if (f.prima_fattura) dettagli.push('prima fattura n. ' + (f.prima_fattura.numero || '—') + (f.prima_fattura.incassata ? ' incassata' : ' da incassare'));
+  return '<div class="al2 ' + (cliente ? 'ok' : 'e') + '" style="margin-top:4px">🏷️ <b>Fascia del cliente: ' + esc(f.etichetta || (cliente ? 'Cliente' : 'Non cliente')) + '</b>' +
+    (dettagli.length ? '<br><span style="font-size:12px">' + esc(dettagli.join(' · ')) + '</span>' : '') +
+    (motivi ? '<ul style="margin:6px 0 0 18px;font-size:12px">' + motivi + '</ul>' : '') +
+    '<div style="font-size:11px;margin-top:6px;opacity:.85">Vale solo per i prodotti con la fascia e la sola fornitura (DDT dal catalogo). Lavori e manutenzioni restano al prezzo del preventivo o del contratto.</div></div>' +
+    avvisi;
+}
+
+// Riquadro della fascia nella scheda (dopo i campi del contratto).
+async function caricaFasciaClienteScheda(cliId, perio) {
+  const box = ge('perio-fascia-box');
+  if (!box) return;
+  if (!perio || !perio.id || !contrattoSogliaPronto() || !puoLeggereFasciaCliente()) { box.innerHTML = ''; return; }
+  const f = await fasciaClienteContratto(cliId, true);
+  if (!ge('perio-fascia-box')) return;
+  box.innerHTML = f ? htmlFasciaCliente(f) : '<div style="font-size:12px;color:var(--m)">Fascia del cliente non letta: riprova più tardi.</div>';
+}
+
+// Da completaPayloadContratto: aggiunge al salvataggio solo i campi cambiati.
+async function completaPayloadContrattoSoglia(payload) {
+  if (!puoScrivereContrattoSoglia() || !ge('perio-soglia-box')) return true;
+  const tipo = ge('perio-tipo-contratto');
+  if (tipo && TIPI_CONTRATTO[tipo.value] && tipo.value !== (tipo.dataset.originale || 'manutenzione')) payload.tipo_contratto = tipo.value;
+  const val = ge('perio-valore-annuo');
+  if (val) {
+    const testo = String(val.value || '').trim().replace(',', '.');
+    const prima = val.dataset.originale === '' ? null : Number(val.dataset.originale);
+    if (testo === '') {
+      if (prima !== null) payload.valore_annuo = null;
+    } else {
+      const n = Number(testo);
+      if (!isFinite(n) || n < 0 || n > 10000000) {
+        toast('Valore annuo non valido: un importo da 0 a 10.000.000 €', 'err');
+        val.focus();
+        return false;
+      }
+      const arrotondato = Math.round(n * 100) / 100;
+      if (prima === null || Math.abs(prima - arrotondato) >= 0.005) payload.valore_annuo = arrotondato;
+    }
+  }
+  const input = ge('perio-documento-file');
+  const file = input && input.files && input.files[0];
+  if (file) {
+    if (file.size > 15 * 1024 * 1024) { toast('Il contratto firmato supera 15 MB', 'err'); return false; }
+    const path = payload.cliente_id + '/contratto/' + Date.now() + '_' + String(file.name).replace(/[^a-zA-Z0-9._-]/g, '_').slice(-120);
+    const up = await db.storage.from('documenti-clienti').upload(path, file, { upsert: false, contentType: file.type || 'application/pdf' });
+    if (up.error) { toast('Contratto firmato non caricato: ' + up.error.message, 'err'); return false; }
+    payload.documento_firmato_path = path;
+  }
+  delete fasciaClienteCache[payload.cliente_id];
+  return true;
+}
+
+// Dashboard "Contratti in scadenza": valore annuo accanto alla fine (solo
+// con sql/118 e per chi vede i prezzi).
+function testoValoreContrattoScadenza(c) {
+  if (!contrattoSogliaPronto() || !(typeof canSeePrezzi === 'function' && canSeePrezzi()) || !c || !Object.prototype.hasOwnProperty.call(c, 'valore_annuo')) return '';
+  const tipo = c.tipo_contratto && c.tipo_contratto !== 'manutenzione' ? (TIPI_CONTRATTO[c.tipo_contratto] || c.tipo_contratto) + ' · ' : '';
+  return tipo + (c.valore_annuo === null || c.valore_annuo === undefined ? 'valore annuo da scrivere' : 'valore annuo ' + euroContratto(c.valore_annuo));
 }

@@ -236,6 +236,9 @@ async function caricaPrezziContrattoDDT(cliId) {
   box.innerHTML = '';
   if (!cliId || !canSeePrezzi()) { renderRigheDDT(); return; }
   const prezzi = await prezziContrattoCliente(cliId);
+  // F16.40 (sql/118): la fascia del cliente dal database (fascia_cliente, js/39);
+  // senza sql/118 nessuna richiesta e la regola di prima (fasciaClienteDDT)
+  if (typeof contrattoSogliaPronto === 'function' && contrattoSogliaPronto()) await fasciaClienteContratto(cliId, true);
   if (v('ddt-cli') !== cliId) return; // nel frattempo è stato scelto un altro cliente
   ddtPrezziContratto = prezzi;
   if (!prezzi) { renderRigheDDT(); return; }
@@ -264,6 +267,7 @@ async function caricaPrezziContrattoDDT(cliId) {
   const oggi = dataLocaleISO(new Date());
   if (c.stato === 'non_rinnovato') html += '<div style="font-size:12px;color:var(--r);margin-top:6px">⚠️ Contratto non rinnovato.</div>';
   else if (c.fine && c.fine < oggi) html += '<div style="font-size:12px;color:var(--r);margin-top:6px">⚠️ Contratto scaduto il ' + esc(fd(c.fine)) + '.</div>';
+  html += htmlFasciaClienteBoxDDT(cliId); // F16.40 (sql/118)
   box.innerHTML = '<div style="background:var(--bg);border-radius:var(--rs);padding:10px;overflow-wrap:anywhere">' + html + '</div>';
   box.style.display = 'block';
   renderRigheDDT();
@@ -379,6 +383,11 @@ function rigaConFasciaDDT(r) {
 function fasciaClienteDDT() {
   const cli = v('ddt-cli');
   if (!cli) return null;
+  // F16.40 (sql/118): con sql/118 la fascia viene da fascia_cliente del
+  // database (l'unica fonte: soglia del valore annuo, prima fattura
+  // incassata, insoluto). Se non è stata letta vale la regola qui sotto.
+  const dalDb = typeof fasciaClienteInMemoria === 'function' ? fasciaClienteInMemoria(cli) : undefined;
+  if (dalDb && (dalDb.fascia === 'cliente' || dalDb.fascia === 'non_cliente')) return dalDb.fascia;
   if (!Object.prototype.hasOwnProperty.call(prezziContrattoCache, cli)) return null;
   const pr = ddtPrezziContratto;
   if (pr && pr.contratto) {
@@ -387,6 +396,17 @@ function fasciaClienteDDT() {
     return 'cliente';
   }
   return prezziContrattoRpc === true ? 'non_cliente' : null;
+}
+
+// F16.40 (sql/118): riga della fascia del cliente nel riquadro del contratto
+// del DDT (solo con sql/118, letta da fascia_cliente).
+function htmlFasciaClienteBoxDDT(cliId) {
+  const f = typeof fasciaClienteInMemoria === 'function' ? fasciaClienteInMemoria(cliId) : undefined;
+  if (!f) return '';
+  const motivo = f.fascia === 'non_cliente' && f.motivi && f.motivi.length ? ': ' + f.motivi.join('; ') : '';
+  const avvisi = (f.avvisi || []).filter(function(a) { return /^Insoluto|^Valore annuo da scrivere/.test(a); });
+  return '<div style="font-size:12px;margin-top:6px">🏷️ Fascia dei prodotti con fascia: <strong>' + esc(f.etichetta || f.fascia) + '</strong>' + esc(motivo) + '</div>' +
+    avvisi.map(function(a) { return '<div style="font-size:11px;color:var(--a);margin-top:2px">⚠️ ' + esc(a) + '</div>'; }).join('');
 }
 
 function fasciaRigaDDT(r) {
@@ -441,6 +461,11 @@ function htmlFasciaRigaDDT(r) {
   }
   if (!rigaConFasciaDDT(r) || !r._fascia) return '';
   let h = '<span class="bx bblue" style="font-size:10px">🏷️ fascia ' + esc(ETICHETTE_FASCIA_DDT[r._fascia] || r._fascia) + '</span>';
+  // F16.40 (sql/118): il primo motivo del "non cliente" (es. valore annuo sotto la soglia)
+  const dalDb = r._fascia === 'non_cliente' && typeof fasciaClienteInMemoria === 'function' ? fasciaClienteInMemoria(v('ddt-cli')) : null;
+  if (dalDb && dalDb.fascia === 'non_cliente' && dalDb.motivi && dalDb.motivi.length) {
+    h += ' <span style="font-size:10px;color:var(--m)">' + esc(dalDb.motivi[0]) + '</span>';
+  }
   const pav = typeof pavimentoProdotto === 'function' && r._prod.costo_fasce !== null && r._prod.costo_fasce !== undefined
     ? pavimentoProdotto(r._prod.costo_fasce, 0) : null;
   if (pav !== null && (Number(r.prezzo_unitario) || 0) < pav - 0.005) {

@@ -492,7 +492,8 @@ const rigaDDT = (s, i) => s.page.evaluate(i => {
       await t.page.evaluate(() => {
         window._rpcPrimaProva = db.rpc;
         db.rpc = function(nome) {
-          if (nome === 'prezzi_contratto_cliente') return Promise.resolve({ data: null, error: { code: 'XX000', message: 'prova F16.3: errore della lettura' } });
+          // anche fascia_cliente (sql/118, F16.40): lettura non riuscita = regola di prima
+          if (nome === 'prezzi_contratto_cliente' || nome === 'fascia_cliente') return Promise.resolve({ data: null, error: { code: 'XX000', message: 'prova F16.3: errore della lettura' } });
           return window._rpcPrimaProva.apply(this, arguments);
         };
         _catalogo = []; openM('m-ddt');

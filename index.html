@@ -3655,6 +3655,22 @@
       <div class="al2 w">Oltre 300 km dalla base più vicina compare un avviso giallo: niente contratto di manutenzione ordinario, solo un preventivo dedicato con lo sblocco del titolare. È solo un avviso: puoi continuare.</div>
       <div class="al2 i">Fino all'aggiornamento del database il bottone 🚐 non compare e tutto funziona come prima.</div>
 
+      <h4 id="info-rap-53">53. 🏷️ Il tuo cliente paga come Cliente o come Non cliente?</h4>
+      <p>
+        Nella scheda del cliente, tab <b>Periodicità</b>, il riquadro <b>🏷️ Fascia del cliente</b> dice a che prezzo il cliente compra i prodotti più venduti (estintori, cartelli, piantane, manichette…) e perché.
+      </p>
+      <ul>
+        <li>È <b>Cliente</b> se ha un contratto attivo (o scaduto da meno di 30 giorni) da almeno <b>300 €</b> l'anno, con la <b>prima fattura incassata</b> e senza rate scadute da più di 30 giorni.</li>
+        <li>Vedi anche <b>tipo di contratto</b>, <b>valore annuo</b> e il <b>contratto firmato</b>: li scrive la segreteria. Tu continui a correggere solo i presidi previsti.</li>
+        <li>Vale solo per la sola fornitura: lavori e manutenzioni restano al prezzo del preventivo o del contratto.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Il cliente ha solo l'abbonamento della sede da 95 € l'anno: la fascia è Non cliente («Valore annuo 95,00 € sotto la soglia di 300,00 €»). Per dargli il prezzo Cliente serve un contratto da almeno 300 € l'anno, con la prima fattura pagata.
+      </div>
+      <div class="al2 w">«Valore annuo da scrivere» vuol dire che la segreteria non l'ha ancora scritto: intanto il cliente resta come prima.</div>
+      <div class="al2 i">Fino all'aggiornamento del database il riquadro non compare e tutto funziona come prima.</div>
+
       </div>
 
       <h4>Regole pratiche</h4>
@@ -7731,6 +7747,25 @@
       <div class="al2 w">I costi (giornata, mezzo, resa, km, pasti, notti) la prova li prende dalle Regole: se un costo scritto è sbagliato la prova non lo può sapere. Le quattro voci di prova e i loro minuti sono stime, da rivedere con i tempi veri dei buoni.</div>
       <div class="al2 i">Fino all'aggiornamento del database il bottone 🧪 non compare e le Regole si salvano come prima.</div>
 
+      <h4 id="info-tit-108">108. 🏷️ Contratto attivo con soglia di valore (fascia Cliente)</h4>
+      <p>
+        Il prezzo <b>Cliente</b> dei prodotti con la fascia (i più venduti, sola fornitura) lo ha solo chi ha un contratto che vale davvero. Nella scheda del cliente, tab <b>Periodicità</b>, ci sono <b>Tipo di contratto</b>, <b>Valore annuo</b>, <b>Contratto firmato</b> e il riquadro <b>🏷️ Fascia del cliente</b> con i motivi.
+      </p>
+      <ul>
+        <li><b>Cliente</b> = contratto attivo e già iniziato, non scaduto da più della tolleranza (30 giorni), valore annuo almeno la soglia (300 €), prima fattura del contratto incassata, nessuna rata scaduta da più di 30 giorni.</li>
+        <li>Prima fattura del contratto: quella collegata al preventivo del contratto; se manca, la prima del cliente dall'inizio del contratto che non sia una vendita.</li>
+        <li>Soglia, tolleranza e giorni dell'insoluto sono nelle <b>Regole</b> (gruppo «Prezzi: contratti, giri e venditori»): le cambi tu.</li>
+        <li>Tipo, valore annuo e contratto firmato li scrivete tu e la segreteria; gli altri ruoli li vedono soltanto (anche da console il database rifiuta).</li>
+        <li>Vale solo per la sola fornitura dal catalogo (DDT): lavori e manutenzioni restano al prezzo del preventivo o del contratto.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Contratto da 15 € l'anno: Non cliente. Contratto da 400 € con la prima fattura da incassare: Non cliente; quando la segreteria registra il pagamento diventa Cliente. Abbonamento della sede da 95 €: Non cliente sugli altri acquisti.
+      </div>
+      <div class="al2 w">Insoluto oltre 30 giorni: il cliente paga i prodotti con la fascia come Non cliente e compare l'avviso «gli interventi del contratto restano come sono, decide il titolare». Nessun intervento si ferma da solo.</div>
+      <div class="al2 w">I contratti di oggi non hanno il valore annuo: finché manca il cliente resta come prima (contratto attivo = Cliente) con l'avviso «Valore annuo da scrivere». Nessun cliente cambia fascia da un giorno all'altro.</div>
+      <div class="al2 i">Fino all'aggiornamento del database questi campi non compaiono e tutto funziona come prima.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -8543,6 +8578,24 @@
       </div>
       <div class="al2 w">Oltre 300 km dalla base più vicina compare un avviso giallo: niente contratto di manutenzione ordinario, solo un preventivo dedicato con lo sblocco del titolare. È solo un avviso: puoi continuare.</div>
       <div class="al2 i">Fino all'aggiornamento del database il bottone 🚐 non compare e tutto funziona come prima.</div>
+
+      <h4 id="info-seg-58">58. 📑 Tipo, valore annuo e contratto firmato del cliente</h4>
+      <p>
+        Quando firmi un contratto con un cliente, nella scheda del cliente apri il tab <b>Periodicità</b>: sotto le date del contratto ci sono <b>Tipo di contratto</b>, <b>Valore annuo (€ senza IVA)</b> e <b>Contratto firmato</b>.
+      </p>
+      <ul>
+        <li>Il <b>tipo</b> è manutenzione (quello di sempre), accordo quadro, subappalto continuativo o appalto pubblico.</li>
+        <li>Scrivi il <b>valore annuo</b> del contratto senza IVA e scegli il <b>file del contratto firmato</b> (PDF o foto). Si salva tutto con <b>💾 Salva periodicità</b>. Non sono obbligatori: se mancano compare solo un avviso giallo.</li>
+        <li>Il riquadro <b>🏷️ Fascia del cliente</b> dice se il cliente paga i prodotti più venduti (estintori, cartelli, piantane…) al prezzo <b>Cliente</b> o <b>Non cliente</b>, e perché. Il DDT usa la stessa fascia da solo.</li>
+        <li>È Cliente se il contratto è attivo (o scaduto da meno di 30 giorni), vale almeno <b>300 €</b> l'anno, la <b>prima fattura del contratto è incassata</b> e non ci sono rate scadute da più di 30 giorni.</li>
+        <li>Vale solo per la sola fornitura dal catalogo: lavori e manutenzioni restano al prezzo del preventivo o del contratto.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Contratto da 400 € l'anno: finché la prima fattura non è pagata la fascia è Non cliente; registri il pagamento con <b>💶 Registra pagamento</b> e la fascia diventa Cliente. Un abbonamento della sede da 95 € l'anno resta Non cliente sugli altri acquisti.
+      </div>
+      <div class="al2 w">Finché il valore annuo non è scritto il cliente resta come prima (contratto attivo = Cliente) con l'avviso «Valore annuo da scrivere». Con un insoluto compare solo un avviso: gli interventi del contratto non cambiano, decide il titolare.</div>
+      <div class="al2 i">Fino all'aggiornamento del database questi campi non compaiono e tutto funziona come prima.</div>
 
 <h4>Regole pratiche</h4>
 
