@@ -741,6 +741,25 @@ function aggiornaCampoVocePreventivo(indice, campo, valore) {
   aggiornaRiepilogoVociPreventivo();
 }
 
+// Freccine ▲▼ (richiesta di Erika del 10/12): sposta una voce in alto o in
+// basso nella lista. L'ordine a schermo è quello che il salvataggio scrive in
+// ordinamento (js/18e), quindi vale anche nel PDF. Con le soluzioni
+// alternative (js/150) si sposta dentro la soluzione aperta. "Annulla ultima
+// modifica" lo rimette; dopo l'esito del cliente le voci sono bloccate.
+function spostaVocePreventivo(indice, direzione) {
+  if (typeof vociPreventivoBloccate !== 'undefined' && vociPreventivoBloccate) return;
+  const verso = indice + direzione;
+  if (indice < 0 || verso < 0 || indice >= vociPreventivoDati.length || verso >= vociPreventivoDati.length) return;
+  registraStatoUndoPreventivo('sposta-' + Date.now());
+  const voce = vociPreventivoDati[indice];
+  vociPreventivoDati[indice] = vociPreventivoDati[verso];
+  vociPreventivoDati[verso] = voce;
+  disegnaVociPreventivo();
+  if (typeof aggiornaAvvisiModificheVociPreventivo === 'function') aggiornaAvvisiModificheVociPreventivo();
+  const card = ge('pvv-voce-' + verso);
+  if (card && card.scrollIntoView) card.scrollIntoView({ block: 'nearest' });
+}
+
 function disegnaVociPreventivo() {
   const box = ge('pvd-costi-content');
   if (!box) return;
@@ -812,10 +831,14 @@ function disegnaVociPreventivo() {
             const margineRiga = venditaRiga - costoRiga;
 
             return `
-              <div class="card" style="margin-bottom:12px">
+              <div class="card" id="pvv-voce-${indice}" style="margin-bottom:12px">
                 <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px">
-                  <div style="font-size:14px;font-weight:700">
+                  <div style="font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px">
                     Voce ${indice + 1}
+                    ${vociPreventivoDati.length > 1 ? `<span class="pvv-sposta" style="display:inline-flex;gap:4px">
+                      <button class="btn sm" title="Sposta la voce in alto" aria-label="Sposta la voce in alto" onclick="spostaVocePreventivo(${indice}, -1)"${indice === 0 ? ' disabled' : ''}>▲</button>
+                      <button class="btn sm" title="Sposta la voce in basso" aria-label="Sposta la voce in basso" onclick="spostaVocePreventivo(${indice}, 1)"${indice === vociPreventivoDati.length - 1 ? ' disabled' : ''}>▼</button>
+                    </span>` : ''}
                   </div>
 ${typeof htmlSpostaVoceSoluzionePreventivo === 'function' ? htmlSpostaVoceSoluzionePreventivo(voce, indice) : ''}
 
