@@ -311,6 +311,8 @@ async function apriFotoBozzaProgetto(chiave) {
 // ── Esci e un'altra persona: via foto e chiave ──────────────────────
 async function svuotaTutteFotoBozza() {
   FOTO_BOZZA.voci = []; FOTO_BOZZA.chiave = null; FOTO_BOZZA.chiaveDi = '';
+  // 10/12: anche cos'è ogni file e le note scritte (js/17)
+  if (typeof scriviDescrizioniFileProgetto === 'function') scriviDescrizioniFileProgetto({});
   if (!('indexedDB' in window)) return;
   for (const a of ['foto', 'chiavi']) {
     try { await operazioneFotoBozza(a, 'readwrite', function(s) { return s.clear(); }); } catch (e) { /* niente */ }

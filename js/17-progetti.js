@@ -6,40 +6,76 @@ let urlAnteprimaProgetto = [];
 
 // 10/12 (lavori sull'interfaccia): cos'è ogni file scelto (computo, sopralluogo,
 // piantina...) e una nota, facoltativi. Niente SQL: finiscono davanti al nome
-// del file salvato («Computo metrico · piano terra — IMG_1234.jpg»), così li
-// vede chiunque apra il progetto. Chiave: nome, dimensione e data del file.
+// del file salvato («Computo metrico · piano terra ▸ IMG_1234.jpg»), così li
+// vede chiunque apra il progetto, fino alla scheda cantiere della commessa.
+// Restano con la bozza del progetto aperto (localStorage, per chiave della
+// bozza e per file: nome, dimensione e data), così non passano a un altro
+// progetto e tornano se la pagina si ricarica.
 const TIPI_FILE_PROGETTO = ['Foto del sopralluogo', 'Computo metrico', 'Piantina / planimetria',
   'Disegno tecnico', 'Documento del cliente', 'Certificato o scheda tecnica', 'Altro'];
-const descrizioniFileProgetto = {};
+const SEPARATORE_FILE_PROGETTO = ' ▸ ';
+const CHIAVE_DESCRIZIONI_FILE = 'toli_descrizioni_file_progetto';
+let descrizioniFileMemoria = {}; // se localStorage non va
+function tutteDescrizioniFileProgetto() {
+  try { return JSON.parse(localStorage.getItem(CHIAVE_DESCRIZIONI_FILE) || '{}') || {}; } catch (e) { return descrizioniFileMemoria; }
+}
+function scriviDescrizioniFileProgetto(tutte) {
+  descrizioniFileMemoria = tutte;
+  try { localStorage.setItem(CHIAVE_DESCRIZIONI_FILE, JSON.stringify(tutte)); } catch (e) { /* resta in memoria */ }
+}
+function ambitoDescrizioniFileProgetto() {
+  return (typeof chiaveBozzaProgettoAperta !== 'undefined' && chiaveBozzaProgettoAperta) || 'senza-bozza';
+}
+function descrizioniFileProgetto(ambito) {
+  return tutteDescrizioniFileProgetto()[ambito || ambitoDescrizioniFileProgetto()] || {};
+}
 function chiaveDescrizioneFileProgetto(file) {
   return file ? [file.name, file.size, file.lastModified || 0].join('|') : '';
 }
 function segnaDescrizioneFileProgetto(chiave, campo, valore) {
-  const d = descrizioniFileProgetto[chiave] || (descrizioniFileProgetto[chiave] = { tipo: '', nota: '' });
-  d[campo] = String(valore || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const tutte = tutteDescrizioniFileProgetto();
+  const ambito = ambitoDescrizioniFileProgetto();
+  const mie = tutte[ambito] || (tutte[ambito] = {});
+  const d = mie[chiave] || (mie[chiave] = { tipo: '', nota: '' });
+  d[campo] = String(valore || '').replace(/▸/g, '').slice(0, 60); // ripulita solo nel nome del file
+  scriviDescrizioniFileProgetto(tutte);
 }
-function prefissoDescrizioneFileProgetto(file) {
-  const d = descrizioniFileProgetto[chiaveDescrizioneFileProgetto(file)];
+function spostaDescrizioniFileProgetto(da, a) {
+  if (!da || !a || da === a) return;
+  const tutte = tutteDescrizioniFileProgetto();
+  if (!tutte[da]) return;
+  tutte[a] = Object.assign({}, tutte[a] || {}, tutte[da]);
+  delete tutte[da];
+  scriviDescrizioniFileProgetto(tutte);
+}
+function togliDescrizioniFileProgetto(ambito) {
+  const tutte = tutteDescrizioniFileProgetto();
+  if (!ambito || !tutte[ambito]) return;
+  delete tutte[ambito];
+  scriviDescrizioniFileProgetto(tutte);
+}
+function prefissoDescrizioneFileProgetto(file, ambito) {
+  const d = descrizioniFileProgetto(ambito)[chiaveDescrizioneFileProgetto(file)];
   if (!d) return '';
-  const parti = [d.tipo, d.nota].filter(Boolean).map(function(x) { return x.replace(/[\/\\]/g, '-'); });
-  return parti.length ? parti.join(' · ') + ' — ' : '';
+  const parti = [d.tipo, d.nota].map(function(x) {
+    return String(x || '').replace(/[\/\\▸]/g, '-').replace(/\s+/g, ' ').trim();
+  }).filter(Boolean);
+  return parti.length ? parti.join(' · ') + SEPARATORE_FILE_PROGETTO : '';
 }
 // Divide il nome salvato in descrizione e nome del file originale
-// («Computo metrico · piano terra — IMG_1234.jpg»): usata anche dalla scheda
+// («Computo metrico · piano terra ▸ IMG_1234.jpg»): usata anche dalla scheda
 // cantiere della commessa (js/32), così capo tecnico e tecnici leggono cos'è.
+// Il segno ▸ lo scrive solo questo campo (tolto dalla nota): i nomi vecchi
+// restano interi.
 function partiNomeFileProgetto(nome) {
   const n = String(nome || '');
-  const i = n.indexOf(' — ');
+  const i = n.indexOf(SEPARATORE_FILE_PROGETTO);
   if (i <= 0) return { descrizione: '', file: n };
-  const descr = n.slice(0, i);
-  const primo = descr.split(' · ')[0];
-  // solo i nomi scritti da questo campo: tipo della lista oppure nota senza punto finale da estensione
-  if (TIPI_FILE_PROGETTO.indexOf(primo) === -1 && /\.[a-z0-9]{2,4}$/i.test(descr)) return { descrizione: '', file: n };
-  return { descrizione: descr, file: n.slice(i + 3) };
+  return { descrizione: n.slice(0, i), file: n.slice(i + SEPARATORE_FILE_PROGETTO.length) };
 }
 function htmlDescrizioneFileProgetto(file) {
   const k = chiaveDescrizioneFileProgetto(file);
-  const d = descrizioniFileProgetto[k] || { tipo: '', nota: '' };
+  const d = descrizioniFileProgetto()[k] || { tipo: '', nota: '' };
   return '<div class="mp-file-descrizione" style="flex:1 1 100%;display:flex;gap:6px;flex-wrap:wrap">' +
     '<select aria-label="Cos\'è questo file" style="flex:1 1 150px;min-width:0;font-size:12px" data-chiave="' + esc(k) + '" ' +
       'onchange="segnaDescrizioneFileProgetto(this.dataset.chiave,\'tipo\',this.value)">' +
@@ -92,6 +128,12 @@ function anteprimaFileProgetto() {
     return;
   }
 
+  // 10/12: se si sta scrivendo la nota di un file quando la lista si ridisegna
+  // (file appena messo sul telefono, js/70), il cursore torna dov'era
+  const attivo = document.activeElement;
+  const fuoco = attivo && box.contains(attivo) && attivo.dataset && attivo.dataset.chiave
+    ? { chiave: attivo.dataset.chiave, tag: attivo.tagName, inizio: attivo.selectionStart, fine: attivo.selectionEnd } : null;
+
   const riprese = conElenco && typeof FOTO_BOZZA !== 'undefined' ? (FOTO_BOZZA.riprese || 0) : 0;
   const sulTelefono = conElenco && voci.some(function(x) { return x.sulTelefono; });
 
@@ -140,6 +182,15 @@ function anteprimaFileProgetto() {
       📱 I file scelti restano su questo telefono finché non premi Salva (anche se la pagina si ricarica).
     </div>` : ''}
   `;
+  if (fuoco) {
+    const el = Array.from(box.querySelectorAll('[data-chiave]')).find(function(x) { return x.dataset.chiave === fuoco.chiave && x.tagName === fuoco.tag; });
+    if (el) {
+      el.focus();
+      if (el.tagName === 'INPUT' && fuoco.inizio !== null && fuoco.inizio !== undefined) {
+        try { el.setSelectionRange(fuoco.inizio, fuoco.fine); } catch (e) { /* niente */ }
+      }
+    }
+  }
 }
 
 
@@ -765,6 +816,8 @@ async function salvaProgetto() {
     const filesObbligatori = fileSceltiFinestraProgetto('obbligatori');
     const filesExtra = fileSceltiFinestraProgetto('extra');
     const files = [...filesObbligatori, ...filesExtra];
+    // 10/12: cos'è ogni file e nota, letti ora (la chiave della bozza cambia quando il progetto nasce)
+    const prefissiFile = files.map(function(f) { return prefissoDescrizioneFileProgetto(f); });
 
     if (!titolo || !tipologia || !descrizione) {
       toast('Titolo, tipologia e descrizione sono obbligatori', 'err');
@@ -922,6 +975,7 @@ const authUserId = authData.user.id;
       if (typeof spostaFotoBozzaProgetto === 'function') {
         try { await spostaFotoBozzaProgetto(chiaveBozzaProgetto(null, currentCliId), chiaveBozzaProgetto(progettoId, currentCliId)); } catch (e) { console.warn('Foto della bozza:', e && e.message); }
       }
+      spostaDescrizioniFileProgetto(chiaveBozzaProgetto(null, currentCliId), chiaveBozzaProgetto(progettoId, currentCliId));
       chiaveBozzaProgettoAperta = chiaveBozzaProgetto(progettoId, currentCliId);
       if (sceltaDoppione && sceltaDoppione.scelta === 'crea') {
         await registraDoppioneProgetto(progettoId, sceltaDoppione); // F15.17
@@ -940,7 +994,7 @@ const authUserId = authData.user.id;
     let caricato;
     try {
       const opzFile = idPersona !== authUserId ? { caricatoDa: idPersona } : {};
-      const prefissoFile = prefissoDescrizioneFileProgetto(file); // 10/12: cos'è il file e nota
+      const prefissoFile = prefissiFile[i]; // 10/12: cos'è il file e nota
       if (prefissoFile) opzFile.prefisso = prefissoFile;
       caricato = await caricaFileNelProgetto(progettoId, authUserId, file, opzFile);
     } catch (e) {
@@ -967,6 +1021,8 @@ const authUserId = authData.user.id;
       await svuotaFotoBozzaProgetto(chiaveBozzaProgetto(id || progettoId, currentCliId));
     }
     cancellaBozzaProgetto(chiaveBozzaProgetto(id || null, currentCliId));
+    togliDescrizioniFileProgetto(chiaveBozzaProgetto(id || progettoId, currentCliId));
+    togliDescrizioniFileProgetto(chiaveBozzaProgetto(null, currentCliId));
     chiaveBozzaProgettoAperta = null;
     closeM('m-progetto');
 
