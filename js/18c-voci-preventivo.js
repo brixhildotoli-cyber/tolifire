@@ -45,7 +45,8 @@ let annullatoInQuestoPreventivo = false;   // c'è stato almeno un "Annulla"
 // altri (sconto del rappresentante sql/309, date...) li decide il database.
 const CAMPI_EDITOR_VOCE_PREVENTIVO = [
   'categoria', 'descrizione', 'unita_misura', 'quantita', 'quantita_um',
-  'costo_unitario', 'prezzo_unitario', 'codice_cliente', 'sconto_acquisti_perc'
+  'costo_unitario', 'prezzo_unitario', 'codice_cliente', 'sconto_acquisti_perc',
+  'soluzione' // sql/311 (js/150): soluzione alternativa della voce
 ];
 // sql/258: sconto del rappresentante sul preventivo aperto nell'editor
 // (preventivi.sconto_perc; 0 = nessuno). Serve al margine con lo sconto e,
@@ -69,8 +70,14 @@ function fotografiaVociPreventivo(voci) {
       numeroPreventivo(voce.prezzo_unitario),
       String(voce.codice_cliente || '').trim(),
       numeroPreventivo(voce.sconto_acquisti_perc)
-    ];
+    ].concat(typeof soluzioniAttiveEditor === 'function' && soluzioniAttiveEditor() ? [soluzioneVocePreventivo(voce)] : []);
   }));
+}
+
+// sql/311 (js/150): con più soluzioni l'editor mostra solo quella scelta;
+// salvataggio, "Annulla" e controlli delle modifiche guardano tutte le voci.
+function vociTuttePreventivo() {
+  return typeof tutteLeVociPreventivo === 'function' ? tutteLeVociPreventivo() : vociPreventivoDati;
 }
 
 // true se nell'editor delle voci ci sono modifiche non ancora salvate
@@ -78,7 +85,7 @@ function fotografiaVociPreventivo(voci) {
 // resta anche dopo il salvataggio).
 function modificheVociNonSalvatePreventivo() {
   return vociEliminatePreventivo.length > 0 ||
-    fotografiaVociPreventivo(vociPreventivoDati) !== fotografiaVociSalvatePreventivo;
+    fotografiaVociPreventivo(vociTuttePreventivo()) !== fotografiaVociSalvatePreventivo;
 }
 
 // Riquadro sopra e sotto le voci (03/12): dopo un "Annulla" dice se c'è da
@@ -90,7 +97,7 @@ function htmlAvvisiModificheVociPreventivo() {
     avvisi.push('⚠️ <b>Modifiche non salvate: premi 💾 Salva preventivo</b>');
   }
   if (fotografiaVociPdfPreventivo !== null &&
-      fotografiaVociPreventivo(vociPreventivoDati) !== fotografiaVociPdfPreventivo) {
+      fotografiaVociPreventivo(vociTuttePreventivo()) !== fotografiaVociPdfPreventivo) {
     avvisi.push('⚠️ Il PDF cliente già generato non corrisponde più alle voci: rifallo con <b>📄 Genera PDF cliente</b> prima di mandarlo.');
   }
   return avvisi.length
@@ -135,8 +142,10 @@ function registraStatoUndoPreventivo(chiave) {
   if (chiave && chiave === chiaveModificaPreventivo) return;
 
   storicoUndoPreventivo.push({
-    voci: JSON.parse(JSON.stringify(vociPreventivoDati)),
-    eliminate: [...vociEliminatePreventivo]
+    voci: JSON.parse(JSON.stringify(vociTuttePreventivo())),
+    eliminate: [...vociEliminatePreventivo],
+    // sql/311 (js/150): soluzione scelta, numero e titoli delle soluzioni
+    soluzioni: typeof fotografiaSoluzioniPreventivo === 'function' ? fotografiaSoluzioniPreventivo() : null
   });
 
   if (storicoUndoPreventivo.length > 50) {
@@ -160,6 +169,8 @@ function annullaUltimaModificaPreventivo() {
     return;
   }
 
+  // sql/311 (js/150): il punto ha TUTTE le voci (di tutte le soluzioni)
+  if (typeof ripristinaSoluzioniPreventivo === 'function') ripristinaSoluzioniPreventivo(statoPrecedente.soluzioni);
   vociPreventivoDati = statoPrecedente.voci.map(vocePerAnnullaPreventivo);
   // Voci che sono nel database ma non in questo punto (es. aggiunte e già
   // salvate): si cancellano al prossimo salvataggio.
@@ -806,6 +817,7 @@ function disegnaVociPreventivo() {
                   <div style="font-size:14px;font-weight:700">
                     Voce ${indice + 1}
                   </div>
+${typeof htmlSpostaVoceSoluzionePreventivo === 'function' ? htmlSpostaVoceSoluzionePreventivo(voce, indice) : ''}
 
                   ${
                     voce.id
@@ -913,7 +925,7 @@ ${typeof htmlProdottoVocePreventivo === 'function' ? htmlProdottoVocePreventivo(
     <div class="card" style="margin-top:16px">
       <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
         <div>
-          <div style="font-size:15px;font-weight:700">Totali provvisori</div>
+          <div style="font-size:15px;font-weight:700">Totali provvisori${typeof suffissoTotaliSoluzionePreventivo === 'function' ? suffissoTotaliSoluzionePreventivo() : ''}</div>
           <div style="font-size:12px;color:var(--m);margin-top:4px">
             Il titolare potrà applicare sconti e validare l’offerta in seguito.
           </div>
@@ -989,7 +1001,7 @@ ${htmlAnticipoEditorPreventivo(vendita)}
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid var(--b)">
   <button
     class="btn p"
-    ${vociPreventivoDati.length ? '' : 'disabled'}
+    ${vociTuttePreventivo().length ? '' : 'disabled'}
     onclick="salvaVociPreventivo()"
   >
     💾 Salva preventivo
@@ -997,7 +1009,7 @@ ${htmlAnticipoEditorPreventivo(vendita)}
 
   <button
     class="btn info"
-    ${vociPreventivoDati.length ? '' : 'disabled'}
+    ${vociTuttePreventivo().length ? '' : 'disabled'}
     onclick="generaPreventivoClientePDF()"
   >
     📄 Genera PDF cliente

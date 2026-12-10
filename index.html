@@ -3776,6 +3776,16 @@
       <div class="al2 w">La sede dell'intervento va scritta a parte dalla sede legale (tipo operativa o cantiere), anche se l'indirizzo è lo stesso: sulla sede legale compare solo un avviso giallo.</div>
       <div class="al2 i">Fino all'aggiornamento del database il bottone 📍 non compare e tutto funziona come prima.</div>
 
+      <h4 id="info-rap-60">60. 🔀 Preventivo con soluzioni alternative</h4>
+      <p>
+        Acquisti può prepararti un preventivo con <b>2, 3 o 4 soluzioni alternative</b> (es. porte REI 60 oppure REI 120). Nel PDF per il cliente le soluzioni sono una dopo l'altra, ognuna con il suo titolo e il suo totale: <b>non si sommano</b>, il cliente ne sceglie una.
+      </p>
+      <ul>
+        <li>Lo sconto sul totale vale in percentuale su ogni soluzione; lo sconto su una voce vale per quella voce.</li>
+        <li>Quando il cliente sceglie, avvisa Acquisti: toglie le voci delle soluzioni non scelte e rifà il PDF. Poi registri l'accettazione come sempre.</li>
+      </ul>
+      <div class="al2 w">Nella finestra «Accettato dal cliente» un avviso giallo ti ricorda che il preventivo ha più soluzioni: per ora la commessa prende tutte le voci, quindi prima di accettare vanno tolte quelle non scelte. Anche il totale negli elenchi e le soglie (es. 3.000 €) guardano per ora la somma di tutte le soluzioni.</div>
+
       </div>
 
       <h4>Regole pratiche</h4>
@@ -4779,6 +4789,26 @@
       </div>
       <div class="al2 w">Se togli il fornitore dal preventivo si tolgono anche le sue revisioni del dettaglio. Il dettaglio lo vedono solo Acquisti (sui preventivi che segue) e il titolare.</div>
       <div class="al2 i">Fino all'aggiornamento del database la riga 📋 non compare e tutto funziona come prima.</div>
+
+      <h4 id="info-com-63">63. 🔀 Soluzioni alternative nello stesso preventivo (facoltativo)</h4>
+      <p>
+        Il preventivo nasce con <b>una sola soluzione</b>, come sempre. Se al cliente vuoi proporre due o più strade (es. porte REI 60 oppure REI 120), nell'editor <b>Voci e PDF per il cliente</b> premi <b>+ Aggiungi un'altra soluzione</b> (accanto ad «Annulla ultima modifica»). Se non ti serve, non lo usi e non cambia niente.
+      </p>
+      <ul>
+        <li>In alto compaiono le schede <b>Soluzione 1, Soluzione 2...</b> (al massimo 4), ognuna con il numero di voci e il suo imponibile. Sotto vedi e cambi <b>solo le voci della soluzione scelta</b>: + Aggiungi voce, catalogo, import del computo, Annulla, Totali provvisori, costo e margine, <b>💶 Prezzo a scaglioni e margine</b> e <b>📈 Applica prezzi a scaglioni</b> valgono per quella soluzione. Le voci nuove nascono nella soluzione scelta.</li>
+        <li><b>Titolo della soluzione</b> (facoltativo, va nel PDF): es. «Porte REI 120».</li>
+        <li><b>⧉ Duplica soluzione</b>: copia le voci della soluzione scelta in una soluzione nuova, poi cambi quello che serve.</li>
+        <li><b>↔ Sposta in...</b> (in alto a destra sulla voce): porta la voce in un'altra soluzione.</li>
+        <li><b>🗑️ Togli questa soluzione</b>: solo se è vuota (prima sposta o elimina le sue voci); le altre si rinumerano. Una soluzione aggiunta e lasciata vuota non blocca né il salvataggio né il PDF: non compare.</li>
+        <li>Poi <b>💾 Salva preventivo</b> e il PDF per il cliente: le soluzioni sono una dopo l'altra, ognuna con titolo, voci, imponibile, IVA e <b>il suo totale</b>; nessun totale generale e la riga «Soluzioni alternative: il totale vale per la soluzione scelta».</li>
+        <li>Margine: prima del PDF e dell'invio ogni soluzione si controlla da sola; se una è sotto il minimo si apre la finestra dello sblocco con il numero della soluzione.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Soluzione 1 «Porte REI 60»: 2 porte e la posa, 1.800,00 €. <b>⧉ Duplica soluzione</b> → Soluzione 2: cambi le porte in REI 120, 2.300,00 €. Il cliente riceve un solo PDF con i due totali e ne sceglie uno.
+      </div>
+      <div class="al2 w">Il totale del preventivo che si vede negli elenchi e che usano anticipo e commessa è per ora la <b>somma di tutte le voci</b> di tutte le soluzioni. Quando il cliente sceglie, togli le voci delle soluzioni non scelte (e rifai il PDF) <b>prima</b> che venga registrata l'accettazione: la commessa prende tutte le voci che restano.</div>
+      <div class="al2 i">Fino all'aggiornamento del database il bottone «+ Aggiungi un'altra soluzione» non compare e tutto funziona come prima.</div>
 
 
 
@@ -8070,6 +8100,24 @@
       </div>
       <div class="al2 w">Se togli il fornitore dal preventivo si tolgono anche le sue revisioni del dettaglio. Il dettaglio lo vedono solo Acquisti (sui preventivi che segue) e il titolare.</div>
       <div class="al2 i">Fino all'aggiornamento del database la riga 📋 non compare e tutto funziona come prima.</div>
+
+      <h4 id="info-tit-116">116. 🔀 Soluzioni alternative nello stesso preventivo (facoltativo)</h4>
+      <p>
+        Nell'editor <b>Voci e PDF per il cliente</b> tu e Acquisti potete preparare fino a <b>4 soluzioni alternative</b> (es. porte REI 60 oppure REI 120) con <b>+ Aggiungi un'altra soluzione</b>. Il preventivo nasce con una sola soluzione e, se nessuno ne aggiunge, resta identico a oggi (pagina e PDF).
+      </p>
+      <ul>
+        <li>Schede <b>Soluzione 1, 2...</b> in alto, con voci e imponibile di ciascuna; sotto lo stesso editor di sempre (voci, Totali provvisori, costo e margine, prezzo a scaglioni, Applica prezzi a scaglioni) <b>solo per la soluzione scelta</b>.</li>
+        <li><b>Titolo</b> della soluzione (va nel PDF), <b>⧉ Duplica soluzione</b>, <b>↔ Sposta in...</b> sulla voce, <b>🗑️ Togli questa soluzione</b> (solo se vuota). Una soluzione vuota non blocca nulla e non va nel PDF.</li>
+        <li>PDF per il cliente: una soluzione dopo l'altra, ognuna con il suo totale (imponibile, IVA, totale); le soluzioni <b>non si sommano</b>.</li>
+        <li>Margine: oltre al controllo di sempre, prima del PDF e dell'invio si controlla ogni soluzione; sotto il minimo si apre la finestra dello sblocco con il numero della soluzione.</li>
+        <li>Dopo l'esito del cliente soluzioni e titoli li cambi solo tu.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Soluzione 1 «Porte REI 60» 1.800,00 € e Soluzione 2 «Porte REI 120» 2.300,00 €: il PDF mostra «Totale soluzione 1» e «Totale soluzione 2», senza somma.
+      </div>
+      <div class="al2 w">Il totale salvato del preventivo (elenchi, anticipo, commessa, fatture, provvigioni, soglie) è per ora la <b>somma di tutte le soluzioni</b>. L'accettazione funziona come oggi: nella finestra «Accettato dal cliente» un avviso giallo ricorda che la commessa prende tutte le voci; prima di accettare fate togliere ad Acquisti le voci delle soluzioni non scelte.</div>
+      <div class="al2 i">Fino all'aggiornamento del database il bottone «+ Aggiungi un'altra soluzione» non compare e tutto funziona come prima.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -14014,6 +14062,7 @@
 <script defer src="js/147-dati-sede.js?v=202612101437"></script>
 <script defer src="js/148-offerte-strutturate.js?v=202612101437"></script>
 <script defer src="js/149-progetto-nelle-schede.js?v=202612101437"></script>
+<script defer src="js/150-soluzioni-preventivo.js?v=202612101437"></script>
 <script defer src="js/19-init.js?v=202612101437"></script>
 
 

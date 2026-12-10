@@ -76,6 +76,10 @@ async function renderCostiPreventivo() {
   };
 
 vociPreventivoDati = data || [];
+// sql/311 (js/150): soluzioni alternative (titoli, voci in ordine di soluzione)
+if (typeof caricaSoluzioniPreventivo === 'function') {
+  try { await caricaSoluzioniPreventivo(vociPreventivoDati); } catch (e) { console.warn('Soluzioni del preventivo:', e); }
+}
 // sql/265: le voci si leggono con select *: se la colonna c'è si vede lì,
 // senza voci si guarda una voce che il ruolo legge (nessuna richiesta in errore).
 // 12/11 (Erika): campo "Quantità x UM" tolto dal sito, si torna a una sola quantità
@@ -181,17 +185,20 @@ async function eseguiSalvataggioVociPreventivo() {
   // F4.3: dopo l'esito non si salva nulla (il PDF si rigenera dalle voci salvate).
   if (vociPreventivoBloccate) return true;
 
-  const vociNonValide = vociPreventivoDati.some(function(voce) {
+  // sql/311 (js/150): con più soluzioni si salvano le voci di TUTTE
+  const vociTutte = typeof tutteLeVociPreventivo === 'function' ? tutteLeVociPreventivo() : vociPreventivoDati.slice();
+  const voceNonValida = vociTutte.find(function(voce) {
     return !String(voce.descrizione || '').trim();
   });
 
-  if (vociNonValide) {
-    toast('Inserisci una descrizione per ogni voce', 'err');
+  if (voceNonValida) {
+    toast('Inserisci una descrizione per ogni voce' +
+      (typeof testoSoluzioneVocePreventivo === 'function' ? testoSoluzioneVocePreventivo(voceNonValida) : ''), 'err');
     return false;
   }
 
   // sql/309: sconto di Acquisti da 0 a meno di 100, due decimali (vincolo del database)
-  if (scontoAcquistiEditorDisponibile && vociPreventivoDati.some(function(voce) {
+  if (scontoAcquistiEditorDisponibile && vociTutte.some(function(voce) {
     const s = Number(voce.sconto_acquisti_perc || 0);
     return !(s >= 0 && s < 100) || Math.round(s * 100) !== s * 100;
   })) {
@@ -200,7 +207,7 @@ async function eseguiSalvataggioVociPreventivo() {
   }
 
   // sql/265: "Quantità x UM" (testo libero, stesso limite del vincolo)
-  if (quantitaUmEditorDisponibile && vociPreventivoDati.some(function(voce) {
+  if (quantitaUmEditorDisponibile && vociTutte.some(function(voce) {
     return testoQuantitaUmVoce(voce.quantita_um).length > QUANTITA_UM_VOCE_MAX;
   })) {
     toast('"Quantità x UM" è troppo lunga (al massimo ' + QUANTITA_UM_VOCE_MAX + ' caratteri)', 'err');
@@ -210,7 +217,7 @@ async function eseguiSalvataggioVociPreventivo() {
   // Le voci di questo salvataggio, nell'ordine a schermo (= ordine di
   // creazione: le voci nuove vanno sempre in fondo). Si fissa qui perché
   // durante il salvataggio la lista a schermo può ancora cambiare.
-  const vociDaSalvare = vociPreventivoDati.slice();
+  const vociDaSalvare = vociTutte;
 
   // Totale arrotondato al centesimo come il database (prima si scriveva per
   // esempio 52.30499999999999 e lo sconto diceva "il totale non torna")
@@ -227,6 +234,9 @@ async function eseguiSalvataggioVociPreventivo() {
     condizioni_pagamento: condizioniPagamentoPreventivo.trim() || null,
     aggiornato_il: new Date().toISOString()
   };
+  // sql/311 (js/150): titoli delle soluzioni (null = una sola soluzione)
+  const titoliSoluzioni = typeof valoreSoluzioniTitoliPreventivo === 'function' ? valoreSoluzioniTitoliPreventivo() : undefined;
+  if (titoliSoluzioni !== undefined) datiPreventivo.soluzioni_titoli = titoliSoluzioni;
 
   // sql/264: oggetto e nota prima della tabella dei prezzi (solo se le
   // colonne ci sono; i limiti sono gli stessi dei vincoli del database).
@@ -307,6 +317,7 @@ async function eseguiSalvataggioVociPreventivo() {
     if (quantitaUmEditorDisponibile) datiVoce.quantita_um = testoQuantitaUmVoce(voce.quantita_um) || null;
     if (typeof codiceClienteVociDisponibile !== 'undefined' && codiceClienteVociDisponibile === true) datiVoce.codice_cliente = testoCodiceClienteVoce(voce.codice_cliente) || null; // F16.34, sql/112
     if (scontoAcquistiEditorDisponibile) datiVoce.sconto_acquisti_perc = Number(voce.sconto_acquisti_perc || 0); // sql/309
+    if (typeof soluzioniAttiveEditor === 'function' && soluzioniAttiveEditor()) datiVoce.soluzione = soluzioneVocePreventivo(voce); // sql/311
 
     const { error } = await db
       .from('preventivi_voci')
@@ -336,6 +347,7 @@ async function eseguiSalvataggioVociPreventivo() {
     if (quantitaUmEditorDisponibile) riga.quantita_um = testoQuantitaUmVoce(voce.quantita_um) || null;
     if (typeof codiceClienteVociDisponibile !== 'undefined' && codiceClienteVociDisponibile === true) riga.codice_cliente = testoCodiceClienteVoce(voce.codice_cliente) || null; // F16.34, sql/112
     if (scontoAcquistiEditorDisponibile) riga.sconto_acquisti_perc = Number(voce.sconto_acquisti_perc || 0); // sql/309
+    if (typeof soluzioniAttiveEditor === 'function' && soluzioniAttiveEditor()) riga.soluzione = soluzioneVocePreventivo(voce); // sql/311
     if (voce.prodotto_id) riga.prodotto_id = voce.prodotto_id; // F16.4, sql/95: voce presa dal catalogo (js/135)
     righe.push(riga);
   });
@@ -446,6 +458,10 @@ async function generaPreventivoClientePDF(datiEsterni) {
   // porta dati_pdf_preventivo_cliente)
   const conScontoVoci = !datiEsterni && typeof verificaScontoPerVoceDisponibile === 'function'
     ? await verificaScontoPerVoceDisponibile() : false;
+  // sql/311 (js/150): soluzioni alternative (con i dati esterni le porta
+  // dati_pdf_preventivo_cliente)
+  const conSoluzioni = !datiEsterni && typeof verificaSoluzioniPreventivoDisponibile === 'function'
+    ? await verificaSoluzioniPreventivoDisponibile() : false;
   const [
     preventivoRes,
     vociRes
@@ -465,6 +481,7 @@ async function generaPreventivoClientePDF(datiEsterni) {
         progetto_tecnico_id,
         ${conOggettoNota ? 'oggetto,nota_introduttiva,' : ''}
         ${conComputo ? 'computo_path,computo_nome,' : ''}
+        ${conSoluzioni ? 'soluzioni_titoli,' : ''}
         clienti(
           ragione_sociale,
           indirizzo,
@@ -476,7 +493,7 @@ async function generaPreventivoClientePDF(datiEsterni) {
 
     db
       .from('preventivi_voci')
-      .select('descrizione,unita_misura,quantita,' + (conQuantitaUm ? 'quantita_um,' : '') + (conCodiceEnte ? 'codice_cliente,' : '') + (conScontoVoci ? 'sconto_perc,sconto_acquisti_perc,' : '') + 'prezzo_unitario,ordinamento')
+      .select('descrizione,unita_misura,quantita,' + (conQuantitaUm ? 'quantita_um,' : '') + (conCodiceEnte ? 'codice_cliente,' : '') + (conScontoVoci ? 'sconto_perc,sconto_acquisti_perc,' : '') + (conSoluzioni ? 'soluzione,' : '') + 'prezzo_unitario,ordinamento')
       .eq('preventivo_id', currentPreventivoId)
       .order('ordinamento')
       .order('creato_il')
@@ -651,160 +668,203 @@ async function generaPreventivoClientePDF(datiEsterni) {
     y = scriviOggettoNotaPdfPreventivo(doc, preventivo, margine, y);
   }
 
-  const colonnaCodiceEnte = (voci || []).some(function(v) { return v && String(v.codice_cliente || '').trim(); });
+  // sql/311 (js/150): tabella delle voci e totali (imponibile, IVA, totale)
+  // di un gruppo di voci. Una sola soluzione: una volta con tutte le voci,
+  // come prima; più soluzioni: una volta per soluzione, una dopo l'altra,
+  // ognuna con il suo totale e nessun totale generale.
+  function scriviVociETotaliPdf(voci, etichettaTotale) {
+    const totaleImponibile = totaleVociClientePreventivo(voci);
+    const vociConSconto = voci.some(function(voce) { return scontoVocePreventivo(voce) > 0; });
+    const scontiVociPdf = vociConSconto ? scontiVociPreventivoEuro(voci) : 0;
+    const imponibilePdf = vociConSconto
+      ? imponibileConScontiPreventivo(totaleImponibile, voci, scontoPerc)
+      : scontoPerc > 0
+        ? importoScontatoPreventivo(totaleImponibile, scontoPerc)
+        : totaleImponibile;
+    const totaleIva = imponibilePdf * (ivaPerc / 100);
+    const totaleDocumento = imponibilePdf + totaleIva;
 
-  doc.autoTable({
-margin: {
-  top: 18,
-  right: margine,
-  bottom: 82,
-  left: margine
-},
+    const colonnaCodiceEnte = (voci || []).some(function(v) { return v && String(v.codice_cliente || '').trim(); });
 
-    startY: y + 4,
-    // F16.34: colonna "Cod." (codice dell'ente) solo se una voce ce l'ha
-    // sql/309: con gli sconti delle voci due colonne in più (Sconto, Prezzo
-    // scontato); il totale della riga è quello scontato
-    head: [(colonnaCodiceEnte ? ['Cod.'] : []).concat([
-      'Descrizione',
-      'Q.tà',
-      'U.M.',
-      'Prezzo unit.'
-    ], vociConSconto ? ['Sconto', 'Prezzo scontato'] : [], [
-      'Totale'
-    ])],
+    doc.autoTable({
+  margin: {
+    top: 18,
+    right: margine,
+    bottom: 82,
+    left: margine
+  },
+
+      startY: y + 4,
+      // F16.34: colonna "Cod." (codice dell'ente) solo se una voce ce l'ha
+      // sql/309: con gli sconti delle voci due colonne in più (Sconto, Prezzo
+      // scontato); il totale della riga è quello scontato
+      head: [(colonnaCodiceEnte ? ['Cod.'] : []).concat([
+        'Descrizione',
+        'Q.tà',
+        'U.M.',
+        'Prezzo unit.'
+      ], vociConSconto ? ['Sconto', 'Prezzo scontato'] : [], [
+        'Totale'
+      ])],
     
     
-    body: voci.map(function(voce) {
-      const quantita = numeroPreventivo(voce.quantita);
-      const prezzo = prezzoClienteVoce(voce);
-      const scontoVoce = scontoVocePreventivo(voce);
-      const totaleRiga = (importoVoceCentesimi(voce) - Math.round(scontoVoceEuro(voce) * 100)) / 100;
+      body: voci.map(function(voce) {
+        const quantita = numeroPreventivo(voce.quantita);
+        const prezzo = prezzoClienteVoce(voce);
+        const scontoVoce = scontoVocePreventivo(voce);
+        const totaleRiga = (importoVoceCentesimi(voce) - Math.round(scontoVoceEuro(voce) * 100)) / 100;
 
-      return (colonnaCodiceEnte ? [voce.codice_cliente || ''] : []).concat([
-        voce.descrizione || '—',
-        String(quantita),
-        voce.unita_misura || 'pz',
-        euroPreventivo(prezzo)
-      ], vociConSconto ? (scontoVoce ? [
-        String(scontoVoce).replace('.', ',') + '%',
-        euroPreventivo(importoScontatoPreventivo(prezzo, scontoVoce))
-      ] : ['', '']) : [], [
-        euroPreventivo(totaleRiga)
-      ]);
-    }),
-    theme: 'grid',
-    headStyles: {
-      fillColor: [8, 80, 65],
-      textColor: [255, 255, 255],
-      fontStyle: 'bold'
-    },
-    styles: {
-      fontSize: 8,
-      cellPadding: 3
-    },
-    columnStyles: vociConSconto ? (colonnaCodiceEnte ? {
-      // sql/309: con gli sconti delle voci (178 mm in tutto)
-      0: { cellWidth: 18 },
-      1: { cellWidth: 44 },
-      2: { halign: 'right', cellWidth: 13 },
-      3: { cellWidth: 13 },
-      4: { halign: 'right', cellWidth: 24 },
-      5: { halign: 'right', cellWidth: 16 },
-      6: { halign: 'right', cellWidth: 24 },
-      7: { halign: 'right', cellWidth: 26 }
-    } : {
-      0: { cellWidth: 60 },
-      1: { halign: 'right', cellWidth: 14 },
-      2: { cellWidth: 14 },
-      3: { halign: 'right', cellWidth: 24 },
-      4: { halign: 'right', cellWidth: 16 },
-      5: { halign: 'right', cellWidth: 24 },
-      6: { halign: 'right', cellWidth: 26 }
-    }) : colonnaCodiceEnte ? {
-      // F16.34: con "Cod." la descrizione si stringe (178 mm in tutto)
-      0: { cellWidth: 22 },
-      1: { cellWidth: 56 },
-      2: { halign: 'right', cellWidth: 16 },
-      3: { cellWidth: 16 },
-      4: { halign: 'right', cellWidth: 34 },
-      5: { halign: 'right', cellWidth: 34 }
-    } : {
-      // 178 mm utili (A4 meno 16 mm per lato), come prima con una colonna in più
-      0: { cellWidth: 72 },
-      1: { halign: 'right', cellWidth: 18 },
-      2: { cellWidth: 18 },
-      3: { halign: 'right', cellWidth: 34 },
-      4: { halign: 'right', cellWidth: 34 }
+        return (colonnaCodiceEnte ? [voce.codice_cliente || ''] : []).concat([
+          voce.descrizione || '—',
+          String(quantita),
+          voce.unita_misura || 'pz',
+          euroPreventivo(prezzo)
+        ], vociConSconto ? (scontoVoce ? [
+          String(scontoVoce).replace('.', ',') + '%',
+          euroPreventivo(importoScontatoPreventivo(prezzo, scontoVoce))
+        ] : ['', '']) : [], [
+          euroPreventivo(totaleRiga)
+        ]);
+      }),
+      theme: 'grid',
+      headStyles: {
+        fillColor: [8, 80, 65],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold'
+      },
+      styles: {
+        fontSize: 8,
+        cellPadding: 3
+      },
+      columnStyles: vociConSconto ? (colonnaCodiceEnte ? {
+        // sql/309: con gli sconti delle voci (178 mm in tutto)
+        0: { cellWidth: 18 },
+        1: { cellWidth: 44 },
+        2: { halign: 'right', cellWidth: 13 },
+        3: { cellWidth: 13 },
+        4: { halign: 'right', cellWidth: 24 },
+        5: { halign: 'right', cellWidth: 16 },
+        6: { halign: 'right', cellWidth: 24 },
+        7: { halign: 'right', cellWidth: 26 }
+      } : {
+        0: { cellWidth: 60 },
+        1: { halign: 'right', cellWidth: 14 },
+        2: { cellWidth: 14 },
+        3: { halign: 'right', cellWidth: 24 },
+        4: { halign: 'right', cellWidth: 16 },
+        5: { halign: 'right', cellWidth: 24 },
+        6: { halign: 'right', cellWidth: 26 }
+      }) : colonnaCodiceEnte ? {
+        // F16.34: con "Cod." la descrizione si stringe (178 mm in tutto)
+        0: { cellWidth: 22 },
+        1: { cellWidth: 56 },
+        2: { halign: 'right', cellWidth: 16 },
+        3: { cellWidth: 16 },
+        4: { halign: 'right', cellWidth: 34 },
+        5: { halign: 'right', cellWidth: 34 }
+      } : {
+        // 178 mm utili (A4 meno 16 mm per lato), come prima con una colonna in più
+        0: { cellWidth: 72 },
+        1: { halign: 'right', cellWidth: 18 },
+        2: { cellWidth: 18 },
+        3: { halign: 'right', cellWidth: 34 },
+        4: { halign: 'right', cellWidth: 34 }
+      }
+    
+    });
+
+    y = doc.lastAutoTable.finalY + 12;
+
+    if (y > 210) {
+      doc.addPage();
+      y = 20;
     }
-    
-  });
 
-  y = doc.lastAutoTable.finalY + 12;
-
-  if (y > 210) {
-    doc.addPage();
-    y = 20;
-  }
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
-  if (vociConSconto) {
-    // sql/309: prima gli sconti delle voci, poi quello sul totale
-    const dopoVoci = (centesimiDiPreventivo(totaleImponibile) - Math.round(scontiVociPdf * 100)) / 100;
-    doc.setFont('helvetica', 'normal');
-    doc.text('Totale voci a prezzo pieno: ' + euroPreventivo(totaleImponibile), 194, y, { align: 'right' });
-    y += 7;
-    doc.text('Sconti sulle voci: - ' + euroPreventivo(scontiVociPdf), 194, y, { align: 'right' });
-    y += 7;
-    if (scontoPerc > 0) {
-      doc.text('Totale voci scontate: ' + euroPreventivo(dopoVoci), 194, y, { align: 'right' });
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    if (vociConSconto) {
+      // sql/309: prima gli sconti delle voci, poi quello sul totale
+      const dopoVoci = (centesimiDiPreventivo(totaleImponibile) - Math.round(scontiVociPdf * 100)) / 100;
+      doc.setFont('helvetica', 'normal');
+      doc.text('Totale voci a prezzo pieno: ' + euroPreventivo(totaleImponibile), 194, y, { align: 'right' });
+      y += 7;
+      doc.text('Sconti sulle voci: - ' + euroPreventivo(scontiVociPdf), 194, y, { align: 'right' });
+      y += 7;
+      if (scontoPerc > 0) {
+        doc.text('Totale voci scontate: ' + euroPreventivo(dopoVoci), 194, y, { align: 'right' });
+        y += 7;
+        doc.text(
+          'Sconto ' + String(scontoPerc).replace('.', ',') + '% sul totale: - ' + euroPreventivo(dopoVoci - imponibilePdf),
+          194, y, { align: 'right' }
+        );
+        y += 7;
+      }
+      doc.setFont('helvetica', 'bold');
+    } else if (scontoPerc > 0) {
+      doc.setFont('helvetica', 'normal');
+      doc.text('Totale voci: ' + euroPreventivo(totaleImponibile), 194, y, { align: 'right' });
       y += 7;
       doc.text(
-        'Sconto ' + String(scontoPerc).replace('.', ',') + '% sul totale: - ' + euroPreventivo(dopoVoci - imponibilePdf),
+        'Sconto ' + String(scontoPerc).replace('.', ',') + '%: - ' + euroPreventivo(totaleImponibile - imponibilePdf),
         194, y, { align: 'right' }
       );
       y += 7;
+      doc.setFont('helvetica', 'bold');
     }
-    doc.setFont('helvetica', 'bold');
-  } else if (scontoPerc > 0) {
-    doc.setFont('helvetica', 'normal');
-    doc.text('Totale voci: ' + euroPreventivo(totaleImponibile), 194, y, { align: 'right' });
-    y += 7;
     doc.text(
-      'Sconto ' + String(scontoPerc).replace('.', ',') + '%: - ' + euroPreventivo(totaleImponibile - imponibilePdf),
-      194, y, { align: 'right' }
+      (scontoPerc > 0 || vociConSconto ? 'Imponibile scontato: ' : 'Imponibile: ') + euroPreventivo(imponibilePdf),
+      194,
+      y,
+      { align: 'right' }
     );
+
     y += 7;
-    doc.setFont('helvetica', 'bold');
+
+    doc.text(
+      'IVA ' + ivaPerc + '%: ' + euroPreventivo(totaleIva),
+      194,
+      y,
+      { align: 'right' }
+    );
+
+    y += 8;
+
+    doc.setFontSize(14);
+    doc.text(
+      etichettaTotale + euroPreventivo(totaleDocumento),
+      194,
+      y,
+      { align: 'right' }
+    );
+
+    y += 14;
   }
-  doc.text(
-    (scontoPerc > 0 || vociConSconto ? 'Imponibile scontato: ' : 'Imponibile: ') + euroPreventivo(imponibilePdf),
-    194,
-    y,
-    { align: 'right' }
-  );
 
-  y += 7;
-
-  doc.text(
-    'IVA ' + ivaPerc + '%: ' + euroPreventivo(totaleIva),
-    194,
-    y,
-    { align: 'right' }
-  );
-
-  y += 8;
-
-  doc.setFontSize(14);
-  doc.text(
-    'Totale preventivo: ' + euroPreventivo(totaleDocumento),
-    194,
-    y,
-    { align: 'right' }
-  );
-
-  y += 14;
+  const gruppiSoluzioni = typeof gruppiSoluzioniPdfPreventivo === 'function'
+    ? gruppiSoluzioniPdfPreventivo(voci, preventivo) : null;
+  if (!gruppiSoluzioni) {
+    scriviVociETotaliPdf(voci, 'Totale preventivo: ');
+  } else {
+    doc.setFont('helvetica', 'bolditalic');
+    doc.setFontSize(10);
+    doc.setTextColor(25, 25, 25);
+    doc.text('Soluzioni alternative: il totale vale per la soluzione scelta (le ' + gruppiSoluzioni.length +
+      ' soluzioni non si sommano).', margine, y + 4);
+    y += 8;
+    gruppiSoluzioni.forEach(function(gruppo) {
+      if (y > 200) {
+        doc.addPage();
+        y = 20;
+      }
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.setTextColor(8, 80, 65);
+      doc.text(doc.splitTextToSize(gruppo.titolo, 178)[0], margine, y + 4);
+      doc.setTextColor(25, 25, 25);
+      y += 4;
+      scriviVociETotaliPdf(gruppo.voci, 'Totale soluzione ' + gruppo.numero + ': ');
+    });
+  }
 
   function sezione(titolo, testo) {
     if (!testo) return;

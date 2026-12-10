@@ -3514,6 +3514,42 @@ sblocco a −8,01, PDF del cliente accettato dal trigger del margine; sconto del
 Controllo: pg_get_functiondef di applica_sconto_preventivo_voci contiene 'sql/310' (t).
 Insieme: js/133, la finestra dello sblocco non propone più il margine di oggi quando è sopra il
 minimo (veniva rifiutato) e spiega di scrivere fino a che margine si accetta di scendere.
+Dopo sql/311 (soluzioni alternative nello stesso preventivo, richiesta di Erika del 10/12/2026,
+lavori sull'interfaccia; DA ESEGUIRE: backup (sql/BACKUP.md), anteprima in fondo al file, "CONFERMATO DA
+TOLI: sql/311", poi il CONTROLLO in fondo al file; nessun drop/delete nel file principale). Richiede 07,
+25, 67, 71, 258, 309 (in produzione); 131 facoltativo (se c'è, nuova_revisione_preventivo copia anche
+i titoli). Nessuna tabella nuova: matrice dei permessi invariata (provata TUTTO OK), registro delle
+azioni già sulle due tabelle. Colonne NUOVE: preventivi_voci.soluzione smallint not null default 1,
+vincolo preventivi_voci_soluzione_check 1-4 (le voci di oggi = soluzione 1); preventivi.soluzioni_titoli
+jsonb ({"1": "Porte REI 60", "2": "Porte REI 120"}; null = una sola soluzione, come oggi). Seguono i
+permessi di oggi delle tabelle (le voci le leggono e scrivono solo Acquisti sui suoi e il titolare; il
+rappresentante le vede solo con dati_pdf_preventivo_cliente, senza costi). Trigger NUOVI:
+trg_preventivi_voci_soluzione (dopo l'esito del cliente, in attesa anticipo, accettato, rifiutato, la
+soluzione di una voce la cambia solo il titolare, 42501) e trg_preventivi_soluzioni_titoli (chiavi 1-4,
+testo su una riga fino a 80 caratteri, spazi tolti, {} = null; li cambiano solo Acquisti e il titolare,
+dopo l'esito solo il titolare, 42501). Agganci sul posto (pg_get_functiondef + replace, il file si ferma
+se il pezzo non c'è una volta sola): dati_pdf_preventivo_cliente (soluzione nelle voci, soluzioni_titoli
+nel preventivo: il rappresentante rifà il PDF con le soluzioni) e nuova_revisione_preventivo (copia
+soluzioni_titoli; la soluzione delle voci la copiava già perché copia tutte le colonne). SCELTA
+DICHIARATA: preventivi.totale_imponibile resta la SOMMA DI TUTTE LE VOCI come oggi (non quello della
+soluzione 1): in produzione il trigger del margine (sql/92), lo sconto del rappresentante (sql/258,
+309, 310: "il totale non torna con le voci") e trg_preventivi_sconto ragionano su tutte le voci;
+salvare il totale della soluzione 1 fermerebbe il PDF e gli sconti. Quindi commessa, fatture,
+anticipo, provvigioni, soglie e dashboard vedono la somma di tutte le soluzioni finché non si tolgono
+le voci non scelte (avviso nella finestra «Accettato dal cliente»). Sito: js/150 (schede delle
+soluzioni nell'editor, titolo, + Aggiungi, ⧉ Duplica, ↔ Sposta in…, Togli solo se vuota, margine
+controllato per soluzione prima di PDF e invio, avviso all'accettazione), agganci in js/18c (fotografie,
+Annulla, Sposta, Totali provvisori) e js/18e (caricamento, salvataggio di tutte le voci, PDF con una
+sezione per soluzione e «Soluzioni alternative: il totale vale per la soluzione scelta»). Senza
+sql/311 il sito resta identico (nessun bottone, nessuna richiesta alle colonne nuove). ROLLBACK:
+311-...-ROLLBACK.sql (editor, contiene drop: toglie colonne, trigger e agganci; le voci delle soluzioni
+2-4 restano nel preventivo come voci normali). Guide info-com-63, info-tit-116, info-rap-60.
+Prove (10/12, copia del database locale): 311-...-PROVA.sql OK (soluzione 0/5/null rifiutate, titoli
+validati, rappresentante rifiutato sui titoli e senza voci, dati del PDF con soluzione e titoli senza
+costi, revisione con soluzioni e titoli, blocco dopo l'esito per Acquisti e per il titolare "come"
+Acquisti, registro delle azioni); ROLLBACK con pg_dump identico; matrice TUTTO OK;
+test/soluzioni-preventivo.spec.js TUTTO OK con sql/311 e con SOLUZIONI_SENZA_SQL=1 (editor e PDF
+identici al sito di prima); smoke test sulla copia con sql/311.
 Dopo sql/92 (F16.1 prezzo a scaglioni progressivi sul COSTO TOTALE, riserva imprevisti 3% e
 blocco del margine 29% dopo la provvigione; decisioni di Toli E4, E3, E12, G1, G2 e scelte di
 Erika del 03/12/2026; ESEGUITO il 03/12/2026 dall'editor (backup 2026-12-03-160847-pre92,
