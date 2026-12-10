@@ -1106,6 +1106,56 @@ citta.startsWith(q)
   });
 }
 
+// Lavori in più sull'interfaccia (10/12, Erika): per il rappresentante la
+// scheda del cliente chiede sempre ragione sociale, referente, telefono e una
+// sede con via e città; l'email (contatto) resta facoltativa.
+const CAMPI_OBBLIGATORI_RAPPRESENTANTE = ['mc4', 'mc5'];
+
+function segnaObbligatoriClienteRappresentante() {
+  const obbligo = typeof ROLE !== 'undefined' && ROLE === 'rappresentante';
+  CAMPI_OBBLIGATORI_RAPPRESENTANTE.concat(['ns-via']).forEach(function(id) {
+    const el = ge(id);
+    const lab = el && el.closest('.f') ? el.closest('.f').querySelector('label') : null;
+    if (!lab) return;
+    if (lab.dataset.testoBase === undefined) lab.dataset.testoBase = lab.textContent.replace(/\s*\*$/, '');
+    lab.textContent = lab.dataset.testoBase + (obbligo ? ' *' : '');
+  });
+  const tabSedi = document.querySelector('#m-cli .tab[onclick*="mct-sedi"]');
+  if (tabSedi && tabSedi.firstChild && tabSedi.firstChild.nodeType === 3) {
+    tabSedi.firstChild.nodeValue = obbligo ? 'Sedi * ' : 'Sedi ';
+  }
+}
+
+function apriTabCliente(idTab) {
+  const btn = document.querySelector('#m-cli .tab[onclick*="' + idTab + '"]');
+  if (btn && typeof stab === 'function') stab(btn, idTab);
+}
+
+// Torna false (con il messaggio) se al rappresentante manca un dato obbligatorio
+function controllaObbligatoriClienteRappresentante() {
+  if (typeof ROLE === 'undefined' || ROLE !== 'rappresentante') return true;
+  // Sede scritta ma non ancora aggiunta con il bottone: la aggiunge da sé
+  if (v('ns-cit').trim() && typeof addSede === 'function') {
+    const prima = pendingSedi.length;
+    addSede();
+    if (pendingSedi.length === prima) { apriTabCliente('mct-sedi'); return false; }
+  }
+  const mancanti = [];
+  let tab = null;
+  if (!v('mc4').trim()) { mancanti.push('il referente'); tab = tab || 'mct-ana'; }
+  if (!v('mc5').trim()) { mancanti.push('il telefono'); tab = tab || 'mct-ana'; }
+  const sedeCompleta = pendingSedi.some(function(sede) {
+    return String(sede.via || '').trim() && String(sede.citta || '').trim();
+  });
+  if (!sedeCompleta) { mancanti.push('una sede con via e città (tab Sedi)'); tab = tab || 'mct-sedi'; }
+  if (!mancanti.length) return true;
+  if (tab) apriTabCliente(tab);
+  toast('Per salvare il cliente inserisci ' + mancanti.join(', '), 'err');
+  const primo = tab === 'mct-sedi' ? ge('ns-via') : (!v('mc4').trim() ? ge('mc4') : ge('mc5'));
+  if (primo) primo.focus();
+  return false;
+}
+
 function openNewCli(){
 
   if (!puoModificareClienti()) {
@@ -1125,7 +1175,8 @@ function openNewCli(){
   pendingSedi=[];
   existingSediIds=[];
   renderSediList()
-  ;openM('m-cli');
+  ;segnaObbligatoriClienteRappresentante();
+  openM('m-cli');
 }
 
 
@@ -1152,6 +1203,7 @@ async function editCli(c){
   if(ge('mf11'))ge('mf11').value=esc(c.note_fatturazione)||'';
   // Carica sedi
   await loadSediForCliente(c.id);
+  segnaObbligatoriClienteRappresentante();
   openM('m-cli');
 }
 
@@ -1453,6 +1505,7 @@ async function loadSediDetail(cliId){
 
 async function saveCli(){
   const rag=v('mc1').trim();if(!rag){toast('Inserisci la ragione sociale','err');return;}
+  if (!controllaObbligatoriClienteRappresentante()) return;
   const eid=v('mc-edit-id');
     const completamentoLead = contestoCompletamentoLead;
   const payload={
