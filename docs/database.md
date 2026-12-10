@@ -4664,6 +4664,12 @@ salvata); ROLLBACK con schema identico (pg_dump) e impronte identiche; prova del
 finto (26 controlli); test/dati-sede.spec.js (segreteria, Acquisti anche a 390 px, titolare, rappresentante, capo
 tecnico e tecnico da console; copia con SMOKE_REST_URL e SMOKE_DB_NAME) con sql/124 e con DATI_SEDE_SENZA_SQL=1 dopo
 il rollback; matrice dei permessi TUTTO OK con sql/124. Senza sql/124: tutto come prima, nessuna richiesta in più.
+ROLLBACK: 124-...-ROLLBACK.sql (editor; toglie anche trg_registro_azioni di sedi_cliente, le righe del registro
+restano; si perdono i dati della sede scritti).
+DOMANDE PER TOLI: servizio di mappe (proposto OpenRouteService gratuito; Google Routes a pagamento oltre 10.000
+percorsi al mese); pedaggi di riserva 0,06 €/km oltre 30 km da verificare su 3 tratte vere col furgone; soglia 100 km
+della lista; "preventivo di manutenzione" riconosciuto dalle parole delle voci (preventivi.tipo oggi vale sempre
+fornitura_e_posa); ZTL o permesso inteso come € per uscita.
 Dopo sql/241 (F16.10 offerta del fornitore strutturata per posizione, testata e righe; piano del 03/12 ripreso con il
 VINCOLO di Erika (l'aveva fermata il 13/11 perché cambia il lavoro di Acquisti): il modo di oggi resta IDENTICO
 (preventivi_fornitori con stato, prezzo_offerto, tempi, allegati, F16.11, js/18b, js/27, offerte_ordinabili e «Usa nel
@@ -4743,12 +4749,6 @@ rifiuto senza differenza anche da console, revisione 2 e archivio in sola lettur
 rappresentante, capo tecnico, ingegnere da console 0 righe e 42501; voci del preventivo invariate) con sql/241 e con
 OFFERTE_SENZA_SQL=1 dopo il rollback (riquadro come prima, prezzo unico salvato, nessuna richiesta alle tabelle nuove,
 solo il controllo _attive 404): TUTTO OK. Senza sql/241: tutto come prima.
-ROLLBACK: 124-...-ROLLBACK.sql (editor; toglie anche trg_registro_azioni di sedi_cliente, le righe del registro
-restano; si perdono i dati della sede scritti).
-DOMANDE PER TOLI: servizio di mappe (proposto OpenRouteService gratuito; Google Routes a pagamento oltre 10.000
-percorsi al mese); pedaggi di riserva 0,06 €/km oltre 30 km da verificare su 3 tratte vere col furgone; soglia 100 km
-della lista; "preventivo di manutenzione" riconosciuto dalle parole delle voci (preventivi.tipo oggi vale sempre
-fornitura_e_posa); ZTL o permesso inteso come € per uscita.
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup
