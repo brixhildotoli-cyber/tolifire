@@ -62,6 +62,12 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
   Dopo sql/313 (F16.13, DA ESEGUIRE, richiede sql/241): preventivi_fornitori_offerta_righe ha in più
   confezione_contenuto (unità offerte per confezione) e quantita_minima (minimo della riga); nessuna tabella nuova;
   RPC costo_arrivato_offerta (costo arrivato in cantiere) e media_trasporto_fornitore; vedi "Dopo sql/313")
+- dizionario_colori (dopo sql/314, F16.6, DA ESEGUIRE: dizionario dei colori del titolare per le richieste ai
+  fornitori, nome unico, codice RAL, confermato, attivo; lettura titolare e commerciale, inserimento titolare e
+  commerciale solo "da confermare", modifica e cancellazione solo titolare; gli altri ruoli 42501 dal trigger.
+  Con lo stesso file preventivi_fornitori ha 14 colonne nuove facoltative (tipo di richiesta, tipo di prodotto,
+  colore, verso, misure, ante, chiusura, selettore, classi, note interne) e fornitori.verso_convenzione; vedi
+  "Dopo sql/314")
 - provvigioni, provvigioni_liquidazioni (dopo sql/123, F16.45, DA ESEGUIRE: provvigioni dei venditori per riga della
   fattura e per incasso, con gli storni (mai cancellazioni), e liquidazione mensile con la fattura dell'agente, "da
   pagare entro" e "pagata il"; lettura titolare e rappresentante per le sue righe e dei seguiti, nessun altro ruolo
@@ -4939,6 +4945,56 @@ offerte, finestra del dettaglio con contenuto cambiato e salvato, inserimento ra
 rappresentante 42501 da console, voci invariate) TUTTO OK; con COSTO_ARRIVATO_SENZA_SQL=1 dopo il ROLLBACK (sito come
 prima, solo il controllo _attivo 404) TUTTO OK; offerte-strutturate e offerte-fornitori-rapide con 313 e senza 241
 TUTTO OK. ROLLBACK: 313-...-ROLLBACK.sql (editor: si perdono i due campi delle righe e le 7 regole).
+Dopo sql/314 (F16.6 richieste ai fornitori: tipo di prodotto e menu chiusi; il piano riservava sql/97, numero
+cambiato da Erika il 10/12; DA ESEGUIRE: preparato e provato il 10/12 su una copia del database locale; in
+produzione dopo il backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/314"; il file NON ha drop né
+delete (editor o server MCP), poi 314-...-REGISTRO-CANCELLAZIONI dall'editor; CONTROLLO in fondo (atteso colonne
+15, rls true, policy 4, colori 6, confermati 0, trigger_registro 1, anon false, attivo true, richieste_compilate 0,
+richieste = anteprima); richiede 07, 67, 71; NON richiede 241, 312, 313 né altri file da eseguire). VINCOLO DEL
+03/12: niente obblighi nuovi, solo avvisi gialli; i menu hanno sempre "❓ Non noto" e "Altro (scrivi)"; le
+richieste vecchie si aprono e si salvano come prima. TABELLA NUOVA dizionario_colori (id, nome 1-80 con indice
+unico su lower(btrim(nome)), codice fino a 40, confermato, attivo, note fino a 500, creato_da/_nome/_il,
+confermato_da/_nome/_il, aggiornato_il): RLS, policy dizionario_colori_lettura (titolare, commerciale),
+_inserimento (titolare; commerciale solo confermato = false), _modifica (using titolare e commerciale perché
+Acquisti riceva il messaggio chiaro del trigger, with check solo titolare), _cancellazione (titolare); trigger
+trg_dizionario_colori (security definer: pulisce i testi; dal sito ruoli diversi da titolare e commerciale 42501;
+commerciale che inserisce una voce confermata o cambia una voce 42501; chi scrive e chi conferma li mette il
+database; editor libero); 10 righe nella matrice; registro delle azioni (insert/update nel file, delete nel
+-REGISTRO-CANCELLAZIONI). Dati di partenza: 6 colori RAL (9010, 9016, 7035, 1015, 7016, 9005) TUTTI da confermare.
+COLONNE NUOVE in preventivi_fornitori (null = come prima; le regole di chi legge e scrive sono quelle di oggi:
+titolare e commerciale autore del preventivo): tipo_richiesta (indicativa | definitiva; null = decide il tipo
+delle schede), tipo_prodotto (tagliafuoco_metallica, multiuso_metallica, legno, vetrata, portone, serranda,
+esterno_container, fuori_catalogo; vincolo: "multiuso in legno" non si compone, nemmeno nel testo dell'Altro,
+23514), tipo_prodotto_testo (fino a 200, solo con fuori_catalogo), colore_id -> dizionario_colori (on delete set
+null), colore_testo (Altro o 'non_noto'; con colore_id si toglie), lato_spinta (interno | esterno | non_noto |
+testo), lato_cerniere (sinistra | destra viste dal lato in cui si spinge | non_noto | testo), misura_riferimento
+(luce_netta | foro_muro | non_noto | testo), chiusura (cerniere_molla | chiudiporta_aereo | non_noto | testo), ante
+(una | due | non_noto | testo), selettore_chiusura boolean, classe_chiesta e classe_inviata (ei_30…rei_180 come
+js/151, non_noto o testo, fino a 60), note_interne (fino a 2000, MAI nel PDF; note resta "note al fornitore");
+vincoli *_check sulle lunghezze; trigger trg_preventivi_fornitori_prodotto (spazi ai lati, vuoto = null).
+fornitori.verso_convenzione (spingere | tirare, null = il PDF scrive le due forme). RPC
+richieste_fornitori_prodotto_attive() -> true. Sito js/154-richiesta-fornitore-prodotto.js (dopo js/153):
+riquadro apribile "🚪 Cosa chiediamo al fornitore" sotto le note nel riquadro di ogni fornitore (solo commerciale e
+titolare), proposte dai rilievi per i campi vuoti (schede spuntate di js/73 e posizioni: classe, ante, verso,
+colore, tipo di richiesta) che si salvano solo con "💾 Salva cosa chiediamo" o se l'utente scrive nel riquadro
+("Salva dati fornitore" e il PDF salvano il riquadro solo se toccato), avvisi gialli (tipo di prodotto mancante,
+colore non confermato / non noto / scritto a mano o altri "non noto" in una definitiva, porta EI a due ante senza
+selettore, classe al fornitore diversa dalla classe del cliente, richiesta indicativa in risposta ricevuta o
+scelta), toast giallo dopo "📄 Genera PDF richiesta" e "📤 Segna come inviata" (nessun blocco), "🎨 Dizionario
+colori" (finestra m-dizionario-colori creata da js: titolare conferma, disattiva, aggiunge confermato; Acquisti
+propone). js/18f: paragrafo "Prodotto richiesto" nel PDF (datiPdfRichiestaProdotto: tipo, classe inviata o
+chiesta, ante, verso convertito per il fornitore, misure, chiusura, selettore, colore) e PREZZO INDICATIVO dalla
+colonna tipo_richiesta se scritta (altrimenti dalle schede come prima). Guide info-com-66, info-tit-119. Prove:
+314-...-PROVA.sql (richiesta salvata come prima, multiuso in legno 23514, Altro e non noto, pulizia, tecnico e
+rappresentante senza effetto, dizionario: Acquisti propone, non conferma (42501), titolare conferma, tecnico e
+rappresentante non leggono, cancellazione di una voce usata, convenzione del verso, registro, anon): PROVA sql/314
+OK; test/richiesta-fornitore-prodotto.spec.js (copia del database: Acquisti a 390 px, proposte, avvisi, multiuso
+in legno dal sito e da console, salvataggio, PDF, non noto con Segna come inviata, colore proposto, richiesta vecchia
+invariata, console 42501; titolare a 1280 px conferma il colore e PDF indicativo; tecnico e rappresentante da
+console) TUTTO OK con 314 e con 241 + 314; con RICHIESTA_PRODOTTO_SENZA_SQL=1 dopo il ROLLBACK TUTTO OK (schema
+identico al database di partenza); richiesta-fornitore-sezioni, stati-fornitore, offerte-strutturate,
+offerte-fornitori-rapide e smoke (9 ruoli) TUTTO OK con 241 + 314; matrice dei permessi TUTTO OK. ROLLBACK:
+314-...-ROLLBACK.sql (editor: si perdono le colonne nuove con i loro valori e il dizionario).
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup

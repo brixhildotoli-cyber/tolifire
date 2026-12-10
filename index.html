@@ -4860,6 +4860,27 @@
       <div class="al2 w">Il costo arrivato è un calcolo: non cambia il <b>Prezzo offerto</b>, gli stati né i prezzi del preventivo al cliente. La quota delle spese per posizione serve solo a leggere: nel confronto tra fornitori le spese contano intere per ogni fornitore.</div>
       <div class="al2 i">Fino all'aggiornamento del database la riga 🚚 e i campi nuovi non compaiono e tutto funziona come prima.</div>
 
+      <h4 id="info-com-66">66. 🚪 Cosa chiediamo al fornitore: tipo di prodotto, colore, verso e classe</h4>
+      <p>
+        Nella scheda <b>Fornitori</b> del preventivo, nel riquadro di ogni fornitore, sotto le note c'è il riquadro apribile <b>🚪 Cosa chiediamo al fornitore</b>. È <b>facoltativo</b>: serve a scrivere la richiesta di porte e chiusure con menu chiusi, così il fornitore non deve indovinare. Quello che scegli va nel PDF della richiesta (<b>📄 Genera PDF richiesta</b>) nel paragrafo «Prodotto richiesto».
+      </p>
+      <ul>
+        <li><b>Tipo di richiesta</b>: <b>Definitiva</b> (prezzo per l'ordine) o <b>Indicativa</b> (prezzo di massima, ammessi i «non noto»: nel PDF compare PREZZO INDICATIVO). Se lo lasci vuoto vale il tipo delle schede, come prima.</li>
+        <li><b>Tipo di prodotto</b> (primo campo): porta tagliafuoco metallica, multiuso metallica, in legno, vetrata, portone, serranda, per esterno/container, oppure <b>Altro / fuori catalogo</b> con il testo. «Multiuso in legno» non esiste: le multiuso sono metalliche e il gestionale non lo salva.</li>
+        <li><b>Colore</b>: scegli dal <b>🎨 Dizionario colori</b> del titolare (✓ confermato, ⏳ da confermare), <b>❓ Non noto</b> o <b>Altro (scrivi)</b>; con <b>➕ Proponi al titolare</b> il colore scritto entra nel dizionario «da confermare».</li>
+        <li><b>Verso</b> in due campi: <b>Lato in cui si spinge</b> e <b>Lato delle cerniere</b> (visto dal lato in cui si spinge). In <b>Come scrive il verso questo fornitore</b> scegli «spingere» o «tirare»: il PDF lo converte da solo e lo ricorda per quel fornitore. Sotto vedi la frase che andrà nel PDF.</li>
+        <li><b>Le misure delle posizioni sono</b> luce netta di passaggio o foro muro; <b>Ante</b>, <b>Chiusura</b> (cerniere a molla o chiudiporta aereo) e <b>Selettore di chiusura</b>.</li>
+        <li><b>Classe chiesta dal cliente</b> e <b>Classe chiesta al fornitore</b> (EI/REI 30-180): nel PDF va quella al fornitore.</li>
+        <li><b>🔒 Note interne</b>: restano a noi. Le note di prima ora si chiamano «Note al fornitore» e vanno nel PDF come sempre.</li>
+      </ul>
+      <p>I campi vuoti vengono <b>proposti dai rilievi</b> (schede spuntate e posizioni P-xx: classe, ante, verso, colore) con la scritta <b>↺ dai rilievi</b>: controlla e premi <b>💾 Salva cosa chiediamo</b>. Se cambi qualcosa nel riquadro, lo salvano anche <b>Salva dati fornitore</b> e <b>📄 Genera PDF richiesta</b>; se non lo tocchi, la richiesta resta com'era.</p>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Porta REI 120 a due ante, bianca. Scegli «Porta tagliafuoco metallica», 2 ante, chiudiporta aereo, spunti il selettore, colore «Bianco puro (RAL 9010)», si spinge dall'interno, cerniere a sinistra. Il fornitore scrive il verso «tirare»: nel PDF leggerà «DESTRA TIRARE».
+      </div>
+      <div class="al2 w">Nessun campo è obbligatorio e nessun bottone si blocca. Vedi solo <b>avvisi gialli</b>: colore non confermato dal titolare, colore o altri dati «non noti» in una richiesta definitiva, porta EI a due ante senza selettore, classe al fornitore diversa da quella del cliente, richiesta indicativa usata per l'ordine (prima chiedi l'offerta definitiva).</div>
+      <div class="al2 i">Fino all'aggiornamento del database il riquadro 🚪 non compare e tutto funziona come prima.</div>
+
 <h4>Checklist prima dell’invio</h4>
 
   <ul>
@@ -8198,6 +8219,22 @@
       </div>
       <div class="al2 w">Rappresentante, capo tecnico, tecnici e segreteria non vedono costi né offerte: anche da console il database risponde con un rifiuto.</div>
       <div class="al2 i">Fino all'aggiornamento del database la riga 🚚, i campi nuovi e il gruppo di Regole non compaiono e tutto funziona come prima.</div>
+
+      <h4 id="info-tit-119">119. 🚪 Richieste ai fornitori: tipo di prodotto, dizionario dei colori, verso</h4>
+      <p>
+        Nella scheda <b>Fornitori</b> del preventivo, tu e Acquisti trovate il riquadro facoltativo <b>🚪 Cosa chiediamo al fornitore</b>: tipo di richiesta (definitiva/indicativa), tipo di prodotto, colore, verso (lato in cui si spinge + lato delle cerniere, convertito per il fornitore), misure riferite a luce netta o foro muro, ante, chiusura, selettore, classe chiesta dal cliente e classe chiesta al fornitore, note interne che non vanno nel PDF. Ogni menu ha «❓ Non noto» e «Altro (scrivi)».
+      </p>
+      <ul>
+        <li><b>🎨 Dizionario colori</b> (dal riquadro): è il tuo. Acquisti può solo <b>proporre</b> colori nuovi, che restano <b>⏳ da confermare</b>. Tu premi <b>✓ Conferma</b> quando nome e codice RAL sono giusti, <b>Disattiva</b> per toglierlo dalle scelte (le richieste vecchie lo tengono), <b>➕ Aggiungi (confermato)</b> per uno nuovo. Ci sono già 6 colori RAL comuni, tutti da confermare.</li>
+        <li>Nel riquadro, se il colore scelto è da confermare, vedi <b>✓ Conferma il colore</b>.</li>
+        <li>«Multiuso in legno» non si può comporre: lo rifiuta anche il database.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Acquisti propone «Verde muschio RAL 6005» per una richiesta definitiva e vede l'avviso giallo «non ancora confermato dal titolare». Apri <b>🎨 Dizionario colori</b>, controlli il codice e premi <b>✓ Conferma</b>: l'avviso sparisce.
+      </div>
+      <div class="al2 w">Come deciso il 03/12, quello che il piano chiamava obbligatorio è solo un <b>avviso giallo</b>: colore non confermato o «non noto» in una definitiva, porta EI a due ante senza selettore, classe diversa, richiesta indicativa usata per l'ordine. Nessun invio si blocca. Gli altri ruoli non vedono il dizionario né le richieste: anche da console il database li rifiuta.</div>
+      <div class="al2 i">Fino all'aggiornamento del database il riquadro 🚪 e il dizionario non compaiono e tutto funziona come prima.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -14162,6 +14199,7 @@
 <script defer src="js/151-scheda-compartimentazione.js?v=202612101719"></script>
 <script defer src="js/152-offerte-fornitori-rapide.js?v=202612101719"></script>
 <script defer src="js/153-costo-arrivato-offerta.js?v=202612101719"></script>
+<script defer src="js/154-richiesta-fornitore-prodotto.js?v=202612101719"></script>
 <script defer src="js/19-init.js?v=202612101719"></script>
 
 

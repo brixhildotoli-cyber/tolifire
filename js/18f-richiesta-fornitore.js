@@ -236,7 +236,12 @@ async function generaRichiestaQuotazionePDF(selezioneId) {
   const posizioniScelte = typeof posizioniRichiestaFornitore === 'function'
     ? await posizioniRichiestaFornitore(preventivo.progetto_tecnico_id, schedeScelte) : [];
   const entroRichiesta = typeof entroRichiestaFornitore === 'function' ? entroRichiestaFornitore(selezioneId) : '';
-  const prezzoIndicativo = typeof richiestaFornitoreIndicativa === 'function' && richiestaFornitoreIndicativa(schedeScelte);
+  let prezzoIndicativo = typeof richiestaFornitoreIndicativa === 'function' && richiestaFornitoreIndicativa(schedeScelte);
+  // F16.6 (js/154, sql/314): tipo di prodotto e menu della richiesta; il tipo
+  // di richiesta scritto nel riquadro vale più di quello delle schede
+  const prodottoRichiesto = typeof datiPdfRichiestaProdotto === 'function'
+    ? await datiPdfRichiestaProdotto(selezioneId) : { righe: [], tipoRichiesta: null };
+  if (prodottoRichiesto.tipoRichiesta) prezzoIndicativo = prodottoRichiesto.tipoRichiesta === 'indicativa';
 
     const idsAllegati = Array.isArray(selezione.allegati_progetto_ids)
     ? selezione.allegati_progetto_ids
@@ -417,6 +422,12 @@ pdfDaInserire = (allegati || []).filter(function(file) {
   testo(
     'Si richiede quotazione per fornitura, disponibilità, tempi di consegna e condizioni applicabili.'
   );
+
+  // F16.6 (js/154): cosa chiediamo al fornitore (le note interne non ci vanno)
+  if (prodottoRichiesto.righe.length) {
+    titolo('Prodotto richiesto');
+    prodottoRichiesto.righe.forEach(function(riga) { testo(riga, 10); });
+  }
 
   if (progetto.descrizione_tecnica) {
   titolo('Descrizione / studio tecnico');
