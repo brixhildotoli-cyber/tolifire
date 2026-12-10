@@ -1126,6 +1126,17 @@ function segnaObbligatoriClienteRappresentante() {
   }
 }
 
+// Campi della sede nuova vuoti e tab Anagrafica a ogni apertura della scheda:
+// una sede scritta in una finestra chiusa con Annulla non deve finire in un altro cliente
+function preparaFinestraCliente() {
+  ['ns-nome', 'ns-via', 'ns-civ', 'ns-cap', 'ns-cit', 'ns-prov', 'ns-zona'].forEach(function(id) {
+    const el = ge(id);
+    if (el) el.value = '';
+  });
+  apriTabCliente('mct-ana');
+  segnaObbligatoriClienteRappresentante();
+}
+
 function apriTabCliente(idTab) {
   const btn = document.querySelector('#m-cli .tab[onclick*="' + idTab + '"]');
   if (btn && typeof stab === 'function') stab(btn, idTab);
@@ -1204,7 +1215,7 @@ function openNewCli(){
   pendingSedi=[];
   existingSediIds=[];
   renderSediList()
-  ;segnaObbligatoriClienteRappresentante();
+  ;preparaFinestraCliente();
   openM('m-cli');
 }
 
@@ -1232,7 +1243,7 @@ async function editCli(c){
   if(ge('mf11'))ge('mf11').value=esc(c.note_fatturazione)||'';
   // Carica sedi
   await loadSediForCliente(c.id);
-  segnaObbligatoriClienteRappresentante();
+  preparaFinestraCliente();
   openM('m-cli');
 }
 
@@ -1361,6 +1372,11 @@ function addSede() {
 
   if (!citta) {
     toast('Inserisci almeno la città', 'err');
+    return;
+  }
+
+  if (!contestoCompletamentoLead && !via && typeof ROLE !== 'undefined' && ROLE === 'rappresentante') {
+    toast('Inserisci anche la via della sede', 'err');
     return;
   }
 
