@@ -4964,8 +4964,8 @@ database; editor libero); 10 righe nella matrice; registro delle azioni (insert/
 COLONNE NUOVE in preventivi_fornitori (null = come prima; le regole di chi legge e scrive sono quelle di oggi:
 titolare e commerciale autore del preventivo): tipo_richiesta (indicativa | definitiva; null = decide il tipo
 delle schede), tipo_prodotto (tagliafuoco_metallica, multiuso_metallica, legno, vetrata, portone, serranda,
-esterno_container, fuori_catalogo; vincolo: "multiuso in legno" non si compone, nemmeno nel testo dell'Altro,
-23514), tipo_prodotto_testo (fino a 200, solo con fuori_catalogo), colore_id -> dizionario_colori (on delete set
+esterno_container, fuori_catalogo; "multiuso in legno" non è nel menu (vincolo 23514 sul valore); scritto nel
+testo dell'Altro dà solo un avviso giallo nel sito, decisione di Erika del 10/12), tipo_prodotto_testo (fino a 200, solo con fuori_catalogo), colore_id -> dizionario_colori (on delete set
 null), colore_testo (Altro o 'non_noto'; con colore_id si toglie), lato_spinta (interno | esterno | non_noto |
 testo), lato_cerniere (sinistra | destra viste dal lato in cui si spinge | non_noto | testo), misura_riferimento
 (luce_netta | foro_muro | non_noto | testo), chiusura (cerniere_molla | chiudiporta_aereo | non_noto | testo), ante
@@ -4985,7 +4985,7 @@ colori" (finestra m-dizionario-colori creata da js: titolare conferma, disattiva
 propone). js/18f: paragrafo "Prodotto richiesto" nel PDF (datiPdfRichiestaProdotto: tipo, classe inviata o
 chiesta, ante, verso convertito per il fornitore, misure, chiusura, selettore, colore) e PREZZO INDICATIVO dalla
 colonna tipo_richiesta se scritta (altrimenti dalle schede come prima). Guide info-com-66, info-tit-119. Prove:
-314-...-PROVA.sql (richiesta salvata come prima, multiuso in legno 23514, Altro e non noto, pulizia, tecnico e
+314-...-PROVA.sql (richiesta salvata come prima, valore multiuso_legno 23514, Altro «multiuso effetto legno» accettato, Altro e non noto, pulizia, tecnico e
 rappresentante senza effetto, dizionario: Acquisti propone, non conferma (42501), titolare conferma, tecnico e
 rappresentante non leggono, cancellazione di una voce usata, convenzione del verso, registro, anon): PROVA sql/314
 OK; test/richiesta-fornitore-prodotto.spec.js (copia del database: Acquisti a 390 px, proposte, avvisi, multiuso

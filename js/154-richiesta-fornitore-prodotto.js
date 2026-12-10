@@ -379,7 +379,7 @@ function aggiornaAvvisiRfp(id) {
   const box = ge('rfp-avvisi-' + id);
   const avvisi = avvisiRichiestaProdotto(r);
   if (dati.tipo_prodotto === 'fuori_catalogo' && multiusoLegnoRfp(dati.tipo_prodotto_testo)) {
-    avvisi.unshift('«Multiuso in legno» non esiste: le porte multiuso sono metalliche. Scegli «Porta in legno» o «Porta multiuso metallica».');
+    avvisi.unshift('«Multiuso» e «legno» insieme: le porte multiuso sono metalliche. Se intendi una porta in legno o una multiuso metallica effetto legno, controlla che il fornitore capisca bene.');
   }
   if (box) box.innerHTML = avvisi.length ? '<div class="al2 w" style="margin-top:10px;font-size:12px">⚠️ ' + avvisi.map(esc).join('<br>⚠️ ') + '</div>' : '';
   const verso = ge('rfp-verso-pdf-' + id);
@@ -437,10 +437,8 @@ if (typeof renderFornitoriPreventivo === 'function') {
 async function salvaRichiestaProdotto(id, silenzioso) {
   const dati = datiRiquadroRfp(id);
   if (!dati) return true;
-  if (dati.tipo_prodotto === 'fuori_catalogo' && multiusoLegnoRfp(dati.tipo_prodotto_testo)) {
-    toast('«Multiuso in legno» non esiste: scegli «Porta in legno» o «Porta multiuso metallica»', 'err');
-    return false;
-  }
+  // «multiuso … legno» in «Altro»: solo l'avviso giallo del riquadro (Erika
+  // 10/12: niente blocchi nuovi; es. «multiuso metallica effetto legno» è giusto)
   const { error } = await db.from('preventivi_fornitori').update(dati).eq('id', id);
   if (error) { toast('«Cosa chiediamo» non salvato: ' + error.message, 'err'); return false; }
   RFP.toccati[id] = false;

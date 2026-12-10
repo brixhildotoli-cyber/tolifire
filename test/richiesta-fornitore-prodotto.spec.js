@@ -441,10 +441,10 @@ async function console_(s, codice) { return s.page.evaluate(new Function('return
       await s.page.evaluate(id => { document.querySelector('[data-rfp="' + id + '"] button.p').click(); }, sel);
       await attendiQuiete(s.stato, 800);
       const t2 = await s.page.evaluate(() => ge('toast').textContent);
-      if (!/Multiuso in legno/i.test(a) || !/Multiuso in legno/i.test(t2) || riga(sel).split('|')[1] !== '') KO('multiuso in legno: avviso «' + a + '» toast «' + t2 + '» riga ' + riga(sel));
+      if (!/«Multiuso» e «legno»/i.test(a) || /non salvato|non esiste/i.test(t2) || riga(sel).split('|')[1] !== 'fuori_catalogo') KO('multiuso in legno (solo avviso): avviso «' + a + '» toast «' + t2 + '» riga ' + riga(sel));
       const cons = await console_(s, `const { error } = await db.from('preventivi_fornitori').update({ tipo_prodotto: 'multiuso_legno' }).eq('id', '${sel}'); return error ? error.code : 'nessun errore';`);
       if (cons !== '23514') KO('console multiuso_legno: ' + cons);
-      else righe.push('«multiuso in legno»: non nel menu (' + opzioni.length + ' voci), «Altro» con quel testo fermato dal sito, console 23514 dal database');
+      else righe.push('«multiuso in legno»: non nel menu (' + opzioni.length + ' voci), «Altro» con quel testo salvato con avviso giallo, console multiuso_legno 23514 dal database');
       // 3. compilo e «Salva dati fornitore»
       await scegli(s, {
         ['rfp-tipo_prodotto-' + sel]: 'tagliafuoco_metallica', ['rfp-chiusura-' + sel]: 'chiudiporta_aereo', ['rfp-selettore-' + sel]: true,
