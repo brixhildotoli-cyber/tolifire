@@ -1552,3 +1552,14 @@ html.natale #com-greet-data::after, html.natale #ing-greet-data::after { content
   .ofv-griglia td.ofv-richiesto{max-width:none}
   .ofv-griglia td[data-l]:not([data-l=""])::before{content:attr(data-l);display:block;font-size:11px;color:var(--m);font-weight:600}
 }
+
+/* F16.13 (js/153): costo arrivato in cantiere delle offerte dei fornitori. */
+.ca-box{margin:0 0 10px;padding:10px 12px;border:1px solid var(--bo);border-left:3px solid #378ADD;border-radius:8px;font-size:13px;overflow-wrap:anywhere}
+.ca-titolo{font-weight:700;margin-bottom:4px}
+.ca-bollino{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:10px;background:var(--bl);color:var(--b);white-space:nowrap}
+.ca-bollino.w{background:var(--al);color:#633806}
+.ca-bollino.g{background:#ececec;color:#555}
+.ca-bollino.e{background:var(--rl);color:var(--r)}
+.ca-riga{font-size:12px;padding:4px 0;border-bottom:1px solid var(--bo)}
+.ca-avvisi{margin:6px 0 0 18px;padding:0;font-size:12px;color:#633806}
+.ca-compatto{font-size:12px;margin-top:4px;overflow-wrap:anywhere}

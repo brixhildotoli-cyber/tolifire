@@ -59,6 +59,9 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
   sostituita = archivio), righe P-01... con netto calcolato dal database e conforme=false solo con la differenza,
   libreria dei certificati per codice articolo; lettura e scrittura solo titolare e commerciale autore del
   preventivo (certificati: titolare e commerciale), mai ingegnere, capo tecnico, rappresentante; vedi "Dopo sql/241")
+  Dopo sql/313 (F16.13, DA ESEGUIRE, richiede sql/241): preventivi_fornitori_offerta_righe ha in più
+  confezione_contenuto (unità offerte per confezione) e quantita_minima (minimo della riga); nessuna tabella nuova;
+  RPC costo_arrivato_offerta (costo arrivato in cantiere) e media_trasporto_fornitore; vedi "Dopo sql/313")
 - provvigioni, provvigioni_liquidazioni (dopo sql/123, F16.45, DA ESEGUIRE: provvigioni dei venditori per riga della
   fattura e per incasso, con gli storni (mai cancellazioni), e liquidazione mensile con la fattura dell'agente, "da
   pagare entro" e "pagata il"; lettura titolare e rappresentante per le sue righe e dei seguiti, nessun altro ruolo
@@ -4886,6 +4889,56 @@ incollate con sconto 70%, P-10 senza maniglione «No», ⤵ e 📚, totale +50 �
 fornitore: «cod-01» ripropone il certificato; 390 px a schede; titolare con sconto 50; rappresentante senza bottone;
 voci invariate) e con OFFERTE_RAPIDE_SENZA_SQL=1 dopo il ROLLBACK di sql/241 (nessun bottone, nessuna richiesta alle
 tabelle nuove): TUTTO OK il 10/12; test/offerte-strutturate.spec.js con e senza sql/241 ancora TUTTO OK.
+Dopo sql/313 (F16.13 normalizzazione delle quantità e costo "arrivato in cantiere" delle offerte dei fornitori;
+il piano riservava sql/242, numero cambiato da Erika il 10/12; DA ESEGUIRE: preparato e provato il 10/12 su una
+copia del database locale con sql/241; in produzione DOPO sql/241, il backup (sql/BACKUP.md), l'ANTEPRIMA e
+"CONFERMATO DA TOLI: sql/313"; il file riscrive salva_offerta_fornitore di sql/241 che contiene "delete": dall'EDITOR
+SQL, non dal server MCP; poi il CONTROLLO in fondo (atteso colonne 2, regole 7, funzioni 5, anon false, invoker
+true, salva_313 true, unita kg, attivo true, offerte_invariate = anteprima); richiede 07, 30, 62, 241; NON richiede
+111, 245, 94-110, 300-312). Nessuna tabella nuova (matrice invariata: TUTTO OK sulla copia con 241 e 313), nessun
+dato cambiato: solo calcolo. COLONNE NUOVE in preventivi_fornitori_offerta_righe: confezione_contenuto
+numeric(14,4) > 0 (unità OFFERTE in una confezione: prezzo al kg e fusto da 206 kg -> 206) e quantita_minima
+numeric(14,3) >= 0 (minimo della riga nell'unità offerta); significato FISSATO di fattore_conversione (sql/241):
+unità RICHIESTE in 1 unità offerta (kg per litro 1,03; kg per fusto 206; pezzi per scatola 12), stessa unità = 1,
+unità diverse senza fattore = "non_confrontabile". REGOLE NUOVE (gruppo offerte, NON in REGOLE_PREDEFINITE di js/01;
+le cambia solo il titolare da Impostazioni > Regole; valori O5 di Toli): offerte_aumento_prudenziale_perc 3,
+offerte_trasporto_stimato_euro 90, offerte_scarico_interno_euro 37,50, offerte_costo_fornitore_in_piu_euro 30
+(per F17.4), offerte_validita_predefinita_gg 30, offerte_tolleranza_aumenti_perc 1 e offerte_tolleranza_aumenti_euro
+20 (vale il minore, per F18.21/F23.2). FUNZIONI: unita_offerta_normalizzata(text) (calcolo puro: Kg/chili -> kg,
+l/litri -> lt, nr/cad/pezzi -> pz, mq -> m2, m/metri -> ml, fusto/scatola/bobina/conf -> confezione; gemella JS
+unitaOffertaNormalizzata); media_trasporto_fornitore(fornitore, escludi_offerta) -> numeric (SECURITY DEFINER, solo
+titolare e commerciale, gli altri 42501: media in euro IVA esclusa delle ultime 5 spese di trasporto del fornitore,
+dalle sue altre offerte in vigore con trasporto a parte/franco e dalle righe "trasporto/spedizione" dei suoi ordini
+non annullati; nessuna = null); costo_arrivato_offerta(p_offerta_id uuid, p_righe uuid[] default null) -> jsonb
+(SECURITY INVOKER: valgono le regole di sql/241, quindi titolare e commerciale AUTORE del preventivo; altri ruoli
+42501 anche da console; p_righe = solo quelle righe, null = quotate non "in più"): per riga fabbisogno = richiesta /
+fattore (6 decimali), quantità da comprare a confezioni intere (pz e corpo all'intero) e almeno il minimo,
+eccedenza (anche in unità richiesta), merce = netto x quantità (2 decimali), quota spese in proporzione (SOLO da
+leggere), costo unitario arrivato; per l'offerta merce, spese (trasporto a parte con importo, imballo, sponda,
+scarico a parte con importo, altre), integrazione al minimo d'ordine, aumento fisso / % / clausola aperta = %
+prudenziale (stimato), trasporto non indicato = media del fornitore o 90 (stimato), scarico a parte senza importo e
+senza sponda = 37,50 (stimato), ogni importo in euro IVA esclusa (round(x / (1+aliquota) x cambio, 2)), totale e
+totale_senza_stime, completa, confrontabile, validità (presunta: data offerta + 30 giorni), scaduta, avvisi;
+costo_arrivato_offerte_attivo() -> true. salva_offerta_fornitore RISCRITTA (sql/313 nel corpo) con le due colonne,
+cambiate solo se la riga le manda. Sito js/153-costo-arrivato-offerta.js (dopo js/148 e js/152): gemella
+calcolaCostoArrivatoOfferta (stessi numeri al centesimo), riga "🚚 Arrivato in cantiere" nel riquadro del fornitore
+(dal database), riquadro del costo sotto il totale in "📋 Dettaglio per posizione" e "📥 Inserisci offerta"
+(aggiornato mentre si scrive), campi "Contenuto della confezione" e "Quantità minima della riga" e "Fattore di
+conversione" (prima "Pezzi per confezione") in js/148; gruppo di Regole "🚚 Offerte dei fornitori" (GRUPPI_REGOLE);
+costo_arrivato_offerta e media_trasporto_fornitore in RPC_SOLA_LETTURA_DB (js/01). CSS .ca-*. Guide info-com-65,
+info-tit-118. Scelte da confermare con Toli: "cantiere senza mezzi di scarico" non esiste nella scheda del cantiere
+(lo scarico nostro si stima quando l'offerta dice scarico a parte senza importo né sponda); quantità offerta diversa
+segnalata solo se non la spiegano confezioni o minimi; fasce di quantità non ancora usate. Prove: 313-...-PROVA.sql
+(30 controlli: 1.000 kg a fusti da 206 = 5 fusti 1.030 kg eccedenza 30, sconto 70% su 25,95 = 7,785, kg con prezzo al
+litro, non confrontabile, minimo di riga, riga in più esclusa, 9,90 + 16 + 300 + 2,00, solo P-01, media del fornitore
+60 con IVA scorporata, minimo 500 su 420 = 80, clausola 3% -> titolare 5% (Acquisti rifiutato), USD e IVA, predefinito
+90, rappresentante e tecnico 42501, commerciale non autore rifiutato, righe di un'altra offerta 22023, salvataggio
+senza le colonne nuove le conserva): PROVA sql/313 OK; ROLLBACK provato (poi PROVA sql/241 OK e di nuovo 313).
+test/costo-arrivato-offerta.spec.js (copia con 241 e 313: riquadro dei fornitori, SQL = JS al centesimo su 3
+offerte, finestra del dettaglio con contenuto cambiato e salvato, inserimento rapido, 390 px, titolare 3% -> 5%,
+rappresentante 42501 da console, voci invariate) TUTTO OK; con COSTO_ARRIVATO_SENZA_SQL=1 dopo il ROLLBACK (sito come
+prima, solo il controllo _attivo 404) TUTTO OK; offerte-strutturate e offerte-fornitori-rapide con 313 e senza 241
+TUTTO OK. ROLLBACK: 313-...-ROLLBACK.sql (editor: si perdono i due campi delle righe e le 7 regole).
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup

@@ -4842,6 +4842,24 @@
       <div class="al2 w">Classe e «Conforme» sono quello che <b>dichiara il fornitore</b>: tu riporti i dati, la conformità la decidono poi la libreria degli articoli e i controlli del gestionale. Gli altri dati mancanti (prezzo, quantità, documento, consegna, validità, trasporto, PDF) sono avvisi gialli: non bloccano.</div>
       <div class="al2 i">Fino all'aggiornamento del database il bottone 📥 non compare e tutto funziona come prima.</div>
 
+      <h4 id="info-com-65">65. 🚚 Costo arrivato in cantiere: offerte con fusti, confezioni e spese diverse</h4>
+      <p>
+        Due fornitori non si confrontano sul prezzo unitario se uno vende al kg e l'altro a fusti, o se uno ha il trasporto incluso e l'altro no. Per ogni offerta scritta per posizione il gestionale calcola da solo <b>quanto compri davvero</b> e <b>quanto costa arrivato in cantiere</b> (euro, IVA esclusa). Lo vedi nel riquadro del fornitore (scheda <b>Fornitori</b> del preventivo), sotto <b>📋 Dettaglio per posizione</b>, come riga <b>🚚 Arrivato in cantiere</b>, e nelle finestre <b>📋 Dettaglio per posizione</b> e <b>📥 Inserisci offerta</b>, sotto il totale, mentre scrivi.
+      </p>
+      <ul>
+        <li><b>Unità diverse</b>: in <b>📋 Dettaglio per posizione</b>, «Altri dati della posizione», scrivi <b>Unità richiesta</b> e il <b>Fattore di conversione</b> = quante unità richieste stanno in 1 unità offerta (kg per litro 1,03; kg per fusto 206; pezzi per scatola 12). Se le unità sono diverse e manca il fattore la posizione è grigia <b>«non confrontabile»</b>: scrivi il fattore o chiedilo al fornitore.</li>
+        <li><b>Confezioni e minimi</b>: <b>Contenuto della confezione</b> (es. prezzo al kg e fusto da 206 kg → 206) e <b>Quantità minima della riga</b>. Si compra sempre a confezioni intere e almeno il minimo: l'eccedenza si vede («+30 kg in più») e si paga.</li>
+        <li><b>Spese</b>: trasporto, imballo, sponda, scarico e altre spese si sommano; se la merce è sotto il <b>minimo d'ordine</b> si aggiunge l'integrazione; aumenti fissi o in percentuale si sommano.</li>
+        <li><b>Stime</b> (bollino arancione <b>stimato</b>): trasporto non indicato = media delle ultime 5 spese di trasporto di quel fornitore (se non ce ne sono, il valore delle Regole, oggi 90 €); scarico «a parte» senza sponda = scarico nostro (37,50 €); clausola di aumento aperta = aumento prudenziale (3%). Si vede anche il costo <b>senza le stime</b>: per toglierle scrivi il dato vero del fornitore.</li>
+        <li>Valuta diversa dall'euro e prezzi IVA inclusa: il gestionale converte col cambio dell'offerta e scorpora l'IVA.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Ti servono 1.000 kg di schiumogeno. EMME offre a 25,95 €/kg di listino con sconto 70% (netto 7,785 €), in fusti «200 Lt/206 Kg»: scrivi unità kg e contenuto della confezione 206. Il gestionale dice: compri <b>5 fusti = 1.030 kg</b>, +30 kg in più, merce 8.018,55 €; con imballo 9,90 + sponda 16 + trasporto 300 + incremento materie prime 2,00 ottieni il costo arrivato. Un altro fornitore con merce 420 € e minimo d'ordine 500 € paga 80 € di integrazione.
+      </div>
+      <div class="al2 w">Il costo arrivato è un calcolo: non cambia il <b>Prezzo offerto</b>, gli stati né i prezzi del preventivo al cliente. La quota delle spese per posizione serve solo a leggere: nel confronto tra fornitori le spese contano intere per ogni fornitore.</div>
+      <div class="al2 i">Fino all'aggiornamento del database la riga 🚚 e i campi nuovi non compaiono e tutto funziona come prima.</div>
+
 <h4>Checklist prima dell’invio</h4>
 
   <ul>
@@ -8164,6 +8182,22 @@
       </div>
       <div class="al2 w">Classe e «Conforme» scritti qui sono solo i dati dell'offerta: la conformità non la decide Acquisti ma la libreria degli articoli e i controlli del gestionale (decisione O1).</div>
       <div class="al2 i">Fino all'aggiornamento del database il bottone 📥 non compare e tutto funziona come prima.</div>
+
+      <h4 id="info-tit-118">118. 🚚 Costo arrivato in cantiere e regole delle offerte</h4>
+      <p>
+        Per ogni offerta dei fornitori scritta per posizione, tu e Acquisti vedete il <b>costo arrivato in cantiere</b> (euro, IVA esclusa): riga <b>🚚 Arrivato in cantiere</b> nel riquadro del fornitore (scheda <b>Fornitori</b> del preventivo) e riquadro nelle finestre <b>📋 Dettaglio per posizione</b> e <b>📥 Inserisci offerta</b>. Quantità portate all'unità richiesta (fattore di conversione), confezioni intere e minimi di riga con l'eccedenza, spese, integrazione al minimo d'ordine, aumenti, cambio e scorporo IVA. È la base del confronto tra fornitori e del prezzo a mercato.
+      </p>
+      <ul>
+        <li>Le stime hanno il bollino <b>stimato</b> e si vede anche il costo senza stime. Una posizione con unità diverse e senza fattore è <b>«non confrontabile»</b> e non può vincere.</li>
+        <li>In <b>Impostazioni › Regole</b>, gruppo <b>🚚 Offerte dei fornitori: costo arrivato e tolleranze</b>, cambi (solo tu) i valori di stima decisi da Toli (O5): aumento prudenziale 3%, trasporto stimato 90 €, scarico nostro 37,50 €, costo per ogni fornitore in più 30 €, validità presunta 30 giorni, tolleranza sugli aumenti in fattura 1% e 20 € (vale il minore). <b>💾 Salva regole</b>: il costo arrivato si ricalcola subito con il valore nuovo.</li>
+        <li>Costo per fornitore in più e tolleranze sugli aumenti li useranno il confronto delle offerte e il controllo delle fatture: oggi sono solo scritti nelle Regole.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Offerta con merce 420 €, minimo d'ordine 500 €, clausola di aumento aperta, trasporto non indicato (media del fornitore 60 €) e scarico a parte senza sponda: 420 + 80 + 12,60 (3%) + 60 + 37,50 = <b>610,10 €</b>, di cui 110,10 € stimati. Porti l'aumento prudenziale al 5%: il costo diventa 618,50 €.
+      </div>
+      <div class="al2 w">Rappresentante, capo tecnico, tecnici e segreteria non vedono costi né offerte: anche da console il database risponde con un rifiuto.</div>
+      <div class="al2 i">Fino all'aggiornamento del database la riga 🚚, i campi nuovi e il gruppo di Regole non compaiono e tutto funziona come prima.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -14127,6 +14161,7 @@
 <script defer src="js/150-soluzioni-preventivo.js?v=202612101629"></script>
 <script defer src="js/151-scheda-compartimentazione.js?v=202612101629"></script>
 <script defer src="js/152-offerte-fornitori-rapide.js?v=202612101629"></script>
+<script defer src="js/153-costo-arrivato-offerta.js?v=202612101629"></script>
 <script defer src="js/19-init.js?v=202612101629"></script>
 
 
