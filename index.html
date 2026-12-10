@@ -3786,6 +3786,16 @@
       </ul>
       <div class="al2 w">Nella finestra «Accettato dal cliente» un avviso giallo ti ricorda che il preventivo ha più soluzioni: per ora la commessa prende tutte le voci, quindi prima di accettare vanno tolte quelle non scelte. Anche il totale negli elenchi e le soglie (es. 3.000 €) guardano per ora la somma di tutte le soluzioni.</div>
 
+      <h4 id="info-rap-61">61. 🧱 Scheda compartimentazione: zona e attraversamenti</h4>
+      <p>
+        Nella scheda di rilievo della <b>compartimentazione</b> scrivi prima la <b>📍 Zona di lavorazione</b>: piano, locale o corridoio, elemento (parete, solaio, controsoffitto, pavimento) e orientamento. La frase sotto si scrive da sola: rileggila per controllare.
+      </p>
+      <ul>
+        <li><b>Classe di resistenza al fuoco</b>: un solo menu (es. EI 60, REI 120). Se il cliente non la sa, scegli <b>Da definire</b>: la penserà l'ingegnere.</li>
+        <li><b>Attraversamenti</b>: una riga per tipo con quanti sono e la misura del foro, in <b>mm</b> se è tondo (diametro) o in <b>cm</b> se è rettangolare (base × altezza). Con <b>+ Aggiungi attraversamento</b> aggiungi una riga. Il numero totale si conta da solo.</li>
+        <li>Se un attraversamento è in un'altra zona, togli la spunta <b>«Zona: come sopra»</b> e scrivi piano, locale ed elemento della riga.</li>
+      </ul>
+      <div class="al2 i">Nessun campo nuovo è obbligatorio: compila quello che sai.</div>
       </div>
 
       <h4>Regole pratiche</h4>
@@ -10001,6 +10011,22 @@
       </div>
 
 
+      <h4 id="info-ing-36">36. 🧱 Scheda compartimentazione: zona, classe, fonti e attraversamenti</h4>
+      <p>
+        Nella scheda di rilievo della <b>compartimentazione</b> in alto c'è il riquadro <b>📍 Zona di lavorazione</b>: piano, locale o corridoio, elemento (parete, solaio, controsoffitto, pavimento) e orientamento. Sotto i campi la zona si scrive da sola, per esempio «Parete nord-est, corridoio E, piano primo». Per solaio e pavimento l'orientamento è «—».
+      </p>
+      <ul>
+        <li><b>Classe di resistenza al fuoco</b>: un solo menu (EI 30… EI 180, REI 30… REI 180). Se ancora non si sa scegli <b>Da definire</b>: la scheda si salva, ma il progetto non si invia finché non c'è la classe precisa.</li>
+        <li><b>📜 Fonte del dato</b> della classe: oltre al file indica il <b>riferimento</b> del documento (es. «Tav. 3 rev. B») e la sua <b>data</b>. Se il documento ha più di 5 anni compare un avviso giallo: controlla che valga ancora. Non blocca nulla.</li>
+        <li><b>Attraversamenti</b>: una riga per tipo (cavi, tubazioni, canaline…) con <b>quanti</b> sono, la luce del foro in <b>mm (diametro)</b> oppure in <b>cm (lineare: base × altezza)</b> e la zona («come sopra» oppure scritta per la riga). <b>+ Aggiungi attraversamento</b> per un'altra riga, <b>🗑️ Togli</b> per toglierla. Il <b>Numero attraversamenti</b> si conta da solo.</li>
+        <li><b>Fonte del rilievo</b> in cima alla scheda: sotto il menu scrivi la data e chi ha fatto il sopralluogo (o quali documenti, o chi ha dichiarato le misure). Si salva subito.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Zona: piano primo, corridoio E, parete, NE. Classe <b>EI 120</b>, fonte «Documento del cliente», riferimento «Relazione VVF prot. 1234», data 12/03/2024. Righe: «Cavi × 12, Ø 80 mm, come sopra» e «Canaline × 3, 30 × 20 cm, piano secondo».
+      </div>
+      <div class="al2 i">Le schede salvate prima sono state aggiornate da sole: classe e minuti sono diventati una classe sola (es. REI + 120 → REI 120) e il tipo, il foro e la posizione di prima sono la prima riga degli attraversamenti. Se il foro era scritto a parole (es. «300 × 200») lo trovi in giallo nella riga: riscrivilo con i numeri. Se classe e minuti avevano due documenti diversi come fonte, la fonte della classe va confermata di nuovo.</div>
+
 <h4>Checklist veloce prima di chiudere la giornata</h4>
 
       <ul>
@@ -14063,6 +14089,7 @@
 <script defer src="js/148-offerte-strutturate.js?v=202612101518"></script>
 <script defer src="js/149-progetto-nelle-schede.js?v=202612101518"></script>
 <script defer src="js/150-soluzioni-preventivo.js?v=202612101518"></script>
+<script defer src="js/151-scheda-compartimentazione.js"></script>
 <script defer src="js/19-init.js?v=202612101518"></script>
 
 
