@@ -32,9 +32,9 @@ function descrizioniFileProgetto(ambito) {
 function chiaveDescrizioneFileProgetto(file) {
   return file ? [file.name, file.size, file.lastModified || 0].join('|') : '';
 }
-function segnaDescrizioneFileProgetto(chiave, campo, valore) {
+function segnaDescrizioneFileProgetto(chiave, campo, valore, ambitoScelto) {
   const tutte = tutteDescrizioniFileProgetto();
-  const ambito = ambitoDescrizioniFileProgetto();
+  const ambito = ambitoScelto || ambitoDescrizioniFileProgetto();
   const mie = tutte[ambito] || (tutte[ambito] = {});
   const d = mie[chiave] || (mie[chiave] = { tipo: '', nota: '' });
   d[campo] = String(valore || '').replace(/▸/g, '').slice(0, 60); // ripulita solo nel nome del file
@@ -73,18 +73,20 @@ function partiNomeFileProgetto(nome) {
   if (i <= 0) return { descrizione: '', file: n };
   return { descrizione: n.slice(0, i), file: n.slice(i + SEPARATORE_FILE_PROGETTO.length) };
 }
-function htmlDescrizioneFileProgetto(file) {
+// ambito: facoltativo (verifica tecnica dell'ingegnere: 'verifica:<progetto>')
+function htmlDescrizioneFileProgetto(file, ambito) {
   const k = chiaveDescrizioneFileProgetto(file);
-  const d = descrizioniFileProgetto()[k] || { tipo: '', nota: '' };
+  const d = descrizioniFileProgetto(ambito)[k] || { tipo: '', nota: '' };
+  const attrAmbito = ambito ? ' data-ambito="' + esc(ambito) + '"' : '';
   return '<div class="mp-file-descrizione" style="flex:1 1 100%;display:flex;gap:6px;flex-wrap:wrap">' +
-    '<select aria-label="Cos\'è questo file" style="flex:1 1 150px;min-width:0;font-size:12px" data-chiave="' + esc(k) + '" ' +
-      'onchange="segnaDescrizioneFileProgetto(this.dataset.chiave,\'tipo\',this.value)">' +
+    '<select aria-label="Cos\'è questo file" style="flex:1 1 150px;min-width:0;font-size:12px" data-chiave="' + esc(k) + '"' + attrAmbito + ' ' +
+      'onchange="segnaDescrizioneFileProgetto(this.dataset.chiave,\'tipo\',this.value,this.dataset.ambito)">' +
       '<option value="">Cos\'è? (facoltativo)</option>' +
       TIPI_FILE_PROGETTO.map(function(t) { return '<option' + (t === d.tipo ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') +
     '</select>' +
     '<input type="text" maxlength="60" aria-label="Nota sul file" placeholder="Nota (es. piano terra, lato nord)" ' +
-      'style="flex:2 1 160px;min-width:0;font-size:12px" value="' + esc(d.nota) + '" data-chiave="' + esc(k) + '" ' +
-      'oninput="segnaDescrizioneFileProgetto(this.dataset.chiave,\'nota\',this.value)">' +
+      'style="flex:2 1 160px;min-width:0;font-size:12px" value="' + esc(d.nota) + '" data-chiave="' + esc(k) + '"' + attrAmbito + ' ' +
+      'oninput="segnaDescrizioneFileProgetto(this.dataset.chiave,\'nota\',this.value,this.dataset.ambito)">' +
   '</div>';
 }
 
@@ -4084,7 +4086,9 @@ async function apriVerificaTecnica(progettoId) {
 
 if (inputAllegati) {
   inputAllegati.value = '';
+  inputAllegati.onchange = disegnaFileSceltiVerifica; // 10/12: cos'è ogni file
 }
+disegnaFileSceltiVerifica();
 
 if (ge('mvt-allegati')) {
   await caricaAllegatiVerifica(progetto.id);
@@ -4177,6 +4181,7 @@ const { error } = await db.rpc('salva_bozza_verifica', {
   if (inputFile) {
     inputFile.value = '';
   }
+  disegnaFileSceltiVerifica();
 
   await caricaAllegatiVerifica(progettoId);
 
@@ -4206,12 +4211,41 @@ async function caricaAllegatiVerifica(progettoId) {
     <div style="font-size:12px;font-weight:600;margin-bottom:6px">
       Allegati già presenti
     </div>
-    ${data.map(a => `
-      <div style="padding:7px 9px;background:var(--gl);border-radius:6px;margin-top:5px;font-size:12px">
+    ${data.map(a => {
+      // 10/12: cos'è il file (computo, sopralluogo...) in grassetto, nome sotto
+      const parti = partiNomeFileProgetto(a.nome_file);
+      return parti.descrizione ? `
+      <div style="padding:7px 9px;background:var(--gl);border-radius:6px;margin-top:5px;font-size:12px;overflow-wrap:anywhere">
+        📎 <b>${esc(parti.descrizione)}</b><div style="font-size:11px;color:var(--m)">${esc(parti.file)}</div>
+      </div>` : `
+      <div style="padding:7px 9px;background:var(--gl);border-radius:6px;margin-top:5px;font-size:12px;overflow-wrap:anywhere">
         📎 ${esc(a.nome_file)}
-      </div>
-    `).join('')}
+      </div>`;
+    }).join('')}
   `;
+}
+
+// 10/12 (lavori sull'interfaccia): anche l'ingegnere, come il rappresentante,
+// dice cos'è ogni file che aggiunge nella verifica tecnica (facoltativo)
+function ambitoFileVerifica(progettoId) {
+  return 'verifica:' + (progettoId || v('mvt-id') || '');
+}
+function disegnaFileSceltiVerifica() {
+  const input = ge('mvt-file');
+  if (!input) return;
+  let box = ge('mvt-file-scelti');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'mvt-file-scelti';
+    input.insertAdjacentElement('afterend', box);
+  }
+  const files = Array.from(input.files || []);
+  const ambito = ambitoFileVerifica();
+  box.innerHTML = files.length ? files.map(function(f) {
+    return '<div class="mp-file-scelto" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 9px;padding:8px 10px;margin-top:6px;background:var(--bg);border-radius:var(--rs)">' +
+      '<div style="min-width:0;flex:1;font-size:12px;font-weight:600;overflow-wrap:anywhere">📎 ' + esc(f.name) + '</div>' +
+      htmlDescrizioneFileProgetto(f, ambito) + '</div>';
+  }).join('') : '';
 }
 
 async function caricaAllegatiDaVerifica(progettoId) {
@@ -4238,11 +4272,16 @@ async function caricaAllegatiDaVerifica(progettoId) {
   const utenteId = authData.user.id;
 
   // F15.9 (js/56 caricaFileNelProgetto): foto rimpicciolite, impronta del file
+  const ambito = ambitoFileVerifica(progettoId);
   for (const file of files) {
     // 26/11: con «Entra come» il file è della persona impersonata (come js/17 riga del modulo progetto)
-    const caricato = await caricaFileNelProgetto(progettoId, utenteId, file, ME && ME.id && ME.id !== utenteId ? { caricatoDa: ME.id } : {});
+    const opz = ME && ME.id && ME.id !== utenteId ? { caricatoDa: ME.id } : {};
+    const prefisso = prefissoDescrizioneFileProgetto(file, ambito); // 10/12: cos'è il file e nota
+    if (prefisso) opz.prefisso = prefisso;
+    const caricato = await caricaFileNelProgetto(progettoId, utenteId, file, opz);
     if (!caricato.alleg) throw new Error(caricato.errore);
   }
+  togliDescrizioniFileProgetto(ambito);
 }
 
 // ── F15.17: controllo dei progetti doppi (solo avviso, mai blocco) ─────
