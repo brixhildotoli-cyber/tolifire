@@ -4442,7 +4442,11 @@ in_attesa_titolare / decisa / invariata e i prezzi DECISI, senza costi, paviment
 rappresentante), decidi_prezzi_rinnovo(id, scelta, motivo, prezzi, fino, poi_pieno) (titolare, motivo
 obbligatorio; applica = prezzo >= pavimento; intermedio = tra oggi e il pavimento con fino entro 12 mesi dalla
 decorrenza, ritorno al pavimento dal giorno dopo SOLO con poi_pieno spuntato nella finestra; lascia = nessun
-aumento; rifiutate applica/intermedio con in_attesa_tempi; scrive righe origine 'adeguamento' in prezzi_contratto
+aumento, sulle righe in vigore sotto il minimo SOLO i campi della decisione come «assorbi» di sql/119 (decisione
+'assorbi', assorbi_fino = decorrenza + 12 mesi − 1, motivo "Rinnovo: …", mai il prezzo), così «🔒 Prezzi
+bloccati» non chiede di nuovo la stessa voce; al contrario un «assorbi» di sql/119 fino alla decorrenza o oltre
+toglie la voce dalla proposta (prima della decisione lo stesso contratto può comparire in tutte e due le liste:
+decidere in una basta); rifiutate applica/intermedio con in_attesa_tempi; scrive righe origine 'adeguamento' in prezzi_contratto
 come decidi_prezzo_contratto, motivo "Rinnovo: …", e avvisa il venditore con prezzi_rinnovo_decisi),
 lettera_rinnovo_prezzi(cliente) e segna_lettera_rinnovo_prezzi(proposta) (titolare, segreteria, rappresentante
 dei suoi clienti). Interne: prezzi_rinnovo_calcolo, prezzi_rinnovo_allinea (chiamata dalle RPC: proposte,
@@ -4456,16 +4460,18 @@ SITO: js/145-prezzi-rinnovo.js (dopo js/144, prima di js/19): Decisioni e Cosa t
 prezzi-rinnovo, urgente dopo il primo promemoria, e prezzi-rinnovo-tempi «In attesa dei tempi reali: nessun
 aumento per …»), finestra «Prezzi dei contratti al rinnovo» con ✅ Applica tutto / 🟡 Prezzo intermedio (proposto
 +tetto% sotto il pavimento, data fino al massimo 12 mesi, spunta «dal giorno dopo torna al minimo» NON spuntata di
-partenza) / ✋ Lascia andare, sempre con il motivo; js/39: sotto ogni contratto di «Contratti in scadenza» (titolare,
-segreteria, rappresentante) la riga 🏷️ (rappresentante: «in attesa della decisione del titolare», poi i prezzi
+partenza) / ✋ Lascia andare, sempre con il motivo; js/39: sotto ogni contratto di «Contratti in scadenza» (solo titolare
+e rappresentante: la segreteria non ha quella lista e vede i prezzi decisi nel riquadro della scheda del
+cliente) la riga 🏷️ (rappresentante: «in attesa della decisione del titolare», poi i prezzi
 decisi in giallo fino alla fine dell'intermedio e «📄 Lettera dei prezzi del rinnovo») e il riquadro
 perio-prezzi-rinnovo-box nella scheda del contratto; tipi di avviso con azioni rapide. Guide info-rap-57 e
 info-tit-112. Senza sql/122: nessuna riga, nessuna richiesta, nessun errore (provato).
-PROVE: 122-...-PROVA.sql (supabase_admin sulla copia: PROVA sql/122 OK, 94 controlli: contratti A-I, storico da
+PROVE: 122-...-PROVA.sql (supabase_admin sulla copia: PROVA sql/122 OK, 100 controlli, tra cui «dopo lascia la
+voce non è più segnalata da sql/119, prezzo identico» e «assorbi di sql/119 = nessun aumento proposto»: contratti A-I, storico da
 fattura, GQ in attesa, esclusioni, rifiuti per ruolo, prezzi prima/dopo, promemoria, intermedio 3,75 fino al
 30/06 con ritorno a 4,10, applica, lascia, intermedio senza ritorno con avviso alla scadenza, superata);
-ROLLBACK con schema identico (pg_dump; le righe di prezzi_contratto create dalle decisioni restano, sono prezzi
-decisi dal titolare); matrice dei permessi TUTTO OK; test/prezzi-rinnovo.spec.js (rappresentante a 390 px con
+ROLLBACK con schema identico (pg_dump; le righe di prezzi_contratto create dalle decisioni e gli «assorbi» di «Lascia andare» restano,
+sono decisioni del titolare: lo ricorda anche l'ANTEPRIMA); matrice dei permessi TUTTO OK; test/prezzi-rinnovo.spec.js (rappresentante a 390 px con
 console, titolare in Decisioni con l'intermedio fino al 30/06, rappresentante con la lettera PDF senza parole
 interne, segreteria, capo tecnico e tecnico rifiutati) TUTTO OK con sql/122 e con RINNOVO_SENZA_SQL=1 dopo il
 rollback; regressioni prezzi-bloccati, contratto-soglia, prezzo-proposto, agenti-attribuzione,
