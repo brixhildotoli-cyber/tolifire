@@ -410,7 +410,12 @@ function htmlAllegatiCantiere(x) {
 
   const righe = []
     .concat(firmato ? [riga('✍️', firmato.nome || 'Preventivo firmato', 'Preventivo firmato dal cliente (originale)', 'preventivi-documenti', firmato.path)] : [])
-    .concat(allegati.map(function(a) { return riga('📐', a.nome_file, 'Progetto tecnico' + (a.dimensione ? ' · ' + dimensioneLeggibile(a.dimensione) : ''), 'progetti-tecnici', a.storage_path); }))
+    .concat(allegati.map(function(a) {
+      // 10/12: cos'è il file (computo, sopralluogo, piantina...) scritto nel progetto tecnico (js/17)
+      const parti = typeof partiNomeFileProgetto === 'function' ? partiNomeFileProgetto(a.nome_file) : { descrizione: '', file: a.nome_file };
+      return riga('📐', parti.descrizione || a.nome_file,
+        (parti.descrizione ? parti.file + ' · ' : '') + 'Progetto tecnico' + (a.dimensione ? ' · ' + dimensioneLeggibile(a.dimensione) : ''), 'progetti-tecnici', a.storage_path);
+    }))
     .concat(certificati.map(function(cf) { return riga('🏅', cf.nome_file, 'Certificato del preventivo' + (cf.dimensione ? ' · ' + dimensioneLeggibile(cf.dimensione) : ''), 'certificati-preventivi', cf.storage_path); }))
     .concat(documenti.map(function(d) { return riga('🏅', d.nome_file, 'Cartella della commessa' + (d.nota ? ' · ' + d.nota : ''), 'commesse-documenti', d.storage_path); }));
 

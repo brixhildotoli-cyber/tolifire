@@ -24,6 +24,19 @@ function prefissoDescrizioneFileProgetto(file) {
   const parti = [d.tipo, d.nota].filter(Boolean).map(function(x) { return x.replace(/[\/\\]/g, '-'); });
   return parti.length ? parti.join(' · ') + ' — ' : '';
 }
+// Divide il nome salvato in descrizione e nome del file originale
+// («Computo metrico · piano terra — IMG_1234.jpg»): usata anche dalla scheda
+// cantiere della commessa (js/32), così capo tecnico e tecnici leggono cos'è.
+function partiNomeFileProgetto(nome) {
+  const n = String(nome || '');
+  const i = n.indexOf(' — ');
+  if (i <= 0) return { descrizione: '', file: n };
+  const descr = n.slice(0, i);
+  const primo = descr.split(' · ')[0];
+  // solo i nomi scritti da questo campo: tipo della lista oppure nota senza punto finale da estensione
+  if (TIPI_FILE_PROGETTO.indexOf(primo) === -1 && /\.[a-z0-9]{2,4}$/i.test(descr)) return { descrizione: '', file: n };
+  return { descrizione: descr, file: n.slice(i + 3) };
+}
 function htmlDescrizioneFileProgetto(file) {
   const k = chiaveDescrizioneFileProgetto(file);
   const d = descrizioniFileProgetto[k] || { tipo: '', nota: '' };
