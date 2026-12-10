@@ -53,6 +53,12 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
   storico del venditore del cliente (clienti.rappresentante_id resta il venditore attuale), zone in
   esclusiva degli agenti, sconti sotto il minimo chiesti al titolare; lettura titolare e rappresentante
   per le sue righe (richieste solo titolare), scrittura solo da trigger e RPC; vedi "Dopo sql/120")
+- preventivi_fornitori_offerte, preventivi_fornitori_offerta_righe, fornitori_certificati (dopo sql/241, F16.10, DA
+  ESEGUIRE: offerta del fornitore per posizione, FACOLTATIVA accanto al prezzo unico di preventivi_fornitori che
+  resta com'è; testata una per revisione (UNIQUE preventivo_fornitore_id + revisione, una sola in_vigore, le altre
+  sostituita = archivio), righe P-01... con netto calcolato dal database e conforme=false solo con la differenza,
+  libreria dei certificati per codice articolo; lettura e scrittura solo titolare e commerciale autore del
+  preventivo (certificati: titolare e commerciale), mai ingegnere, capo tecnico, rappresentante; vedi "Dopo sql/241")
 - provvigioni, provvigioni_liquidazioni (dopo sql/123, F16.45, DA ESEGUIRE: provvigioni dei venditori per riga della
   fattura e per incasso, con gli storni (mai cancellazioni), e liquidazione mensile con la fattura dell'agente, "da
   pagare entro" e "pagata il"; lettura titolare e rappresentante per le sue righe e dei seguiti, nessun altro ruolo
@@ -4658,6 +4664,85 @@ salvata); ROLLBACK con schema identico (pg_dump) e impronte identiche; prova del
 finto (26 controlli); test/dati-sede.spec.js (segreteria, Acquisti anche a 390 px, titolare, rappresentante, capo
 tecnico e tecnico da console; copia con SMOKE_REST_URL e SMOKE_DB_NAME) con sql/124 e con DATI_SEDE_SENZA_SQL=1 dopo
 il rollback; matrice dei permessi TUTTO OK con sql/124. Senza sql/124: tutto come prima, nessuna richiesta in più.
+Dopo sql/241 (F16.10 offerta del fornitore strutturata per posizione, testata e righe; piano del 03/12 ripreso con il
+VINCOLO di Erika (l'aveva fermata il 13/11 perché cambia il lavoro di Acquisti): il modo di oggi resta IDENTICO
+(preventivi_fornitori con stato, prezzo_offerto, tempi, allegati, F16.11, js/18b, js/27, offerte_ordinabili e «Usa nel
+preventivo cliente» come prima), il dettaglio è un'AGGIUNTA facoltativa, "obbligatorio" = solo avviso, nessun prezzo al
+cliente riscritto; DA ESEGUIRE: preparato e provato il 10/12 su una copia del database locale; in produzione dopo il
+backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/241"; il file HA "delete" (regola delle righe e RPC):
+dall'EDITOR SQL, non dal server MCP; poi 241-...-REGISTRO-CANCELLAZIONI dall'editor e il CONTROLLO in fondo (atteso
+tabelle 3, rls 3, policy 8, funzioni 10, trigger_registro 3, cancellazioni_registrate 3 (0 prima del
+-REGISTRO-CANCELLAZIONI), chiave_posizione 1, anon false, cancella_testata false, interne_al_sito false, netto_prova
+45.0000, rpc true, prezzi_invariati true); richiede SOLO 07, 67, 71 e 240 (già in produzione; si ferma da solo se
+mancano o se è già eseguito); NON richiede 94-124, 300, 303-307; facoltativo sql/76 (posizioni F15.2, eseguito): se
+progetti_tecnici_posizioni c'è, posizione_id ha la chiave esterna preventivi_fornitori_offerta_righe_posizione_fkey
+(on delete set null). Il sito si pubblica prima o dopo). TABELLE NUOVE (vedi "Tabelle Supabase"):
+preventivi_fornitori_offerte (testata per REVISIONE, perché preventivi_fornitori ha UNIQUE(preventivo_id,
+fornitore_id): numero_offerta, data_offerta, validita_fino + validita_presunta, tipo_prezzo per_posizione | a_corpo +
+importo_a_corpo, valuta + cambio (€ per 1 unità, obbligatorio se non EUR) + cambio_data, prezzi_iva + aliquota_iva
+(obbligatoria se IVA inclusa), consegna_settimane, chiusura_agosto, trasporto_tipo incluso | a_parte | franco_partenza
+| non_indicato + trasporto_importo, imballo_importo, sponda_importo, scarico_incluso + scarico_importo,
+altre_spese_importo + descrizione, minimo_ordine_importo, pagamento, acconto_percentuale, aumento_tipo nessuno | fisso
+| percentuale | clausola_aperta + aumento_valore, totale_dichiarato_pdf, allegato_id -> preventivi_fornitori_allegati
+(dello stesso fornitore), metodo manuale | incollata | ai_confermata, note; calcolati dal database totale_merce
+(righe quotate o importo a corpo), totale_spese (trasporto a parte/franco, imballo, sponda, scarico non incluso,
+altre), totale = merce + spese, senza IVA se inclusa, per il cambio, 2 decimali; inserita_da/_nome/_il,
+sostituita_da/_nome/_il; stato in_vigore | sostituita, indice unico di una in_vigore per fornitore del preventivo;
+trigger trg_preventivi_fornitori_offerte: all'inserimento revisione = successiva e la precedente 'sostituita'; una
+'sostituita' non si modifica più (22023); stato, revisione e fornitore non si cambiano a mano),
+preventivi_fornitori_offerta_righe (codice_posizione NOT NULL in maiuscolo, posizione_id facoltativo, richiesto:
+richiesta_descrizione, richiesta_quantita, richiesta_unita, richiesta_classe; offerto: quotata, prodotto,
+codice_articolo, quantita, unita pz | kg | lt | m2 | ml | corpo | confezione, confezione, fattore_conversione,
+prezzo_listino, sconto_testo ('50+10'), netto_diretto, prezzo_netto = listino x prodotto(1 - s/100) con 4 decimali
+(trigger trg_preventivi_fornitori_offerta_righe con fattore_sconto_testo, 22023 se lo sconto non è valido) o netto
+diretto se manca il listino, importo_riga = netto x quantità, fasce jsonb, classe_dichiarata, documento_tipo +
+documento_allegato_id o documento_certificato_id (dello stesso fornitore), posa_coperta, conforme + differenza
+(CHECK preventivi_fornitori_offerta_righe_conforme_check: conforme=false vuole la differenza), componenti_compresi,
+consegna_settimane, in_piu (conta nel totale se quotata), note; le righe di una revisione in archivio non si
+modificano; dopo ogni riga il trigger _totali ricalcola la testata in vigore), fornitori_certificati (fornitore_id,
+codice_articolo, descrizione, classe, norma, nome_file, storage_path (un PDF delle offerte, bucket
+preventivi-documenti), scadenza, note, caricato_da/_nome/_il). PREZZO OFFERTO: trigger
+trg_preventivi_fornitori_offerte_prezzo, quando nasce una revisione o cambia il suo totale e il totale è > 0,
+preventivi_fornitori.prezzo_offerto = totale (le pagine di oggi, js/27 e offerte_ordinabili leggono quel numero);
+totale vuoto o 0 = non si tocca; un prezzo cambiato poi a mano nel riquadro resta finché il totale non cambia (il sito
+mostra la differenza). REGOLE: puo_gestire_offerta_fornitore(pf) (titolare, anche l'informatico e "come", oppure
+commerciale con preventivi.commerciale_id = get_mio_utente_id(), come preventivi_fornitori e sql/240) e
+puo_gestire_riga_offerta_fornitore(offerta, solo_in_vigore); testate select/insert/update (niente delete: le
+revisioni si tolgono solo togliendo il fornitore dal preventivo, a cascata), righe anche delete solo nella revisione
+in vigore, certificati titolare e commerciale; nessuna lettura per ingegnere (passerà dall'RPC della coda varianti di
+F17.5), capo tecnico, rappresentante, tecnico, segreteria, contabile, anon. Registro delle azioni sulle tre tabelle
+(aggiornata_il esclusa). Matrice: 30 righe (tabelle vuote: commerciale e, per le righe, anche il titolare risultano
+"no" finché non ci sono righe). RPC: offerte_fornitori_strutturate_attive() → true (in RPC_SOLA_LETTURA_DB per
+_attive); salva_offerta_fornitore(p_preventivo_fornitore, p_nuova_revisione, p_testata jsonb, p_righe jsonb) → uuid
+(security INVOKER: valgono le regole; 42501 agli altri ruoli; testata + righe in una volta; righe con id della
+revisione in vigore = modificate, senza id = nuove, mancanti = tolte; nuova revisione se richiesta o se non c'è
+ancora). DECISIONI DI TOLI (20:34) annotate per le task dopo, NON fatte qui: O1/O2 conformità decisa dal gestionale
+(libreria, distinta di riferimento, controlli dei numeri; Acquisti conferma solo i numeri letti), regola di scelta
+conformità → data del cliente → costo completo → fornitore unico entro il minore tra 3% e 150 € → spareggio entro il
+minore tra 1% e 50 €, deroga con motivo, oltre il minore tra 3% e 200 € il titolare (F17.4); O3 ingegnere 1 giorno
+lavorativo/4 ore se urgente (F17.5); O4 prezzo sospetto 30% sotto la mediana; O5 stime di default; O6 lettura del PDF
+con AI (F16.12, metodo ai_confermata). Nel sito: js/148-offerte-strutturate.js (dopo js/147, prima di js/19;
+renderFornitoriPreventivo avvolta dopo js/73, 78, 79, 138): solo Acquisti e titolare, sotto la riga Stato/Prezzo
+offerto di ogni fornitore la riga «📋 Dettaglio per posizione» (revisione in vigore, posizioni, totale, avviso se il
+prezzo offerto è diverso dal totale) con il bottone; finestra m-offerta-strutturata (creata da js): menu Revisione
+(archivio in sola lettura), testata, posizioni (➕ Aggiungi posizione, 📍 Posizioni del progetto da
+progetti_tecnici_posizioni, 🗑 Togli), netto e totale calcolati come nel database, avvisi gialli che non bloccano
+(validità, trasporto non indicato o senza importo, cambio/aliquota, a corpo senza importo, clausola aperta, sotto il
+minimo d'ordine, totale del PDF che non torna, posizioni senza prezzo o quantità, unità diversa, numeri non validi,
+posizioni doppie), «💾 Salva» e «📑 Salva come nuova revisione» (confirm), «📚 Certificati del fornitore» (aggiungi,
+apri, togli). Guide info-com-62, info-tit-115. Prove: 241-...-PROVA.sql (62 controlli: P-01..P-03, 100 con 50+10 =
+45,0000, netto diretto, conforme=false senza differenza rifiutata 23514 (insert, spazi, update) e 22023 dalla RPC,
+codice vuoto, unità, sconto, valuta senza cambio, IVA senza aliquota; totali e prezzo offerto 999 → 145 → 77,87 (IVA
+22%) → 140 (a corpo, trasporto, scarico) → 110 (titolare); seconda revisione: la prima 'sostituita' con chi e quando,
+le sue righe restano e non si modificano, cancellano o aggiungono; stato e revisione non si cambiano; rappresentante,
+capo tecnico, ingegnere, tecnico, segreteria e titolare "come" rappresentante leggono 0; RPC rifiutata anche al
+titolare "come" capo tecnico e al commerciale su un preventivo non suo; senza prezzi prezzo offerto invariato;
+certificati; registro; cascata togliendo il fornitore); ROLLBACK con schema identico (pg_dump) e riesecuzione OK;
+matrice TUTTO OK; test/offerte-strutturate.spec.js (Acquisti a 390 px: prezzo unico di oggi come prima, dettaglio,
+rifiuto senza differenza anche da console, revisione 2 e archivio in sola lettura; titolare con il certificato;
+rappresentante, capo tecnico, ingegnere da console 0 righe e 42501; voci del preventivo invariate) con sql/241 e con
+OFFERTE_SENZA_SQL=1 dopo il rollback (riquadro come prima, prezzo unico salvato, nessuna richiesta alle tabelle nuove,
+solo il controllo _attive 404): TUTTO OK. Senza sql/241: tutto come prima.
 ROLLBACK: 124-...-ROLLBACK.sql (editor; toglie anche trg_registro_azioni di sedi_cliente, le righe del registro
 restano; si perdono i dati della sede scritti).
 DOMANDE PER TOLI: servizio di mappe (proposto OpenRouteService gratuito; Google Routes a pagamento oltre 10.000
