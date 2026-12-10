@@ -4590,14 +4590,20 @@ Dopo sql/124 (F16.46 dati della sede, km dalle mappe e diritto di uscita nelle v
 Erika del 03/12/2026: dove il piano dice "obbligatorio" o "non si invia" SOLO AVVISO, nessun prezzo riscritto da
 solo; DA ESEGUIRE: preparato e provato il 10/12 su copie del database locale (solo 124; con 96 e 114; con 96, 114 e
 115); in produzione DOPO la pubblicazione del sito, il backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI:
-sql/124"; il file NON ha drop né delete (editor o server MCP); poi il CONTROLLO in fondo (atteso colonne 24, policy
-5, trigger_dati 1, regola 1, funzioni 3, km_scritti 0, sito_salva true, sito_lista true, anon_salva false,
-anon_lista false, trigger_al_sito false); richiede SOLO 07, 08, 11, 62 (già in produzione; si ferma da solo se
+sql/124"; il file NON ha drop né delete (editor o server MCP); poi 124-...-REGISTRO-CANCELLAZIONI dall'editor e il
+CONTROLLO in fondo (atteso colonne 24, policy 5, trigger_dati 1, regola 1, funzioni 3, trigger_registro 1,
+cancellazioni_registrate 1 (0 prima del -REGISTRO-CANCELLAZIONI), km_scritti 0, sito_salva true, sito_lista true, anon_salva false,
+anon_lista false, trigger_al_sito false); richiede SOLO 07, 08, 11, 62 e 67 (già in produzione; senza 67 niente
+registro e il resto funziona; si ferma da solo se
 mancano o se è già stato eseguito); NON richiede 94-123. Facoltativi: 114/115 (calcola_uscita legge già
 km_base, durata_base_min, pedaggi_euro, spese_accesso_euro dalla sede con to_jsonb: con sql/124 il p_sede_id
 basta); se basi_operative (sql/115) c'è già, base_id ha la chiave esterna sedi_cliente_base_id_fkey (on delete set
 null); se sql/115 si esegue dopo, la chiave non c'è ma salva_dati_sede controlla che la base esista. NESSUNA
-TABELLA NUOVA (matrice invariata: TUTTO OK con sql/124; nessun -REGISTRO-CANCELLAZIONI). COLONNE NUOVE su
+TABELLA NUOVA (matrice invariata: TUTTO OK con sql/124). REGISTRO DELLE AZIONI (sql/67) su sedi_cliente, che prima
+non l'aveva: trg_registro_azioni after insert or update (creato solo se registra_azione c'è e il trigger non esiste
+già), colonne non registrate dati_sede_aggiornati_il, dati_sede_aggiornati_da_nome, km_calcolato_il (una riga per
+campo cambiato con prima e dopo, anche per via, civico, città ecc.); la versione con delete in
+124-...-REGISTRO-CANCELLAZIONI.sql (create or replace trigger, dall'editor). COLONNE NUOVE su
 sedi_cliente (tutte vuote, i sì/no a false; nessuna riga cambia): km_base numeric(7,1) 0-5000 e durata_base_min
 0-6000 (SOLO ANDATA, percorso stradale più veloce), pedaggi_euro (andata e ritorno; vuoto = pedaggi di riserva delle
 Regole, 0,06 €/km oltre 30 km), base_id (vuota = sede centrale), km_fonte openrouteservice | google | manuale,
@@ -4646,12 +4652,14 @@ info-rap-59. README: scelta del servizio. Prove: 124-...-PROVA.sql (supabase_adm
 titolare, informatico, segreteria, Acquisti, rappresentante ammessi; rappresentante su sede non sua, capo tecnico,
 tecnico, ingegnere, contabile 42501, anon senza execute; update diretto da console rifiutato (km, verificato da
 finto, sede nuova con scheda accesso); colonne di sempre come prima; vincoli; lista da verificare per ruolo e con la
-soglia cambiata; con 114 calcola_uscita dalla sede 150 km/112 min, pedaggi e spese di accesso; con 115 base
+soglia cambiata; registro delle azioni: km da 152,5 a 150 di Acquisti con prima e dopo, fonte e verifica tolta,
+colonne di servizio escluse, inserimento; con 114 calcola_uscita dalla sede 150 km/112 min, pedaggi e spese di accesso; con 115 base
 salvata); ROLLBACK con schema identico (pg_dump) e impronte identiche; prova della Edge Function con node e fetch
 finto (26 controlli); test/dati-sede.spec.js (segreteria, Acquisti anche a 390 px, titolare, rappresentante, capo
 tecnico e tecnico da console; copia con SMOKE_REST_URL e SMOKE_DB_NAME) con sql/124 e con DATI_SEDE_SENZA_SQL=1 dopo
 il rollback; matrice dei permessi TUTTO OK con sql/124. Senza sql/124: tutto come prima, nessuna richiesta in più.
-ROLLBACK: 124-...-ROLLBACK.sql (editor; si perdono i dati della sede scritti).
+ROLLBACK: 124-...-ROLLBACK.sql (editor; toglie anche trg_registro_azioni di sedi_cliente, le righe del registro
+restano; si perdono i dati della sede scritti).
 DOMANDE PER TOLI: servizio di mappe (proposto OpenRouteService gratuito; Google Routes a pagamento oltre 10.000
 percorsi al mese); pedaggi di riserva 0,06 €/km oltre 30 km da verificare su 3 tratte vere col furgone; soglia 100 km
 della lista; "preventivo di manutenzione" riconosciuto dalle parole delle voci (preventivi.tipo oggi vale sempre
