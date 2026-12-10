@@ -3738,6 +3738,22 @@
       <div class="al2 w">Non anticipare al cliente aumenti o percentuali prima della decisione del titolare.</div>
       <div class="al2 i">Fino all'aggiornamento del database la riga e il riquadro non compaiono e tutto funziona come prima.</div>
 
+      <h4 id="info-rap-58">58. 💶 Le mie provvigioni</h4>
+      <p>
+        In dashboard, sezione <b>💶 Le mie provvigioni</b>: la provvigione matura <b>nel mese in cui il cliente paga</b> la fattura, sui clienti che sono tuoi. <b>10%</b> sulla manutenzione ordinaria, <b>5%</b> su straordinari e forniture, <b>niente</b> sul diritto di uscita. Se il cliente paga una parte, matura la stessa parte.
+      </p>
+      <ul>
+        <li>Scegli il mese: vedi il <b>netto del mese</b> e in <b>Righe del mese</b> per ogni fattura cliente, imponibile della riga, aliquota e importo.</li>
+        <li>Un incasso annullato o una fattura che il cliente non pagherà fanno comparire una riga di <b>storno</b> in rosso (con il segno meno) nel mese in cui succede.</li>
+        <li>A fine mese manda la tua fattura al titolare: il gestionale ti ricorda il mese precedente finché il titolare non la registra. Poi leggi <b>pagamento entro il …</b> (30 giorni dalla data della tua fattura) e, quando ha pagato, <b>Pagate il …</b>.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Fattura di 800 € di controlli del contratto e 200 € di diritto di uscita: il cliente paga il 15 marzo e a marzo leggi <b>80,00 €</b>. Il 2 aprile mandi la fattura di marzo: «pagamento entro il 02/05».
+      </div>
+      <div class="al2 w">Se lo sconto sotto il minimo è stato approvato dal titolare, su quel preventivo la provvigione è quella scalata che hai letto nella risposta.</div>
+      <div class="al2 i">Fino all'aggiornamento del database la sezione non compare e tutto funziona come prima.</div>
+
       </div>
 
       <h4>Regole pratiche</h4>
@@ -7932,6 +7948,25 @@
       </div>
       <div class="al2 w">Nessun prezzo cambia da solo e nessuno scende: il gestionale propone, tu decidi. Il venditore non vede costi né minimi: vede solo i prezzi che hai deciso.</div>
       <div class="al2 i">Fino all'aggiornamento del database la riga in Decisioni e le righe dei contratti non compaiono e tutto funziona come prima.</div>
+
+      <h4 id="info-tit-113">113. 🤝 Provvigioni dei venditori: prospetto del mese e pagamento</h4>
+      <p>
+        La provvigione la calcola il gestionale da solo a ogni <b>💶 Registra pagamento</b> di una fattura (anche dall'esito della RIBA): matura <b>nel mese in cui il cliente paga</b>, riga per riga, solo sui clienti che hanno un venditore (rappresentante interno o agente, la tua decisione E12): <b>10%</b> sulla manutenzione ordinaria (voci del contratto, interventi ordinari, prodotti di manutenzione), <b>5%</b> su straordinari e forniture, <b>niente</b> sul diritto di uscita. Se il cliente paga una parte, matura la stessa parte della provvigione.
+      </p>
+      <ul>
+        <li>Pagina <b>Fatture</b>, riquadro <b>🤝 Provvigioni dei venditori</b>: scegli il mese e vedi per ogni venditore maturato, stornato e <b>netto del mese</b>; in <b>Righe</b> fattura, cliente, imponibile della riga, aliquota e importo.</li>
+        <li>Quando arriva la fattura dell'agente premi <b>🧾 Fattura dell'agente</b> (numero, data, importo): il gestionale scrive <b>da pagare entro</b> la data della fattura + 30 giorni (Regole) e ti manda il promemoria con la scadenza. Se l'importo è diverso dal netto del mese te lo dice.</li>
+        <li>Dopo aver pagato (bonifico come sempre) premi <b>✅ Segna pagata</b> con la data: il promemoria si chiude. Il gestionale non paga niente da solo.</li>
+        <li>Un incasso <b>annullato</b> (↩ Annulla o «Annulla esito» della RIBA) fa nascere la riga di <b>storno</b> nel mese dell'annullamento: nessuna riga si cancella.</li>
+        <li>Fattura che il cliente non pagherà: apri la fattura, riquadro <b>🤝 Provvigione di …</b>, premi <b>📉 Passa a perdita</b> e scrivi il motivo: la provvigione già maturata si storna.</li>
+        <li>Se lo sconto del venditore sotto il minimo l'hai approvato (⚖️ Decisioni), sulla fattura di quel preventivo la provvigione è quella <b>scalata</b>.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Fattura di 1.000 € + IVA a un cliente dell'agente: 800 € di controlli del contratto e 200 € di diritto di uscita. Il cliente paga 1.220 € il 15 marzo: a marzo maturano <b>80,00 €</b> (10% di 800, niente sui 200). Se pagava 610 € maturavano 40,00 €. Se la segreteria annulla l'incasso il 20 marzo, a marzo c'è lo storno di −80,00 €. L'agente manda la fattura del mese di marzo il 2 aprile: da pagare entro il 2 maggio.
+      </div>
+      <div class="al2 w">Il venditore vede solo le sue provvigioni (imponibile, aliquota, importo): mai costi, minimi o margini. Il pavimento del 29% resta quello dei preventivi, dopo la provvigione.</div>
+      <div class="al2 i">Contano gli incassi registrati dopo l'aggiornamento del database: quelli di prima non hanno provvigioni nel gestionale. Fino all'aggiornamento il riquadro non compare e tutto funziona come prima.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -13838,6 +13873,7 @@
 <script defer src="js/143-agenti-attribuzione.js?v=202612101016"></script>
 <script defer src="js/144-prezzo-proposto.js?v=202612101016"></script>
 <script defer src="js/145-prezzi-rinnovo.js?v=202612101016"></script>
+<script defer src="js/146-provvigioni.js?v=202612101016"></script>
 <script defer src="js/19-init.js?v=202612101016"></script>
 
 

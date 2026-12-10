@@ -310,6 +310,10 @@ async function loadDashRappresentante() {
   try {
     const r = await disegnaDashboardRappresentante();
     try { await caricaInsolutiRappresentante(); } catch (e) { console.warn('Insoluti del rappresentante:', e); }
+    // F16.45: «💶 Le mie provvigioni» (js/146, solo con sql/123)
+    if (typeof caricaProvvigioniRappresentante === 'function') {
+      try { await caricaProvvigioniRappresentante(); } catch (e) { console.warn('Provvigioni del rappresentante:', e); }
+    }
     return r;
   } finally {
     finisciDashboardToccaAMe();

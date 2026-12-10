@@ -249,6 +249,10 @@ async function caricaScadenzeNellaFattura(f) {
   const puoNc = f.stato === 'emessa' && f.tipo_documento === 'fattura' && puoGestirePagamenti() &&
     (f.origine === 'scheda' || ROLE !== 'contabile') && !attivi.length && !scad.some(function(s) { return s.stato === 'in_riba'; });
   if (bNc) bNc.style.display = puoNc ? '' : 'none';
+  // F16.45: provvigione del venditore sotto i pagamenti (js/146, solo titolare e con sql/123)
+  if (typeof decoraProvvigioniFattura === 'function') {
+    decoraProvvigioniFattura(f).catch(function(e) { console.warn('Provvigione della fattura:', e); });
+  }
 }
 
 // ── Emissione ────────────────────────────────────────────────────────────

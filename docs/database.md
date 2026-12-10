@@ -49,6 +49,10 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
   storico del venditore del cliente (clienti.rappresentante_id resta il venditore attuale), zone in
   esclusiva degli agenti, sconti sotto il minimo chiesti al titolare; lettura titolare e rappresentante
   per le sue righe (richieste solo titolare), scrittura solo da trigger e RPC; vedi "Dopo sql/120")
+- provvigioni, provvigioni_liquidazioni (dopo sql/123, F16.45, DA ESEGUIRE: provvigioni dei venditori per riga della
+  fattura e per incasso, con gli storni (mai cancellazioni), e liquidazione mensile con la fattura dell'agente, "da
+  pagare entro" e "pagata il"; lettura titolare e rappresentante per le sue righe e dei seguiti, nessun altro ruolo
+  (nemmeno il contabile); scrittura solo dal trigger su fatture_pagamenti e dalle RPC; vedi "Dopo sql/123")
 
 Dopo sql/69 (F14.14 assenze del personale, ESEGUITO il 05/11 con il -VINCOLO, backup pre69, richiede 07, 35, 47,
 63; 67 facoltativo; poi il file -VINCOLO dall'editor): nessuna tabella
@@ -4481,6 +4485,103 @@ vigore del contratto (quello dei 12 mesi solo come informazione)?; anche sotto i
 escluso; costo = costo_ultimo come sql/119; un preventivo nuovo collegato al rinnovo fa ripartire la proposta
 (le righe decise sul vecchio non valgono più); la segreteria vede anche il motivo del titolare; riga del report
 del venerdì rinviata a F24.2; tempi reali in attesa di F22.13.
+Dopo sql/123 (F16.45 calcolo delle provvigioni; piano del titolare, decisioni di Toli E10 ed E12, vincoli di Erika del
+10/12/2026; DA ESEGUIRE: preparato e provato il 10/12 su una copia del database locale con 94, 95 e 120; in produzione
+DOPO sql/120 (INDISPENSABILE: senza, il file si ferma; quindi anche 94 e 95, ordine 94 → 95 → 120 → 123), la
+pubblicazione del sito (js/146), il backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/123"; il file NON ha
+drop né delete (editor o server MCP), poi 123-...-REGISTRO-CANCELLAZIONI dall'editor; ANTEPRIMA e CONTROLLO in fondo
+(copiarli fino alla riga "====" e togliere i primi "-- "; atteso nell'anteprima sql46/92/120/161/65/67/94 true e gia_123
+false, più il numero di incassi di questo mese che NON maturano; nel controllo tabelle 2, rls 2, policy 2, regola 1,
+funzioni 10, trigger 3, cancellazioni_registrate 2, avvio_ok true, righe 0, anon false, sito true, interne_chiuse true,
+scrittura_sito false, pagamenti_uguali true); richiede 07, 46, 62, 65, 67, 92, 120, 161 (si ferma da solo); FACOLTATIVO
+con WARNING 94 (senza: niente 10% dal prodotto fuori contratto e nessuna voce non provvigionabile dal catalogo).
+REGOLA DI TOLI (memoria "rete agenti", E10, E12): calcolo mensile, la provvigione matura nel mese dell'incasso dal
+cliente, si paga a 30 giorni dalla data della fattura dell'agente; venditore interno a partita IVA (ruolo
+rappresentante) e agenti esterni uguali: 5% straordinari e forniture (provvigione_forniture_perc), 10% contratti di
+manutenzione ordinaria (provvigione_manutenzione_perc), regole di sql/92 NON cambiate; il diritto di uscita NON è
+provvigionabile; il pavimento del 29% resta quello di sql/92 (nessun prezzo cambia).
+NULLA DI GIÀ FATTO SI TOCCA: nessuna funzione esistente ridefinita (registra_pagamento_fattura, annulla_pagamento_
+fattura, RIBA di sql/47, provvigione_voci_venditore di sql/120 identiche), nessun UPDATE di fatture, rate, pagamenti,
+preventivi, clienti; schema dopo il ROLLBACK identico (pg_dump, confrontato con una copia mai toccata).
+TABELLE NUOVE (RLS, grant solo select, 20 righe in sql/matrice_permessi.csv, registro delle azioni insert/update nel
+file e delete nel -REGISTRO-CANCELLAZIONI; nessuna chiave esterna verso fatture, righe e pagamenti: non devono mai
+fermare nulla delle fatture): provvigioni (id, tipo maturazione | storno, fattura_id, fattura_riga_id, pagamento_id,
+storno_di -> provvigioni, cliente_id, venditore_id/_nome, fattura_numero, fattura_data, descrizione, tipo_provvigione
+manutenzione | fornitura | preventivo, aliquota, imponibile_riga, quota_incassata, scalata, importo (storno col segno
+meno), maturata_il, mese, stornata_il, origine_storno pagamento_annullato | perdita, motivo, creato_da/_nome/_il; una
+maturazione per incasso e riga, uno storno per maturazione): policy provvigioni_lettura (titolare con ruolo_corrente,
+anche l'informatico; rappresentante con rappresentante_gestito(venditore_id), come sql/161). provvigioni_liquidazioni
+(id, venditore_id/_nome, mese, netto_prospetto, fattura_agente_numero/_data/_importo, pagare_entro, pagata_il,
+pagata_nota, note, avviso_id, registrato_da/_nome/_il, pagata_da/_nome, creato_il, aggiornato_il; una per venditore e
+mese): policy provvigioni_liquidazioni_lettura uguale. Nella matrice il rappresentante ha lettura "no" con la nota
+"tabella vuota no" (la policy valutata su una riga vuota; le sue righe le legge, provato nella PROVA). CONTABILE: ruolo
+non usato in azienda, chiuso come gli altri ruoli non ammessi (niente lettura, niente RPC), anche se legge le fatture.
+REGOLA NUOVA provvigioni_pagamento_giorni 30 (contratti_prezzi, giorni, NON in REGOLE_PREDEFINITE di js/01: il sito sa
+che sql/123 c'è da questa regola, provvigioniPronte in js/146).
+CALCOLO PER RIGA (provvigione_righe_fattura, interna): venditore = periodo di attribuzioni_cliente (sql/120) alla data
+del preventivo della fattura (se c'è, come sql/120) o alla data della fattura, solo se l'utente ha ruolo
+rappresentante (anche non più attivo); imponibile della riga = totale_riga senza IVA, meno le note di credito parziali
+emesse (sql/54: la riga con la stessa descrizione, il resto in proporzione). Ordine: N1 → esclusa; "Diritto di uscita
+..." (voce di js/139) o prodotto con provvigionabile false (sql/94) → 0; origine 'contratto' → 10%; origine
+'preventivo', 'anticipo', 'lavoro_extra' → aliquota MEDIA del preventivo riga per riga (provvigione_voci_venditore di
+sql/120 con il diritto di uscita a zero) e, se lo sconto del venditore sotto il minimo è approvato e applicato
+(richieste_sconto_venditore approvata con imponibile_dopo uguale a quello di oggi del preventivo), il fattore
+provvigione_scalata / provvigione_dopo (registro degli sconti scalati: colonna scalata); prodotto con tipo_provvigione
+'manutenzione' (dalla riga del DDT o dall'articolo uguale del catalogo) → 10%; riga di una scheda di un intervento
+ordinario (ordini_lavoro.tipo 'ordinario_...') → 10%; le altre (straordinari, forniture, manodopera) → 5%.
+MATURAZIONE (provvigioni_matura_pagamento, interna; trigger trg_fatture_pagamenti_zz_provvigioni AFTER INSERT OR UPDATE
+OF annullato_il su fatture_pagamenti, funzione trg_fatture_pagamenti_provvigioni): a ogni incasso registrato dopo il
+file (registra_pagamento_fattura, anche dall'esito RIBA) per ogni riga dovuta = provvigione piena × incassato /
+totale da incassare (somma delle rate), al centesimo; riga nuova = dovuta meno le maturazioni sugli incassi non
+annullati (l'ultimo incasso chiude al centesimo). SCELTA DICHIARATA: incasso parziale = provvigione proporzionale
+(610 di 1.220 → 40,00). maturata_il = data dell'incasso, mese = mese dell'incasso. Gli incassi registrati prima del file
+non maturano (provvigioni_avvio(), data scritta dal file). STORNI: incasso annullato (anche "Annulla esito" RIBA) →
+provvigioni_storna_pagamento: una riga di storno per maturazione, nel mese dell'annullamento, e stornata_il sulla
+maturazione; fattura passata a perdita → storna_provvigioni_perdita (titolare, motivo): storno delle maturazioni non
+stornate; un incasso dopo matura solo la sua parte. IL TRIGGER NON FERMA MAI L'INCASSO: blocco con eccezione, WARNING
+nel log e avviso provvigioni_errore al titolare; AFTER, non cambia fatture, rate né pagamenti (provato: stessa
+risposta delle RPC e stessi stati con il trigger spento).
+RPC del sito (security definer, search_path vuoto; anon nessun execute): provvigioni_prospetto(mese) (titolare tutti;
+rappresentante le sue e dei seguiti; mesi con il netto, per venditore maturato, stornato, netto, righe senza costi,
+liquidazione, da pagare), provvigioni_fattura(fattura) (titolare; rappresentante se è il venditore: righe con tipo,
+aliquota, piena, maturata, movimenti), registra_fattura_agente(venditore, mese, numero, data, importo, nota) (titolare:
+mese non futuro, data non futura e non prima del mese, importo > 0; da pagare entro = data + provvigioni_pagamento_
+giorni; promemoria provvigioni_da_pagare al titolare con la scadenza (crea_avviso di sql/65); correzione = stessa
+riga, promemoria vecchio chiuso; mese già pagato rifiutato), segna_provvigioni_pagate(id, data, nota) (titolare: solo
+segnata, promemoria chiuso; NESSUN pagamento automatico), storna_provvigioni_perdita(fattura, motivo) (titolare).
+Interne: provvigioni_avvio, provvigione_righe_fattura, provvigioni_matura_pagamento, provvigioni_storna_pagamento,
+trg_fatture_pagamenti_provvigioni.
+SITO: js/146-provvigioni.js (dopo js/145, prima di js/19; nel piano "js/61", numero già usato): pagina Fatture del
+titolare riquadro «🤝 Provvigioni dei venditori» (fat-provvigioni-box, creato da js/146 prima di fat-scadenze-box:
+mese, da pagare, per venditore netto, righe, «🧾 Fattura dell'agente» finestra m-prov-agente, «✅ Segna pagata»
+finestra m-prov-pagata; loadFatture avvolta, riletto al massimo ogni 20 secondi); fattura emessa (js/44, fine di
+caricaScadenzeNellaFattura → decoraProvvigioniFattura) «🤝 Provvigione di …» riga per riga e «📉 Passa a perdita»
+(solo titolare); dashboard del rappresentante (js/13, loadDashRappresentante → caricaProvvigioniRappresentante)
+sezione «💶 Le mie provvigioni» prima degli insoluti (solo le sue anche per il capo: la dashboard resta sua; righe con
+cliente, fattura, imponibile della riga, aliquota, importo e storni, promemoria della fattura del mese precedente);
+tipi di avviso provvigioni_da_pagare («🤝 Apri le provvigioni») e provvigioni_errore («🧾 Apri la fattura»). Guide
+info-tit-113, info-rap-58 (niente guida del contabile: ruolo non usato). Senza sql/123 (regola assente): nessun
+riquadro, nessuna sezione, nessuna richiesta in più (provato).
+PROVE: 123-...-PROVA.sql (supabase_admin sulla copia con 94, 95, 120: PROVA sql/123 OK; criterio 1.000 € (800 controlli
+del contratto + 200 diritto di uscita) incassati 1.220 → 80,00 nel mese dell'incasso, niente sull'uscita, annullato →
+storno −80,00 e netto 0; risposta di registra e annulla e stati di fattura, rate e pagamenti identici con il trigger
+spento; parziali 610 → 40, 305 → 60, annullato → 40, saldo → 80; tre terzi = 80,00 esatti; perdita (titolare sì,
+segreteria e rappresentante 42501, senza motivo 23514, due volte 22023, incasso dopo = solo la sua parte); nota di
+credito sull'uscita = 80, sui controlli = 60; prodotto manutenzione 10%, estintore 5%, non provvigionabile 0,
+manodopera 5%, N1 esclusa; preventivo 90 al 10% + 80 al 5% + 30 di uscita = media 6,5%, scalata a metà = 6,50; venditore
+non rappresentante 0; incasso di prima dell'avvio 0; permessi di titolare, rappresentante (solo sue, senza costi), capo
+(i due seguiti), segreteria, contabile, Acquisti, tecnico, anon, scrittura diretta rifiutata; fattura dell'agente,
+promemoria a +30, correzione, pagata, registro delle azioni; calcolo e storno in errore: incasso e annullamento salvati
+con l'avviso); ROLLBACK con schema identico (pg_dump); test/provvigioni.spec.js (titolare 1280, segreteria, rappresentante
+390 px, contabile e tecnico dal database; SMOKE_REST_URL e SMOKE_DB_NAME della copia) TUTTO OK con sql/123 e con
+PROVVIGIONI_SENZA_SQL=1 dopo il rollback (stessi stati di fattura e rate); regressioni agenti-attribuzione,
+sconto-rappresentante, contratto-soglia (CONTRATTO_SENZA_SQL=1, registra un incasso) TUTTO OK con e senza sql/123;
+matrice dei permessi TUTTO OK con sql/123.
+DOMANDE PER TOLI: incasso parziale = provvigione proporzionale (oppure solo a fattura saldata?); venditore alla data del
+preventivo (o della fattura); righe delle schede ordinarie e delle voci di contratto al 10%, il resto al 5%; aliquota
+media del preventivo sulle fatture di anticipo e finale; perdita = storno anche di quanto già maturato sugli incassi
+veri (oggi è una scelta del titolare caso per caso); incassi registrati prima del file senza provvigione; "report del
+venerdì" non esiste ancora (prospetto solo nella pagina Fatture).
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup
