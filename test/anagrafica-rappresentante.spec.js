@@ -11,8 +11,13 @@
 //  A. rappresentante, nuovo cliente: asterischi su Referente, Telefono,
 //     Via / Piazza e tab Sedi; solo ragione sociale → non si salva, messaggio
 //     con referente, telefono e sede; senza sede → tab Sedi; città senza via
-//     → non basta; completato con «Aggiungi sede» → salvato con la sede.
+//     → sede non aggiunta («Inserisci anche la via della sede»), né col
+//     bottone né al salvataggio; completato con «Aggiungi sede» → salvato.
 //  B. sede scritta senza premere «Aggiungi sede» → aggiunta da sé, salvato.
+//  B2. sede scritta in «Nuovo cliente» chiuso con Annulla: non finisce nel
+//     cliente modificato dopo né in un secondo «Nuovo cliente».
+//  La finestra del cliente si apre sempre sul tab Anagrafica con i campi
+//  della sede nuova vuoti (Nuovo cliente, Modifica, tutti i ruoli).
 //  C. cliente vecchio incompleto: «+ Nuovo progetto» bloccato (toast e
 //     conferma con cosa manca); Annulla = nessuna finestra; OK = scheda del
 //     cliente in modifica.
@@ -25,7 +30,8 @@
 //  D2/F4. smistamento acceso: «📤 Invia il progetto» bloccato sul cliente
 //     incompleto, inviato dopo il completamento.
 //  G. titolare e segreteria: nessun asterisco, cliente con sola ragione
-//     sociale salvato; titolare: nessun blocco su Nuovo progetto e invio.
+//     sociale salvato, sede con la sola città aggiunta come prima; titolare:
+//     nessun blocco su Nuovo progetto e invio.
 // Nessun errore JavaScript o in console in tutte le sessioni.
 // Uso: cd test && SMOKE_REST_URL=... SMOKE_DB_NAME=<copia> node anagrafica-rappresentante.spec.js
 'use strict';
@@ -299,11 +305,18 @@ async function premi(s, sel, attesa) {
   await attendiQuiete(s.stato, attesa || 900);
 }
 async function tabCliente(s, idTab) { await premi(s, '#m-cli .tab[onclick*="' + idTab + '"]', 200); }
-// «Nuovo cliente»: la finestra resta sull'ultimo tab usato (già prima), si torna su Anagrafica
-async function nuovoCliente(s) {
+// «Nuovo cliente»: la finestra deve aprirsi sempre sul tab Anagrafica con i campi della sede nuova vuoti
+const APERTURE_SBAGLIATE = [];
+async function controllaApertura(s, dove) {
+  const x = await s.page.evaluate(() => ({ tab: ['mct-ana', 'mct-fat', 'mct-sedi'].find(id => ge(id).classList.contains('on')),
+    sede: ['ns-nome', 'ns-via', 'ns-civ', 'ns-cap', 'ns-cit', 'ns-prov', 'ns-zona'].map(id => v(id)).join('') }));
+  if (x.tab !== 'mct-ana' || x.sede) APERTURE_SBAGLIATE.push(dove + ': tab ' + x.tab + ', campi della sede nuova «' + x.sede + '»');
+  return x;
+}
+async function nuovoCliente(s, dove) {
   await s.page.evaluate(() => openNewCli());
   await attendiQuiete(s.stato, 600);
-  await tabCliente(s, 'mct-ana');
+  return controllaApertura(s, dove || 'Nuovo cliente');
 }
 const salvaCliente = s => premi(s, '#m-cli button[onclick="saveCli()"]', 1500);
 const finestraAperta = (s, id) => s.page.evaluate(id => ge(id).classList.contains('on'), id);
@@ -409,14 +422,18 @@ function controllaErrori(s, chi, KO, benigni) {
     const msgA2 = t.find(x => /Per salvare il cliente/.test(x)) || '';
     if (psql(`select count(*) from public.clienti where ragione_sociale = ${q(NOME('nuovo A'))}`) !== '0' || /referente|telefono/.test(msgA2) || !/sede/.test(msgA2) || (await tabAttivo(r)) !== 'mct-sedi') KO('A2: senza sede: ' + JSON.stringify(t) + ' tab ' + (await tabAttivo(r)));
     else righe.push('   con referente e telefono, senza sede: non si salva, apre il tab Sedi, «' + msgA2 + '»');
-    // città senza via: la sede si aggiunge da sé ma non basta
+    // città senza via: per il rappresentante la sede non si aggiunge, né col bottone né al salvataggio
     await scrivi(r, '#ns-cit', 'Pisa');
+    await premi(r, '#mct-sedi button[onclick="addSede()"]', 300);
+    t = await prendiToast(r);
+    let sediA3 = await r.page.evaluate(() => pendingSedi.length);
+    if (sediA3 !== 0 || !t.some(x => /Inserisci anche la via della sede/.test(x))) KO('A3: città senza via con «Aggiungi sede»: sedi ' + sediA3 + ' ' + JSON.stringify(t));
+    else righe.push('   solo città senza via, «Aggiungi sede»: non aggiunta («Inserisci anche la via della sede»)');
     await salvaCliente(r);
     t = await prendiToast(r);
-    const sediA3 = await r.page.evaluate(() => pendingSedi.map(x => (x.via || '') + '|' + x.citta));
-    if (psql(`select count(*) from public.clienti where ragione_sociale = ${q(NOME('nuovo A'))}`) !== '0' || !t.some(x => /una sede con via e città/.test(x))) KO('A3: città senza via: ' + JSON.stringify(t));
-    else righe.push('   solo città senza via: non si salva («una sede con via e città»); la sede senza via resta nell\'elenco ' + JSON.stringify(sediA3));
-    await r.page.evaluate(() => removeSede(0));
+    sediA3 = await r.page.evaluate(() => pendingSedi.length);
+    if (sediA3 !== 0 || psql(`select count(*) from public.clienti where ragione_sociale = ${q(NOME('nuovo A'))}`) !== '0' || !t.some(x => /Inserisci anche la via della sede/.test(x)) || (await tabAttivo(r)) !== 'mct-sedi') KO('A3: città senza via al salvataggio: sedi ' + sediA3 + ' ' + JSON.stringify(t));
+    else righe.push('   solo città senza via, «Salva cliente»: non si salva, sede non aggiunta, resta sul tab Sedi');
     await scrivi(r, '#ns-via', 'Via delle Prove');
     await scrivi(r, '#ns-civ', '1');
     await scrivi(r, '#ns-cit', 'Pisa');
@@ -453,6 +470,7 @@ function controllaErrori(s, chi, KO, benigni) {
     await premi(r, '#m-cli button[onclick="closeM(\'m-cli\')"]', 300);
     await r.page.evaluate(id => editCliById(id), idA);
     await attendiQuiete(r.stato, 1200);
+    await controllaApertura(r, 'Modifica dopo Annulla');
     const residuo = await r.page.evaluate(() => v('ns-via') + '|' + v('ns-cit'));
     await salvaCliente(r);
     t = await prendiToast(r);
@@ -460,7 +478,26 @@ function controllaErrori(s, chi, KO, benigni) {
     if (sediDopo !== 'Via delle Prove,Pisa') KO('B2 (DIFETTO): sede scritta in un altro cliente e chiusa con Annulla, riaprendo «' + NOME('nuovo A') + '» i campi della sede nuova contengono ancora «' + residuo + '» e «Salva cliente» la aggiunge da sé: sedi ora ' + sediDopo + ' (toast ' + JSON.stringify(t) + ')');
     else righe.push('B2. sede scritta in un\'altra finestra chiusa con Annulla: non finisce nel cliente modificato dopo');
     psql(`delete from public.sedi_cliente where cliente_id = ${q(idA)} and via = 'Via Residuo'`);
-    await r.page.evaluate(() => { ['ns-via', 'ns-cit'].forEach(id => { ge(id).value = ''; }); closeM('m-cli'); });
+    await r.page.evaluate(() => closeM('m-cli'));
+    // idem con un secondo «Nuovo cliente»
+    await nuovoCliente(r);
+    await tabCliente(r, 'mct-sedi');
+    await scrivi(r, '#ns-via', 'Via Residuo Due');
+    await scrivi(r, '#ns-cit', 'Calci');
+    await premi(r, '#m-cli button[onclick="closeM(\'m-cli\')"]', 300);
+    const ap = await nuovoCliente(r, 'secondo Nuovo cliente dopo Annulla');
+    await scrivi(r, '#mc1', NOME('nuovo C'));
+    await scrivi(r, '#mc4', 'Carla Prova');
+    await scrivi(r, '#mc5', '050 999888');
+    await tabCliente(r, 'mct-sedi');
+    await scrivi(r, '#ns-via', 'Via Giusta');
+    await scrivi(r, '#ns-cit', 'Buti');
+    await premi(r, '#mct-sedi button[onclick="addSede()"]', 300);
+    await salvaCliente(r);
+    t = await prendiToast(r);
+    const sediC = psql(`select string_agg(s.via || ',' || s.citta, ';' order by s.via) from public.sedi_cliente s join public.clienti c on c.id = s.cliente_id where c.ragione_sociale = ${q(NOME('nuovo C'))}`);
+    if (sediC !== 'Via Giusta,Buti' || ap.sede) KO('B2 (secondo Nuovo cliente): campi riaperti «' + ap.sede + '», sedi salvate ' + sediC + ' ' + JSON.stringify(t));
+    else righe.push('    idem con un secondo «Nuovo cliente»: campi della sede vuoti, salvata solo la sede giusta (Via Giusta, Buti)');
 
     // ── C. cliente vecchio incompleto: «Nuovo progetto» bloccato ─────────
     await apriCliente(r, cliVecchio);
@@ -475,6 +512,7 @@ function controllaErrori(s, chi, KO, benigni) {
     await premi(r, '#btn-nuovo-progetto', 1500);
     d = prendiDialoghi(r); await prendiToast(r);
     const idModale = await r.page.evaluate(() => v('mc-edit-id'));
+    await controllaApertura(r, 'scheda aperta dall\'avviso di Nuovo progetto');
     if (d.length !== 1 || !RE_ANAGRAFICA.test(d[0]) || !(await finestraAperta(r, 'm-cli')) || idModale !== cliVecchio || (await finestraAperta(r, 'm-progetto'))) KO('C2: Nuovo progetto (OK): dialoghi ' + JSON.stringify(d) + ' scheda ' + idModale);
     else righe.push('   con OK: si apre la scheda del cliente in modifica (nessun progetto)');
     await r.page.screenshot({ path: path.join(CARTELLA_OUT, 'C-scheda-cliente-aperta.png') });
@@ -614,6 +652,15 @@ function controllaErrori(s, chi, KO, benigni) {
       const idNuovo = psql(`select id from public.clienti where ragione_sociale = ${q(NOME('nuovo ' + chi))}`);
       if (!idNuovo || (await finestraAperta(s, 'm-cli'))) KO('G: ' + chi + ', cliente con sola ragione sociale non salvato: ' + JSON.stringify(t));
       else righe.push('G. ' + chi + ': nessun asterisco, cliente con sola ragione sociale salvato (' + t.join(' / ') + ')');
+      // sede con la sola città: per gli altri ruoli si aggiunge come prima
+      await nuovoCliente(s, 'Nuovo cliente (' + chi + ')');
+      await tabCliente(s, 'mct-sedi');
+      await scrivi(s, '#ns-cit', 'Pisa');
+      await premi(s, '#mct-sedi button[onclick="addSede()"]', 300);
+      const nSedi = await s.page.evaluate(() => pendingSedi.length);
+      if (nSedi !== 1) KO('G: ' + chi + ', sede con la sola città non aggiunta');
+      else righe.push('   ' + chi + ': sede con la sola città aggiunta come prima');
+      await s.page.evaluate(() => closeM('m-cli'));
       if (chi === 'titolare') {
         await apriCliente(s, idNuovo);
         prendiDialoghi(s);
@@ -651,6 +698,8 @@ function controllaErrori(s, chi, KO, benigni) {
       }
     } catch (e) { KO('pulizia: ' + e.message); }
   }
+  if (APERTURE_SBAGLIATE.length) KO('finestra del cliente non aperta su Anagrafica con la sede nuova vuota: ' + APERTURE_SBAGLIATE.join(' | '));
+  else righe.push('Finestra del cliente: sempre aperta sul tab Anagrafica con i campi della sede nuova vuoti (' + 'Nuovo cliente, Modifica, scheda dall\'avviso; tutti i ruoli)');
   console.log(righe.join('\n'));
   if (fallimenti.length) { console.log('\nFALLITO:\n- ' + fallimenti.join('\n- ')); process.exit(1); }
   console.log('\nTUTTO OK');
