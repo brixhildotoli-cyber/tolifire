@@ -45,6 +45,17 @@ Prima di testare da telefono, in Supabase vai su **Authentication** > **URL Conf
 
 Questa configurazione è particolarmente importante per inviti, recupero password e conferme via email.
 
+### Edge Function del percorso (F16.46, sql/124)
+
+I km e i minuti dalla base alla sede del cliente (finestra **📍 Dati della sede**,
+js/147) li calcola la Edge Function `supabase/functions/percorso`, con la chiave del
+servizio di mappe **solo nei segreti della funzione** (mai nel sito né nel
+repository). Servizio scelto: **OpenRouteService** (gratuito, nessuna carta di
+credito, dice quando una sede è stata trovata solo al centro del comune); in
+alternativa Google Routes cambiando il segreto `PERCORSO_SERVIZIO`. Pubblicazione e
+confronto in `supabase/functions/percorso/LEGGIMI.md`. Senza la funzione il sito
+funziona lo stesso: km scritti a mano con il link al percorso e «verificato da».
+
 ## Sviluppo locale sul Mac
 
 Aprire direttamente `index.html` come file può creare limiti del browser. Dalla cartella del progetto usa invece:

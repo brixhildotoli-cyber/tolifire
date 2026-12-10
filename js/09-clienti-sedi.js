@@ -195,6 +195,8 @@ if (!erroreClienteAggiornato && clienteAggiornato) {
   caricaRichiesteSitoCliente(id, 'cd-richieste-sito').catch(function(e) { console.warn('Richieste del cliente:', e); });
   // F19.12 (sql/169, js/121): DUVRI di ogni sede
   if (typeof caricaDuvriSediCliente === 'function') caricaDuvriSediCliente(id).catch(function(e) { console.warn('DUVRI delle sedi:', e); });
+  // F16.46 (sql/124, js/147): km, percorso e scheda accesso di ogni sede
+  if (typeof caricaDatiSediCliente === 'function') caricaDatiSediCliente(id).catch(function(e) { console.warn('Dati delle sedi:', e); });
 
   const { data: presidi } = await db
     .from('impianti')
@@ -1533,8 +1535,11 @@ async function saveCliSedi(cliId) {
   return true;
 }
 
+// F16.46 (js/147): righe delle sedi della scheda aperta (con sql/124 anche km e scheda accesso)
+let sediSchedaCliente = [];
 async function loadSediDetail(cliId){
   const {data}=await db.from('sedi_cliente').select('*').eq('cliente_id',cliId).order('tipo');
+  sediSchedaCliente=data||[];
   if(!data?.length)return'<div class="empty">Nessuna sede. Modifica il cliente per aggiungerne.</div>';
   return data.map(s=>`<div class="sede-card" style="margin-bottom:8px">
     <div style="flex:1">
@@ -1543,6 +1548,7 @@ async function loadSediDetail(cliId){
       ${s.cap||s.provincia?`<div style="font-size:12px;color:var(--m)">${esc(s.cap||'')} ${s.provincia||''}</div>`:''}
       ${s.zona?`<div style="font-size:12px;color:var(--m)">${s.zona}</div>`:''}
       <div data-duvri-sede="${s.id}"></div>
+      <div data-dati-sede="${s.id}"></div>
     </div>
   </div>`).join('');
 }

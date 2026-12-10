@@ -14,6 +14,10 @@ schede_presidi, schede_manichette, sopralluoghi, relazioni_tecniche,
 richieste_modifica_odl, ticket_clienti, ticket_allegati, documenti_cliente,
 ddt, ddt_righe, prodotti_catalogo, cicli_pianificati, clienti_periodicita,
 calendario_personale, impostazioni, utenti
+(sedi_cliente: dopo sql/124, F16.46, DA ESEGUIRE, anche km_base, durata_base_min, pedaggi_euro, base_id,
+km_fonte, km_link, km_calcolato_il, km_verificato_da/_nome/_il, sede_provvisoria, zona_giro, accesso_* e
+spese_accesso_euro calcolata; si scrivono solo con la RPC salva_dati_sede; RPC sedi_da_verificare; vedi
+"Dopo sql/124")
 (clienti_periodicita: dopo sql/118, F16.40, DA ESEGUIRE, anche tipo_contratto, valore_annuo e
 documento_firmato_path; RPC fascia_cliente; vedi "Dopo sql/118")
 prezzi_contratto (dopo sql/119, F16.41, DA ESEGUIRE: prezzi bloccati del contratto, una riga per voce
@@ -4582,6 +4586,76 @@ preventivo (o della fattura); righe delle schede ordinarie e delle voci di contr
 media del preventivo sulle fatture di anticipo e finale; perdita = storno anche di quanto già maturato sugli incassi
 veri (oggi è una scelta del titolare caso per caso); incassi registrati prima del file senza provvigione; "report del
 venerdì" non esiste ancora (prospetto solo nella pagina Fatture).
+Dopo sql/124 (F16.46 dati della sede, km dalle mappe e diritto di uscita nelle voci; piano del titolare, vincoli di
+Erika del 03/12/2026: dove il piano dice "obbligatorio" o "non si invia" SOLO AVVISO, nessun prezzo riscritto da
+solo; DA ESEGUIRE: preparato e provato il 10/12 su copie del database locale (solo 124; con 96 e 114; con 96, 114 e
+115); in produzione DOPO la pubblicazione del sito, il backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI:
+sql/124"; il file NON ha drop né delete (editor o server MCP); poi il CONTROLLO in fondo (atteso colonne 24, policy
+5, trigger_dati 1, regola 1, funzioni 3, km_scritti 0, sito_salva true, sito_lista true, anon_salva false,
+anon_lista false, trigger_al_sito false); richiede SOLO 07, 08, 11, 62 (già in produzione; si ferma da solo se
+mancano o se è già stato eseguito); NON richiede 94-123. Facoltativi: 114/115 (calcola_uscita legge già
+km_base, durata_base_min, pedaggi_euro, spese_accesso_euro dalla sede con to_jsonb: con sql/124 il p_sede_id
+basta); se basi_operative (sql/115) c'è già, base_id ha la chiave esterna sedi_cliente_base_id_fkey (on delete set
+null); se sql/115 si esegue dopo, la chiave non c'è ma salva_dati_sede controlla che la base esista. NESSUNA
+TABELLA NUOVA (matrice invariata: TUTTO OK con sql/124; nessun -REGISTRO-CANCELLAZIONI). COLONNE NUOVE su
+sedi_cliente (tutte vuote, i sì/no a false; nessuna riga cambia): km_base numeric(7,1) 0-5000 e durata_base_min
+0-6000 (SOLO ANDATA, percorso stradale più veloce), pedaggi_euro (andata e ritorno; vuoto = pedaggi di riserva delle
+Regole, 0,06 €/km oltre 30 km), base_id (vuota = sede centrale), km_fonte openrouteservice | google | manuale,
+km_link (https), km_calcolato_il, km_verificato_da -> utenti, km_verificato_da_nome, km_verificato_il,
+sede_provvisoria, zona_giro Z1-Z5 (solo giri), accesso_ztl, accesso_ztl_euro, accesso_parcheggio_euro (€ per uscita),
+accesso_badge_min, accesso_accompagnatore, accesso_fasce_orarie, accesso_tecnici_minimi, accesso_quota_piano,
+accesso_note, dati_sede_aggiornati_il/_da_nome, spese_accesso_euro = ZTL + parcheggio (generated stored). Vincoli
+sedi_cliente_*_check. Policy di sedi_cliente NON cambiate (le colonne nuove si leggono come le altre). TRIGGER
+trg_sedi_cliente_dati_sede (before insert or update): le colonne nuove si scrivono solo con salva_dati_sede (flag
+di transazione toli.salva_dati_sede), da console 42501 «I dati della sede ... si salvano solo dalla finestra»;
+editor SQL (auth.uid() vuoto) libero; via, civico, città ecc. come prima. RPC NUOVE: salva_dati_sede(p_sede_id,
+p_dati jsonb) → jsonb, security definer, verifica_ruolo segreteria, commerciale, titolare (anche l'informatico),
+rappresentante (solo cliente_visibile); salva tutti i campi insieme; km e minuti insieme o nessuno; verificato da
+= chi salva km a mano (fonte manuale, km cambiati) o chi spunta "verificato" (nome e data dal database); km o base
+cambiati senza spunta = verifica tolta; km vuoti = fonte, link di calcolo e verifica vuoti; messaggi in italiano
+per ogni vincolo. sedi_da_verificare() → righe (sede_id, cliente_id, ragione_sociale, tipo, nome, indirizzo, citta,
+km_base, durata_base_min, sede_provvisoria, motivo provvisoria | uguale_legale_oltre_soglia), security invoker
+(policy di sedi_cliente: il rappresentante solo le sue), stessi 4 ruoli, non verificate, provvisorie o (km oltre la
+regola e tipo legale o stesso via+civico+città di una sede legale dello stesso cliente), massimo 500. REGOLA NUOVA
+sede_da_verificare_oltre_km (gruppo spese, 100 km, solo se manca): il sito sa che sql/124 c'è da questa regola
+(letta al login, nessuna richiesta in più). Anon senza execute; il trigger non è chiamabile. EDGE FUNCTION
+supabase/functions/percorso (prima chiamata dal sito; index.ts + percorso.ts + LEGGIMI.md; NON pubblicata): POST
+{sede_id, base_id} con il login dell'utente; ruolo_corrente letto con il token dell'utente (403 agli altri ruoli),
+sede e base lette con le policy dell'utente, partenza = base o Impostazioni (indirizzo, cap, città) o il segreto
+PERCORSO_PARTENZA; OpenRouteService (predefinito: geocodifica in Italia + directions driving-car fastest; sede
+trovata solo come comune o zona = provvisoria) o Google Routes (PERCORSO_SERVIZIO=google); chiave SOLO nei segreti
+(ORS_API_KEY / GOOGLE_ROUTES_API_KEY), mai nel sito né nel repository; risposta km, durata_min, provvisoria,
+servizio, partenza, arrivo, link; 503/502/404 con ripiego. Il salvataggio lo fa il sito con salva_dati_sede.
+Nel sito: js/147-dati-sede.js (dopo js/146, prima di js/19): scheda del cliente, riga di ogni sede
+(data-dati-sede in loadSediDetail di js/09, righe in sediSchedaCliente: nessuna richiesta in più) con km, minuti,
+base, verificato da / «km da verificare», provvisoria, zona, riassunto dell'accesso, avviso giallo per la sede
+uguale alla legale oltre 100 km e il bottone «📍 Dati della sede» (4 ruoli); finestra m-dati-sede (creata da js):
+base di partenza (basi di js/140 se ci sono), «🗺️ Calcola dalle mappe» (db.functions.invoke('percorso'); errore o
+funzione assente = avviso giallo del ripiego, niente cambia), «🔗 Apri il percorso» (Google Maps nel browser, nessuna
+chiave), km, minuti, pedaggi, zona, link, «Ho controllato il percorso», provvisoria, scheda accesso; avvisi gialli:
+sede legale, uguale alla legale oltre la soglia, oltre controllo_km_oltre (150 km, controllo di Acquisti),
+pedaggi di riserva (importo nascosto al rappresentante), sede senza via. Pagina Clienti: «📍 Sedi da verificare»
+(loadCli avvolta; finestra m-sedi-da-verificare con listaCorta). Diritto di uscita (js/139, avvolte
+apriDirittoUscita e sedeDirittoUscitaScelta): dal preventivo il cliente del preventivo per il menu delle sedi;
+sede scelta = anche pedaggi e spese di accesso (solo se i campi sono vuoti o 0) e chi l'ha verificata. Invio del
+preventivo (js/18e, inviaPdfClienteATitolareERappresentante e inviaPreventivoPerApprovazione):
+avvisoVociManutenzionePrimaInvio, preventivo di manutenzione (tipo o voci con manutenzione, controllo periodico,
+sorveglianza, revisione, collaudo, semestrale) senza voce «Diritto di uscita…», senza registro o, con estintori,
+senza cartellini = confirm «Non è un blocco: OK = invia comunque». Guide info-seg-60, info-com-61, info-tit-114,
+info-rap-59. README: scelta del servizio. Prove: 124-...-PROVA.sql (supabase_admin, copia: PROVA sql/124 OK;
+titolare, informatico, segreteria, Acquisti, rappresentante ammessi; rappresentante su sede non sua, capo tecnico,
+tecnico, ingegnere, contabile 42501, anon senza execute; update diretto da console rifiutato (km, verificato da
+finto, sede nuova con scheda accesso); colonne di sempre come prima; vincoli; lista da verificare per ruolo e con la
+soglia cambiata; con 114 calcola_uscita dalla sede 150 km/112 min, pedaggi e spese di accesso; con 115 base
+salvata); ROLLBACK con schema identico (pg_dump) e impronte identiche; prova della Edge Function con node e fetch
+finto (26 controlli); test/dati-sede.spec.js (segreteria, Acquisti anche a 390 px, titolare, rappresentante, capo
+tecnico e tecnico da console; copia con SMOKE_REST_URL e SMOKE_DB_NAME) con sql/124 e con DATI_SEDE_SENZA_SQL=1 dopo
+il rollback; matrice dei permessi TUTTO OK con sql/124. Senza sql/124: tutto come prima, nessuna richiesta in più.
+ROLLBACK: 124-...-ROLLBACK.sql (editor; si perdono i dati della sede scritti).
+DOMANDE PER TOLI: servizio di mappe (proposto OpenRouteService gratuito; Google Routes a pagamento oltre 10.000
+percorsi al mese); pedaggi di riserva 0,06 €/km oltre 30 km da verificare su 3 tratte vere col furgone; soglia 100 km
+della lista; "preventivo di manutenzione" riconosciuto dalle parole delle voci (preventivi.tipo oggi vale sempre
+fornitura_e_posa); ZTL o permesso inteso come € per uscita.
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup

@@ -1618,6 +1618,10 @@ if (!rappresentanteId) {
   // un avviso (OK = invia comunque), mai un blocco.
   if (typeof avvisoGiorniSquadraPrimaInvio === 'function' &&
       !(await avvisoGiorniSquadraPrimaInvio(currentPreventivoId))) return;
+  // F16.46 (js/147, sql/124): manutenzione senza diritto di uscita, registro
+  // o cartellini degli estintori: solo un avviso (OK = invia comunque).
+  if (typeof avvisoVociManutenzionePrimaInvio === 'function' &&
+      !(await avvisoVociManutenzionePrimaInvio(currentPreventivoId))) return;
 
   if (!confirm(
     'Inviare il PDF del preventivo n. ' + preventivo.numero +
@@ -1692,6 +1696,9 @@ async function inviaPreventivoPerApprovazione(preventivoId) {
   // F16.18 (js/137): senza giorni squadra o tempi di consegna solo un avviso.
   if (typeof avvisoGiorniSquadraPrimaInvio === 'function' &&
       !(await avvisoGiorniSquadraPrimaInvio(preventivoId))) return;
+  // F16.46 (js/147): diritto di uscita, registro e cartellini, solo avviso.
+  if (typeof avvisoVociManutenzionePrimaInvio === 'function' &&
+      !(await avvisoVociManutenzionePrimaInvio(preventivoId))) return;
 
   const { error } = await db
     .from('preventivi')
