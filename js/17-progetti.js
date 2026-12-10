@@ -504,6 +504,8 @@ async function apriNuovoProgetto() {
     toast('Apri prima la scheda di un cliente', 'err');
     return;
   }
+  // 10/12: il rappresentante parte solo con l'anagrafica del cliente completa (js/09)
+  if (typeof anagraficaClientePerProgettoCompleta === 'function' && !(await anagraficaClientePerProgettoCompleta(currentCliId))) return;
 
   ge('mp-id').value = '';
   ge('mp-titolo-modal').textContent = 'Nuovo progetto tecnico';
@@ -919,6 +921,11 @@ async function eliminaProgetto(progettoId) {
 }
 
 async function inviaProgettoAUfficioTecnico(progettoId) {
+  // 10/12: il rappresentante invia solo con l'anagrafica del cliente completa (js/09)
+  if (typeof anagraficaClientePerProgettoCompleta === 'function' && ROLE === 'rappresentante') {
+    const { data: prCli } = await db.from('progetti_tecnici').select('cliente_id').eq('id', progettoId).maybeSingle();
+    if (prCli && !(await anagraficaClientePerProgettoCompleta(prCli.cliente_id))) return;
+  }
   // F15.13: con le regole di smistamento attive decide il gestionale (js/67, sql/83)
   if (typeof verificaRegoleSmistamentoDisponibili === 'function' && await verificaRegoleSmistamentoDisponibili(true)) {
     return inviaProgettoConSmistamento(progettoId);
@@ -1146,6 +1153,11 @@ function aggiornaNotaFonteRilievoProgetto() {
 }
 
 async function inviaProgettoAlCommerciale(progettoId) {
+  // 10/12: il rappresentante invia solo con l'anagrafica del cliente completa (js/09)
+  if (typeof anagraficaClientePerProgettoCompleta === 'function' && ROLE === 'rappresentante') {
+    const { data: prCli } = await db.from('progetti_tecnici').select('cliente_id').eq('id', progettoId).maybeSingle();
+    if (prCli && !(await anagraficaClientePerProgettoCompleta(prCli.cliente_id))) return;
+  }
   // F15.13: con le regole di smistamento attive, da bozza o da integrare decide
   // il gestionale (js/67, sql/83); da "pronto per il preventivo" come prima
   if (typeof verificaRegoleSmistamentoDisponibili === 'function' && await verificaRegoleSmistamentoDisponibili(true)) {

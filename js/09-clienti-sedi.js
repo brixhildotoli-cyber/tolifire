@@ -1156,6 +1156,35 @@ function controllaObbligatoriClienteRappresentante() {
   return false;
 }
 
+// Lavori in più sull'interfaccia (10/12, Erika): finché l'anagrafica del
+// cliente non è completa (ragione sociale, referente, telefono, una sede con
+// via e città) il rappresentante non crea né invia progetti tecnici.
+// Torna true se si può andare avanti; altrimenti avvisa e apre la scheda.
+async function anagraficaClientePerProgettoCompleta(cliId) {
+  if (typeof ROLE === 'undefined' || ROLE !== 'rappresentante' || !cliId) return true;
+  const [rc, rs] = await Promise.all([
+    db.from('clienti').select('*').eq('id', cliId).maybeSingle(),
+    db.from('sedi_cliente').select('via,citta').eq('cliente_id', cliId)
+  ]);
+  if (rc.error || rs.error || !rc.data) return true; // lettura non riuscita: come prima
+  const c = rc.data;
+  const mancanti = [];
+  if (!String(c.ragione_sociale || '').trim()) mancanti.push('ragione sociale');
+  if (!String(c.referente_nome || '').trim()) mancanti.push('referente');
+  if (!String(c.referente_telefono || '').trim()) mancanti.push('telefono');
+  const sedeCompleta = (rs.data || []).some(function(sede) {
+    return String(sede.via || '').trim() && String(sede.citta || '').trim();
+  });
+  if (!sedeCompleta) mancanti.push('una sede con via e città');
+  if (!mancanti.length) return true;
+  toast('Prima completa l’anagrafica del cliente: manca ' + mancanti.join(', '), 'err');
+  if (confirm('Il progetto tecnico parte solo con l’anagrafica del cliente completa.\nManca: ' +
+      mancanti.join(', ') + '.\n\nAprire ora la scheda del cliente per completarla?')) {
+    editCli(c);
+  }
+  return false;
+}
+
 function openNewCli(){
 
   if (!puoModificareClienti()) {

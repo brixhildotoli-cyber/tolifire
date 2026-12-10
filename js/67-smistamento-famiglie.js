@@ -131,6 +131,11 @@ function testoAnteprimaSmistamento(righe) {
 
 // ── Invio del progetto (rappresentante e titolare) ──────────────────────
 async function inviaProgettoConSmistamento(progettoId) {
+  // 10/12: il rappresentante invia solo con l'anagrafica del cliente completa (js/09)
+  if (typeof anagraficaClientePerProgettoCompleta === 'function' && ROLE === 'rappresentante') {
+    const { data: prCli } = await db.from('progetti_tecnici').select('cliente_id').eq('id', progettoId).maybeSingle();
+    if (prCli && !(await anagraficaClientePerProgettoCompleta(prCli.cliente_id))) return;
+  }
   if (!(await verificaRegoleSmistamentoDisponibili(true))) {
     toast('Lo smistamento automatico non è attivo: riapri il progetto', 'err');
     if (typeof loadPaginaProgetti === 'function') loadPaginaProgetti();
