@@ -650,6 +650,14 @@ function apriIncollaOffertaRapida(apri) {
   box.style.display = apri === false ? 'none' : '';
   if (apri !== false) { const t = ge('ofv-incolla-testo'); if (t) t.focus(); }
 }
+// Numero incollato da Excel italiano: "1.250" o "12.500" (punto delle migliaia
+// senza decimali, formato #.##0) vale 1250 / 12500, non 1,25; il resto come
+// numeroOfferta di js/148
+function numeroIncollaExcel(x) {
+  const t = String(x === null || x === undefined ? '' : x).trim().replace(/\s/g, '').replace(/€/g, '');
+  if (/^-?\d{1,3}(\.\d{3})+$/.test(t)) return Number(t.replace(/\./g, ''));
+  return numeroOfferta(x);
+}
 // testo copiato da Excel → [{posizione, codice, descrizione, quantita, listino, sconto}]
 function analizzaIncollaExcel(testo) {
   const out = [];
@@ -663,8 +671,8 @@ function analizzaIncollaExcel(testo) {
       posizione = 'P-' + String(n).padStart(2, '0');
       celle = celle.slice(1);
     }
-    const q = numeroOfferta(celle[2]);
-    const listino = numeroOfferta(celle[3]);
+    const q = numeroIncollaExcel(celle[2]);
+    const listino = numeroIncollaExcel(celle[3]);
     if ((q === null || Number.isNaN(q)) && (listino === null || Number.isNaN(listino))) return; // intestazione
     out.push({ posizione: posizione, codice: celle[0] || '', descrizione: celle[1] || '', quantita: q, listino: listino, sconto: String(celle[4] || '').replace(/[%\s]/g, '') });
   });
