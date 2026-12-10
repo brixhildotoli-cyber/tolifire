@@ -5,7 +5,8 @@
 // #mp-file-selezionati, segnaDescrizioneFileProgetto,
 // prefissoDescrizioneFileProgetto → opz.prefisso di caricaFileNelProgetto,
 // js/56 avvolta da js/57). Nessun SQL nuovo: il nome salvato in
-// progetti_tecnici_allegati.nome_file diventa «<tipo> · <nota> — <nome>».
+// progetti_tecnici_allegati.nome_file diventa «<tipo> · <nota> ▸ <nome>»
+// (dal commit 42572b5 il segno è « ▸ », tolto dalla nota).
 // Chrome headless con puppeteer-core, SOLO DATABASE LOCALE e su una COPIA
 // (SMOKE_REST_URL di un PostgREST sulla copia e SMOKE_DB_NAME=<copia>; con
 // il database postgres il test non parte). Lo storage non c'è in locale: i
@@ -33,6 +34,13 @@
 //     file e i file vecchi («planimetria.pdf», «Report — finale.pdf»,
 //     «Rilievo · piano 1 — copia.pdf») col nome invariato; «Apri» funziona.
 //     Tecnico: solo osservazione (non legge commesse né scheda cantiere).
+//  8. (commit 42572b5) nota scritta carattere per carattere subito dopo la
+//     scelta del file: nessuna lettera persa, fuoco e cursore restano;
+//     cos'è e nota legati alla bozza aperta (localStorage
+//     toli_descrizioni_file_progetto): non compaiono scegliendo lo stesso
+//     file in un altro progetto (nuovo dopo il salvataggio, Modifica di un
+//     altro), tornano dopo il ricaricamento col file ripreso dal telefono e
+//     finiscono nel nome salvato, si tolgono a salvataggio riuscito e con Esci.
 //  In più (solo osservazioni): stesso file scelto di nuovo in un altro
 //  progetto; descrizione dopo il ricaricamento della pagina.
 // Uso: cd test && SMOKE_REST_URL=... SMOKE_DB_NAME=<copia> node descrizione-file-progetto.spec.js
@@ -293,7 +301,8 @@ if (DB_NOME === 'postgres') fermati('serve una COPIA del database di prova (SMOK
 const SUFFISSO = String(Date.now()).slice(-6);
 const q = x => "'" + String(x).replace(/'/g, "''") + "'";
 const NOME = x => ETICHETTA + ' ' + x + ' ' + SUFFISSO;
-const NOTA_STRANA = 'Vano \'scala\' "B" <b>grassetto</b> / è à ò 🔥';
+const NOTA_STRANA = 'Vano \'scala\' "B" <b>grassetto</b> / è à ò 🔥 ▸ x';
+const CHIAVE_LS = 'toli_descrizioni_file_progetto';
 
 // PNG piccolo (8x8, un colore): colori diversi = impronte diverse
 function png(r, g, b) {
@@ -373,11 +382,15 @@ function controllaErrori(s, chi, KO) {
 const uguali = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const ordinati = a => a.slice().sort();
 // Nome atteso come in js/17: spazi compressi, 60 caratteri, «/» e «\» → «-»
+// Nota tenuta come in js/17 (▸ tolto, 60 caratteri) e nome salvato
+// («/», «\\», «▸» → «-», spazi compressi, separatore « ▸ »)
+const notaTenutaDa = nota => String(nota || '').replace(/▸/g, '').slice(0, 60);
 function nomeAtteso(tipo, nota, nome) {
-  nota = String(nota || '').replace(/\s+/g, ' ').trim().slice(0, 60);
-  const parti = [tipo, nota].filter(Boolean).map(x => x.replace(/[\/\\]/g, '-'));
-  return (parti.length ? parti.join(' · ') + ' — ' : '') + nome;
+  const parti = [tipo, notaTenutaDa(nota)].map(x => String(x || '').replace(/[\/\\▸]/g, '-').replace(/\s+/g, ' ').trim()).filter(Boolean);
+  return (parti.length ? parti.join(' · ') + ' ▸ ' : '') + nome;
 }
+// Descrizioni rimaste nel localStorage (ambiti con almeno un file descritto)
+const descrizioniRimaste = s => s.page.evaluate(k => { const t = JSON.parse(localStorage.getItem(k) || '{}') || {}; return Object.keys(t).filter(a => Object.values(t[a] || {}).some(d => d && (d.tipo || d.nota))).map(a => ({ ambito: a, n: Object.keys(t[a]).length })); }, CHIAVE_LS);
 // Telefono: la descrizione sta sotto il nome, dentro lo schermo e non sotto Apri / ✖
 function misureRighe(s) {
   return s.page.evaluate(() => Array.from(document.querySelectorAll('#mp-file-selezionati .mp-file-scelto')).map(r => {
@@ -481,25 +494,40 @@ function misureRighe(s) {
       await s.page.evaluate(() => document.querySelector('#mp-file-selezionati').scrollIntoView({ block: 'start' }));
       await attendi(300);
       await s.page.screenshot({ path: path.join(CARTELLA_OUT, 'file-scelti-' + chi + '-' + larghezza + 'px.png') });
-      // 2b. nota scritta subito dopo la scelta del file (ridisegno dopo il salvataggio sul telefono)
+      // 8a. nota scritta carattere per carattere subito dopo la scelta (la lista si ridisegna quando il file è sul telefono)
       await scegliFile(s, 'mp-file-extra', F['scritta-subito.png']);
       {
-        const r = await riga(s, 'scritta-subito.png');
-        const inp = await r.$('.mp-file-descrizione input');
-        await inp.click();
-        await s.page.keyboard.type('scritta subito', { delay: 40 });
+        const testo = 'piano interrato lato est';
+        await s.page.waitForFunction(() => Array.from(document.querySelectorAll('#mp-file-selezionati .mp-file-scelto')).some(r => r.textContent.includes('scritta-subito.png')), { timeout: 5000 });
+        await s.page.evaluate(() => { const r = Array.from(document.querySelectorAll('#mp-file-selezionati .mp-file-scelto')).find(r => r.textContent.includes('scritta-subito.png')); window.__rigaPrima = r; r.querySelector('.mp-file-descrizione input').focus(); });
+        await s.page.keyboard.type(testo, { delay: 60 });
         await attendiQuiete(s.stato, 600);
-        const x = (await righeFile(s)).find(y => y.nome === 'scritta-subito.png');
-        const fuoco = await s.page.evaluate(() => document.activeElement && document.activeElement.closest ? !!document.activeElement.closest('.mp-file-descrizione') : false);
-        if (!x || x.nota !== 'scritta subito') KO('2 ' + tag + ': nota scritta subito dopo la scelta del file: «' + (x && x.nota) + '» (lettere perse quando la lista si ridisegna)');
-        else righe.push('   nota scritta subito dopo la scelta del file: «scritta subito» intera' + (fuoco ? '' : ' (ma il cursore è uscito dal campo)'));
-        if (!fuoco) osservazioni.push(tag + ': scrivendo la nota subito dopo la scelta, il cursore esce dal campo quando la lista si ridisegna');
+        const x = await s.page.evaluate(() => {
+          const r = Array.from(document.querySelectorAll('#mp-file-selezionati .mp-file-scelto')).find(r => r.textContent.includes('scritta-subito.png'));
+          const inp = r.querySelector('.mp-file-descrizione input'), a = document.activeElement;
+          return { nota: inp.value, fuoco: a === inp, cursore: a === inp ? inp.selectionStart : null, ridisegnata: r !== window.__rigaPrima };
+        });
+        if (x.nota !== testo || !x.fuoco || x.cursore !== testo.length) KO('8 ' + tag + ': nota scritta subito dopo la scelta del file ' + JSON.stringify(x));
+        else righe.push('8. ' + tag + ': nota scritta lettera per lettera subito dopo la scelta: «' + x.nota + '» intera, fuoco e cursore in fondo' + (x.ridisegnata ? ' (la lista si è ridisegnata nel frattempo)' : ' (la lista NON si è ridisegnata durante la scrittura)'));
+        // a metà parola: cursore spostato, poi un altro file aggiunto (ridisegno) e si continua a scrivere
+        await s.page.evaluate(() => { const inp = Array.from(document.querySelectorAll('#mp-file-selezionati .mp-file-scelto')).find(r => r.textContent.includes('scritta-subito.png')).querySelector('.mp-file-descrizione input'); inp.focus(); inp.setSelectionRange(5, 5); });
+        await scegliFile(s, 'mp-file-extra', F['da-togliere.png']);
+        await s.page.keyboard.type('X', { delay: 60 });
+        await attendiQuiete(s.stato, 900);
+        await s.page.keyboard.type('Y', { delay: 60 });
+        const y = (await righeFile(s)).find(z => z.nome === 'scritta-subito.png');
+        if (!y || y.nota !== 'pianoXY interrato lato est') KO('8 ' + tag + ': cursore a metà nota durante il ridisegno: «' + (y && y.nota) + '» (atteso «pianoXY interrato lato est»)');
+        else righe.push('   cursore a metà nota, aggiunto un file (ridisegno): le lettere vanno al loro posto «' + y.nota + '»');
         await togliFile(s, 'scritta-subito.png');
+        await togliFile(s, 'da-togliere.png');
       }
       s.stato.caricamenti.length = 0;
       await salvaFinestraProgetto(s);
       const idA = psql(`select id from public.progetti_tecnici where titolo = ${q(titoloA)}`);
       if (chi === 'rappresentante') progettoA = { id: idA };
+      const rimasteA = await descrizioniRimaste(s);
+      if (rimasteA.length) KO('8 ' + tag + ': dopo il salvataggio riuscito restano descrizioni nel localStorage ' + JSON.stringify(rimasteA));
+      else righe.push('8. ' + tag + ': salvataggio riuscito: nessuna descrizione rimasta nel localStorage');
       if (!idA) { KO('1 ' + tag + ': progetto non creato, toast ' + JSON.stringify(await prendiToast(s))); await chiudi(s); continue; }
       const allA = allegatiDb(idA);
       const nomiAttesiA = [nomeAtteso('Computo metrico', 'piano terra', 'planimetria-piano-terra.png'), nomeAtteso('', 'lato nord', 'lato-nord.png'), 'relazione-tecnica.pdf'];
@@ -543,7 +571,7 @@ function misureRighe(s) {
       await attendiQuiete(s.stato, 700);
       rr = await righeFile(s);
       const strana = rr.find(x => x.nome === nomeApo);
-      const notaTenuta = NOTA_STRANA.slice(0, 60);
+      const notaTenuta = notaTenutaDa(NOTA_STRANA);
       if (!strana || strana.tipo !== 'Disegno tecnico' || strana.nota !== notaTenuta) KO('3 ' + tag + ': riga col nome con apostrofo dopo il ridisegno ' + JSON.stringify(rr));
       const bInLista = await s.page.evaluate(() => document.querySelectorAll('#mp-file-selezionati b').length);
       if (bInLista) KO('3 ' + tag + ': <b> della nota diventato HTML nella lista');
@@ -594,15 +622,37 @@ function misureRighe(s) {
         else righe.push('   «🔧 Invia a ufficio tecnico»: inviato (in_verifica_tecnica)');
       }
 
-      // ── Osservazioni: stesso file in un altro progetto, ricaricamento ────
-      await nuovoProgetto(NOME('D ' + chi));
+      // ── 8b. stesso file in un altro progetto, ricaricamento, Esci ────────
+      const titoloD = NOME('D ' + chi);
+      await nuovoProgetto(titoloD);
       await scegliFile(s, 'mp-file', F['planimetria-piano-terra.png']);
       await attendiQuiete(s.stato, 700);
       rr = await righeFile(s);
       const ripresa = rr.find(x => x.nome === 'planimetria-piano-terra.png');
-      if (ripresa && (ripresa.tipo || ripresa.nota)) osservazioni.push(tag + ': lo stesso file scelto di nuovo in un ALTRO progetto riporta da solo la descrizione del progetto precedente: «' + ripresa.tipo + '» / «' + ripresa.nota + '»');
-      else righe.push('   (oss.) stesso file in un altro progetto: descrizione vuota');
-      await descrivi(s, 'planimetria-piano-terra.png', 'Foto del sopralluogo', '');
+      if (!ripresa || ripresa.tipo || ripresa.nota) KO('8 ' + tag + ': stesso file del progetto A scelto in un nuovo progetto: ' + JSON.stringify(ripresa));
+      else righe.push('   stesso file del progetto A scelto in un nuovo progetto: «Cos\'è?» e nota vuoti');
+      await descrivi(s, 'planimetria-piano-terra.png', 'Foto del sopralluogo', 'dopo ricarica');
+      // Modifica di un ALTRO progetto (B) con lo stesso file: niente descrizione del nuovo progetto
+      if (idB) {
+        await s.page.evaluate(id => modificaProgetto(id), idB);
+        await attendiQuiete(s.stato, 1200);
+        await scegliFile(s, 'mp-file-extra', F['planimetria-piano-terra.png']);
+        await attendiQuiete(s.stato, 700);
+        const inB = (await righeFile(s)).find(x => x.nome === 'planimetria-piano-terra.png');
+        if (!inB || inB.tipo || inB.nota) KO('8 ' + tag + ': stesso file in «Modifica» del progetto B: ' + JSON.stringify(inB));
+        else righe.push('   stesso file in «Modifica» di un altro progetto (B): vuoto (la descrizione del nuovo progetto non passa)');
+        await s.page.evaluate(async id => {
+          if (typeof svuotaFotoBozzaProgetto === 'function') await svuotaFotoBozzaProgetto(chiaveBozzaProgetto(id, currentCliId));
+          if (typeof togliDescrizioniFileProgetto === 'function') togliDescrizioniFileProgetto(chiaveBozzaProgetto(id, currentCliId));
+          cancellaBozzaProgetto(chiaveBozzaProgetto(id, currentCliId)); closeM('m-progetto');
+        }, idB);
+        await attendiQuiete(s.stato, 500);
+        // riaperto il nuovo progetto: la sua descrizione c'è ancora
+        await apriCliente(s, cli);
+        await premi(s, '#btn-nuovo-progetto', 1500);
+        const ancora = (await righeFile(s)).find(x => x.nome === 'planimetria-piano-terra.png');
+        if (!ancora || ancora.tipo !== 'Foto del sopralluogo' || ancora.nota !== 'dopo ricarica') KO('8 ' + tag + ': riaperto «Nuovo progetto» dopo Modifica di B: ' + JSON.stringify(ancora));
+      }
       await attendi(1800); // bozza e file sul telefono
       await s.page.reload({ waitUntil: 'load' });
       await s.page.waitForFunction(() => typeof ROLE !== 'undefined' && ROLE && typeof ME !== 'undefined' && ME && document.querySelector('.page.on'), { timeout: 30000 });
@@ -613,18 +663,44 @@ function misureRighe(s) {
       await attendiQuiete(s.stato, 1200);
       rr = await righeFile(s);
       const dopoReload = rr.find(x => x.nome === 'planimetria-piano-terra.png');
-      if (!dopoReload) righe.push('   (oss.) dopo il ricaricamento il file scelto non è stato ripreso: ' + JSON.stringify(rr));
-      else if (dopoReload.tipo !== 'Foto del sopralluogo') osservazioni.push(tag + ': dopo il ricaricamento della pagina il file scelto torna (📱 sul telefono) ma «Cos\'è?» è vuoto: la descrizione non resta con la bozza (era «Foto del sopralluogo»)');
-      else righe.push('   (oss.) dopo il ricaricamento file e descrizione ripresi');
+      if (!dopoReload || dopoReload.tipo !== 'Foto del sopralluogo' || dopoReload.nota !== 'dopo ricarica') KO('8 ' + tag + ': dopo il ricaricamento della pagina il file torna ma la descrizione non si vede ' + JSON.stringify(rr) + ' (il salvataggio qui sotto dice se c\'era ancora)');
+      else righe.push('   pagina ricaricata, «Nuovo progetto»: file ripreso dal telefono con «Foto del sopralluogo» e «dopo ricarica»');
+      await s.page.evaluate(() => document.querySelector('#mp-file-selezionati').scrollIntoView({ block: 'start' }));
       await s.page.screenshot({ path: path.join(CARTELLA_OUT, 'dopo-ricaricamento-' + chi + '-' + larghezza + 'px.png') });
-      // pulizia della bozza e dei file scelti
-      await s.page.evaluate(async () => {
-        if (typeof svuotaFotoBozzaProgetto === 'function') await svuotaFotoBozzaProgetto(chiaveBozzaProgetto(null, currentCliId));
-        cancellaBozzaProgetto(); closeM('m-progetto');
-      });
-      await attendiQuiete(s.stato, 500);
+      // salvato dopo il ricaricamento: la descrizione arriva nel nome
+      if ((await s.page.evaluate(() => v('mp-titolo'))) !== titoloD) await scrivi(s, '#mp-titolo', titoloD);
+      if (!(await s.page.evaluate(() => v('mp-tipologia')))) await s.page.select('#mp-tipologia', 'Porte REI / tagliafuoco');
+      if (!(await s.page.evaluate(() => v('mp-descrizione')))) await scrivi(s, '#mp-descrizione', 'Progetto di prova della descrizione dei file');
+      await salvaFinestraProgetto(s);
+      const idD = psql(`select id from public.progetti_tecnici where titolo = ${q(titoloD)}`);
+      const allD = idD ? allegatiDb(idD) : [];
+      const attesoD = nomeAtteso('Foto del sopralluogo', 'dopo ricarica', 'planimetria-piano-terra.png');
+      if (allD.length !== 1 || allD[0].nome !== attesoD) KO('8 ' + tag + ': salvato dopo il ricaricamento ' + JSON.stringify(allD) + ' atteso ' + attesoD);
+      else righe.push('   salvato dopo il ricaricamento: ' + JSON.stringify(allD[0].nome));
+      const rimasteD = await descrizioniRimaste(s);
+      if (rimasteD.length) KO('8 ' + tag + ': dopo il salvataggio del progetto D restano descrizioni ' + JSON.stringify(rimasteD));
+      // Esci: descrizioni tolte
+      await nuovoProgetto(NOME('E ' + chi));
+      await scegliFile(s, 'mp-file', F['lato-nord.png']);
+      await attendiQuiete(s.stato, 700);
+      await descrivi(s, 'lato-nord.png', 'Altro', 'prima di uscire');
+      const primaEsci = await descrizioniRimaste(s);
       controllaErrori(s, tag, KO);
-      if (!s.stato.erroriJs.length && !s.stato.console.length && !s.stato.rete.length) righe.push('6. ' + tag + ': nessun errore JavaScript, in console o di rete');
+      const erroriPrima = s.stato.erroriJs.length + s.stato.console.length + s.stato.rete.length;
+      await s.page.evaluate(() => { closeM('m-progetto'); doLogout(); });
+      await s.page.waitForFunction(() => document.getElementById('lp') && getComputedStyle(document.getElementById('lp')).display !== 'none', { timeout: 30000 });
+      await attendi(500);
+      const dopoEsci = await descrizioniRimaste(s);
+      if (!primaEsci.length || dopoEsci.length) KO('8 ' + tag + ': Esci: descrizioni prima ' + JSON.stringify(primaEsci) + ', dopo ' + JSON.stringify(dopoEsci));
+      else righe.push('   Esci: la descrizione scritta (' + JSON.stringify(primaEsci) + ') tolta dal localStorage');
+      if (!erroriPrima && !s.stato.erroriJs.length && !s.stato.console.length && !s.stato.rete.length) righe.push('6. ' + tag + ': nessun errore JavaScript, in console o di rete');
+      else {
+        // dopo Esci: letture partite col token già tolto (401) = uscita di sempre, non di questo cambio
+        if (s.stato.erroriJs.length || s.stato.console.length) KO('6 ' + tag + ': errori dopo Esci ' + JSON.stringify({ js: s.stato.erroriJs, console: s.stato.console }));
+        if (s.stato.rete.length) osservazioni.push(tag + ': durante Esci ' + s.stato.rete.length + ' letture rifiutate (401) perché partite dopo l\'uscita: ' + JSON.stringify(s.stato.rete.map(r => r.metodo + ' ' + r.dove)));
+        if (!erroriPrima && !s.stato.erroriJs.length && !s.stato.console.length) righe.push('6. ' + tag + ': nessun errore JavaScript o in console; nessuna richiesta in errore prima di Esci');
+      }
+      s.stato.erroriJs.length = 0; s.stato.console.length = 0; s.stato.rete.length = 0;
       await chiudi(s);
     }
 
@@ -642,7 +718,7 @@ function misureRighe(s) {
       commessa = psqlAdmin(`set session_replication_role = replica; insert into public.commesse (anno, numero, stato, cliente_id, preventivo_id, progetto_tecnico_id, titolo) values (2026, 9000 + ${Number(SUFFISSO) % 900}, 'in_corso', ${q(cli)}, ${q(preventivo)}, ${q(progettoA.id)}, ${q(NOME('commessa'))}) returning id`).split('\n').filter(x => /^[0-9a-f-]{36}$/.test(x))[0];
       const percorsi = allegatiDb(progettoA.id).map(a => a.path);
       const attese = [
-        ['Computo metrico · piano terra', 'planimetria-piano-terra.png · Progetto tecnico'],
+        ['Computo metrico · piano terra', 'planimetria-piano-terra.png · Progetto tecnico'], // nomi salvati con « ▸ »
         ['lato nord', 'lato-nord.png · Progetto tecnico'],
         ['relazione-tecnica.pdf', 'Progetto tecnico'],
         ['planimetria.pdf', 'Progetto tecnico'],
