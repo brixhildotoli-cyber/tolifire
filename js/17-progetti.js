@@ -917,6 +917,8 @@ const authUserId = authData.user.id;
     const boxFonte = ge('mp-fonte-rilievo-box');
     if (boxFonte && boxFonte.style.display !== 'none' && selFonte && !selFonte.disabled) {
       payload.fonte_rilievo = selFonte.value || null;
+      // sql/312 (js/151): data e dettaglio della fonte del rilievo
+      if (typeof datiFonteRilievoDettaglioProgetto === 'function') Object.assign(payload, datiFonteRilievoDettaglioProgetto());
     }
 
     let progettoId = id;
@@ -3407,7 +3409,8 @@ if (btnModifica) {
         'Fonte del rilievo',
         progetto.fonte_rilievo
           ? etichettaFonteRilievo(progetto.fonte_rilievo) +
-            (progetto.fonte_rilievo === 'misure_dichiarate' ? ' (da verificare prima dell’ordine)' : '')
+            (progetto.fonte_rilievo === 'misure_dichiarate' ? ' (da verificare prima dell’ordine)' : '') +
+            (typeof testoFonteRilievoDettaglio === 'function' ? testoFonteRilievoDettaglio(progetto) : '') // sql/312: js/151
           : 'Da indicare'
       ) : ''}
     </div>

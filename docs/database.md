@@ -3550,6 +3550,70 @@ costi, revisione con soluzioni e titoli, blocco dopo l'esito per Acquisti e per 
 Acquisti, registro delle azioni); ROLLBACK con pg_dump identico; matrice TUTTO OK;
 test/soluzioni-preventivo.spec.js TUTTO OK con sql/311 e con SOLUZIONI_SENZA_SQL=1 (editor e PDF
 identici al sito di prima); smoke test sulla copia con sql/311.
+Dopo sql/312 (scheda di rilievo della COMPARTIMENTAZIONE: zona di lavorazione, classe unica, fonti più
+precise, righe degli attraversamenti; richiesta di Erika del 10/12/2026, lavori sull'interfaccia; DA
+ESEGUIRE. ORDINE: (1) pubblicare il sito con js/151 in index.html (senza sql/312 il sito resta identico),
+(2) backup (sql/BACKUP.md), (3) anteprima in fondo al file, (4) "CONFERMATO DA TOLI: sql/312", (5) eseguire
+il file DALL'EDITOR SQL (contiene "drop constraint": il server MCP lo rifiuta), quando nessuno ha una
+scheda di compartimentazione aperta (chi ha il sito aperto ricarica la pagina), (6) il CONTROLLO in fondo
+al file (valori attesi scritti lì). Richiede 07, 71, 75, 77, 78, 79, 81 (in produzione; il file si ferma
+se mancano). Nessuna tabella nuova: matrice dei permessi invariata (provata TUTTO OK), registro delle
+azioni già su progetti_tecnici e progetti_tecnici_schede, nessun -REGISTRO-CANCELLAZIONI. CATALOGO
+(lavorazione compartimentazione): campi NUOVI zona_piano (testo), zona_locale (testo, «Locale o
+corridoio»), zona_elemento (menu parete/solaio/controsoffitto/pavimento), zona_orientamento (menu nord,
+nord_est, est, sud_est, sud, sud_ovest, ovest, nord_ovest, nessuno = «— (solaio o pavimento)») e
+attraversamenti (tipo 'elenco': il vincolo lavorazioni_campi_tipo_check ammette 'elenco' per
+pareti_cartongesso E attraversamenti), tutti livello base, non obbligatori, non normativi, non "serve al
+prezzo". classe diventa «Classe di resistenza al fuoco» con ei_30…ei_180, rei_30…rei_180 («EI 30»…) e
+da_definire («Da definire»; resta normativo, obbligatorio e serve al prezzo come prima: per ingegnere e
+titolare "Da definire" ferma l'invio come ogni "da definire", sql/82; il rappresentante non è fermato,
+sql/261). Spenti (attivo = false, dati e etichette restano per leggere le schede vecchie): minuti,
+tipo_attraversamento, dimensioni_foro, posizione. numero_attraversamenti si chiama «Numero
+attraversamenti (si conta dalle righe)». Righe di dati.attraversamenti: {tipo (valori del vecchio menu
+tipo_attraversamento), quanti, unita 'mm'|'cm', diametro (mm) oppure base e altezza (cm), come_sopra
+(true = zona della scheda), piano, locale, elemento, orientamento (zona della riga), nota, misura_testo
+(solo misura di prima non numerica)}. COLONNE NUOVE: progetti_tecnici_schede.copia_prima_312 jsonb
+({dati, dati_commerciali} di prima della migrazione; la scrive solo l'editor SQL: dal sito un update la
+lascia com'era, una scheda nuova nasce null), progetti_tecnici.fonte_rilievo_data date (dal 1950) e
+fonte_rilievo_dettaglio text (fino a 300; chi ha fatto il sopralluogo, quali documenti, chi ha
+dichiarato). TRIGGER NUOVI: trg_progetti_tecnici_schede_attraversamenti (compartimentazione con
+dati.attraversamenti: numero_attraversamenti = somma dei quanti, '' se nessuna riga ha il numero; anche
+da console) e trg_progetti_tecnici_fonte_dettaglio (data e dettaglio li scrivono rappresentante,
+ingegnere e titolare come fonte_rilievo; data non oltre domani, 22023; dettaglio senza spazi ai lati,
+vuoto = null; editor libero). RPC scheda_compartimentazione_attiva() (authenticated; js/151 la usa per
+sapere se c'è sql/312). Funzioni di migrazione compartimentazione_312_classe/_vuoto/_migra (nessun ruolo
+del sito; servono alla prova; le toglie il ROLLBACK). MIGRAZIONE delle schede salvate (dati e
+dati_commerciali, solo quelle con chiavi vecchie e copia_prima_312 vuota: si può rieseguire): classe +
+minuti → una classe (ei/rei + 30-180 → ei_60 ecc.; già nuova = resta; "non_noto" in una delle due =
+non_noto; tutto il resto, minuti «superiore», solo classe senza minuti o valori strani → da_definire).
+Fonti: la voce della classe (se no quella dei minuti) diventa la fonte della classe nuova; il suo valore
+passa alla classe nuova SOLO se classe e minuti avevano la stessa fonte e lo stesso file ed erano
+validi, altrimenti resta quello di prima e la fonte risulta "il dato è cambiato dopo la fonte" (va
+riconfermata: è il caso della scheda di produzione del 10/12, classe da una foto di targhetta e minuti
+da un documento); la voce tiene prima_312 con le due voci di prima e la voce dei minuti si toglie (niente
+fonte persa). Attraversamenti: tipo, numero, foro e posizione di prima → prima riga (foro "80" o "92,5
+mm" → diametro in mm; altrimenti misura_testo col testo com'era, es. "300 × 200"; posizione → nota della
+riga e come_sopra false; numero non numerico → nella nota). Sito: js/151 (riquadro «📍 Zona di
+lavorazione» con la frase composta, righe con «+ Aggiungi attraversamento» e «🗑️ Togli», numero in sola
+lettura, riferimento e data sotto «📜 Fonte del dato» con avviso giallo oltre 5 anni o data nel futuro,
+data e dettaglio della fonte del rilievo nella scheda e nella finestra del progetto di js/17, «👁 Modulo
+di prima» nascosto per la compartimentazione), agganci in js/56 (colonne del progetto in
+apriSchedaMotore), js/17 (salvataggio del progetto, riga «Fonte del rilievo» del dettaglio), js/55
+(etichetta del tipo 'elenco'). A valle (preventivo, copia di Acquisti, PDF per il fornitore e delle
+schede, scheda cantiere js/32, vista dei rilievi del progetto) le righe si leggono come frasi
+(valoreSchedaTecnica: «1) Cavi × 12 · Ø 80 mm · zona: come sopra»), la zona come 4 righe con le
+etichette del catalogo, la fonte con «Rif. … · documento del …». ROLLBACK: 312-...-ROLLBACK.sql (editor,
+contiene drop): schede migrate rimesse dalla copia (se la classe non è cambiata dopo la migrazione,
+altrimenti la classe nuova divisa in classe + minuti), schede nate dopo: classe divisa e prima riga →
+campi vecchi; catalogo, vincolo, colonne, trigger e funzioni come prima (provato: pg_dump dello schema
+identico, dati rimessi uguali). Guide info-ing-36 e info-rap-61 (da aggiungere a index.html con lo
+script). Prove (10/12, copia del database locale): 312-...-PROVA.sql OK (permessi, catalogo, migrazione
+con 8 casi e ripetibile, numero dal database, copia_prima_312 protetta, data e dettaglio per ruolo e data
+futura, rappresentante con classe vecchia rifiutata, riferimento e data tenuti dal trigger delle fonti);
+CONTROLLO come atteso; matrice TUTTO OK; test/scheda-compartimentazione.spec.js TUTTO OK con sql/312
+(1280 e 390 px, titolare e ingegnere) e con COMP_SENZA_SQL=1 dopo il ROLLBACK (scheda e dati salvati
+identici con e senza js/151). Da sapere: test/migrazione-schede-2.spec.js usa i campi di prima della
+compartimentazione (minuti, tipo, foro): sul database di prova con sql/312 va aggiornato.
 Dopo sql/92 (F16.1 prezzo a scaglioni progressivi sul COSTO TOTALE, riserva imprevisti 3% e
 blocco del margine 29% dopo la provvigione; decisioni di Toli E4, E3, E12, G1, G2 e scelte di
 Erika del 03/12/2026; ESEGUITO il 03/12/2026 dall'editor (backup 2026-12-03-160847-pre92,

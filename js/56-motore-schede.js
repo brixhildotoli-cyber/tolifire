@@ -254,7 +254,8 @@ async function apriSchedaMotore(progettoId, famiglia, numero) {
 
   const fonti = await verificaFontiDatiDisponibili(); // F15.5 (sql/79)
   const { data: progetto, error } = await db.from('progetti_tecnici')
-    .select('id,titolo,stato,rappresentante_id,cliente_id,' + (fonti ? 'fonte_rilievo,' : '') +
+    .select('id,titolo,stato,rappresentante_id,cliente_id,' +
+      (fonti ? 'fonte_rilievo,' + (typeof colonneFonteRilievoDettaglio === 'function' ? colonneFonteRilievoDettaglio() : '') : '') + // sql/312: js/151
       'clienti(ragione_sociale,indirizzo,cap,citta,provincia,referente_nome,referente_telefono)')
     .eq('id', progettoId).maybeSingle();
   if (error || !progetto) { toast('Progetto non trovato' + (error ? ': ' + error.message : ''), 'err'); return; }

@@ -58,9 +58,9 @@ const TIPI_CAMPO_LAV = [
   { value: 'foto', label: 'Foto' }
 ];
 // F15.7 (sql/81): righe ripetibili, solo per le pareti in cartongesso della
-// compartimentazione (il database non lo ammette per altri campi): il tipo non
-// si sceglie e non si cambia dalla pagina.
-const TIPO_CAMPO_ELENCO_LAV = { value: 'elenco', label: 'Righe ripetibili (pareti)' };
+// compartimentazione e, con sql/312, per i suoi attraversamenti (il database
+// non lo ammette per altri campi): il tipo non si sceglie e non si cambia dalla pagina.
+const TIPO_CAMPO_ELENCO_LAV = { value: 'elenco', label: 'Righe ripetibili (pareti, attraversamenti)' };
 
 const AZIONI_REGISTRO_LAV = {
   creata: 'Creata', modificata: 'Modificata', attivata: '✅ Attivata', disattivata: '⏸ Disattivata', tolta: '🗑️ Tolta', rimessa: '↩️ Rimessa'
