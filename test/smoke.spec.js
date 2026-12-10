@@ -451,6 +451,14 @@ async function nuovoCliente(page, stato, nome) {
     openNewCli();
     ge('mc1').value = nome; ge('mc3').value = 'Prova';
     ge('mc9').value = 'Creato dallo smoke test automatico (F14.9)';
+    // 10/12: referente e telefono; per il rappresentante anche la sede con via e città (js/09)
+    if (ge('mc4')) ge('mc4').value = 'Referente prova';
+    if (ge('mc5')) ge('mc5').value = '0564 000000';
+    if (ROLE === 'rappresentante' && ge('ns-cit')) {
+      if (ge('ns-nome')) ge('ns-nome').value = 'Sede prova';
+      ge('ns-via').value = 'Via di prova'; ge('ns-cit').value = 'Grosseto';
+      if (ge('ns-prov')) ge('ns-prov').value = 'GR';
+    }
     await saveCli();
     const { data, error } = await db.from('clienti').select('id').eq('ragione_sociale', nome).limit(1);
     if (error) return { errore: 'rilettura: ' + error.message };
