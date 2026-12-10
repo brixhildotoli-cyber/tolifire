@@ -4,6 +4,41 @@ let allegatiProgettoDati = [];
 let salvataggioProgettoInCorso = false;
 let urlAnteprimaProgetto = [];
 
+// 10/12 (lavori sull'interfaccia): cos'è ogni file scelto (computo, sopralluogo,
+// piantina...) e una nota, facoltativi. Niente SQL: finiscono davanti al nome
+// del file salvato («Computo metrico · piano terra — IMG_1234.jpg»), così li
+// vede chiunque apra il progetto. Chiave: nome, dimensione e data del file.
+const TIPI_FILE_PROGETTO = ['Foto del sopralluogo', 'Computo metrico', 'Piantina / planimetria',
+  'Disegno tecnico', 'Documento del cliente', 'Certificato o scheda tecnica', 'Altro'];
+const descrizioniFileProgetto = {};
+function chiaveDescrizioneFileProgetto(file) {
+  return file ? [file.name, file.size, file.lastModified || 0].join('|') : '';
+}
+function segnaDescrizioneFileProgetto(chiave, campo, valore) {
+  const d = descrizioniFileProgetto[chiave] || (descrizioniFileProgetto[chiave] = { tipo: '', nota: '' });
+  d[campo] = String(valore || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+}
+function prefissoDescrizioneFileProgetto(file) {
+  const d = descrizioniFileProgetto[chiaveDescrizioneFileProgetto(file)];
+  if (!d) return '';
+  const parti = [d.tipo, d.nota].filter(Boolean).map(function(x) { return x.replace(/[\/\\]/g, '-'); });
+  return parti.length ? parti.join(' · ') + ' — ' : '';
+}
+function htmlDescrizioneFileProgetto(file) {
+  const k = chiaveDescrizioneFileProgetto(file);
+  const d = descrizioniFileProgetto[k] || { tipo: '', nota: '' };
+  return '<div class="mp-file-descrizione" style="flex:1 1 100%;display:flex;gap:6px;flex-wrap:wrap">' +
+    '<select aria-label="Cos\'è questo file" style="flex:1 1 150px;min-width:0;font-size:12px" data-chiave="' + esc(k) + '" ' +
+      'onchange="segnaDescrizioneFileProgetto(this.dataset.chiave,\'tipo\',this.value)">' +
+      '<option value="">Cos\'è? (facoltativo)</option>' +
+      TIPI_FILE_PROGETTO.map(function(t) { return '<option' + (t === d.tipo ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') +
+    '</select>' +
+    '<input type="text" maxlength="60" aria-label="Nota sul file" placeholder="Nota (es. piano terra, lato nord)" ' +
+      'style="flex:2 1 160px;min-width:0;font-size:12px" value="' + esc(d.nota) + '" data-chiave="' + esc(k) + '" ' +
+      'oninput="segnaDescrizioneFileProgetto(this.dataset.chiave,\'nota\',this.value)">' +
+  '</div>';
+}
+
 // Elenco dei file scelti nella finestra del progetto: con js/70 si sommano,
 // restano sul telefono con la bozza e hanno la ✖; senza, quelli degli input
 // Richiesta di Erika del 24/11: il titolare crea, salva e invia il progetto
@@ -61,7 +96,7 @@ function anteprimaFileProgetto() {
       urlAnteprimaProgetto.push(url);
 
       return `
-        <div class="mp-file-scelto" data-file-scelto="${esc(voce.id || '')}" style="display:flex;align-items:center;gap:9px;padding:8px 10px;margin-top:6px;background:var(--bg);border-radius:var(--rs)">
+        <div class="mp-file-scelto" data-file-scelto="${esc(voce.id || '')}" style="display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:8px 10px;margin-top:6px;background:var(--bg);border-radius:var(--rs)">
           ${
             immagine
               ? `<a href="${url}" target="_blank" rel="noopener">
@@ -84,6 +119,7 @@ function anteprimaFileProgetto() {
           </a>
           ${voce.id ? `<button type="button" class="btn sm" title="Togli questo file" aria-label="Togli ${esc(file.name)}"
             onclick="togliFileSceltoProgetto('${esc(voce.id)}')">✖</button>` : ''}
+          ${htmlDescrizioneFileProgetto(file)}
         </div>
       `;
     }).join('')}
@@ -890,7 +926,10 @@ const authUserId = authData.user.id;
     const file = files[i];
     let caricato;
     try {
-      caricato = await caricaFileNelProgetto(progettoId, authUserId, file, idPersona !== authUserId ? { caricatoDa: idPersona } : {});
+      const opzFile = idPersona !== authUserId ? { caricatoDa: idPersona } : {};
+      const prefissoFile = prefissoDescrizioneFileProgetto(file); // 10/12: cos'è il file e nota
+      if (prefissoFile) opzFile.prefisso = prefissoFile;
+      caricato = await caricaFileNelProgetto(progettoId, authUserId, file, opzFile);
     } catch (e) {
       caricato = { errore: file.name + ': ' + ((e && e.message) || String(e)) };
     }
