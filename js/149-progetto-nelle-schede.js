@@ -118,3 +118,15 @@ if (typeof disegnaSchedaMotore === 'function') {
     return r;
   };
 }
+
+// Un file caricato nel progetto (verifica tecnica, finestra del progetto,
+// foto delle schede, coda offline) fa rileggere il riquadro alla prossima scheda
+if (typeof caricaFileNelProgetto === 'function') {
+  const caricaFileSenzaRilettura = caricaFileNelProgetto;
+  // eslint-disable-next-line no-global-assign
+  caricaFileNelProgetto = async function(progettoId) {
+    const r = await caricaFileSenzaRilettura.apply(this, arguments);
+    try { delete PROGETTO_SCHEDE.cache[progettoId]; } catch (e) { /* niente */ }
+    return r;
+  };
+}
