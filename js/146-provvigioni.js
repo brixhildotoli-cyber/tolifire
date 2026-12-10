@@ -70,7 +70,7 @@ const TIPI_PROVV = {
 };
 
 // Mesi da scegliere: quelli con provvigioni (dal database) più il mese in corso
-function opzioniMesiPV(d, scelto) {
+function opzioniMesiPV(d, scelto, senzaImporti) {
   const mesi = [primoDelMesePV()];
   ((d && d.mesi) || []).forEach(function(m) { if (m && m.mese && mesi.indexOf(m.mese) === -1) mesi.push(m.mese); });
   if (scelto && mesi.indexOf(scelto) === -1) mesi.push(scelto);
@@ -78,7 +78,7 @@ function opzioniMesiPV(d, scelto) {
   return mesi.map(function(m) {
     const t = ((d && d.mesi) || []).find(function(x) { return x.mese === m; });
     return '<option value="' + esc(m) + '"' + (m === scelto ? ' selected' : '') + '>' + esc(mesePV(m)) +
-      (t ? ' · ' + esc(euroPV(t.netto)) : '') + '</option>';
+      (t && !senzaImporti ? ' · ' + esc(euroPV(t.netto)) : '') + '</option>';
   }).join('');
 }
 
@@ -329,6 +329,8 @@ async function decoraProvvigioniFattura(f) {
   if (error) { console.warn('Provvigione della fattura:', error.message); return; }
   if (!data || !data.venditore_id) return; // cliente senza venditore: niente da mostrare
   PROVV.fattura = data;
+  const doppio = ge('mfat-provvigioni'); // due ridisegni veloci: non mettere il riquadro due volte
+  if (doppio) doppio.remove();
   box.insertAdjacentHTML('beforeend', '<div id="mfat-provvigioni" style="margin-top:10px">' + htmlProvvigioniFattura(data) + '</div>');
 }
 
@@ -395,12 +397,15 @@ function htmlProvvigioniRappresentante(d) {
   // in dashboard solo le sue (anche per il capo dei rappresentanti: la dashboard resta sua)
   const mio = (d.venditori || []).find(function(v) { return v.venditore_id === ME.id; }) || { netto: 0, maturato: 0, stornato: 0, righe: [], liquidazione: null };
   const miaDaPagare = (d.da_pagare || []).filter(function(x) { return x.venditore_id === ME.id; });
+  // per il capo dei rappresentanti d.mesi somma anche i seguiti: lì niente importi del mese
+  const gruppo = (d.venditori || []).some(function(v) { return v.venditore_id !== ME.id; }) ||
+    (d.da_pagare || []).some(function(x) { return x.venditore_id !== ME.id; });
   const mesiMiei = d.mesi || [];
   const precedente = mesePrecedentePV();
   const tPrec = mesiMiei.find(function(m) { return m.mese === precedente; });
   let h = '<div class="rap-list-card" style="overflow-wrap:anywhere">' +
     '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
-      '<select id="rap-pv-mese" aria-label="Mese delle provvigioni" style="width:auto;max-width:100%" onchange="caricaProvvigioniRappresentante(this.value)">' + opzioniMesiPV(d, d.mese) + '</select>' +
+      '<select id="rap-pv-mese" aria-label="Mese delle provvigioni" style="width:auto;max-width:100%" onchange="caricaProvvigioniRappresentante(this.value)">' + opzioniMesiPV(d, d.mese, gruppo) + '</select>' +
       '<b style="font-size:16px">' + esc(euroPV(mio.netto)) + '</b></div>' +
     '<div style="font-size:12px;color:var(--m);margin-top:4px">Maturano nel mese in cui il cliente paga: ' + esc(percPV(d.aliquota_manutenzione)) +
       ' sulla manutenzione ordinaria, ' + esc(percPV(d.aliquota_forniture)) + ' su straordinari e forniture, niente sul diritto di uscita.' +
@@ -414,7 +419,7 @@ function htmlProvvigioniRappresentante(d) {
     h += '<div style="font-size:12px;color:var(--m);margin-top:6px">Mese in corso: a fine mese manda la tua fattura al titolare.</div>';
   }
   if (d.mese_in_corso && tPrec && Number(tPrec.netto) > 0 && !miaDaPagare.some(function(x) { return x.mese === precedente; })) {
-    h += '<div class="al2 w" style="font-size:12px;margin-top:6px">Provvigioni di ' + esc(mesePV(precedente)) + ': ' + esc(euroPV(tPrec.netto)) +
+    h += '<div class="al2 w" style="font-size:12px;margin-top:6px">Provvigioni di ' + esc(mesePV(precedente)) + (gruppo ? '' : ': ' + esc(euroPV(tPrec.netto))) +
       '. Se non l\'hai già fatto manda la tua fattura al titolare: si paga a ' + esc(d.giorni_pagamento) + ' giorni dalla data della fattura.</div>';
   }
   miaDaPagare.filter(function(x) { return x.mese !== d.mese; }).forEach(function(x) {
