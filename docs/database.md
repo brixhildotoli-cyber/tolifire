@@ -4849,6 +4849,43 @@ rifiuto senza differenza anche da console, revisione 2 e archivio in sola lettur
 rappresentante, capo tecnico, ingegnere da console 0 righe e 42501; voci del preventivo invariate) con sql/241 e con
 OFFERTE_SENZA_SQL=1 dopo il rollback (riquadro come prima, prezzo unico salvato, nessuna richiesta alle tabelle nuove,
 solo il controllo _attive 404): TUTTO OK. Senza sql/241: tutto come prima.
+F16.12 inserimento rapido dell'offerta del fornitore (js/152-offerte-fornitori-rapide.js, dopo js/150 e prima di
+js/19; NESSUN SQL: usa le tabelle e la RPC salva_offerta_fornitore di sql/241, quindi compare solo DOPO sql/241;
+nessuna tabella o colonna nuova, matrice invariata). renderFornitoriPreventivo avvolta dopo js/148: nella riga
+«📋 Dettaglio per posizione» il bottone «📥 Inserisci offerta» (data-ofv, dopo il bottone di js/148) per Acquisti e
+titolare; finestra m-offerta-fornitore creata da js, campi ofv-... (non ofr- come nel piano: ofr- è già delle righe di
+js/148). Griglia: le posizioni P-xx della richiesta al fornitore (F16.9: schede spuntate in RQ_SEZIONI,
+posizioniRichiestaFornitore di js/73; descrizione = titolo della scheda · ubicazione · misure, quantità, unità pz,
+classe richiesta da dati.classe/rei/classe_resistenza della posizione o della scheda, es. rei_120 → «REI 120») o le righe
+della revisione in vigore; senza posizioni una riga P-01. Per riga: prodotto, codice, quantità, unità, confezione,
+listino + sconto o netto (calcolo di js/148), classe da menu («Come richiesto» = richiesta_classe, EI/REI/E/EW, «Non
+serve» = 'non applicabile', «Altra…»), documento (PDF dell'offerta = documento_allegato_id, libreria =
+documento_certificato_id, «Documento mancante» = documento vuoto + «Documento mancante.» IN TESTA alle note della riga,
+perché il vincolo documento_tipo di sql/241 non ha quel valore) + tipo, conforme sì/no + differenza, spunte dei
+componenti richiesti (campi sì/no per posizione del catalogo e dati della scheda: maniglione, chiudiporta,
+elettromagnete, selettore, oblo, serratura = 'si'): uno non spuntato porta «Sì» a «No» con «Manca: ...»;
+componenti_compresi = nomi spuntati separati da «; ». Bottoni: Stesso sconto a tutte (prompt), Conforme a tutte
+(tranne i componenti mancanti), Incolla da Excel (codice, descrizione, quantità, listino, sconto; tabulazione o «;»,
+intestazione saltata, prima colonna P-xx facoltativa, numeri con la virgola e i punti delle migliaia, «70%»; riempie
+le posizioni vuote in ordine, le altre righe nuove; metodo 'incollata'), ⤵ stesso documento ad altre posizioni
+(prompt), 📚 metti in libreria (fornitori_certificati con codice, prodotto, classe, PDF della riga); in un'altra
+offerta dello STESSO FORNITORE lo stesso codice (maiuscole indifferenti, prima i certificati non scaduti) ripropone
+il certificato. Testata: numero, data, validità (+ presunta), consegna, trasporto + importo, PDF dell'offerta
+(scelto o caricato da qui con caricaPreventivoRicevutoFornitore di js/18b), totale scritto nel PDF; gli altri campi
+della revisione in vigore (IVA, valuta, imballo, a corpo...) si ricopiano uguali. BLOCCHI (solo due): conforme No
+senza differenza (come il database) e totale calcolato (merce, merce + spese o totale) diverso dal totale del PDF di
+oltre 1 € senza il motivo (campo «Perché il totale è diverso dal PDF», salvato nelle note dell'offerta come riga
+«Differenza col PDF: ...»). Avvisi gialli che non bloccano (D2 + regola di Erika): PDF, consegna, validità,
+trasporto, totale del PDF, prezzo, quantità/unità, classe, documento. Dopo il salvataggio, con la spunta «segna
+Risposta ricevuta» (solo se lo stato è da contattare o richiesta inviata), mancaPerRispostaRicevuta di js/18b e poi
+stato 'risposta_ricevuta' (il trigger di sql/100 ricontrolla). O1: classe e conforme sono dati dell'offerta, non
+decisioni. CSS .ofv-* in style.css: a meno di 700 px la griglia diventa schede. Guide info-com-64, info-tit-117.
+Prova test/offerte-fornitori-rapide.spec.js (copia del database con sql/241: 10 posizioni dalla richiesta, 10 righe
+incollate con sconto 70%, P-10 senza maniglione «No», ⤵ e 📚, totale +50 € bloccato, +0,60 € salvato (revisione 1
+'incollata', prezzo offerto = totale, Risposta ricevuta, 6 s), +5 € con motivo salvato; altro preventivo dello stesso
+fornitore: «cod-01» ripropone il certificato; 390 px a schede; titolare con sconto 50; rappresentante senza bottone;
+voci invariate) e con OFFERTE_RAPIDE_SENZA_SQL=1 dopo il ROLLBACK di sql/241 (nessun bottone, nessuna richiesta alle
+tabelle nuove): TUTTO OK il 10/12; test/offerte-strutturate.spec.js con e senza sql/241 ancora TUTTO OK.
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup

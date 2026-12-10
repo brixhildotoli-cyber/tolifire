@@ -1525,3 +1525,30 @@ html.natale #com-greet-data::after, html.natale #ing-greet-data::after { content
 .con-neve{position:relative}
 .con-neve > *:not(.neve-saluto){position:relative;z-index:1}
 @media (prefers-reduced-motion: reduce){.neve-saluto{display:none}}
+
+/* F16.12 (js/152): inserimento rapido dell'offerta del fornitore. Griglia per
+   posizione; a schermo stretto (telefono, 390 px) ogni riga diventa una scheda. */
+.modal.ofv-modal{max-width:1240px}
+.ofv-barra{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0 4px}
+.ofv-scorri{overflow-x:auto}
+.ofv-griglia{width:100%;border-collapse:collapse;font-size:12px}
+.ofv-griglia th{text-align:left;font-size:11px;color:var(--m);padding:4px;border-bottom:1px solid var(--bo);white-space:nowrap}
+.ofv-griglia td{padding:4px;border-bottom:1px solid var(--bo);vertical-align:top;min-width:70px}
+.ofv-griglia td.ofv-richiesto{min-width:150px;max-width:220px;overflow-wrap:anywhere}
+.ofv-griglia input,.ofv-griglia select{font-size:12px;padding:5px 6px;margin-bottom:4px;width:100%;min-width:0;box-sizing:border-box}
+.ofv-griglia .ofv-due{display:flex;gap:4px}
+.ofv-griglia .ofv-due>*{flex:1 1 auto;min-width:0}
+.ofv-griglia .ofv-due>.btn{flex:0 0 auto;width:auto;margin-bottom:4px}
+.ofv-griglia td.ofv-classe{min-width:120px}
+.ofv-griglia td.ofv-documento{min-width:200px}
+.ofv-griglia .ofv-importo{font-size:11px;color:var(--m)}
+.ofv-griglia .ofv-comp{display:flex;gap:4px;align-items:center;font-size:12px;white-space:nowrap}
+@media (max-width:700px){
+  .ofv-scorri{overflow-x:visible}
+  .ofv-griglia thead{display:none}
+  .ofv-griglia,.ofv-griglia tbody,.ofv-griglia tr,.ofv-griglia td{display:block;width:100%;box-sizing:border-box}
+  .ofv-griglia tr{border:1px solid var(--bo);border-radius:8px;padding:8px 10px;margin-top:8px}
+  .ofv-griglia td{border:none;padding:3px 0;min-width:0;max-width:none}
+  .ofv-griglia td.ofv-richiesto{max-width:none}
+  .ofv-griglia td[data-l]:not([data-l=""])::before{content:attr(data-l);display:block;font-size:11px;color:var(--m);font-weight:600}
+}
