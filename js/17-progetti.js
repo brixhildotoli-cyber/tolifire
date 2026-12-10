@@ -687,6 +687,10 @@ function preparaBozzaProgetto(progettoId) {
 // Apertura della finestra: elenco dei file scelti di questa bozza (js/70:
 // anche quelli tenuti sul telefono prima di un ricaricamento della pagina)
 async function apriFileSceltiFinestraProgetto(progettoId) {
+  // 10/12: la chiave della bozza va messa prima di ridisegnare i file ripresi,
+  // perché cos'è e nota di ogni file stanno sotto questa chiave (preparaBozzaProgetto
+  // la rimette uguale subito dopo)
+  chiaveBozzaProgettoAperta = chiaveBozzaProgetto(progettoId, currentCliId);
   if (typeof apriFotoBozzaProgetto === 'function') {
     try { await apriFotoBozzaProgetto(chiaveBozzaProgetto(progettoId, currentCliId)); return; } catch (e) { console.warn('Foto della bozza:', e && e.message); }
   }
