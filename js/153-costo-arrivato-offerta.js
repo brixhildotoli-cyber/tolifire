@@ -397,8 +397,12 @@ if (typeof leggiRigaOfferta === 'function') {
     const cc = ge('ofr-conf-cont-' + i), qm = ge('ofr-qmin-' + i);
     r.confezione_contenuto = cc ? numeroOfferta(cc.value.trim()) : (prima.confezione_contenuto === undefined ? null : prima.confezione_contenuto);
     r.quantita_minima = qm ? numeroOfferta(qm.value.trim()) : (prima.quantita_minima === undefined ? null : prima.quantita_minima);
-    if (Number.isNaN(r.confezione_contenuto)) r.confezione_contenuto = null;
-    if (Number.isNaN(r.quantita_minima)) r.quantita_minima = null;
+    // Testo non numerico, contenuto 0 o negativo, minimo negativo: non si
+    // salvano (il database li rifiuterebbe con un messaggio tecnico); avviso chiaro
+    const scartati = [];
+    if (Number.isNaN(r.confezione_contenuto) || (r.confezione_contenuto !== null && r.confezione_contenuto <= 0)) { if (cc && cc.value.trim()) scartati.push('contenuto della confezione'); r.confezione_contenuto = null; }
+    if (Number.isNaN(r.quantita_minima) || (r.quantita_minima !== null && r.quantita_minima < 0)) { if (qm && qm.value.trim()) scartati.push('quantità minima'); r.quantita_minima = null; }
+    if (scartati.length && typeof toast === 'function') toast('Riga ' + (i + 1) + ': ' + scartati.join(' e ') + ' non valido (serve un numero maggiore di zero): lasciato vuoto', 'err');
     return r;
   };
 }
