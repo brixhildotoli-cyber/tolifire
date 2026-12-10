@@ -384,6 +384,99 @@ if (
 // riaprendo lo stesso progetto (o "Nuovo progetto" sullo stesso cliente)
 // il testo torna. Si cancella quando il progetto viene salvato. Le foto e i
 // file scelti li tiene sul telefono js/70 (stessa chiave della bozza).
+// ── Materiali del progetto (10/12, lavori in più sull'interfaccia) ─────────
+// Ogni materiale è una macrocategoria scelta dal menu più la tipologia scritta
+// a mano (es. "Viteria e fissaggi" → "viti a stella"). Si salvano nello stesso
+// campo di prima (materiali_note), una riga per materiale "Categoria: tipologia":
+// nessun cambio al database e i testi vecchi si riaprono così come sono.
+const MACROCATEGORIE_MATERIALI = [
+  'Porte REI e tagliafuoco',
+  'Maniglioni, chiudiporta e accessori porte',
+  'Estintori',
+  'Idranti, naspi e manichette',
+  'Luci di emergenza',
+  'Rivelazione incendi',
+  'Sprinkler e spegnimento',
+  'Compartimentazione e sigillature',
+  'Protezione delle strutture (vernici, intonaci)',
+  'Segnaletica e cartelli',
+  'Viteria e fissaggi',
+  'Materiale edile (cartongesso, malte)',
+  'Altro'
+];
+
+function leggiRigheMaterialiProgetto(testo) {
+  const righe = [];
+  String(testo || '').split(/\r?\n/).forEach(function(linea) {
+    const t = linea.trim();
+    if (!t) return;
+    const m = t.match(/^([^:]+):\s*(.*)$/);
+    if (m && MACROCATEGORIE_MATERIALI.indexOf(m[1].trim()) >= 0) {
+      righe.push({ categoria: m[1].trim(), tipologia: m[2] });
+    } else {
+      righe.push({ categoria: '', tipologia: t });
+    }
+  });
+  return righe;
+}
+
+function scriviMaterialiProgetto() {
+  const box = ge('mp-materiali-righe');
+  const campo = ge('mp-materiali');
+  if (!box || !campo) return;
+  const linee = [];
+  box.querySelectorAll('.mp-mat-riga').forEach(function(r) {
+    const cat = r.querySelector('select').value;
+    const tip = r.querySelector('input').value.replace(/[\r\n]+/g, ' ').trim();
+    if (cat && tip) linee.push(cat + ': ' + tip);
+    else if (cat) linee.push(cat + ':');
+    else if (tip) linee.push(tip);
+  });
+  const nuovo = linee.join('\n');
+  if (campo.value !== nuovo) {
+    campo.value = nuovo;
+    campo.dispatchEvent(new Event('input')); // bozza automatica come prima
+  }
+}
+
+function htmlRigaMaterialeProgetto(r) {
+  const opzioni = '<option value="">Scegli la categoria…</option>' +
+    MACROCATEGORIE_MATERIALI.map(function(c) {
+      return '<option value="' + esc(c) + '"' + (c === r.categoria ? ' selected' : '') + '>' + esc(c) + '</option>';
+    }).join('');
+  return '<div class="mp-mat-riga card" style="padding:8px;margin-bottom:8px;position:relative">' +
+    '<button type="button" class="btn sm" title="Togli questo materiale" style="position:absolute;top:6px;right:6px" onclick="togliRigaMaterialeProgetto(this)">✕</button>' +
+    '<select style="margin-bottom:6px;max-width:calc(100% - 44px)" onchange="scriviMaterialiProgetto()">' + opzioni + '</select>' +
+    '<input type="text" placeholder="Tipologia del prodotto (es. viti a stella, 4 porte REI 120 a 2 ante)" value="' + esc(r.tipologia || '') + '" oninput="scriviMaterialiProgetto()">' +
+    '</div>';
+}
+
+// Chiamata da preparaBozzaProgetto, dopo che mp-materiali è stato riempito
+function disegnaMaterialiProgetto() {
+  const box = ge('mp-materiali-righe');
+  if (!box) return;
+  const righe = leggiRigheMaterialiProgetto(v('mp-materiali'));
+  if (!righe.length) righe.push({ categoria: '', tipologia: '' });
+  box.innerHTML = righe.map(htmlRigaMaterialeProgetto).join('');
+}
+
+function aggiungiRigaMaterialeProgetto() {
+  const box = ge('mp-materiali-righe');
+  if (!box) return;
+  box.insertAdjacentHTML('beforeend', htmlRigaMaterialeProgetto({ categoria: '', tipologia: '' }));
+  const sel = box.lastElementChild && box.lastElementChild.querySelector('select');
+  if (sel) sel.focus();
+}
+
+function togliRigaMaterialeProgetto(btn) {
+  const riga = btn && btn.closest('.mp-mat-riga');
+  const box = ge('mp-materiali-righe');
+  if (!riga || !box) return;
+  riga.remove();
+  if (!box.querySelector('.mp-mat-riga')) aggiungiRigaMaterialeProgetto();
+  scriviMaterialiProgetto();
+}
+
 const CAMPI_BOZZA_PROGETTO = ['mp-titolo', 'mp-tipologia', 'mp-descrizione', 'mp-materiali', 'mp-importo', 'mp-fonte-rilievo'];
 let chiaveBozzaProgettoAperta = null;
 let timerBozzaProgetto = null;
@@ -469,12 +562,13 @@ function preparaBozzaProgetto(progettoId) {
   });
 
   const bozza = leggiBozzaProgetto(chiaveBozzaProgettoAperta);
-  if (!bozza || !bozza.valori) return;
+  if (!bozza || !bozza.valori) { disegnaMaterialiProgetto(); return; }
 
   CAMPI_BOZZA_PROGETTO.forEach(function(id) {
     const el = ge(id);
     if (el && bozza.valori[id] !== undefined) el.value = bozza.valori[id];
   });
+  disegnaMaterialiProgetto();
   if (typeof aggiornaAvvisoImportoProgetto === 'function') aggiornaAvvisoImportoProgetto();
 
   if (nota) {

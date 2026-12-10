@@ -13293,9 +13293,11 @@
 
     <div class="f">
       <label>Materiali necessari (facoltativo)</label>
-      <textarea id="mp-materiali"
-        placeholder="Es. 4 porte REI 120, maniglioni antipanico, chiudiporta...">
-      </textarea>
+      <!-- 10/12 (lavori in più sull'interfaccia): una riga per materiale, macrocategoria
+           dal menu e tipologia scritta sotto; js/17 le scrive in mp-materiali (nascosto) -->
+      <div id="mp-materiali-righe"></div>
+      <button type="button" class="btn sm" onclick="aggiungiRigaMaterialeProgetto()">+ Aggiungi materiale</button>
+      <textarea id="mp-materiali" style="display:none"></textarea>
     </div>
 
     <div class="f" id="mp-importo-box" style="display:none">
