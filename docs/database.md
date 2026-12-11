@@ -45,6 +45,8 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
   bozza/attivo/ritirato, righe jsonb con formula, condizione, arrotondamento, obbligatoria; formule controllate al
   salvataggio sui codici di lavorazioni_campi; scrivono titolare e ingegnere, attiva solo il titolare; vedi "Dopo sql/319")
   (dopo sql/320, F16.21, DA ESEGUIRE: Acquisti legge SOLO i modelli attivi per generare le voci; vedi "Dopo sql/320")
+  (lavorazioni: dopo sql/321, F16.22, DA ESEGUIRE, colonne responsabile_modello e modello_entro e RPC
+  lavorazioni_senza_modello: regola di transizione delle lavorazioni senza modello attivo; vedi "Dopo sql/321")
 - progetti_tecnici, progetti_tecnici_allegati, progetti_tecnici_fornitori,
   progetti_tecnici_schede, progetti_tecnici_storico
 - fornitori, fornitore_tipologie, preventivi_fornitori (offerte/richieste
@@ -5290,6 +5292,36 @@ smoke test 9 ruoli TUTTO OK con 320. soluzioni-preventivo.spec.js: «1a» fallis
 sulla copia con 316, non dipende da questo lavoro. ROLLBACK: 320-genera-voci-dai-modelli-ROLLBACK.sql (editor: drop
 della policy e dell'RPC, delete dei soli modelli di partenza ancora in bozza; voci già generate e modello_versione
 restano).
+Dopo sql/321 (F16.22 regola di transizione: lavorazione senza modello; il piano riservava sql/107 e js/58, numeri
+cambiati, piano F16 del 03/12 con i vincoli di Erika: «obbligatorio» = SOLO AVVISO, nessun campo o passaggio nuovo per
+Acquisti; DA ESEGUIRE: preparato e provato l'11/12 su una copia del database locale con 316-320; in produzione DOPO
+sql/319 (il file si ferma da solo se manca), dopo il backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI:
+sql/321"; il file NON ha drop né cancellazioni (anche dal server MCP); CONTROLLO in fondo (atteso colonne 2, vincolo 1,
+trigger 1, scritti 0, rpc true, attiva true, anon false, policy 3, lavorazioni e modelli attivi = anteprima)); richiede
+07, 71, 75 (eseguiti) e 319; NON richiede 316, 317, 318, 320. Nessuna tabella nuova, nessuna policy nuova: MATRICE
+INVARIATA; registro della lavorazione (trg_lavorazioni_dopo) e registro delle azioni già sulla tabella, nessun
+-REGISTRO-CANCELLAZIONI. COLONNE NUOVE di lavorazioni (vuote): responsabile_modello (ingegnere | titolare, vincolo
+lavorazioni_responsabile_modello_check) e modello_entro date (entro quando il modello di preventivo deve essere attivo);
+le scrive SOLO il titolare (e l'informatico): trigger trg_lavorazioni_scadenza_modello (BEFORE INSERT OR UPDATE, 42501
+all'ingegnere e agli altri ruoli dal sito se cambiano; editor SQL libero, come sql/75); la versione della lavorazione
+NON sale. RPC lavorazioni_senza_modello() (security definer; titolare, commerciale, ingegnere, gli altri 42501):
+lavorazioni attive, esclusa «comune», senza modello attivo e con almeno un campo da formula (numero, menu, si/no,
+testo) o con responsabile o data; restituisce lavorazione_id, codice, nome, responsabile_modello, modello_entro
+(serve perché Acquisti legge solo i modelli attivi). RPC lavorazioni_senza_modello_attiva() -> true (authenticated,
+anon no). Sito: js/161-lavorazione-senza-modello.js (dopo js/160): bollino giallo «🏷️ Senza modello» nell'editor
+delle voci (Acquisti e titolare) con le lavorazioni del preventivo (famiglie delle schede del progetto, tipologia del
+progetto) senza modello attivo, chi lo prepara, entro quando, «in ritardo»; PDF e due invii: NESSUN messaggio nuovo,
+gli avvisi che ci sono (voci obbligatorie e noli di js/157-158, giorni squadra di js/137) cominciano con «🏷️
+Preventivo senza modello (…)…» (avvolte avvisoVociObbligatoriePrimaInvio e avvisoGiorniSquadraPrimaInvio); Modelli
+di preventivo (js/159, titolare e ingegnere): riquadro «⏳ Lavorazioni senza modello attivo» (titolare: «Chi prepara il
+modello», «Modello attivo entro», 💾 Salva; ingegnere sola lettura; listaCorta 5); «Cosa tocca a me» e pagina
+Decisioni: fonte modelli-in-ritardo (titolare, rossa: data passata e modello non attivo) e modelli-da-preparare
+(ingegnere o titolare responsabile con la data; rossa se passata). La riga nel report del venerdì: con F24.2 (il report
+non c'è). La regola del piano «voci a mano solo dentro i gruppi delle posizioni» è un consiglio nel bollino, non un
+controllo (vincoli di Erika). Senza sql/321: una sola richiesta (404 di lavorazioni_senza_modello_attiva) per
+titolare, Acquisti e ingegnere; editor, avvisi, modelli e «Cosa tocca a me» identici. Guide info-com-72, info-tit-126,
+info-ing-39. ROLLBACK: 321-regola-transizione-lavorazione-senza-modello-ROLLBACK.sql (editor: drop delle RPC, del
+trigger e delle due colonne; si perdono responsabile e data).
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup

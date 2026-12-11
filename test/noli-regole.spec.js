@@ -335,7 +335,7 @@ const salva = async s => { const ok = await s.page.evaluate(async () => await sa
 // testo dell'editor SENZA i riquadri delle voci obbligatorie e dei noli
 const editorSenzaRiquadri = s => s.page.evaluate(() => {
   const b = document.querySelector('#pvd-costi-content').cloneNode(true);
-  b.querySelectorAll('#pvv-voci-obbl, .vob-segno, #pvv-noli').forEach(x => x.remove());
+  b.querySelectorAll('#pvv-voci-obbl, .vob-segno, #pvv-noli, #pvv-senza-modello').forEach(x => x.remove());
   document.body.appendChild(b); b.style.position = 'absolute'; b.style.left = '-5000px';
   const t = b.innerText.replace(/\s+/g, ' ').trim(); b.remove(); return t;
 });

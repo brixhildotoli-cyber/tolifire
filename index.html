@@ -4992,6 +4992,21 @@
       </div>
       <div class="al2 w">Le voci scritte a mano non vengono mai cambiate né tolte da sole. Il modello lo scrive e lo attiva il titolare: tu lo usi, non lo cambi. Se cambi la descrizione di una voce generata, rigenerando la riconosce come «stessa riga, descrizione cambiata a mano» (la tua descrizione resta); se nel gruppo ce n'è più d'una, la riga nuova parte non spuntata con «forse è già nel preventivo come “…”»: controlla prima di spuntarla.</div>
       <div class="al2 i">Totali e PDF non cambiano finché non applichi e salvi. Il preventivo ricorda la versione del modello usata: se il titolare attiva una versione nuova, i preventivi già fatti restano come sono. Fino all'aggiornamento del database il bottone non compare e tutto funziona come prima.</div>
+      <h4 id="info-com-72">72. 🏷️ Preventivo senza modello (regola temporanea)</h4>
+      <p>
+        Finché una lavorazione (es. compartimentazione con le pareti in cartongesso) non ha un <b>modello di preventivo attivo</b>, le voci si scrivono a mano come oggi. Nell'editor <b>Voci e PDF per il cliente</b> lo dice il bollino giallo <b>🏷️ Senza modello</b>, con la lavorazione, chi prepara il modello ed entro quando.
+      </p>
+      <ul>
+        <li>Scrivi le voci a mano, meglio dentro i <b>gruppi delle posizioni</b> (P-01, P-02...): le voci nuove sono già segnate «Manuale (nessun modello)».</li>
+        <li>Non devono mancare <b>trasporto</b>, <b>documentazione</b>, <b>giorni squadra</b> e la <b>risposta sui noli</b>: prima di <b>📄 Genera PDF cliente</b> e dell'invio, se manca qualcosa, compare l'avviso di sempre, che comincia con «🏷️ Preventivo senza modello…».</li>
+        <li>Non è un passaggio in più: nessun campo nuovo, nessun bottone da premere. Quando il titolare attiva il modello il bollino sparisce e puoi usare <b>🧮 Genera voci dal modello</b>.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Preventivo di compartimentazione con il bollino «🏷️ Senza modello: <b>Compartimentazione</b> (modello entro il 31/01, lo prepara l'ingegnere)». Scrivi pareti, sigillature e posa a mano, aggiungi trasporto e dichiarazione di corretta posa dal riquadro 📌, rispondi «Nolo necessario?» nel riquadro 🏗️ e salvi: il PDF parte senza avvisi.
+      </div>
+      <div class="al2 w">L'avviso non blocca: <b>OK</b> = vai avanti lo stesso, <b>Annulla</b> = torni a completare. Se non manca niente, nessun messaggio.</div>
+      <div class="al2 i">Fino all'aggiornamento del database il bollino non compare e tutto funziona come prima.</div>
 
 <h4>Checklist prima dell’invio</h4>
 
@@ -8445,6 +8460,21 @@
       </div>
       <div class="al2 w">Decisione da confermare: Acquisti legge <b>solo i modelli attivi</b> e non li scrive. «Presidi manutenzione» non ha ancora un modello: la lavorazione non ha campi per le formule.</div>
       <div class="al2 i">Fino all'aggiornamento del database il bottone non compare e tutto funziona come prima.</div>
+      <h4 id="info-tit-126">126. ⏳ Lavorazioni senza modello: chi lo prepara ed entro quando</h4>
+      <p>
+        Finché una lavorazione non ha un <b>modello di preventivo attivo</b>, i suoi preventivi si scrivono a mano: è una regola <b>temporanea</b>, non un modo per saltare il modello. Nei <b>🧮 Modelli di preventivo</b> (Impostazioni o Verifiche tecniche), in alto, il riquadro <b>⏳ Lavorazioni senza modello attivo</b> le elenca tutte.
+      </p>
+      <ul>
+        <li>Per ogni lavorazione scegli <b>Chi prepara il modello</b> (Ingegnere o Titolare) e <b>Modello attivo entro</b> (la data), poi <b>💾 Salva</b>. Solo tu puoi cambiarli: l'ingegnere li legge.</li>
+        <li>Passata la data, finché il modello non è <b>✅ Attivo</b>, in <b>Cosa tocca a me</b> e nella pagina <b>⚖️ Decisioni</b> compare in rosso «🧮 Modelli di preventivo in ritardo» con le lavorazioni; <b>Apri</b> porta ai modelli. Se il modello lo prepari tu, prima della data vedi «Modelli di preventivo da preparare».</li>
+        <li>Nell'editor del preventivo tu e Acquisti vedete il bollino <b>🏷️ Senza modello</b>; prima di PDF e invio restano gli avvisi di sempre (voci obbligatorie con trasporto e documentazione, giorni squadra, noli, margine), con in testa la riga «🏷️ Preventivo senza modello…».</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Compartimentazione: «Chi prepara il modello» Ingegnere, «Modello attivo entro» 31/01. L'ingegnere vede «Modelli di preventivo da preparare». Il 1° febbraio, se il modello non è ancora attivo, in Decisioni trovi «🧮 Modelli di preventivo in ritardo: Compartimentazione entro il 31/01». Attivi il modello e la riga sparisce.
+      </div>
+      <div class="al2 w">Nessun blocco per Acquisti: gli «obbligatori» del piano sono solo avvisi (OK = vado avanti). La riga nel report del venerdì arriverà con il report.</div>
+      <div class="al2 i">Fino all'aggiornamento del database il riquadro e le righe non compaiono e tutto funziona come prima.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -10388,6 +10418,20 @@
       </div>
       <div class="al2 w">Una formula con un campo che non c'è (es. <code>larghezzza</code>) o con un'istruzione non ammessa (es. <code>eval(...)</code>) non si salva: la rifiuta anche il database.</div>
       <div class="al2 i">Fino all'aggiornamento del database il bottone 🧮 non compare.</div>
+      <h4 id="info-ing-39">39. ⏳ Modelli da preparare entro una data</h4>
+      <p>
+        Finché una lavorazione non ha un modello attivo, i preventivi si scrivono a mano. Il titolare decide <b>chi prepara il modello</b> e <b>entro quando</b> deve essere attivo: lo vedi in <b>🧮 Modelli di preventivo</b>, nel riquadro in alto <b>⏳ Lavorazioni senza modello attivo</b> (sola lettura).
+      </p>
+      <ul>
+        <li>Se tocca a te, in <b>Cosa tocca a me</b> compare «🧮 Modelli di preventivo da preparare» con la lavorazione e la data; diventa rossa se la data è passata.</li>
+        <li>Prepara la bozza (vedi la sezione 38) e segnalala al titolare: quando la <b>attiva</b> la riga sparisce.</li>
+        <li>Data e responsabile li cambia solo il titolare: se provi a cambiarli li rifiuta anche il database.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        «🧮 Modelli di preventivo da preparare: Compartimentazione entro il 31/01». Apri, scrivi il modello in bozza con <b>🧪 Prova su una posizione</b>, avvisi il titolare che lo attiva.
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database il riquadro e la riga non compaiono.</div>
 
 <h4>Checklist veloce prima di chiudere la giornata</h4>
 
@@ -14627,6 +14671,7 @@
 <script defer src="js/158-noli-regole.js?v=202612111524"></script>
 <script defer src="js/159-modelli-preventivo.js?v=202612111524"></script>
 <script defer src="js/160-genera-voci-modello.js?v=202612111524"></script>
+<script defer src="js/161-lavorazione-senza-modello.js?v=202612111524"></script>
 <script defer src="js/19-init.js?v=202612111524"></script>
 
 

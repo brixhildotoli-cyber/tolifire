@@ -344,7 +344,7 @@ async function scriviQuantita(s, indice, valore) {
 // testo dell'editor SENZA il riquadro e i segni delle voci obbligatorie
 const editorSenzaObbl = s => s.page.evaluate(() => {
   const b = document.querySelector('#pvd-costi-content').cloneNode(true);
-  b.querySelectorAll('#pvv-voci-obbl, .vob-segno').forEach(x => x.remove());
+  b.querySelectorAll('#pvv-voci-obbl, .vob-segno, #pvv-senza-modello').forEach(x => x.remove());
   document.body.appendChild(b); b.style.position = 'absolute'; b.style.left = '-5000px';
   const t = b.innerText.replace(/\s+/g, ' ').trim(); b.remove(); return t;
 });
