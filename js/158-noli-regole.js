@@ -144,9 +144,15 @@ function numeriDatoNolo(campo, valore, daPosizione) {
       out.push(altezza ? (daPosizione || v > 20 ? v / 100 : v) : v);
       return;
     }
+    // Altezza scritta a testo («soffitto 3 m», «12 rilevatori»): contano solo
+    // i numeri con l'unità; un numero da solo («450») segue la regola di sopra.
+    // «3m50» = 3,5 m. (Nota del controllo dell'11/12: niente falsi avvisi.)
+    let testo = String(v).trim();
+    const soloNumero = /^\d+(?:[.,]\d+)?$/.test(testo);
+    if (altezza) testo = testo.replace(/(\d+)\s*m\s*(\d{2})(?!\d)/gi, '$1.$2 m');
     const re = /(\d+(?:[.,]\d+)?)\s*(cm|mm|mt|metri|m|kg)?(?![a-zà-ù])/gi;
     let m;
-    while ((m = re.exec(String(v))) !== null) {
+    while ((m = re.exec(testo)) !== null) {
       const n = numeroNolo(m[1]);
       if (n === null) continue;
       const u = String(m[2] || '').toLowerCase();
@@ -154,7 +160,7 @@ function numeriDatoNolo(campo, valore, daPosizione) {
       if (u === 'cm') out.push(n / 100);
       else if (u === 'mm') out.push(n / 1000);
       else if (u === 'm' || u === 'mt' || u === 'metri') out.push(n);
-      else out.push(daPosizione || n > 20 ? n / 100 : n);
+      else if (soloNumero) out.push(daPosizione || n > 20 ? n / 100 : n);
     }
   });
   return out;
