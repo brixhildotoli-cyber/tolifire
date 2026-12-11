@@ -1461,6 +1461,12 @@ const inseritoDa = autore
       ? ' · Prossimo: ' + fd(p.data_prossimo_contatto)
       : '';
 
+    // Data in cui il lead è stato inserito (richiesta di Erika dell'11/12):
+    // giorno italiano, anche per gli inserimenti vicini alla mezzanotte
+    const dataInserimentoLead = c.creato_il
+      ? new Date(c.creato_il).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Rome' })
+      : '';
+
     const valore = p && p.valore_stimato
       ? ' · € ' + Number(p.valore_stimato).toLocaleString('it-IT')
       : '';
@@ -1517,7 +1523,7 @@ const riepilogoProgetti = (
     </div>
 
     <div style="font-size:12px;color:var(--m);margin-top:8px">
-      🎯 Fonte: ${esc(fonte)}
+      ${dataInserimentoLead ? '📅 Inserito il ' + esc(dataInserimentoLead) + ' · ' : ''}🎯 Fonte: ${esc(fonte)}
       ${richiamo}
       ${valore}
     </div>
