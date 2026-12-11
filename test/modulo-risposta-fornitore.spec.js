@@ -10,7 +10,7 @@
 //  3. Acquisti (commerciale) a 390 px: bottoni «📊 Scarica modulo di
 //     risposta (Excel)» e «✉️ Copia testo della mail» accanto al PDF, dentro
 //     lo schermo; PDF con 10 P-xx descritte dal testo standard, colonne
-//     Unità/Classe/Componenti, «Luogo dei lavori: Roma (RM)», SENZA nome del
+//     Unità/Classe/Componenti, PDF come prima (indirizzo, referente e telefono: decisione dell'11/12), SENZA nome del
 //     cliente, indirizzo dei lavori, referente e telefono; modulo Excel con 4
 //     fogli (Posizioni con 10 righe, colonne nostre bloccate e del fornitore
 //     sbloccate, menu S/N; Voci in più; Condizioni; _id nascosto con id,
@@ -493,11 +493,13 @@ function codiceAtteso(id, rev, codici) {
     // PDF
     const pdf = await generaPdf(s, sel);
     const nel = x => pdf.testo.includes(x);
-    const segreti = ['Via Segretissima', 'Referentino', '3339988776', cliente].filter(x => x && nel(x));
-    if (segreti.length) KO('PDF con dati del cliente: ' + segreti.join(', '));
-    else righe.push('PDF: niente nome del cliente («' + cliente + '»), indirizzo dei lavori, referente, telefono');
-    if (!nel('Luogo dei lavori: Roma (RM)')) KO('PDF senza «Luogo dei lavori: Roma (RM)»');
-    else righe.push('PDF: «Luogo dei lavori: Roma (RM)»');
+    // Decisione di Erika dell'11/12: il PDF resta come prima (indirizzo dei
+    // lavori, referente e telefono ci sono; il nome del cliente non c'era già)
+    const mancanti = ['Via Segretissima', 'Referentino', '3339988776'].filter(x => !nel(x));
+    if (mancanti.length) KO('PDF senza i dati di prima: ' + mancanti.join(', '));
+    else righe.push('PDF come prima: indirizzo dei lavori, referente e telefono presenti');
+    if (cliente && nel(cliente)) KO('PDF con il nome del cliente');
+    if (nel('Luogo dei lavori:')) KO('PDF con la riga «Luogo dei lavori:» tolta l\'11/12');
     const pIn = Array.from({ length: 10 }, (_, i) => 'P-' + String(i + 1).padStart(2, '0')).filter(x => !nel(x));
     if (SENZA_SQL) {
       if (!nel('Altri dati') || nel('Componenti richiesti') || pIn.length) KO('senza sql/315 PDF non come prima: ' + pIn.join(','));
@@ -566,8 +568,8 @@ function codiceAtteso(id, rev, codici) {
       psqlAdmin("update public.lavorazioni set testo_standard_richiesta = null where codice = 'porte_rei'");
       await s.page.evaluate(async () => { await caricaCatalogoLavorazioni(true); });
       const pdf2 = await generaPdf(s, sel);
-      if (!pdf2.testo.includes('Altri dati') || pdf2.testo.includes('Componenti richiesti') || pdf2.testo.includes('Referentino')) KO('senza testo standard il PDF non è quello di prima');
-      else righe.push('lavorazione senza testo standard: PDF con la tabella di prima (Ubicazione, Misure, Altri dati), dati del cliente sempre fuori');
+      if (!pdf2.testo.includes('Altri dati') || pdf2.testo.includes('Componenti richiesti') || !pdf2.testo.includes('Referentino')) KO('senza testo standard il PDF non è quello di prima');
+      else righe.push('lavorazione senza testo standard: PDF con la tabella di prima (Ubicazione, Misure, Altri dati), indirizzo e referente come prima');
       psqlAdmin(`update public.lavorazioni set testo_standard_richiesta = ${q(TESTO_STD)} where codice = 'porte_rei'`);
     }
     await chiudi(s);

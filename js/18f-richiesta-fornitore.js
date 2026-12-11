@@ -242,9 +242,6 @@ async function generaRichiestaQuotazionePDF(selezioneId) {
   const prodottoRichiesto = typeof datiPdfRichiestaProdotto === 'function'
     ? await datiPdfRichiestaProdotto(selezioneId) : { righe: [], tipoRichiesta: null };
   if (prodottoRichiesto.tipoRichiesta) prezzoIndicativo = prodottoRichiesto.tipoRichiesta === 'indicativa';
-  // F16.14 (js/155): del cliente al fornitore va solo il comune (e la provincia) dei lavori
-  const luogoLavori = typeof luogoLavoriRichiestaFornitore === 'function'
-    ? await luogoLavoriRichiestaFornitore(preventivo.progetto_tecnico_id) : '';
 
     const idsAllegati = Array.isArray(selezione.allegati_progetto_ids)
     ? selezione.allegati_progetto_ids
@@ -421,8 +418,6 @@ pdfDaInserire = (allegati || []).filter(function(file) {
     'Tipologia: ' +
     (selezione.tipologia || progetto.tipologia || 'Da definire')
   );
-
-  if (luogoLavori) testo('Luogo dei lavori: ' + luogoLavori);
 
   testo(
     'Si richiede quotazione per fornitura, disponibilità, tempi di consegna e condizioni applicabili.'

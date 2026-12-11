@@ -14,12 +14,9 @@
 //    Descrizione, Q.tà, Unità, Classe, Componenti richiesti) e nel modulo
 //    Excel. Lavorazione senza testo (o sql/315 non eseguito) = descrizione e
 //    tabella di oggi.
-// 2. NIENTE DATI DEL CLIENTE NEL PDF: i campi del luogo dei lavori e del
-//    referente (indirizzo_lavori, referente_lavori, telefono_referente,
-//    sede_id) non vanno più al fornitore (campoInternoRichiestaFornitore di
-//    js/73 avvolta); al loro posto «Luogo dei lavori: Comune (PR)» (comune e
-//    provincia della sede scelta nelle schede o letti dall'indirizzo dei
-//    lavori). Nome e indirizzo del cliente non c'erano già.
+// 2. DATI DEL CLIENTE NEL PDF: decisione di Erika dell'11/12, il PDF resta
+//    come prima (indirizzo dei lavori, referente, telefono). Solo i
+//    segnaposto del testo standard non li riportano (campoNonAlFornitore).
 // 3. MODULO DI RISPOSTA: accanto a «📄 Genera PDF richiesta» il bottone
 //    «📊 Scarica modulo di risposta (Excel)» (SheetJS di js/00): fogli
 //    «Posizioni» (colonne nostre bloccate, colonne gialle del fornitore),
@@ -93,6 +90,10 @@ function componentiPosizioneRichiesta(pos, scheda) {
 
 function campoNonAlFornitore(scheda, chiave) {
   if (CHIAVI_CLIENTE_RICHIESTA.indexOf(chiave) >= 0) return true;
+  // note e campi 🎓 dell'ingegnere mai al fornitore, anche con la copia di Acquisti
+  if (chiave === 'note_calcolo' || chiave === 'note_tecniche') return true;
+  const cc = typeof campoCatalogoPdfSchede === 'function' && scheda ? campoCatalogoPdfSchede(scheda.famiglia, chiave) : null;
+  if (cc && cc.livello === 'ingegnere') return true;
   return typeof campoInternoRichiestaFornitore === 'function' && campoInternoRichiestaFornitore(scheda, chiave);
 }
 
@@ -123,7 +124,7 @@ function valoreSegnapostoRichiesta(chiave, pos, scheda) {
 function descrizioneStandardPosizione(modello, pos, scheda) {
   return String(modello || '')
     .replace(/\{\s*([a-z0-9_]+)\s*\}/gi, function(m, k) { return valoreSegnapostoRichiesta(k.toLowerCase(), pos, scheda) || '—'; })
-    .replace(/[ \t]+/g, ' ').replace(/ +([,.;:])/g, '$1').trim().slice(0, 2000);
+    .replace(/\s*\r?\n\s*/g, ' ').replace(/[ \t]+/g, ' ').replace(/ +([,.;:])/g, '$1').trim().slice(0, 2000);
 }
 
 // Descrizione di oggi (come js/152): scheda · ubicazione · misure
@@ -179,54 +180,11 @@ function tabellaPosizioniStandardRichiesta(doc, y, margine, scheda, sue) {
   return doc.lastAutoTable.finalY + 6;
 }
 
-// ── 2. Niente dati del cliente nel PDF della richiesta ───────────────────
-if (typeof campoInternoRichiestaFornitore === 'function') {
-  const campoInternoRichiestaFornitoreSenzaCliente = campoInternoRichiestaFornitore;
-  // eslint-disable-next-line no-global-assign
-  campoInternoRichiestaFornitore = function(scheda, chiave) {
-    if (CHIAVI_CLIENTE_RICHIESTA.indexOf(chiave) >= 0) return true;
-    return campoInternoRichiestaFornitoreSenzaCliente.apply(this, arguments);
-  };
-}
-
-function comuneProvinciaRichiesta(citta, provincia) {
-  const c = String(citta || '').trim();
-  if (!c) return '';
-  const p = String(provincia || '').trim().toUpperCase();
-  return c + (p ? ' (' + p + ')' : '');
-}
-
-// "Magazzino – Via Roma 1, 00100 Roma (RM)" -> "Roma (RM)"
-function comuneDaIndirizzoRichiesta(testo) {
-  const t = String(testo || '').trim();
-  if (!t) return '';
-  const m = /(?:^|,)\s*(?:\d{5}\s+)?([A-Za-zÀ-ÿ'’.\- ]{2,60}?)\s*\(([A-Za-z]{2})\)\s*$/.exec(t);
-  return m ? comuneProvinciaRichiesta(m[1], m[2]) : '';
-}
-
-// Comune e provincia dei lavori (da sede scelta o indirizzo dei lavori delle
-// schede del progetto, blocco comune compreso); '' se non si sa
-async function luogoLavoriRichiestaFornitore(progettoId) {
-  if (!progettoId) return '';
-  try {
-    const { data, error } = await db.from('progetti_tecnici_schede').select('famiglia, dati').eq('progetto_tecnico_id', progettoId);
-    if (error) return '';
-    const dati = (data || []).map(function(s) { return s.dati || {}; });
-    const conSede = dati.find(function(d) { return d.sede_id; });
-    if (conSede) {
-      const { data: sede } = await db.from('sedi_cliente').select('citta, provincia').eq('id', conSede.sede_id).maybeSingle();
-      const t = sede ? comuneProvinciaRichiesta(sede.citta, sede.provincia) : '';
-      if (t) return t;
-    }
-    for (const d of dati) {
-      const t = comuneDaIndirizzoRichiesta(d.indirizzo_lavori);
-      if (t) return t;
-    }
-  } catch (e) {
-    console.warn('Luogo dei lavori della richiesta:', e);
-  }
-  return '';
-}
+// ── 2. Dati del cliente nel PDF della richiesta ──────────────────────────
+// Decisione di Erika dell'11/12: il PDF resta come prima, con indirizzo dei
+// lavori, referente e telefono (nessun avvolgimento di
+// campoInternoRichiestaFornitore). Solo i segnaposto del testo standard non
+// li riportano (campoNonAlFornitore).
 
 // Il PDF legge il catalogo (testo standard) senza aspettare: prima lo carica
 if (typeof generaRichiestaQuotazionePDF === 'function') {

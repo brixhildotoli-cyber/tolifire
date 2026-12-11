@@ -5014,10 +5014,8 @@ fornitori" (m-testi-fornitori, id tsr-) dal bottone vt-testi-fornitori-btn in Ve
 all'ingegnere (decisione del 13/11: l'ingegnere non ha il catalogo), segnaposto da toccare e anteprima; con il
 testo la tabella delle posizioni del PDF (js/73 tabellaPosizioniRichiestaFornitore -> tabellaPosizioniStandardRichiesta)
 ha Pos., Descrizione, Q.tà, Unità, Classe, Componenti richiesti (classe e componenti come js/152); senza testo o
-senza sql/315 la tabella di prima. SENZA SQL (subito): (2) niente dati del cliente nel PDF: indirizzo_lavori,
-referente_lavori, telefono_referente, sede_id fuori (campoInternoRichiestaFornitore avvolta) e riga "Luogo dei
-lavori: Comune (PR)" (js/18f, luogoLavoriRichiestaFornitore: città e provincia della sede scelta nelle schede o
-lette dall'indirizzo dei lavori; nome e indirizzo del cliente non c'erano già); (3) accanto a "📄 Genera PDF
+senza sql/315 la tabella di prima. SENZA SQL (subito): (2) il PDF resta come prima con indirizzo dei lavori, referente e telefono (decisione di Erika dell'11/12; i
+segnaposto del testo standard non li riportano); (3) accanto a "📄 Genera PDF
 richiesta" i bottoni "📊 Scarica modulo di risposta (Excel)" (SheetJS di js/00, stili, sblocco, menu S/N e
 riquadri bloccati scritti ritoccando l'XML del file: rifinisciModuloXlsx) e "✉️ Copia testo della mail" (con
 "Rispondete compilando il modulo allegato; le offerte nel modulo hanno la precedenza"). Modulo: foglio Posizioni
