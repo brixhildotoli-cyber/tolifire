@@ -5258,7 +5258,9 @@ posizione (quantità della posizione); righe ➕ nuova (spuntata), ✏️ quanti
 e calcolata; con una correzione manuale solo la calcolata, la quantità e il motivo restano, avviso «la riga del
 modello è cambiata»), = uguale, ✍️ già coperta da una voce scritta a mano (mai toccata), ➖ non più nel modello o
 posizione tolta (NON spuntata), ⚠️ non calcolata (manca un dato); per gruppo «📦 Offerta a corpo comprensiva dei
-componenti» (componenti a costo 0 con «(compreso nel prezzo a corpo)» nella descrizione). «✅ Applica» cambia solo
+componenti» (solo se il gruppo ha componenti del modello: i componenti con origine 'modello' a costo 0, e a prezzo 0
+se ne avevano uno, con «(compreso nel prezzo a corpo)» nella descrizione; le voci a mano restano identiche); quantità
+ricalcolata a 0 di una voce generata = ➖ non spuntata. «✅ Applica» cambia solo
 l'editor (Annulla funziona), poi 💾 Salva: voci con origine 'modello', quantita_calcolata, gruppo, posizione_id,
 componente_id, voce sopra (sottocomponente sotto il componente), categoria dal testo (posa → manodopera, smaltimento →
 servizio), costo dal catalogo (costoProdottoFasce) se la riga ha il prodotto, prezzo 0 da scrivere (o «📈 Applica
@@ -5266,15 +5268,20 @@ prezzi a scaglioni»); preventivi.modello_versione = «porte_rei v1 · estintori
 oltre 40 caratteri «#id vN»). Il costo non si tocca mai rigenerando. Una nuova versione attivata NON cambia i
 preventivi fatti; rigenerando la finestra avvisa «fatto con …, oggi …». Soluzioni alternative (sql/311): lavora
 sulla soluzione aperta. Riconoscimento delle voci: stessa posizione (o gruppo della scheda) e stesso prodotto o stessa
-descrizione. Senza sql/316 nessuna richiesta; senza sql/320 una (404 di modelli_preventivo_generazione_attiva).
+descrizione; voce generata con la descrizione cambiata a mano: abbinata («stessa riga, descrizione cambiata», la
+descrizione resta) se nel gruppo è l'unica non riconosciuta con una sola riga nuova dello stesso livello, altrimenti le
+righe nuove di quel livello partono NON spuntate con «forse è già nel preventivo come “…”». modello_versione si scrive
+al salvataggio solo se le voci applicate ci sono ancora (dopo Annulla resta quella di prima). Senza sql/316 nessuna richiesta; senza sql/320 una (404 di modelli_preventivo_generazione_attiva).
 Guide info-com-71, info-tit-125 (e info-tit-124 aggiornata). Prove (11/12, copia del database locale con
 pg_dump/pg_restore, 311 + 316 + 319 + 320): 320-...-PROVA.sql OK (bozze di partenza, selettore solo a due ante,
 Acquisti 0 modelli con sole bozze e solo l'attivo dopo l'attivazione, inserimento 42501, modifica e cancellazione 0
 righe, titolare e ingegnere tutti, tecnico, segreteria, rappresentante 0, «Entra come» Acquisti solo l'attivo,
 versione 2 attivata: versione 1 ritirata, voci e modello_versione dei preventivi identici, nessun trigger su
 preventivi e voci); ROLLBACK con pg_dump -s: tolte solo policy e funzione; matrice TUTTO OK;
-test/genera-voci-modello.spec.js TUTTO OK con sql/320 (Acquisti: 3 posizioni porte con P-02 a due ante → 3 gruppi con
-il selettore solo su P-02 + estintori, 12 voci; costo della porta corretto a mano 450 € e quantità del maniglione 5
+test/genera-voci-modello.spec.js TUTTO OK con sql/320 (Acquisti: 3 posizioni porte in due schede, P-01 e P-03 nella
+scheda a un'anta, P-02 nella scheda a due ante (la tipologia è della scheda) → 3 gruppi con il selettore solo su P-02 +
+estintori, 12 voci; voce rinominata senza doppione; quantità 0 = togli non spuntato; Applica + Annulla = nessuna
+versione scritta; costo della porta corretto a mano 450 € e quantità del maniglione 5
 con motivo RESTANO dopo il cambio delle quantità delle posizioni; «Nessuna differenza»; console di Acquisti; titolare
 attiva la versione 2: preventivo identico, avviso rigenerando; soluzione 2 a 390 px e offerta comprensiva) e con
 GENERA_SENZA_SQL=1 (dopo il ROLLBACK di 320, e anche di 319 e 316: editor identico al sito di prima per Acquisti e

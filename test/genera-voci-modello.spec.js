@@ -5,7 +5,9 @@
 // SMOKE_DB_NAME=<copia>, con sql/311, 316, 319, 320) e il sito di prima in
 // GENERA_SITO_PRIMA (git archive HEAD).
 //  1. Acquisti: «🧮 Genera voci dal modello» su un progetto con 3 posizioni
-//     porte (P-02 a due ante) e una scheda estintori: 3 gruppi porte con il
+//     porte in due schede di rilievo (una a un'anta con P-01 e P-03, una a
+//     due ante con P-02: la tipologia è un dato della scheda) e una scheda
+//     estintori: 3 gruppi porte con il
 //     selettore solo su P-02, applicato e salvato (origine modello, voce sopra,
 //     posizione, modello_versione), voce scritta a mano invariata.
 //  2. Correzioni manuali (costo della porta, quantità del maniglione con il
@@ -366,10 +368,13 @@ const vociElenco = id => vociDb(id).split(';').filter(Boolean).map(r => r.split(
     values ('${prog}', 'porte_rei', 1, '{"tipo_intervento": "fornitura_e_posa", "tipologia": "battente_singolo", "maniglione": "si", "rei": "rei_120"}') returning id`));
   psqlAdmin(`set session_replication_role = replica; insert into public.progetti_tecnici_schede (progetto_tecnico_id, famiglia, numero, dati)
     values ('${prog}', 'estintori', 1, '{"tipo_intervento": "fornitura", "numero_installare": 6, "cartellonistica": "si", "carrellati": "no"}')`);
-  // 3 posizioni porte: P-02 a due ante (battente doppio)
+  // la tipologia è un dato della SCHEDA (dal sito non si scrive per
+  // posizione): seconda scheda porte a due ante con la sola P-02
+  const schedaDoppia = uuid(psqlAdmin(`set session_replication_role = replica; insert into public.progetti_tecnici_schede (progetto_tecnico_id, famiglia, numero, dati)
+    values ('${prog}', 'porte_rei', 2, '{"tipo_intervento": "fornitura_e_posa", "tipologia": "battente_doppio", "maniglione": "si", "rei": "rei_120"}') returning id`));
   psqlAdmin(`set session_replication_role = replica; insert into public.progetti_tecnici_posizioni (progetto_tecnico_id, scheda_id, numero, ubicazione, quantita, dati) values
     ('${prog}', '${schedaPorte}', 1, 'Ufficio', 1, '{"larghezza": 90, "altezza": 210}'),
-    ('${prog}', '${schedaPorte}', 2, 'Magazzino', 1, '{"larghezza": 160, "altezza": 210, "tipologia": "battente_doppio"}'),
+    ('${prog}', '${schedaDoppia}', 2, 'Magazzino', 1, '{"larghezza": 160, "altezza": 210}'),
     ('${prog}', '${schedaPorte}', 3, 'Corridoio', 2, '{"larghezza": 90, "altezza": 210}')`);
   const posId = n => psql(`select id from public.progetti_tecnici_posizioni where progetto_tecnico_id = '${prog}' and numero = ${n}`);
   const nuovoPrev = extra => uuid(psqlAdmin(`set session_replication_role = replica;
@@ -487,6 +492,17 @@ const vociElenco = id => vociDb(id).split(';').filter(Boolean).map(r => r.split(
       if (!/Nessuna differenza/.test(nessuna) || !appDis || conta(prop3, 'quantita') + conta(prop3, 'nuova') !== 0) KO('2b. rigenerando senza modifiche: ' + JSON.stringify(prop3).slice(0, 400));
       else righe.push('2b. rigenerando senza modifiche: «Nessuna differenza», Applica spento');
       await a.page.evaluate(() => closeM('m-genera-voci-modello'));
+      // 2c. voce generata rinominata a mano: nessun doppione spuntato
+      const iPosaP1 = await a.page.evaluate(id => vociPreventivoDati.findIndex(v => v.posizione_id === id && /^Posa in opera/.test(v.descrizione)), posId(1));
+      await a.page.evaluate(i => { const el = [...ge('pvv-voce-' + i).querySelectorAll('input')].find(x => /Fornitura porta/.test(x.placeholder || '')); el.value = 'Posa porta ufficio PROVA320'; el.dispatchEvent(new Event('input', { bubbles: true })); }, iPosaP1);
+      await salva(a);
+      const prop2c = await apriGenera(a);
+      const p1 = (prop2c.find(l => l.gruppo.includes('P-01')) || { righe: [] }).righe;
+      const scelteP1 = await a.page.evaluate(() => { const l = [...document.querySelectorAll('.pgm-luogo')].find(x => /P-01/.test(x.innerText)); return [...l.querySelectorAll('.pgm-scelta')].filter(c => c.checked).length; });
+      if (p1.some(r => r.startsWith('nuova:')) || !p1.some(r => /descrizione cambiata a mano.*Posa porta ufficio PROVA320/.test(r)) || scelteP1 !== 0 || /Posa porta ufficio/.test(vociDb(prevA)) === false)
+        KO('2c. voce rinominata: ' + JSON.stringify({ p1, scelteP1 }));
+      else righe.push('2c. posa P-01 rinominata a mano «Posa porta ufficio PROVA320»: rigenerando è «stessa riga, descrizione cambiata a mano» (uguale), nessuna voce nuova né doppione spuntato');
+      await a.page.evaluate(() => closeM('m-genera-voci-modello'));
 
       // ── 3. Acquisti da console: legge solo i modelli attivi, non scrive
       const cons = await a.page.evaluate(async (l, id) => {
@@ -517,14 +533,22 @@ const vociElenco = id => vociDb(id).split(';').filter(Boolean).map(r => r.split(
       const versioneDopo = psql(`select coalesce(modello_versione, '-') from public.preventivi where id = '${prevA}'`);
       if (nv.errore || fotoA !== dopoA || versioneDopo !== versioneAttesa) KO('4. nuova versione attivata: ' + JSON.stringify({ nv, uguali: fotoA === dopoA, versioneDopo }));
       else righe.push('4. titolare attiva la versione ' + nv.versione + ' delle porte (selettore × 2): voci del preventivo già fatto IDENTICHE e modello_versione resta «' + versioneDopo + '»');
+      // estintori da installare 0 (la quantità di una posizione è sempre > 0): le voci generate si propongono «➖ togli» non spuntate
+      const estZero = n => psqlAdmin(`set session_replication_role = replica; update public.progetti_tecnici_schede set dati = jsonb_set(dati, '{numero_installare}', '${n}') where progetto_tecnico_id = '${prog}' and famiglia = 'estintori'`);
+      estZero(0);
       await apriEditor(t, prevA);
       const prop4 = await apriGenera(t);
+      const p3 = (prop4.find(l => l.gruppo.includes('Estintori')) || { righe: [] }).righe;
+      const scelteP3 = await t.page.evaluate(() => { const l = [...document.querySelectorAll('.pgm-luogo')].find(x => /Estintori/.test(x.querySelector('div').innerText)); return l ? [...l.querySelectorAll('.pgm-scelta')].filter(c => c.checked).length : -1; });
+      if (p3.length !== 2 || p3.some(r => !r.startsWith('togli:') || !/quantità calcolata ora è 0/.test(r)) || scelteP3 !== 0) KO('4a. quantità 0: ' + JSON.stringify({ p3, scelteP3 }));
+      else righe.push('4a. estintori da installare 0: le 2 voci generate proposte «➖ togli» (la quantità calcolata ora è 0), non spuntate');
       const testa4 = await testo(t, '#pgm-testa');
       const sel4 = (prop4.find(l => l.gruppo.includes('P-02')) || { righe: [] }).righe.find(r => r.includes('Selettore')) || '';
       if (!/è stato fatto con/.test(testa4) || !new RegExp('porte_rei v' + nv.versione).test(testa4) || !/^quantita:.*1 → 2/.test(sel4)) KO('4b. rigenerando con la versione nuova: ' + JSON.stringify({ testa4, sel4 }));
       else righe.push('4b. rigenerando: avviso «fatto con ' + versioneAttesa + ', oggi porte_rei v' + nv.versione + '» e il selettore P-02 proposto 1 → 2 (non applicato: il preventivo resta com\'era)');
       await t.page.evaluate(() => closeM('m-genera-voci-modello'));
       if (vociDb(prevA) !== fotoA) KO('4c. chiudendo senza applicare il preventivo è cambiato');
+      estZero(6);
       erroriJs(t, 'titolare'); erroriRete(t, 'titolare');
       await chiudi(t);
 
@@ -539,17 +563,52 @@ const vociElenco = id => vociDb(id).split(';').filter(Boolean).map(r => r.split(
       await b.page.evaluate(() => scegliSoluzionePreventivo(2));
       await attendiQuiete(b.stato, 600);
       await apriGenera(b);
-      await b.page.evaluate(() => { const c = document.querySelector('.pgm-luogo[data-luogo^="pos:"] .pgm-compreso'); const l = [...document.querySelectorAll('.pgm-luogo')].find(x => /P-02/.test(x.innerText)); const cc = l.querySelector('.pgm-compreso'); cc.checked = true; cc.dispatchEvent(new Event('change')); });
       await b.page.screenshot({ path: path.join(CARTELLA_OUT, 'genera-390px.png') });
       await applica(b);
       await salva(b);
+      const vb0 = vociElenco(prevB);
+      const generate = vb0.filter(r => r[4] === 'modello');
+      if (!generate.length || generate.some(r => r[10] !== '2') || vb0.find(r => r[0] === 'Porta REI 60 PROVA320')[10] !== '1')
+        KO('5. soluzioni: ' + JSON.stringify(vb0));
+      else righe.push('5. soluzione 2 aperta (390 px): ' + generate.length + ' voci generate tutte nella soluzione 2, soluzione 1 intatta');
+      // un prezzo sul maniglione generato di P-02 e una voce A MANO sotto la porta di P-02
+      psqlAdmin(`set session_replication_role = replica;
+        update public.preventivi_voci set prezzo_unitario = 50, costo_unitario = 30 where preventivo_id = '${prevB}' and posizione_id = '${posId(2)}' and descrizione = 'Maniglione antipanico';
+        insert into public.preventivi_voci (preventivo_id, categoria, descrizione, unita_misura, quantita, costo_unitario, prezzo_unitario, ordinamento, soluzione, posizione_id, gruppo, padre_voce_id)
+          select '${prevB}', 'materiale', 'Guarnizione a mano PROVA320', 'pz', 1, 20, 40, 99, 2, '${posId(2)}', gruppo, id from public.preventivi_voci
+           where preventivo_id = '${prevB}' and posizione_id = '${posId(2)}' and descrizione = 'Porta tagliafuoco'`);
+      await apriEditor(b, prevB);
+      await b.page.evaluate(() => scegliSoluzionePreventivo(2));
+      await attendiQuiete(b.stato, 600);
+      await apriGenera(b);
+      await b.page.evaluate(() => { const l = [...document.querySelectorAll('.pgm-luogo')].find(x => /P-02/.test(x.innerText)); const cc = l.querySelector('.pgm-compreso'); cc.checked = true; cc.dispatchEvent(new Event('change')); });
+      await applica(b);
+      const toast5 = await toastTesto(b);
+      await salva(b);
       const vb = vociElenco(prevB);
-      const generate = vb.filter(r => r[4] === 'modello');
-      const p2figli = generate.filter(r => r[3] === 'P-02' && r[2] !== '-');
-      if (!generate.length || generate.some(r => r[10] !== '2') || vb.find(r => r[0] === 'Porta REI 60 PROVA320')[10] !== '1' ||
-          p2figli.length !== 2 || p2figli.some(r => r[8] !== '0.00' || !/compreso nel prezzo a corpo/.test(r[0])))
-        KO('5. soluzioni e offerta comprensiva: ' + JSON.stringify(vb));
-      else righe.push('5. soluzione 2 aperta (390 px): ' + generate.length + ' voci generate tutte nella soluzione 2, soluzione 1 intatta; P-02 «offerta a corpo comprensiva»: maniglione e selettore a costo 0 con «(compreso nel prezzo a corpo)»');
+      const p2figli = vb.filter(r => r[4] === 'modello' && r[3] === 'P-02' && r[2] !== '-');
+      const aMano = vb.find(r => r[0] === 'Guarnizione a mano PROVA320');
+      if (p2figli.length !== 2 || p2figli.some(r => r[8] !== '0.00' || r[9] !== '0.00' || !/compreso nel prezzo a corpo/.test(r[0])) ||
+          !aMano || aMano[8] !== '20.00' || aMano[9] !== '40.00' || !/messo a 0/.test(toast5))
+        KO('5b. offerta comprensiva: ' + JSON.stringify({ vb, toast5 }));
+      else righe.push('5b. P-02 «📦 offerta a corpo comprensiva»: maniglione (aveva 50 €) e selettore del modello a costo 0 e prezzo 0 con «(compreso nel prezzo a corpo)», la voce scritta a mano sotto la porta resta 20 / 40 € (' + toast5 + ')');
+
+      // ── 6. «Applica» poi «Annulla»: modello_versione non si scrive ──────
+      const prevC = nuovoPrev(null);
+      psqlAdmin(`set session_replication_role = replica; insert into public.preventivi_voci (preventivo_id, categoria, descrizione, unita_misura, quantita, costo_unitario, prezzo_unitario, ordinamento)
+        values ('${prevC}', 'servizio', 'Sopralluogo C PROVA320', 'a corpo', 1, 100, 300, 0)`);
+      await apriEditor(b, prevC);
+      await apriGenera(b);
+      await applica(b);
+      const conVers = await b.page.evaluate(() => STRUTTURA_PREV.modello_versione);
+      await b.page.evaluate(() => annullaUltimaModificaPreventivo());
+      await attendiQuiete(b.stato, 400);
+      const dopoAnnulla = await b.page.evaluate(() => STRUTTURA_PREV.modello_versione);
+      await salva(b);
+      const versC = psql(`select coalesce(modello_versione, '-') from public.preventivi where id = '${prevC}'`);
+      const vc = vociElenco(prevC);
+      if (!conVers || dopoAnnulla || versC !== '-' || vc.length !== 1) KO('6. Applica e Annulla: ' + JSON.stringify({ conVers, dopoAnnulla, versC, vc }));
+      else righe.push('6. «Applica» poi «↶ Annulla» e 💾 Salva: nessuna voce del modello e modello_versione resta vuota nel database (nel riquadro torna quella di prima)');
       erroriJs(b, 'commerciale 390'); erroriRete(b, 'commerciale 390');
       await chiudi(b);
     }

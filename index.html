@@ -4982,14 +4982,15 @@
         <li>Ogni riga ha la casella: <b>➕</b> voce nuova, <b>✏️</b> quantità calcolata cambiata, <b>=</b> uguale (nulla da fare), <b>✍️</b> già coperta da una tua voce scritta a mano (resta com'è), <b>➖</b> voce del modello che non serve più (non spuntata: la togli solo se la spunti), <b>⚠️</b> non calcolata (manca un dato nella scheda).</li>
         <li><b>✅ Applica le righe scelte</b> cambia solo l'editor (<b>↶ Annulla ultima modifica</b> funziona): poi scrivi i <b>costi</b> (dall'offerta del fornitore o dal catalogo) e i <b>prezzi</b> (o <b>📈 Applica prezzi a scaglioni</b>) e premi <b>💾 Salva preventivo</b>. Le voci nuove nascono con il costo del catalogo se il modello ha il prodotto, altrimenti 0, e il prezzo da scrivere.</li>
         <li><b>Rigenerare</b> dopo una modifica della scheda: la finestra mostra le differenze riga per riga e scegli tu. Il <b>costo</b> che hai scritto non cambia mai; una <b>quantità cambiata a mano</b> (con il motivo) resta: si aggiorna solo la quantità calcolata e la riga ti avvisa «la riga del modello è cambiata», così la ricontrolli.</li>
-        <li><b>📦 Offerta a corpo comprensiva dei componenti</b> (per gruppo): se il fornitore ha quotato la porta «a corpo comprensiva di» maniglione e selettore, spuntala: i componenti del gruppo vanno a costo 0 con la nota «(compreso nel prezzo a corpo)».</li>
+        <li><b>📦 Offerta a corpo comprensiva dei componenti</b> (per gruppo): se il fornitore ha quotato la porta «a corpo comprensiva di» maniglione e selettore, spuntala: i componenti generati dal modello vanno a costo 0 (e a prezzo 0 se ne avevano uno, il messaggio dice quante) con la nota «(compreso nel prezzo a corpo)». Le voci scritte a mano non cambiano.</li>
+        <li>Se una quantità calcolata diventa 0, la voce generata si propone da togliere (<b>➖</b>, non spuntata).</li>
         <li>Con le <b>soluzioni alternative</b> le voci vanno nella soluzione aperta.</li>
       </ul>
       <div class="info-esempio">
         <b>Esempio</b><br>
-        Rilievo con 3 porte: P-01 Ufficio, P-02 Magazzino (a due ante), P-03 Corridoio. <b>🧮 Genera voci dal modello</b> propone 3 gruppi con porta, maniglione e posa; solo P-02 ha anche il <b>selettore di chiusura delle ante</b> (e 2 maniglioni). Applichi, scrivi il costo della porta P-01 dall'offerta (450 €) e salvi. Poi l'ingegnere cambia P-01 da 1 a 2 porte: rigenerando vedi «✏️ Porta tagliafuoco · quantità calcolata 1 → 2»; applichi e il costo resta 450 €.
+        Rilievo con due schede porte REI: la prima a un'anta con P-01 Ufficio e P-03 Corridoio, la seconda a due ante (tipologia «Battente doppio» nella scheda) con P-02 Magazzino. <b>🧮 Genera voci dal modello</b> propone 3 gruppi con porta, maniglione e posa; solo P-02 ha anche il <b>selettore di chiusura delle ante</b> (e 2 maniglioni). Applichi, scrivi il costo della porta P-01 dall'offerta (450 €) e salvi. Poi l'ingegnere cambia P-01 da 1 a 2 porte: rigenerando vedi «✏️ Porta tagliafuoco · quantità calcolata 1 → 2»; applichi e il costo resta 450 €.
       </div>
-      <div class="al2 w">Le voci scritte a mano non vengono mai cambiate né tolte da sole. Il modello lo scrive e lo attiva il titolare: tu lo usi, non lo cambi. Se cambi la descrizione di una voce generata, rigenerando non si riconosce più (la vedi come «non più nel modello», non spuntata).</div>
+      <div class="al2 w">Le voci scritte a mano non vengono mai cambiate né tolte da sole. Il modello lo scrive e lo attiva il titolare: tu lo usi, non lo cambi. Se cambi la descrizione di una voce generata, rigenerando la riconosce come «stessa riga, descrizione cambiata a mano» (la tua descrizione resta); se nel gruppo ce n'è più d'una, la riga nuova parte non spuntata con «forse è già nel preventivo come “…”»: controlla prima di spuntarla.</div>
       <div class="al2 i">Totali e PDF non cambiano finché non applichi e salvi. Il preventivo ricorda la versione del modello usata: se il titolare attiva una versione nuova, i preventivi già fatti restano come sono. Fino all'aggiornamento del database il bottone non compare e tutto funziona come prima.</div>
 
 <h4>Checklist prima dell’invio</h4>
@@ -8436,7 +8437,7 @@
         <li>Nell'editor <b>Voci e PDF per il cliente</b> tu e Acquisti avete <b>🧮 Genera voci dal modello</b> (solo se il progetto ha una scheda con un modello attivo): un gruppo per ogni posizione P-xx, con le righe del modello calcolate dai dati del rilievo. Si sceglie riga per riga cosa applicare, poi <b>💾 Salva preventivo</b>. Facoltativo: le voci a mano restano possibili e non vengono mai toccate.</li>
         <li>Rigenerando dopo una modifica della scheda si vedono le <b>differenze riga per riga</b>: le correzioni manuali (costo, quantità con il motivo) restano e la riga avvisa quando quella del modello è cambiata.</li>
         <li>Il preventivo salva la <b>versione del modello</b> usata (es. «porte_rei v1 · estintori v1», nel riquadro in testa). Attivare una versione nuova <b>non cambia</b> i preventivi già fatti: rigenerando, la finestra dice «fatto con … oggi …» e propone solo le differenze.</li>
-        <li><b>📦 Offerta a corpo comprensiva dei componenti</b>: i componenti del gruppo a costo 0 con la nota «(compreso nel prezzo a corpo)».</li>
+        <li><b>📦 Offerta a corpo comprensiva dei componenti</b>: i componenti generati dal modello a costo 0 (e prezzo 0) con la nota «(compreso nel prezzo a corpo)»; le voci a mano non cambiano.</li>
       </ul>
       <div class="info-esempio">
         <b>Esempio</b><br>

@@ -403,7 +403,14 @@ const totaleDb = id => psql(`select totale_imponibile::text || '|' || (select su
     await p0.page.setViewport({ width: 390, height: 844 });
     await login(p0, com);
     await apriEditor(p0, prev);
-    const paginaPrima = await testo(p0, '#pvd-costi-content');
+    const paginaPrima = await p0.page.evaluate(() => {
+      const c = ge('pvd-costi-content').cloneNode(true);
+      c.querySelectorAll('.pvv-struttura, #pvv-struttura-testa, .pvv-gruppo-testa').forEach(x => x.remove());
+      document.body.appendChild(c);
+      const t = c.innerText.replace(/\s+/g, ' ').trim();
+      c.remove();
+      return t;
+    });
     const pdfPrima = contenutoPdf(testoPdf(fs.readFileSync(await generaPdf(p0))));
     erroriJs(p0, 'sito di prima');
     await chiudi(p0);

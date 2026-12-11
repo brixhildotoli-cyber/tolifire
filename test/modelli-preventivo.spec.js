@@ -309,7 +309,10 @@ async function scriviRiga(s, i, k, valore) {
   await s.page.type(sel, valore);
   await s.page.$eval(sel, el => el.dispatchEvent(new Event('change')));
 }
-const righeDb = lav => psql(`select coalesce(string_agg(versione || ':' || stato || ':' || jsonb_array_length(righe), ',' order by versione), '') from public.modelli_preventivo where lavorazione_id = ${lav}`);
+// F16.21 (sql/320): le bozze di partenza restano; versioni contate da BASE (la più alta prima del test)
+const DI_PROVA = "coalesce(nota, '') not like 'Modello di partenza (sql/320)%'";
+let BASE = 0;
+const righeDb = lav => psql(`select coalesce(string_agg((versione - ${BASE}) || ':' || stato || ':' || jsonb_array_length(righe), ',' order by versione), '') from public.modelli_preventivo where lavorazione_id = ${lav} and ${DI_PROVA}`);
 
 (async () => {
   const fallimenti = [], righe = [];
@@ -332,8 +335,10 @@ const righeDb = lav => psql(`select coalesce(string_agg(versione || ':' || stato
   const tit = primo('titolare'), com = primo('commerciale'), rap = primo('rappresentante'), tec = primo('tecnico'), ing = primo('ingegnere');
 
   // database di prova: i modelli delle porte REI si tolgono prima e alla fine
-  const pulisci = () => { if (con319) psqlAdmin(`delete from public.modelli_preventivo where lavorazione_id = ${lav}`); };
+  // F16.21: le bozze di partenza di sql/320 (nota «Modello di partenza (sql/320)…») restano; si tolgono solo i modelli del test
+  const pulisci = () => { if (con319) psqlAdmin(`delete from public.modelli_preventivo where lavorazione_id = ${lav} and coalesce(nota, '') not like 'Modello di partenza (sql/320)%'`); };
   pulisci();
+  if (con319) BASE = Number(psql(`select coalesce(max(versione), 0) from public.modelli_preventivo where lavorazione_id = ${lav}`));
 
   const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', protocolTimeout: 240000, args: ['--no-first-run', '--disable-features=Translate'] });
   const sessioni = [];
@@ -412,7 +417,7 @@ const righeDb = lav => psql(`select coalesce(string_agg(versione || ':' || stato
         KO('1. prova su una posizione: ' + JSON.stringify({ prova1, prova2 }));
       else righe.push('1. prova (quantita 3, larghezza 130, maniglione Sì): maniglione 3, guarnizione 6; con No e larghezza 90: «non vale» e 3');
       const attivaIng = await g.page.evaluate(() => /✅ Attiva/.test(ge('mmp-elenco').innerText));
-      const id1 = psql(`select id from public.modelli_preventivo where lavorazione_id = ${lav} and versione = 1`);
+      const id1 = psql(`select id from public.modelli_preventivo where lavorazione_id = ${lav} and versione = ${BASE + 1}`);
       const cons = await g.page.evaluate(async (id, l) => {
         const a = await db.from('modelli_preventivo').update({ stato: 'attivo' }).eq('id', id);
         const b = await db.from('modelli_preventivo').insert({ lavorazione_id: Number(l), righe: [{ componente: 'Porta', formula: 'eval(quantita)' }] });
@@ -449,10 +454,10 @@ const righeDb = lav => psql(`select coalesce(string_agg(versione || ':' || stato
       await t.page.evaluate(async id => { await nuovaVersioneModelloPreventivo(id); }, id1);
       await attendiQuiete(t.stato, 1000);
       await t.page.evaluate(() => closeM('m-modello-preventivo'));
-      const id2 = psql(`select id from public.modelli_preventivo where lavorazione_id = ${lav} and versione = 2`);
+      const id2 = psql(`select id from public.modelli_preventivo where lavorazione_id = ${lav} and versione = ${BASE + 2}`);
       await t.page.evaluate(async id => { await cambiaStatoModelloPreventivo(id, 'attivo'); }, id2);
       await attendiQuiete(t.stato, 1000);
-      const versioni = psql(`select string_agg(versione || ':' || stato || ':' || jsonb_array_length(righe), ',' order by versione) from public.modelli_preventivo where lavorazione_id = ${lav}`);
+      const versioni = righeDb(lav);
       if (versioni !== '1:ritirato:2,2:attivo:2') KO('2. nuova versione: ' + versioni);
       else righe.push('2. «📄 Nuova versione» = versione 2 in bozza con le righe; attivata: la 1 passa a ritirato (' + versioni + ')');
       erroriJs(t, 'titolare'); erroriRete(t, 'titolare');
