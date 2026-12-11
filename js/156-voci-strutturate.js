@@ -346,6 +346,9 @@ if (typeof spostaVocePreventivo === 'function') {
   const spostaVocePreventivoSenzaGruppi = spostaVocePreventivo;
   // eslint-disable-next-line no-global-assign
   spostaVocePreventivo = function(indice, direzione) {
+    if (vociStrutturateAttive() && vociPreventivoDati.some(function(v) { return padreVocePreventivo(v); })) {
+      return spostaBloccoVocePreventivo(indice, direzione);
+    }
     if (vociStrutturateAttive()) {
       const a = vociPreventivoDati[indice];
       const b = vociPreventivoDati[indice + direzione];
@@ -360,6 +363,57 @@ if (typeof spostaVocePreventivo === 'function') {
     }
     return spostaVocePreventivoSenzaGruppi.apply(this, arguments);
   };
+}
+
+// Con i componenti: una voce principale si sposta insieme ai suoi componenti
+// (scambio con la voce principale vicina dello stesso gruppo); un componente
+// si sposta solo tra i componenti della stessa voce.
+function spostaBloccoVocePreventivo(indice, direzione) {
+  if (typeof vociPreventivoBloccate !== 'undefined' && vociPreventivoBloccate) return;
+  const voci = vociPreventivoDati;
+  const voce = voci[indice];
+  if (!voce) return;
+  const padre = padreVocePreventivo(voce);
+  let nuovo = null;
+  if (padre) {
+    const fratelli = componentiVocePreventivo(padre);
+    const altro = fratelli[fratelli.indexOf(voce) + direzione];
+    if (!altro) {
+      toast('Il componente si sposta solo tra i componenti della stessa voce', 'err');
+      return;
+    }
+    nuovo = voci.slice();
+    const j = nuovo.indexOf(altro);
+    nuovo[indice] = altro;
+    nuovo[j] = voce;
+  } else {
+    // voce principale vicina, saltando i componenti
+    let vicina = null;
+    for (let i = indice + direzione; i >= 0 && i < voci.length; i += direzione) {
+      if (!padreVocePreventivo(voci[i])) { vicina = voci[i]; break; }
+    }
+    if (!vicina) return;
+    if (testoGruppoVoce(vicina.gruppo) !== testoGruppoVoce(voce.gruppo)) {
+      toast('La voce si sposta dentro il suo gruppo: per portarla in un altro gruppo cambialo da «🧩 Gruppo, posizione, componente»', 'err');
+      return;
+    }
+    const blocco = function(v) { return [v].concat(componentiVocePreventivo(v)); };
+    const prima = direzione < 0 ? blocco(vicina) : blocco(voce);
+    const dopo = direzione < 0 ? blocco(voce) : blocco(vicina);
+    const inizio = voci.indexOf(prima[0]);
+    const tratto = prima.concat(dopo);
+    // sicurezza: i due blocchi devono essere uno dopo l'altro
+    const contigui = tratto.every(function(v, k) { return voci[inizio + k] === v; });
+    if (!contigui) return;
+    nuovo = voci.slice();
+    nuovo.splice.apply(nuovo, [inizio, tratto.length].concat(dopo, prima));
+  }
+  registraStatoUndoPreventivo('sposta-' + Date.now());
+  voci.splice.apply(voci, [0, voci.length].concat(nuovo));
+  disegnaVociPreventivo();
+  if (typeof aggiornaAvvisiModificheVociPreventivo === 'function') aggiornaAvvisiModificheVociPreventivo();
+  const card = ge('pvv-voce-' + voci.indexOf(voce));
+  if (card && card.scrollIntoView) card.scrollIntoView({ block: 'nearest' });
 }
 
 function completaDisegnoStrutturaVoci() {
