@@ -35,6 +35,9 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
 - preventivi, preventivi_voci, preventivi_certificati (dopo sql/316, F16.15, DA ESEGUIRE: voci con gruppo,
   voce sopra, posizione, componente, origine, quantità calcolata e motivo; preventivi con tipo_contratto e
   modello_versione; vedi "Dopo sql/316")
+- voci_obbligatorie, voci_obbligatorie_escluse (dopo sql/317, F16.16, DA ESEGUIRE: regole del titolare delle
+  voci che non devono mancare nel preventivo e voci tolte dal titolare su un preventivo con il motivo; solo avvisi
+  nel sito; vedi "Dopo sql/317")
 - progetti_tecnici, progetti_tecnici_allegati, progetti_tecnici_fornitori,
   progetti_tecnici_schede, progetti_tecnici_storico
 - fornitori, fornitore_tipologie, preventivi_fornitori (offerte/richieste
@@ -5094,6 +5097,41 @@ console) e con VOCI_SENZA_SQL=1 (editor e PDF identici al sito di prima); soluzi
 margine-categorie, sconto-per-voce, revisioni-preventivo e smoke test TUTTO OK sulla copia con 241, 311 e 316.
 ROLLBACK: 316-...-ROLLBACK.sql (editor: si perdono gruppi, componenti, posizione, origine, quantità calcolata e motivo,
 tipo di contratto e versione; voci, quantità e prezzi restano).
+Dopo sql/317 (F16.16 voci obbligatorie del preventivo, parte 1: tabella e avvisi; il piano riservava sql/102,
+numero cambiato da Erika; piano F16 del 03/12 con i vincoli di Erika: "obbligatorio" e "blocco" = SOLO AVVISO,
+nessun trigger su preventivi_voci, nessun passaggio nuovo per Acquisti; DA ESEGUIRE: preparato e provato l'11/12 su
+una copia del database locale; in produzione dopo il backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI:
+sql/317"; il file non ha drop né cancellazioni di dati (solo «on delete cascade» e la policy «for delete», come
+sql/314), poi 317-...-REGISTRO-CANCELLAZIONI dall'editor; CONTROLLO in fondo (atteso rls 2, policy 8, regole 4 + le
+lavorazioni della documentazione presenti nel catalogo (in prova 11), escluse 0, trigger_registro 2, anon false,
+attivo true, preventivi e voci = anteprima); richiede 07, 67, 71, 75 (eseguiti); NON richiede 94-124, 241, 300,
+303-316. TABELLE NUOVE: voci_obbligatorie (componente trasporto | trasferta | documentazione | smaltimento |
+oneri_sicurezza; lavorazione -> lavorazioni(codice) on update cascade, null = qualsiasi; tipo_lavoro installazione |
+manutenzione | null; condizione sempre | con_materiale | con_posa | sostituzione; descrizione della voce proposta,
+categoria_voce, riconosci = parole separate da virgola (pulite dal trigger: minuscole, nell'ordine, senza doppioni),
+nota, attiva, ordine, chi e quando; lettura titolare, commerciale, segreteria, rappresentante; scrive solo il
+titolare, gli altri 42501 dal trigger trg_voci_obbligatorie; dati di partenza 4 regole generali + documentazione
+per porte_rei, compartimentazione, vernice_intumescente, coppelle (corretta posa), rilevazione_incendi,
+impianti_spegnimento (DiCo DM 37/08), estintori (registro e cartellini)) e voci_obbligatorie_escluse (preventivo_id
+-> preventivi on delete cascade, voce_obbligatoria_id -> voci_obbligatorie on delete cascade, motivo 5-500
+caratteri, escluso_da/nome/il dal trigger, unica per preventivo e regola; lettura titolare, commerciale, segreteria
+solo dei preventivi che vedono; scrive solo il titolare, gli altri 42501). RPC voci_obbligatorie_attive() -> true.
+Registro delle azioni sulle due tabelle; matrice: 20 righe (TUTTO OK sulla copia). Sito: js/157-voci-obbligatorie.js
+(dopo js/156): riquadro giallo «📌 Voci obbligatorie» nell'editor (Acquisti e titolare) con «➕ Aggiungi la voce» (a
+corpo, quantità 1, prezzo 0, origine 'obbligatoria' con sql/316) e, per il titolare, «🚫 Non serve…» con il motivo e
+«↩ Rimetti»; segno 📌 sulle voci che coprono una regola (parola all'inizio di una parola della descrizione, quantità
+> 0, prezzo anche 0); Elimina dell'unica voce obbligatoria = un messaggio con l'avviso (OK elimina), quantità 0 =
+avviso in basso; PDF e due invii (js/18e) = confirm «OK = vado avanti lo stesso» (manutenzione: diritto di uscita,
+registro e cartellini restano all'avviso di js/147); Impostazioni (titolare) e Catalogo (segreteria, Acquisti in
+sola lettura). La lavorazione si legge da progetti_tecnici_schede.famiglia (e tipo_intervento «sostituzione*»), dalla
+tipologia del progetto e dal testo delle voci. Le voci tolte non passano alla revisione (preventivo nuovo). Senza
+sql/317: una sola richiesta (404 di voci_obbligatorie_attive), editor, Elimina e PDF identici. Guide info-com-69,
+info-tit-122, info-seg-61. Prove (11/12, copia del database locale fatta con pg_dump/pg_restore, senza 316 e 124):
+317-...-PROVA.sql OK (letture per ruolo, scritture del titolare e dell'informatico, 42501 ad Acquisti, segreteria e
+rappresentante, lavorazione inesistente, motivo corto, doppione, voci del preventivo libere come prima, registro);
+ROLLBACK con pg_dump -s identico; matrice TUTTO OK; test/voci-obbligatorie.spec.js TUTTO OK con sql/317 e con
+VOCI_OBBL_SENZA_SQL=1 (editor, Elimina e PDF identici al sito di prima); smoke test TUTTO OK con sql/317.
+ROLLBACK: 317-voci-obbligatorie-ROLLBACK.sql (editor: si perdono regole e voci tolte; preventivi e voci restano).
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup

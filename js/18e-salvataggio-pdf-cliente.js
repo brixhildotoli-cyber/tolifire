@@ -451,6 +451,10 @@ async function generaPreventivoClientePDF(datiEsterni) {
     // il database. Dopo lo sblocco del titolare si rifà da qui.
     if (typeof controllaMarginePrimaDiPdf === 'function' &&
         !(await controllaMarginePrimaDiPdf(currentPreventivoId, 'pdf', function() { return generaPreventivoClientePDF(); }))) return;
+    // F16.16 (js/157, sql/317): voci obbligatorie mancanti, solo un avviso
+    // (OK = il PDF si fa lo stesso).
+    if (typeof avvisoVociObbligatoriePrimaInvio === 'function' &&
+        !(await avvisoVociObbligatoriePrimaInvio(currentPreventivoId, 'pdf'))) return;
 
     if (!(await preparaPDF())) return;
   }
@@ -1693,6 +1697,9 @@ if (!rappresentanteId) {
   // o cartellini degli estintori: solo un avviso (OK = invia comunque).
   if (typeof avvisoVociManutenzionePrimaInvio === 'function' &&
       !(await avvisoVociManutenzionePrimaInvio(currentPreventivoId))) return;
+  // F16.16 (js/157, sql/317): voci obbligatorie mancanti, solo un avviso.
+  if (typeof avvisoVociObbligatoriePrimaInvio === 'function' &&
+      !(await avvisoVociObbligatoriePrimaInvio(currentPreventivoId, 'invio'))) return;
 
   if (!confirm(
     'Inviare il PDF del preventivo n. ' + preventivo.numero +
@@ -1770,6 +1777,9 @@ async function inviaPreventivoPerApprovazione(preventivoId) {
   // F16.46 (js/147): diritto di uscita, registro e cartellini, solo avviso.
   if (typeof avvisoVociManutenzionePrimaInvio === 'function' &&
       !(await avvisoVociManutenzionePrimaInvio(preventivoId))) return;
+  // F16.16 (js/157): voci obbligatorie mancanti, solo un avviso.
+  if (typeof avvisoVociObbligatoriePrimaInvio === 'function' &&
+      !(await avvisoVociObbligatoriePrimaInvio(preventivoId, 'invio'))) return;
 
   const { error } = await db
     .from('preventivi')

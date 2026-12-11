@@ -1679,6 +1679,7 @@
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn" id="btn-import-excel" onclick="openM('m-import-catalogo');aggiornaAnteprima()" style="display:none">📥 Importa listino</button>
       <button class="btn p" id="btn-add-prodotto" onclick="addProdottoCatalogo()" style="display:none">+ Aggiungi prodotto</button>
+      <button class="btn" id="btn-voci-obbl-catalogo" onclick="apriVociObbligatorie()" style="display:none" title="Le voci che non devono mancare nei preventivi (F16.16)">📌 Voci obbligatorie</button>
     </div>
   </div>
   <input type="file" id="excel-file-input" accept=".xlsx,.xls" style="display:none" onchange="importaExcelCatalogo(this)">
@@ -2661,6 +2662,12 @@
     <div style="font-size:13px;font-weight:600;margin-bottom:6px">🏠 Basi operative</div>
     <div style="font-size:12px;color:var(--m);margin-bottom:8px">I punti da cui partono le uscite: la sede (base interna) e i subappaltatori locali. La calcolatrice del diritto di uscita propone la base più vicina, attiva e abilitata al lavoro. Oltre 300 km, o senza una base attiva, compare l'avviso «niente contratto ordinario».</div>
     <button class="btn p" type="button" onclick="apriBasiOperative()">🏠 Apri le basi operative</button>
+  </div>
+  <!-- F16.16 — VOCI OBBLIGATORIE DEL PREVENTIVO (js/157, sql/317): solo titolare; senza sql/317 nascosto -->
+  <div class="card" id="si-voci-obbl-card" style="margin-top:14px;display:none">
+    <div style="font-size:13px;font-weight:600;margin-bottom:6px">📌 Voci obbligatorie del preventivo</div>
+    <div style="font-size:12px;color:var(--m);margin-bottom:8px">Trasporto, trasferta, documentazione (corretta posa, DiCo, registro), smaltimento e oneri della sicurezza: quali voci non devono mancare, per lavorazione e tipo di lavoro. Se mancano, Acquisti vede un avviso giallo (mai un blocco).</div>
+    <button class="btn p" type="button" onclick="apriVociObbligatorie()">📌 Apri le voci obbligatorie</button>
   </div>
   <!-- F19.1 — CATALOGO CORSI E ABILITAZIONI (js/91-catalogo-corsi.js, sql/152): solo titolare -->
   <div class="card" id="si-corsi-card" style="margin-top:14px">
@@ -4915,6 +4922,23 @@
         Gruppo «P-01 Porta REI 120» con porta, maniglione (sotto la porta) e posa; gruppo «Verniciatura» con la vernice. La porta ha la posizione P-01 e la quantità del rilievo 2: se scrivi 3 compare l'avviso, scegli «Richiesta del cliente» e salvi.
       </div>
       <div class="al2 i">Il PDF per il cliente, i totali e il margine non cambiano: le voci di un gruppo sono solo vicine. Fino all'aggiornamento del database il riquadro non compare e tutto funziona come prima.</div>
+      <h4 id="info-com-69">69. 📌 Voci obbligatorie del preventivo (solo avviso)</h4>
+      <p>
+        Il titolare ha scritto quali voci non devono mancare in un preventivo: <b>trasporto</b> del materiale, <b>trasferta</b> della squadra, <b>documentazione</b> (dichiarazione di corretta posa per porte REI e protezione passiva, DiCo DM 37/08 per gli impianti, registro e cartellini per gli estintori), <b>smaltimento</b> quando si sostituisce, <b>oneri della sicurezza</b>. Dipende dalla lavorazione (schede di rilievo, tipologia del progetto o voci) e da cosa c'è nel preventivo (materiale, posa, sostituzione).
+      </p>
+      <ul>
+        <li>Nell'editor <b>Voci e PDF per il cliente</b>, se ne manca una compare il riquadro giallo <b>📌 Voci obbligatorie: ne mancano N</b>, con la nota del titolare e il bottone <b>➕ Aggiungi la voce</b>: aggiunge la voce a corpo, quantità 1, prezzo 0. Scrivi il prezzo e premi <b>💾 Salva preventivo</b> come sempre.</li>
+        <li>Le voci che valgono come obbligatorie hanno accanto a «Voce N» il segno <b>📌</b> (es. 📌 Trasporto). Una voce conta se la descrizione contiene una delle parole della regola e la quantità è sopra 0: il prezzo può essere 0.</li>
+        <li><b>Elimina</b> sull'unica voce obbligatoria: invece di «Eliminare questa voce?» compare l'avviso; <b>OK</b> la elimina lo stesso. Quantità portata a 0: avviso in basso, si salva lo stesso.</li>
+        <li><b>📄 Genera PDF cliente</b> e <b>📤 Invia</b>: se manca una voce compare l'avviso con l'elenco. <b>OK</b> = vai avanti lo stesso, <b>Annulla</b> = torni a completare.</li>
+        <li>Se una voce davvero non serve, lo segna il titolare con il motivo: nel riquadro la vedi come «🚫 Tolta dal titolare» e l'avviso non compare più. L'elenco delle regole lo vedi dalla pagina <b>Catalogo</b> → <b>📌 Voci obbligatorie</b>.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Preventivo di 2 porte REI 120 con posa, sostituzione di porte vecchie: mancano trasporto, trasferta, dichiarazione di corretta posa, smaltimento e oneri della sicurezza. Il fornitore consegna franco cantiere: <b>➕ Aggiungi la voce</b> del trasporto, scrivi nella descrizione «Trasporto del materiale in cantiere - franco cantiere» e lascia il prezzo a 0.
+      </div>
+      <div class="al2 w">Non è mai un blocco: il preventivo si salva, il PDF si fa e si invia anche con le voci mancanti. L'avviso serve a non dimenticarle.</div>
+      <div class="al2 i">Prezzi, totali, margine e PDF non cambiano. Fino all'aggiornamento del database il riquadro non compare e tutto funziona come prima.</div>
 
 <h4>Checklist prima dell’invio</h4>
 
@@ -8300,6 +8324,22 @@
         Preventivo porte: gruppo «P-01 Porta REI 120» (porta 2 pz, maniglione sotto la porta, posa) e gruppo «Verniciatura»: il totale e il PDF sono gli stessi di prima, nell'editor le voci sono raccolte per gruppo con il loro totale.
       </div>
       <div class="al2 i">Il PDF per il cliente, i totali, il margine e gli sconti non cambiano. Fino all'aggiornamento del database il riquadro non compare.</div>
+      <h4 id="info-tit-122">122. 📌 Voci obbligatorie del preventivo</h4>
+      <p>
+        In <b>Impostazioni</b> → <b>📌 Apri le voci obbligatorie</b> scrivi quali voci non devono mancare nei preventivi. Ogni regola dice <b>cosa</b> (trasporto, trasferta, documentazione, smaltimento, oneri della sicurezza), per quale <b>lavorazione</b> (o qualsiasi), il <b>tipo di lavoro</b> (installazione, manutenzione o tutti), <b>quando</b> (sempre, se c'è materiale, se c'è posa o manodopera, se è una sostituzione), la <b>descrizione</b> della voce proposta, le <b>parole</b> che la fanno riconoscere (separate da virgola, basta l'inizio della parola) e una <b>nota per Acquisti</b>.
+      </p>
+      <ul>
+        <li>Ci sono già le regole del piano: trasporto (franco cantiere = 0 € con la dicitura), trasferta, corretta posa per porte REI, compartimentazione, vernice intumescente e coppelle, DiCo DM 37/08 per rilevazione e spegnimento, registro e cartellini per gli estintori, smaltimento, oneri della sicurezza. Cambiale con <b>✏️ Modifica</b>.</li>
+        <li>Una regola non si cancella: <b>⏸️ Non attiva</b> (nessun avviso) e <b>▶️ Riattiva</b>. <b>➕ Nuova voce obbligatoria</b> per aggiungerne.</li>
+        <li>Nell'editor del preventivo vedi lo stesso riquadro di Acquisti e in più <b>🚫 Non serve…</b>: scrivi il <b>motivo</b> (almeno 5 caratteri) e la voce non viene più chiesta su quel preventivo. Resta scritto chi, quando e perché; <b>↩ Rimetti</b> la fa tornare.</li>
+        <li>Prima del PDF e dell'invio, se manca una voce compare l'avviso (anche a te): <b>OK</b> = vai avanti lo stesso.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Porte REI in sostituzione, ma il cliente tiene le porte vecchie: sul preventivo premi <b>🚫 Non serve…</b> sullo smaltimento e scrivi «Il cliente tiene le porte vecchie». Acquisti vede «🚫 Tolta dal titolare» con il tuo motivo e l'avviso dello smaltimento non compare più.
+      </div>
+      <div class="al2 w">Le voci obbligatorie sono SOLO avvisi (decisione del 03/12): né Acquisti né il database fermano il salvataggio, l'eliminazione, la quantità 0, il PDF o l'invio. Le regole le cambi solo tu (Acquisti e segreteria le leggono, da console ricevono il rifiuto).</div>
+      <div class="al2 i">Una revisione del preventivo è un preventivo nuovo: le voci tolte con «Non serve» vanno segnate di nuovo. Fino all'aggiornamento del database il riquadro in Impostazioni non compare.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -9168,6 +9208,19 @@
       </div>
       <div class="al2 w">La sede dell'intervento va scritta a parte dalla sede legale (tipo operativa o cantiere), anche se l'indirizzo è lo stesso: sulla sede legale compare solo un avviso giallo.</div>
       <div class="al2 i">Fino all'aggiornamento del database il bottone 📍 non compare e tutto funziona come prima.</div>
+      <h4 id="info-seg-61">61. 📌 Voci obbligatorie dei preventivi (sola lettura)</h4>
+      <p>
+        Nella pagina <b>Catalogo</b> il bottone <b>📌 Voci obbligatorie</b> apre l'elenco delle voci che il titolare vuole sempre nei preventivi: trasporto, trasferta, documentazione (dichiarazione di corretta posa, DiCo DM 37/08, registro e cartellini degli estintori), smaltimento e oneri della sicurezza, con la lavorazione e quando valgono.
+      </p>
+      <ul>
+        <li>Ti serve per sapere quali documenti preparare a fine lavori: se il preventivo ha la voce «Dichiarazione di corretta posa» o «DiCo», quel documento va consegnato al cliente.</li>
+        <li>Le regole le cambia solo il titolare: tu le leggi.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Commessa di porte REI: nell'elenco vedi «📄 Documentazione: Dichiarazione di corretta posa in opera · Porte e portoni REI». A fine lavori controlli che la dichiarazione sia nel faldone.
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database il bottone non compare.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -13533,6 +13586,58 @@
     </div>
   </div>
 </div>
+<!-- F16.16 — VOCI OBBLIGATORIE DEL PREVENTIVO (js/157-voci-obbligatorie.js, sql/317): elenco per titolare (scrive), Acquisti e segreteria (leggono); senza sql/317 non si apre -->
+<div class="mbg" id="m-voci-obbligatorie">
+  <div class="modal" style="max-width:680px">
+    <button class="x" onclick="closeM('m-voci-obbligatorie')">×</button>
+    <h3>📌 Voci obbligatorie del preventivo</h3>
+    <div style="font-size:12px;color:var(--m);margin-bottom:10px">Le voci che non devono mancare in un preventivo, secondo la lavorazione, il tipo di lavoro e la condizione. Se ne manca una, nell'editor delle voci e prima del PDF e dell'invio compare un <b>avviso giallo</b>: non è mai un blocco. Una voce non si cancella: si mette <b>non attiva</b>.</div>
+    <div class="al2 i" id="mvo-sola-lettura" style="display:none;font-size:12px">Le cambia il titolare. Qui le vedi per sapere quali voci mettere nei preventivi.</div>
+    <div id="mvo-elenco"></div>
+    <div class="ma">
+      <button class="btn" onclick="closeM('m-voci-obbligatorie')">Chiudi</button>
+      <button class="btn p" id="mvo-nuova" onclick="apriVoceObbligatoria()">➕ Nuova voce obbligatoria</button>
+    </div>
+  </div>
+</div>
+<div class="mbg" id="m-voce-obbligatoria">
+  <div class="modal" style="max-width:600px">
+    <button class="x" onclick="closeM('m-voce-obbligatoria')">×</button>
+    <h3 id="mvo1-titolo">📌 Nuova voce obbligatoria</h3>
+    <input type="hidden" id="mvo1-id">
+    <div class="g2">
+      <div class="f"><label>Cosa</label><select id="mvo1-componente"></select></div>
+      <div class="f"><label>Lavorazione</label><select id="mvo1-lavorazione"></select></div>
+      <div class="f"><label>Tipo di lavoro</label><select id="mvo1-tipo"></select></div>
+      <div class="f"><label>Quando</label><select id="mvo1-condizione"></select></div>
+    </div>
+    <div class="f"><label>Descrizione della voce proposta *</label><input type="text" id="mvo1-descrizione" maxlength="200" placeholder="es. Trasporto del materiale in cantiere"></div>
+    <div class="g2">
+      <div class="f"><label>Categoria della voce</label><select id="mvo1-categoria"></select></div>
+      <div class="f"><label>Ordine nell'elenco</label><input type="number" id="mvo1-ordine" min="0" step="1"></div>
+    </div>
+    <div class="f"><label>Si riconosce da queste parole * (separate da virgola)</label><input type="text" id="mvo1-riconosci" maxlength="300" placeholder="es. trasporto, franco cantiere, consegna"><div style="font-size:12px;color:var(--m);margin-top:4px">Basta l'inizio della parola («smaltiment» vale per smaltimento e smaltimenti). La voce conta se ha la quantità sopra 0: il prezzo può essere 0.</div></div>
+    <div class="f"><label>Nota per Acquisti</label><textarea id="mvo1-nota" rows="2" maxlength="500" placeholder="es. Franco cantiere: voce a 0 € con la dicitura"></textarea></div>
+    <div class="ma">
+      <button class="btn" onclick="closeM('m-voce-obbligatoria')">Annulla</button>
+      <button class="btn p" onclick="salvaVoceObbligatoria()">💾 Salva</button>
+    </div>
+  </div>
+</div>
+<div class="mbg" id="m-vob-escludi">
+  <div class="modal" style="max-width:480px">
+    <button class="x" onclick="closeM('m-vob-escludi')">×</button>
+    <h3>🚫 Voce obbligatoria che non serve</h3>
+    <input type="hidden" id="mvob-chiave">
+    <div style="font-weight:600;margin-bottom:8px" id="mvob-voce"></div>
+    <div style="font-size:12px;color:var(--m);margin-bottom:8px">Solo per questo preventivo: l'avviso di questa voce non compare più. Resta scritto chi l'ha tolta, quando e perché; con <b>↩ Rimetti</b> torna.</div>
+    <div class="f"><label>Motivo *</label><textarea id="mvob-motivo" rows="3" maxlength="500" placeholder="es. Il cliente ritira il materiale in sede"></textarea></div>
+    <div class="ma">
+      <button class="btn" onclick="closeM('m-vob-escludi')">Annulla</button>
+      <button class="btn p" onclick="salvaEscludiVoceObbligatoria()">💾 Salva il motivo</button>
+    </div>
+  </div>
+</div>
 
 <!-- F16.36 — DIRITTO DI USCITA E VISITA MINIMA (js/139-diritto-uscita.js, sql/114): commerciale, capo tecnico, segreteria, titolare, rappresentante; senza sql/114 non si apre. Dopo m-scheda: si apre anche dal buono -->
 <div class="mbg" id="m-diritto-uscita">
@@ -14282,6 +14387,7 @@
 <script defer src="js/154-richiesta-fornitore-prodotto.js?v=202612111120"></script>
 <script defer src="js/155-modulo-risposta-fornitore.js?v=202612111120"></script>
 <script defer src="js/156-voci-strutturate.js?v=202612111120"></script>
+<script defer src="js/157-voci-obbligatorie.js?v=202612111120"></script>
 <script defer src="js/19-init.js?v=202612111120"></script>
 
 

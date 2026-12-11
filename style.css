@@ -1576,3 +1576,12 @@ html.natale #com-greet-data::after, html.natale #ing-greet-data::after { content
 .pvv-struttura-corpo{margin-top:8px}
 .pvv-nota-struttura{font-size:12px;color:var(--m);margin-top:4px;overflow-wrap:anywhere}
 @media(max-width:520px){.card.pvv-componente{margin-left:10px}}
+
+/* F16.16 (js/157, sql/317): voci obbligatorie del preventivo (solo avvisi) */
+.vob-box{margin-bottom:14px}
+.vob-riga{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid rgba(0,0,0,.08);overflow-wrap:anywhere}
+.vob-nota{font-size:12px;color:var(--m);font-weight:400}
+.vob-bottoni{display:flex;gap:6px;flex-wrap:wrap}
+.vob-presenti{font-size:12px;color:var(--m);overflow-wrap:anywhere}
+.vob-presenti>div{margin-top:4px}
+.vob-segno{font-size:11px;font-weight:600;color:#633806;background:var(--al);border-radius:10px;padding:1px 7px;white-space:nowrap}
