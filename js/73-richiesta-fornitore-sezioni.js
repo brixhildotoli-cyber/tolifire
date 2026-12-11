@@ -148,6 +148,11 @@ async function posizioniRichiestaFornitore(progettoId, schede) {
 function tabellaPosizioniRichiestaFornitore(doc, y, margine, scheda, posizioni) {
   const sue = (posizioni || []).filter(function(p) { return p.scheda_id === scheda.id; });
   if (!sue.length || typeof doc.autoTable !== 'function') return y;
+  // F16.14 (js/155, sql/315): con il testo standard della lavorazione la
+  // tabella ha descrizione standard, quantità, unità, classe e componenti
+  if (typeof tabellaPosizioniStandardRichiesta === 'function' && typeof testoStandardRichiestaScheda === 'function' && testoStandardRichiestaScheda(scheda)) {
+    return tabellaPosizioniStandardRichiesta(doc, y, margine, scheda, sue);
+  }
   const extra = typeof campiPosizionePdfSchede === 'function' ? campiPosizionePdfSchede(scheda.famiglia) : [];
   if (y > 262) { doc.addPage(); y = 18; }
   doc.setFont('helvetica', 'bold');

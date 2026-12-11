@@ -1531,6 +1531,7 @@
       <p>Progetti inviati all’ingegnere per valutazione tecnica</p>
     </div>
     <button class="btn" type="button" id="vt-catalogo-btn" style="display:none" onclick="apriCatalogoLavorazioni()">📚 Catalogo lavorazioni</button>
+    <button class="btn" type="button" id="vt-testi-fornitori-btn" style="display:none" onclick="apriTestiStandardRichiesta()">📝 Testi per i fornitori</button>
   </div>
 
   <div id="verifiche-tecniche-lista">
@@ -4880,6 +4881,22 @@
       </div>
       <div class="al2 w">Nessun campo è obbligatorio e nessun bottone si blocca. Vedi solo <b>avvisi gialli</b>: colore non confermato dal titolare, colore o altri dati «non noti» in una richiesta definitiva, porta EI a due ante senza selettore, classe al fornitore diversa da quella del cliente, richiesta indicativa usata per l'ordine (prima chiedi l'offerta definitiva).</div>
       <div class="al2 i">Fino all'aggiornamento del database il riquadro 🚪 non compare e tutto funziona come prima.</div>
+
+      <h4 id="info-com-67">67. 📊 Modulo di risposta (Excel) e testo della mail al fornitore</h4>
+      <p>
+        Nella scheda <b>Fornitori</b> del preventivo, accanto a <b>📄 Genera PDF richiesta</b>, ci sono due bottoni nuovi:
+      </p>
+      <ul>
+        <li><b>📊 Scarica modulo di risposta (Excel)</b>: un file con 4 fogli. <b>Posizioni</b>: una riga per ogni P-xx delle schede spuntate, con le nostre colonne (posizione, descrizione, quantità, unità, classe, componenti richiesti) <b>bloccate</b> e verdi, e le colonne <b>gialle</b> che compila il fornitore (quotata S/N, marca, codice produttore, descrizione, quantità, unità, confezione, listino, sconto, netto, classe dichiarata, n. certificato/DoP, componenti compresi S/N, consegna in settimane, note). <b>Voci in più</b>: quello che il fornitore aggiunge. <b>Condizioni</b>: validità, consegna, trasporto, imballo, sponda, minimo d'ordine, pagamento, aumenti, totale. Un quarto foglio nascosto riconosce la richiesta: non toccarlo.</li>
+        <li><b>✉️ Copia testo della mail</b>: copia il testo da incollare nella mail al fornitore, con la frase «Rispondete compilando il modulo allegato; le offerte nel modulo hanno la precedenza». Allega alla mail il PDF e il modulo.</li>
+      </ul>
+      <p>Quando il fornitore rimanda il modulo compilato, in <b>📥 Inserisci offerta</b> → <b>📋 Incolla da Excel</b> puoi copiare le righe intere del foglio Posizioni (anche con la colonna P-xx) o del foglio Voci in più: codice, descrizione, quantità, listino (o netto) e sconto vanno nelle posizioni giuste.</p>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Richiesta di 10 porte REI (P-01 … P-10) a un fornitore: <b>📄 Genera PDF richiesta</b>, poi <b>📊 Scarica modulo di risposta (Excel)</b> e <b>✉️ Copia testo della mail</b>. Nella mail incolli il testo e alleghi i due file. Il fornitore riempie le celle gialle e ti rimanda il file.
+      </div>
+      <div class="al2 i">Nel PDF della richiesta non vanno più indirizzo dei lavori, referente e telefono del cliente: il fornitore legge solo il comune e la provincia («Luogo dei lavori: …»). Se l'ingegnere ha scritto il testo standard della lavorazione, nella tabella delle posizioni vedi la descrizione standard con quantità, unità, classe e componenti; altrimenti la tabella di prima.</div>
+      <div class="al2 w">Il modulo non è obbligatorio: richieste, PDF e «📤 Segna come inviata» funzionano come prima anche senza.</div>
 
 <h4>Checklist prima dell’invio</h4>
 
@@ -8236,6 +8253,21 @@
       <div class="al2 w">Come deciso il 03/12, quello che il piano chiamava obbligatorio è solo un <b>avviso giallo</b>: colore non confermato o «non noto» in una definitiva, porta EI a due ante senza selettore, classe diversa, richiesta indicativa usata per l'ordine. Nessun invio si blocca. Gli altri ruoli non vedono il dizionario né le richieste: anche da console il database li rifiuta.</div>
       <div class="al2 i">Fino all'aggiornamento del database il riquadro 🚪 e il dizionario non compaiono e tutto funziona come prima.</div>
 
+      <h4 id="info-tit-120">120. 📊 Richiesta al fornitore: testo standard, modulo di risposta (Excel), niente dati del cliente</h4>
+      <p>
+        Tre novità nella richiesta ai fornitori (scheda <b>Fornitori</b> del preventivo, tu e Acquisti):
+      </p>
+      <ul>
+        <li><b>📊 Scarica modulo di risposta (Excel)</b> accanto a <b>📄 Genera PDF richiesta</b>: fogli Posizioni (nostre colonne bloccate, colonne gialle del fornitore), Voci in più, Condizioni e un foglio nascosto con il riferimento della richiesta, la revisione, l'elenco delle P-xx e un <b>codice di controllo</b> per riconoscere il modulo quando torna. <b>✉️ Copia testo della mail</b> copia il testo con «Rispondete compilando il modulo allegato; le offerte nel modulo hanno la precedenza».</li>
+        <li><b>Testo standard</b> delle posizioni: nel <b>📚 Catalogo lavorazioni</b>, nei dati della lavorazione, il campo <b>📝 Testo standard per la richiesta al fornitore</b> con i segnaposto dei campi (lo scrive anche l'ingegnere, dal bottone 📝 Testi per i fornitori in Verifiche tecniche). Con il testo, la tabella delle posizioni del PDF mostra descrizione standard, quantità, unità, classe e componenti richiesti.</li>
+        <li>Nel PDF non vanno più indirizzo dei lavori, referente e telefono del cliente: solo «Luogo dei lavori: comune (provincia)».</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Porte REI: scrivi «Porta tagliafuoco {rei} {tipologia}, luce {misure}, {ubicazione}» e salva. Acquisti genera il PDF e il modulo per 10 porte: il fornitore vede 10 righe descritte allo stesso modo e risponde nelle celle gialle.
+      </div>
+      <div class="al2 w">Come deciso il 03/12 niente è obbligatorio: il modulo è un aiuto, le richieste vecchie si aprono, si salvano e si stampano come prima. Il testo standard compare solo dopo l'aggiornamento del database; modulo, mail e PDF senza dati del cliente ci sono subito.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -10133,6 +10165,21 @@
         Zona: piano primo, corridoio E, parete, NE. Classe <b>EI 120</b>, fonte «Documento del cliente», riferimento «Relazione VVF prot. 1234», data 12/03/2024. Righe: «Cavi × 12, Ø 80 mm, come sopra» e «Canaline × 3, 30 × 20 cm, piano secondo».
       </div>
       <div class="al2 i">Le schede salvate prima sono state aggiornate da sole: classe e minuti sono diventati una classe sola (es. REI + 120 → REI 120) e il tipo, il foro e la posizione di prima sono la prima riga degli attraversamenti. Se il foro era scritto a parole (es. «300 × 200») lo trovi in giallo nella riga: riscrivilo con i numeri. Se classe e minuti avevano due documenti diversi come fonte, la fonte della classe va confermata di nuovo.</div>
+
+      <h4 id="info-ing-37">37. 📝 Testi per i fornitori: la descrizione standard delle posizioni</h4>
+      <p>
+        Nella pagina <b>Verifiche tecniche</b>, in alto, il bottone <b>📝 Testi per i fornitori</b> apre una finestra: scegli la lavorazione (es. Porte e portoni REI) e scrivi il <b>testo standard</b> con cui ogni posizione P-xx viene descritta al fornitore, nel PDF della richiesta e nel modulo Excel di risposta. Tocca i bottoni dei segnaposto (es. <b>{rei}</b>, <b>{misure}</b>, <b>{ubicazione}</b>) per inserire i campi della scheda: per ogni posizione si riempiono da soli. Sotto vedi l'anteprima; premi <b>💾 Salva testo</b>.
+      </p>
+      <ul>
+        <li>Segnaposto sempre disponibili: {ubicazione}, {quantita}, {unita}, {misure}, {larghezza}, {altezza}, {classe}, {componenti}; poi i campi della scheda (non quelli 🎓 riservati a te, che al fornitore non vanno).</li>
+        <li>Un campo vuoto nella posizione diventa «—». Lasciando il testo vuoto il PDF resta come prima (scheda · ubicazione · misure).</li>
+        <li>La lavorazione con il testo ha ✓ nel menu. Il testo vale per le richieste generate dopo il salvataggio.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Testo: «Porta tagliafuoco {rei} {tipologia}, luce {misure}, {ubicazione}». Per la P-03 il fornitore legge: «Porta tagliafuoco REI 120 Battente doppio, luce 140 × 210 cm, Corridoio nord».
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database il bottone 📝 non compare e le richieste restano come prima.</div>
 
 <h4>Checklist veloce prima di chiudere la giornata</h4>
 
@@ -14200,6 +14247,7 @@
 <script defer src="js/152-offerte-fornitori-rapide.js?v=202612110934"></script>
 <script defer src="js/153-costo-arrivato-offerta.js?v=202612110934"></script>
 <script defer src="js/154-richiesta-fornitore-prodotto.js?v=202612110934"></script>
+<script defer src="js/155-modulo-risposta-fornitore.js?v=202612110934"></script>
 <script defer src="js/19-init.js?v=202612110934"></script>
 
 

@@ -269,6 +269,7 @@ titolare (informatico) e ingegnere, nessuna cancellazione (Togli = attivo
 false), "attiva" la cambia solo il titolare (trigger); lavorazioni_registro
 (chi, quando, prima/dopo; lettura titolare e ingegnere, lo scrive solo il
 database, non si modifica né si cancella). js/55-catalogo-lavorazioni.js.
+(lavorazioni: dopo sql/315, F16.14, DA ESEGUIRE, anche testo_standard_richiesta: vedi "Dopo sql/315".)
 Dopo sql/76 (F15.2 tabella posizioni, ESEGUITO il 06/11 con il -REGISTRO-CANCELLAZIONI, backup pre76 (preparato e provato il
 06/11 sul backup pre75 + sql/75), richiede 07, 48, 67, 71; poi il file
 -REGISTRO-CANCELLAZIONI dall'editor): progetti_tecnici_posizioni (posizioni
@@ -4995,6 +4996,49 @@ console) TUTTO OK con 314 e con 241 + 314; con RICHIESTA_PRODOTTO_SENZA_SQL=1 do
 identico al database di partenza); richiesta-fornitore-sezioni, stati-fornitore, offerte-strutturate,
 offerte-fornitori-rapide e smoke (9 ruoli) TUTTO OK con 241 + 314; matrice dei permessi TUTTO OK. ROLLBACK:
 314-...-ROLLBACK.sql (editor: si perdono le colonne nuove con i loro valori e il dizionario).
+Dopo sql/315 (F16.14 richiesta al fornitore con descrizione standard per posizione e modulo Excel di risposta; il
+piano riservava sql/246, numero cambiato l'11/12; DA ESEGUIRE: preparato e provato l'11/12 su una copia del database
+locale con 241, 313, 314; in produzione dopo il backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/315";
+il file NON ha drop né delete (editor o server MCP); CONTROLLO in fondo (atteso colonna 1, vincolo 1, testi_scritti
+0, lavorazioni = anteprima, policy = quante erano, anon_scrive false); richiede 75 (eseguito); NON richiede 241,
+312, 313, 314). COLONNA NUOVA lavorazioni.testo_standard_richiesta (text, null = descrizione di oggi; vincolo
+lavorazioni_testo_standard_richiesta_check fino a 2000 caratteri): testo modello della descrizione di ogni
+posizione P-xx nella richiesta al fornitore, con i segnaposto {codice_campo} della scheda e {ubicazione}
+{quantita} {unita} {misure} {larghezza} {altezza} {classe} {componenti}. Regole di sql/75 invariate (lettura
+utenti attivi; modifica titolare e ingegnere; il commerciale e gli altri: nessuna riga), nessuna policy, tabella,
+RPC o riga della matrice nuova; la versione della lavorazione NON sale per questo testo (trigger di sql/75
+invariato), registro della lavorazione e registro delle azioni sì. Il sito capisce che c'è dalla colonna nelle
+righe del catalogo (select * di js/55). Sito js/155-modulo-risposta-fornitore.js (dopo js/154): (1) testo standard:
+campo "📝 Testo standard per la richiesta al fornitore" nel catalogo (js/55, titolare) e finestra "📝 Testi per i
+fornitori" (m-testi-fornitori, id tsr-) dal bottone vt-testi-fornitori-btn in Verifiche tecniche, solo
+all'ingegnere (decisione del 13/11: l'ingegnere non ha il catalogo), segnaposto da toccare e anteprima; con il
+testo la tabella delle posizioni del PDF (js/73 tabellaPosizioniRichiestaFornitore -> tabellaPosizioniStandardRichiesta)
+ha Pos., Descrizione, Q.tà, Unità, Classe, Componenti richiesti (classe e componenti come js/152); senza testo o
+senza sql/315 la tabella di prima. SENZA SQL (subito): (2) niente dati del cliente nel PDF: indirizzo_lavori,
+referente_lavori, telefono_referente, sede_id fuori (campoInternoRichiestaFornitore avvolta) e riga "Luogo dei
+lavori: Comune (PR)" (js/18f, luogoLavoriRichiestaFornitore: città e provincia della sede scelta nelle schede o
+lette dall'indirizzo dei lavori; nome e indirizzo del cliente non c'erano già); (3) accanto a "📄 Genera PDF
+richiesta" i bottoni "📊 Scarica modulo di risposta (Excel)" (SheetJS di js/00, stili, sblocco, menu S/N e
+riquadri bloccati scritti ritoccando l'XML del file: rifinisciModuloXlsx) e "✉️ Copia testo della mail" (con
+"Rispondete compilando il modulo allegato; le offerte nel modulo hanno la precedenza"). Modulo: foglio Posizioni
+(A-F nostre bloccate: posizione, descrizione, quantità, unità, classe, componenti; G-U del fornitore sbloccate:
+quotata S/N, marca, codice produttore, descrizione, quantità, unità, confezione, listino, sconto testo, netto,
+classe dichiarata, n. certificato/DoP, componenti compresi S/N, consegna settimane, note; foglio protetto senza
+password), Voci in più (prime 5 colonne come "📋 Incolla da Excel" di js/152), Condizioni (validità, consegna,
+trasporto, imballo, sponda, minimo d'ordine, pagamento, aumenti, totale; risposta in colonna B), _id nascosto
+(id_richiesta = preventivi_fornitori.id, revisione = richiesta_versione o 1, riferimento RQ-n-Vn, posizioni,
+codice_controllo = codiceControlloModulo: cyrb53 di "id|revisione|P-01,P-02..." in esadecimale "MR-...",
+versione_modulo 1, generato_il). Righe intere del foglio Posizioni incollate in "📋 Incolla da Excel" si leggono
+(analizzaIncollaExcel avvolta). Il modulo non scrive niente nel database. Guide info-com-67, info-ing-37,
+info-tit-120. Prove: 315-...-PROVA.sql (ingegnere e titolare scrivono, oltre 2000 caratteri 23514, Acquisti,
+tecnico e rappresentante nessuna riga, Acquisti legge, versione invariata, registro): PROVA sql/315 OK;
+test/modulo-risposta-fornitore.spec.js (copia con 241, 313, 314, 315: ingegnere scrive il testo col segnaposto,
+titolare lo vede e lo salva dal catalogo, Acquisti a 390 px bottoni nello schermo, PDF con 10 P-xx standard, Luogo
+dei lavori: Roma (RM) e senza dati del cliente, modulo con 4 fogli letto con openpyxl (colonne bloccate, _id
+nascosto, codice giusto), testo della mail, incolla della riga del modulo, lavorazione senza testo = PDF di prima,
+titolare a 1280 px) TUTTO OK; con MODULO_RISPOSTA_SENZA_SQL=1 dopo il ROLLBACK TUTTO OK; richiesta-fornitore-sezioni,
+richiesta-fornitore-prodotto, offerte-fornitori-rapide TUTTO OK con 241 + 313 + 314 + 315; matrice dei permessi
+TUTTO OK. ROLLBACK: 315-...-ROLLBACK.sql (editor: si perdono i testi scritti).
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup

@@ -239,7 +239,7 @@ function disegnaOffertaRapida() {
       '</div>' +
     '</div>' +
     '<div id="ofv-incolla" style="display:none;margin:6px 0 10px">' +
-      '<div style="font-size:12px;color:var(--m);margin-bottom:4px">Copia da Excel le colonne <b>codice, descrizione, quantità, listino, sconto</b> (in quest\'ordine; prima colonna P-01... facoltativa) e incolla qui. Numeri con la virgola, sconto anche «70%» o «50+10».</div>' +
+      '<div style="font-size:12px;color:var(--m);margin-bottom:4px">Copia da Excel le colonne <b>codice, descrizione, quantità, listino, sconto</b> (in quest\'ordine; prima colonna P-01... facoltativa) e incolla qui. Numeri con la virgola, sconto anche «70%» o «50+10».' + (typeof rigaModuloPerIncolla === 'function' ? ' Dal <b>modulo di risposta</b> compilato dal fornitore copia le righe intere del foglio «Posizioni» (anche la colonna P-xx) o del foglio «Voci in più».' : '') + '</div>' +
       '<textarea id="ofv-incolla-testo" rows="5" style="width:100%;font-family:monospace;font-size:12px"></textarea>' +
       '<div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="btn sm p" onclick="incollaExcelOffertaRapida()">Inserisci nella griglia</button><button type="button" class="btn sm" onclick="apriIncollaOffertaRapida(false)">Chiudi</button></div>' +
     '</div>' +

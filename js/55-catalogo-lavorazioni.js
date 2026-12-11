@@ -306,6 +306,7 @@ function disegnaCatalogoLavorazioni() {
         '<div class="f"><label>Documento finale</label><select id="cl-documento">' + opzioniHtmlLav(DOCUMENTI_FINALI_LAV, l.documento_finale || '') + '</select></div>' +
         '<div class="f"><label>Descrizione</label><input id="cl-descrizione" maxlength="1000" value="' + esc(l.descrizione || '') + '"></div>' +
       '</div>' +
+      htmlTestoStandardLav(l, 'cl') +
       '<button class="btn sm p" type="button" onclick="salvaLavorazioneCatalogo()">💾 Salva lavorazione</button>' +
     '</div>' + htmlElencoFamiglie() +
     // Campi
@@ -381,6 +382,83 @@ function htmlRigaChecklistLav(r) {
   '</div>';
 }
 
+// ── F16.14 — TESTO STANDARD DELLA RICHIESTA AL FORNITORE (sql/315) ──────
+// Campo "📝 Testo standard per la richiesta al fornitore" della lavorazione:
+// testo modello della descrizione di ogni posizione P-xx nel PDF della
+// richiesta e nel modulo Excel di risposta (js/155), con i segnaposto dei
+// campi della scheda tra graffe. Lo scrivono ingegnere (finestra "📝 Testi
+// per i fornitori" di js/155, Verifiche tecniche) e titolare (qui nel
+// catalogo). Senza sql/315 la colonna non c'è nelle righe del catalogo
+// (select *): nessun campo, nessun salvataggio in più, tutto come prima.
+const SEGNAPOSTO_FISSI_RICHIESTA = [
+  { codice: 'ubicazione', etichetta: 'Ubicazione' },
+  { codice: 'quantita', etichetta: 'Quantità' },
+  { codice: 'unita', etichetta: 'Unità' },
+  { codice: 'misure', etichetta: 'Misure (L × H cm)' },
+  { codice: 'larghezza', etichetta: 'Larghezza' },
+  { codice: 'altezza', etichetta: 'Altezza' },
+  { codice: 'classe', etichetta: 'Classe' },
+  { codice: 'componenti', etichetta: 'Componenti richiesti' }
+];
+
+function colonnaTestoStandardLav(l) {
+  return !!l && Object.prototype.hasOwnProperty.call(l, 'testo_standard_richiesta');
+}
+
+// Segnaposto proponibili: fissi + campi della scheda che vanno al fornitore
+// (niente foto e niente campi 🎓 dell'ingegnere, che il PDF non manda)
+function segnapostoTestoStandardLav(l) {
+  const fissi = SEGNAPOSTO_FISSI_RICHIESTA.map(function(x) { return x.codice; });
+  const campi = ((l && l.lavorazioni_campi) || []).filter(function(c) {
+    return c.attivo !== false && c.tipo !== 'foto' && c.livello !== 'ingegnere' && fissi.indexOf(c.codice) < 0;
+  }).map(function(c) { return { codice: c.codice, etichetta: c.etichetta || c.codice }; });
+  return SEGNAPOSTO_FISSI_RICHIESTA.concat(campi);
+}
+
+function htmlTestoStandardLav(l, prefisso) {
+  if (!colonnaTestoStandardLav(l)) return '';
+  const id = prefisso + '-testo-standard';
+  return '<div class="f" style="margin-top:4px">' +
+      '<label for="' + id + '">📝 Testo standard per la richiesta al fornitore (facoltativo)</label>' +
+      '<textarea id="' + id + '" rows="3" maxlength="2000" placeholder="Es. Porta tagliafuoco {rei} {tipologia}, luce {misure}, {ubicazione}" oninput="anteprimaTestoStandardLav(\'' + prefisso + '\')">' + esc(l.testo_standard_richiesta || '') + '</textarea>' +
+      '<div style="font-size:12px;color:var(--m);margin:4px 0">Diventa la descrizione di ogni posizione P-xx nel PDF della richiesta e nel modulo Excel. Tocca un segnaposto per inserirlo; vuoto = descrizione di oggi.</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:4px">' + segnapostoTestoStandardLav(l).map(function(x) {
+        return '<button type="button" class="btn sm" style="padding:3px 8px;font-size:11px" title="' + esc(x.etichetta) + '" onclick="inserisciSegnapostoLav(\'' + prefisso + '\', \'' + esc(x.codice) + '\')">{' + esc(x.codice) + '}</button>';
+      }).join('') + '</div>' +
+      '<div id="' + prefisso + '-testo-standard-anteprima" style="font-size:12px;margin-top:6px;color:var(--m)">' + esc(anteprimaTestoStandardTesto(l, l.testo_standard_richiesta)) + '</div>' +
+    '</div>';
+}
+
+function anteprimaTestoStandardTesto(l, testo) {
+  const t = String(testo || '').trim();
+  if (!t) return 'Senza testo: nel PDF resta la descrizione di oggi (scheda · ubicazione · misure).';
+  const nomi = {};
+  segnapostoTestoStandardLav(l).forEach(function(x) { nomi[x.codice] = x.etichetta; });
+  return 'Anteprima: ' + t.replace(/\{\s*([a-z0-9_]+)\s*\}/gi, function(m, k) { return '[' + (nomi[k] || k + ' ?') + ']'; });
+}
+
+function lavorazioneTestoStandardAperta(prefisso) {
+  if (prefisso === 'cl') return lavorazioneCatalogo(CATALOGO_LAV.aperta);
+  return typeof lavorazioneTestiFornitori === 'function' ? lavorazioneTestiFornitori() : null;
+}
+
+function anteprimaTestoStandardLav(prefisso) {
+  const box = ge(prefisso + '-testo-standard-anteprima');
+  if (box) box.textContent = anteprimaTestoStandardTesto(lavorazioneTestoStandardAperta(prefisso), v(prefisso + '-testo-standard'));
+}
+
+function inserisciSegnapostoLav(prefisso, codice) {
+  const t = ge(prefisso + '-testo-standard');
+  if (!t) return;
+  const da = typeof t.selectionStart === 'number' ? t.selectionStart : t.value.length;
+  const a = typeof t.selectionEnd === 'number' ? t.selectionEnd : t.value.length;
+  const pezzo = '{' + codice + '}';
+  t.value = t.value.slice(0, da) + pezzo + t.value.slice(a);
+  t.focus();
+  t.selectionStart = t.selectionEnd = da + pezzo.length;
+  anteprimaTestoStandardLav(prefisso);
+}
+
 // Dopo ogni salvataggio: catalogo riletto (la scheda lo vede subito) e finestra ridisegnata
 async function dopoModificaCatalogoLav(messaggio) {
   toast(messaggio);
@@ -404,9 +482,12 @@ async function salvaLavorazioneCatalogo() {
   const famiglia = codiceDaTestoLav(v('cl-famiglia'));
   if (nome.length < 2) { toast('Scrivi il nome della lavorazione', 'err'); return; }
   if (!/^[a-z][a-z0-9_]{1,40}$/.test(famiglia)) { toast('Scrivi la famiglia (es. compartimentazione)', 'err'); return; }
-  const err = await aggiornaRigaLav('lavorazioni', l.id, {
+  const valori = {
     nome: nome, famiglia: famiglia, documento_finale: v('cl-documento') || null, descrizione: v('cl-descrizione').trim() || null
-  });
+  };
+  // F16.14 (sql/315): testo standard della richiesta al fornitore, solo se la colonna c'è
+  if (ge('cl-testo-standard')) valori.testo_standard_richiesta = v('cl-testo-standard').trim() || null;
+  const err = await aggiornaRigaLav('lavorazioni', l.id, valori);
   if (err) { toast('Non salvata: ' + erroreCatalogoLav(err), 'err'); return; }
   await dopoModificaCatalogoLav('Lavorazione salvata');
 }
