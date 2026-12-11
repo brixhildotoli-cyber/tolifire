@@ -44,6 +44,7 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
 - modelli_preventivo (dopo sql/319, F16.20, DA ESEGUIRE: modelli di preventivo per lavorazione, a versioni
   bozza/attivo/ritirato, righe jsonb con formula, condizione, arrotondamento, obbligatoria; formule controllate al
   salvataggio sui codici di lavorazioni_campi; scrivono titolare e ingegnere, attiva solo il titolare; vedi "Dopo sql/319")
+  (dopo sql/320, F16.21, DA ESEGUIRE: Acquisti legge SOLO i modelli attivi per generare le voci; vedi "Dopo sql/320")
 - progetti_tecnici, progetti_tecnici_allegati, progetti_tecnici_fornitori,
   progetti_tecnici_schede, progetti_tecnici_storico
 - fornitori, fornitore_tipologie, preventivi_fornitori (offerte/richieste
@@ -5227,6 +5228,61 @@ OK con sql/319 (ingegnere: formule sbagliate rifiutate, prova quantita 3, larghe
 titolare attiva e nuova versione; Acquisti, tecnico, rappresentante 0 righe e 42501) e con MODELLI_SENZA_SQL=1
 (Verifiche tecniche e Impostazioni identiche al sito di prima); smoke test titolare e ingegnere TUTTO OK con sql/319.
 ROLLBACK: 319-modelli-preventivo-valutatore-formule-ROLLBACK.sql (editor: si perdono i modelli; nient'altro cambia).
+Dopo sql/320 (F16.21 modelli porte ed estintori e generazione delle voci del preventivo dai modelli; il piano
+riservava js/58-59 e nessun SQL, numeri dati da Erika, piano F16 del 03/12; DA ESEGUIRE: preparato e provato l'11/12
+su una copia del database locale con 311, 316 e 319; in produzione DOPO sql/316 e sql/319 (il file si ferma da solo se
+mancano), dopo il backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/320"; il file NON ha drop né
+cancellazioni (anche dal server MCP); CONTROLLO in fondo (atteso policy 5, attiva true, anon false, bozze_partenza 2,
+attivi = anteprima, preventivi e voci = anteprima)). Nessuna tabella nuova. POLICY NUOVA
+modelli_preventivo_lettura_acquisti (select, commerciale, SOLO stato = 'attivo'; decisione di default, domanda aperta a
+Toli, reversibile): Acquisti nessuna scrittura (inserimento 42501 dal trigger di sql/319, modifica e cancellazione 0
+righe); titolare, informatico e ingegnere come sql/319; "Entra come" Acquisti = solo gli attivi. RPC
+modelli_preventivo_generazione_attiva() -> true (authenticated, anon no). DATI: 2 modelli di partenza in BOZZA (nota
+«Modello di partenza (sql/320)…», creato da «Editor SQL», li controlla e li attiva il titolare): porte_rei «Porte
+tagliafuoco: nuova e sostituzione» (7 righe: porta tagliafuoco quantita; sotto la porta maniglione antipanico se
+maniglione = "si", quantita × 2 per battente_doppio; selettore di chiusura delle ante solo se tipologia =
+"battente_doppio"; elettromagnete se dispositivo_sgancio = "si"; posa in opera; smontaggio se tipo_intervento =
+"sostituzione"; smaltimento se sostituzione e smaltimento = "si") ed estintori «Estintori: fornitura» (4 righe:
+estintore portatile numero_installare con tipo_intervento fornitura o sostituzione, cartello se cartellonistica = "si",
+estintore carrellato se carrellati = "si", ritiro e smaltimento degli esistenti con sostituzione e smaltimento); codici
+di lavorazioni_campi verificati (sql/75-80), nessun prodotto del catalogo collegato; un modello con un codice mancante
+non si crea (solo avviso). «Presidi manutenzione» NON c'è: manutenzione_porte_rei non ha campi (domanda per Toli).
+Matrice: righe di modelli_preventivo aggiornate (titolare, informatico, ingegnere cancellazione si perché ci sono
+bozze; commerciale no subito dopo il file, si con un modello attivo, nota); TUTTO OK sulla copia. Nessun trigger nuovo
+su preventivi e voci: le voci generate usano le colonne di sql/316 con le sue regole. Sito: js/160-genera-voci-
+modello.js (dopo js/159): bottone «🧮 Genera voci dal modello» nel riquadro in testa di js/156 (Acquisti e titolare,
+solo se il progetto del preventivo ha una scheda di rilievo la cui famiglia ha un modello attivo; facoltativo, mai
+automatico) → finestra m-genera-voci-modello: per ogni posizione P-xx (o la scheda intera senza posizioni) un gruppo
+«P-01 ubicazione» con le righe del modello calcolate da calcolaRigaModello (js/159) sui dati della scheda + della
+posizione (quantità della posizione); righe ➕ nuova (spuntata), ✏️ quantità calcolata cambiata (spuntata: quantità
+e calcolata; con una correzione manuale solo la calcolata, la quantità e il motivo restano, avviso «la riga del
+modello è cambiata»), = uguale, ✍️ già coperta da una voce scritta a mano (mai toccata), ➖ non più nel modello o
+posizione tolta (NON spuntata), ⚠️ non calcolata (manca un dato); per gruppo «📦 Offerta a corpo comprensiva dei
+componenti» (componenti a costo 0 con «(compreso nel prezzo a corpo)» nella descrizione). «✅ Applica» cambia solo
+l'editor (Annulla funziona), poi 💾 Salva: voci con origine 'modello', quantita_calcolata, gruppo, posizione_id,
+componente_id, voce sopra (sottocomponente sotto il componente), categoria dal testo (posa → manodopera, smaltimento →
+servizio), costo dal catalogo (costoProdottoFasce) se la riga ha il prodotto, prezzo 0 da scrivere (o «📈 Applica
+prezzi a scaglioni»); preventivi.modello_versione = «porte_rei v1 · estintori v1» (codici e versioni dei modelli usati;
+oltre 40 caratteri «#id vN»). Il costo non si tocca mai rigenerando. Una nuova versione attivata NON cambia i
+preventivi fatti; rigenerando la finestra avvisa «fatto con …, oggi …». Soluzioni alternative (sql/311): lavora
+sulla soluzione aperta. Riconoscimento delle voci: stessa posizione (o gruppo della scheda) e stesso prodotto o stessa
+descrizione. Senza sql/316 nessuna richiesta; senza sql/320 una (404 di modelli_preventivo_generazione_attiva).
+Guide info-com-71, info-tit-125 (e info-tit-124 aggiornata). Prove (11/12, copia del database locale con
+pg_dump/pg_restore, 311 + 316 + 319 + 320): 320-...-PROVA.sql OK (bozze di partenza, selettore solo a due ante,
+Acquisti 0 modelli con sole bozze e solo l'attivo dopo l'attivazione, inserimento 42501, modifica e cancellazione 0
+righe, titolare e ingegnere tutti, tecnico, segreteria, rappresentante 0, «Entra come» Acquisti solo l'attivo,
+versione 2 attivata: versione 1 ritirata, voci e modello_versione dei preventivi identici, nessun trigger su
+preventivi e voci); ROLLBACK con pg_dump -s: tolte solo policy e funzione; matrice TUTTO OK;
+test/genera-voci-modello.spec.js TUTTO OK con sql/320 (Acquisti: 3 posizioni porte con P-02 a due ante → 3 gruppi con
+il selettore solo su P-02 + estintori, 12 voci; costo della porta corretto a mano 450 € e quantità del maniglione 5
+con motivo RESTANO dopo il cambio delle quantità delle posizioni; «Nessuna differenza»; console di Acquisti; titolare
+attiva la versione 2: preventivo identico, avviso rigenerando; soluzione 2 a 390 px e offerta comprensiva) e con
+GENERA_SENZA_SQL=1 (dopo il ROLLBACK di 320, e anche di 319 e 316: editor identico al sito di prima per Acquisti e
+titolare); modelli-preventivo.spec.js aggiornato (bozze di partenza nell'elenco, Acquisti legge gli attivi) TUTTO OK;
+smoke test 9 ruoli TUTTO OK con 320. soluzioni-preventivo.spec.js: «1a» fallisce anche con il sito di prima (git HEAD)
+sulla copia con 316, non dipende da questo lavoro. ROLLBACK: 320-genera-voci-dai-modelli-ROLLBACK.sql (editor: drop
+della policy e dell'RPC, delete dei soli modelli di partenza ancora in bozza; voci già generate e modello_versione
+restano).
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup

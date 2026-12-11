@@ -433,7 +433,8 @@ const righeDb = lav => psql(`select coalesce(string_agg(versione || ':' || stato
       await t.page.evaluate(async () => { await apriModelliPreventivo(); });
       await attendiQuiete(t.stato, 800);
       const nDialoghi = t.stato.dialoghi.length;
-      await t.page.evaluate(() => { [...document.querySelectorAll('#mmp-elenco button')].find(b => /✅ Attiva/.test(b.innerText)).click(); });
+      // F16.21 (sql/320): nell'elenco ci possono essere anche le bozze di partenza (estintori): si attiva la versione 1 delle porte
+      await t.page.evaluate(id => { [...document.querySelectorAll('#mmp-elenco button')].find(b => /✅ Attiva/.test(b.innerText) && b.dataset.id === id).click(); }, id1);
       await attendiQuiete(t.stato, 1000);
       const attivato = psql(`select stato || ':' || (attivato_da = '${tit.id}') from public.modelli_preventivo where id = '${id1}'`);
       if (!card || attivato !== 'attivo:true' || t.stato.dialoghi.length !== nDialoghi + 1) KO('2. titolare attiva: ' + JSON.stringify({ card, attivato, dialoghi: t.stato.dialoghi.slice(nDialoghi) }));
@@ -459,12 +460,16 @@ const righeDb = lav => psql(`select coalesce(string_agg(versione || ':' || stato
 
       // ── 3. Ruoli non ammessi da console ─────────────────────────────
       for (const u of [com, tec, rap]) {
-        const n = await rest('/modelli_preventivo?select=id', tokenDi(u));
+        // F16.21 (sql/320): Acquisti legge SOLO i modelli attivi
+        const con320 = psql("select count(*) from pg_proc where proname = 'modelli_preventivo_generazione_attiva'") === '1';
+        const attesi = con320 && u.ruolo === 'commerciale' ? Number(psql("select count(*) from public.modelli_preventivo where stato = 'attivo'")) : 0;
+        const letti = await rest('/modelli_preventivo?select=id,stato', tokenDi(u));
+        const n = { length: letti.length === attesi && letti.every(x => x.stato === 'attivo') ? 0 : letti.length };
         let rifiuto = '';
         try { await rest('/modelli_preventivo', tokenDi(u), { metodo: 'POST', corpo: { lavorazione_id: Number(lav), righe: [] } }); rifiuto = 'ACCETTATO'; }
         catch (e) { rifiuto = e.message.slice(0, 140); }
         if (n.length || !/403|42501/.test(rifiuto)) KO('3. ' + u.ruolo + ': ' + JSON.stringify({ n: n.length, rifiuto }));
-        else righe.push('3. ' + u.ruolo + ' da console: 0 modelli, inserimento rifiutato (' + (/42501/.test(rifiuto) ? '42501' : '403') + ')');
+        else righe.push('3. ' + u.ruolo + ' da console: ' + (attesi ? 'solo i ' + attesi + ' modelli attivi (sql/320)' : '0 modelli') + ', inserimento rifiutato (' + (/42501/.test(rifiuto) ? '42501' : '403') + ')');
       }
     }
   } catch (e) {

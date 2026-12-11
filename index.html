@@ -4973,6 +4973,25 @@
       <div class="al2 w">Non è mai un blocco: senza risposta il preventivo si salva, il PDF si fa e si invia lo stesso. Le regole le scrive il titolare.</div>
       <div class="al2 i">Prezzi, totali, margine e PDF non cambiano finché non aggiungi la voce. Fino all'aggiornamento del database il riquadro non compare e tutto funziona come prima.</div>
 
+      <h4 id="info-com-71">71. 🧮 Genera voci dal modello (facoltativo)</h4>
+      <p>
+        Quando il progetto tecnico del preventivo ha una scheda di rilievo (porte REI, estintori...) con un <b>modello attivo</b> scritto dal titolare, nel riquadro in testa all'editor <b>Voci e PDF per il cliente</b> compare <b>🧮 Genera voci dal modello</b>. Non è obbligatorio: puoi sempre scrivere le voci a mano come oggi.
+      </p>
+      <ul>
+        <li>Premi <b>🧮 Genera voci dal modello</b>: si apre la finestra con un gruppo per ogni <b>posizione</b> del rilievo (P-01, P-02...) o per la scheda intera se non ha posizioni, con le righe che il modello propone e la quantità calcolata dai dati del rilievo.</li>
+        <li>Ogni riga ha la casella: <b>➕</b> voce nuova, <b>✏️</b> quantità calcolata cambiata, <b>=</b> uguale (nulla da fare), <b>✍️</b> già coperta da una tua voce scritta a mano (resta com'è), <b>➖</b> voce del modello che non serve più (non spuntata: la togli solo se la spunti), <b>⚠️</b> non calcolata (manca un dato nella scheda).</li>
+        <li><b>✅ Applica le righe scelte</b> cambia solo l'editor (<b>↶ Annulla ultima modifica</b> funziona): poi scrivi i <b>costi</b> (dall'offerta del fornitore o dal catalogo) e i <b>prezzi</b> (o <b>📈 Applica prezzi a scaglioni</b>) e premi <b>💾 Salva preventivo</b>. Le voci nuove nascono con il costo del catalogo se il modello ha il prodotto, altrimenti 0, e il prezzo da scrivere.</li>
+        <li><b>Rigenerare</b> dopo una modifica della scheda: la finestra mostra le differenze riga per riga e scegli tu. Il <b>costo</b> che hai scritto non cambia mai; una <b>quantità cambiata a mano</b> (con il motivo) resta: si aggiorna solo la quantità calcolata e la riga ti avvisa «la riga del modello è cambiata», così la ricontrolli.</li>
+        <li><b>📦 Offerta a corpo comprensiva dei componenti</b> (per gruppo): se il fornitore ha quotato la porta «a corpo comprensiva di» maniglione e selettore, spuntala: i componenti del gruppo vanno a costo 0 con la nota «(compreso nel prezzo a corpo)».</li>
+        <li>Con le <b>soluzioni alternative</b> le voci vanno nella soluzione aperta.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Rilievo con 3 porte: P-01 Ufficio, P-02 Magazzino (a due ante), P-03 Corridoio. <b>🧮 Genera voci dal modello</b> propone 3 gruppi con porta, maniglione e posa; solo P-02 ha anche il <b>selettore di chiusura delle ante</b> (e 2 maniglioni). Applichi, scrivi il costo della porta P-01 dall'offerta (450 €) e salvi. Poi l'ingegnere cambia P-01 da 1 a 2 porte: rigenerando vedi «✏️ Porta tagliafuoco · quantità calcolata 1 → 2»; applichi e il costo resta 450 €.
+      </div>
+      <div class="al2 w">Le voci scritte a mano non vengono mai cambiate né tolte da sole. Il modello lo scrive e lo attiva il titolare: tu lo usi, non lo cambi. Se cambi la descrizione di una voce generata, rigenerando non si riconosce più (la vedi come «non più nel modello», non spuntata).</div>
+      <div class="al2 i">Totali e PDF non cambiano finché non applichi e salvi. Il preventivo ricorda la versione del modello usata: se il titolare attiva una versione nuova, i preventivi già fatti restano come sono. Fino all'aggiornamento del database il bottone non compare e tutto funziona come prima.</div>
+
 <h4>Checklist prima dell’invio</h4>
 
   <ul>
@@ -8394,7 +8413,7 @@
 
       <h4 id="info-tit-124">124. 🧮 Modelli di preventivo e formule</h4>
       <p>
-        In <b>Impostazioni</b> → <b>🧮 Apri i modelli di preventivo</b> (o dalla pagina <b>Verifiche tecniche</b>, bottone <b>🧮 Modelli di preventivo</b>) scrivi, per una lavorazione del catalogo, le righe che il preventivo dovrà avere: <b>impianto</b> → <b>componente</b> → <b>sottocomponente</b>, il <b>prodotto del catalogo</b> (facoltativo), la <b>formula della quantità</b> sui dati del rilievo, la <b>condizione</b> (facoltativa: la riga vale solo se è vera), l'<b>arrotondamento</b> e <b>Obbligatoria</b>. Li scrivete tu e l'ingegnere; la generazione delle voci del preventivo dai modelli arriverà dopo: per ora Acquisti non vede nulla di nuovo.
+        In <b>Impostazioni</b> → <b>🧮 Apri i modelli di preventivo</b> (o dalla pagina <b>Verifiche tecniche</b>, bottone <b>🧮 Modelli di preventivo</b>) scrivi, per una lavorazione del catalogo, le righe che il preventivo dovrà avere: <b>impianto</b> → <b>componente</b> → <b>sottocomponente</b>, il <b>prodotto del catalogo</b> (facoltativo), la <b>formula della quantità</b> sui dati del rilievo, la <b>condizione</b> (facoltativa: la riga vale solo se è vera), l'<b>arrotondamento</b> e <b>Obbligatoria</b>. Li scrivete tu e l'ingegnere; Acquisti e tu li usate nel preventivo con <b>🧮 Genera voci dal modello</b> (vedi il punto 125).
       </p>
       <ul>
         <li>Scegli la lavorazione e premi <b>➕ Nuovo modello</b>: nasce in <b>📝 Bozza</b> con la versione data dal gestionale (1, 2, 3...). <b>➕ Aggiungi riga</b>, ↑ ↓ per l'ordine, 🗑️ per toglierla, poi <b>💾 Salva la bozza</b>.</li>
@@ -8406,8 +8425,25 @@
         <b>Esempio</b><br>
         Porte REI, riga «Porte → Porta REI → Maniglione antipanico», formula <code>quantita</code>, condizione <code>maniglione = "si"</code>. Riga «Porte → Porta REI → Guarnizione termoespandente», formula <code>se(larghezza &gt; 120, quantita * 2, quantita)</code>. Prova con quantita 3, larghezza 130, maniglione Sì: maniglione 3, guarnizione 6. Con maniglione No la prima riga dice «non vale (condizione falsa)».
       </div>
-      <div class="al2 w">Le formule non eseguono codice: il gestionale le legge con un elenco chiuso di operazioni. Una formula scritta da console con un nome sbagliato o un'istruzione non ammessa la rifiuta anche il database. Gli altri ruoli (anche Acquisti) non vedono e non scrivono i modelli.</div>
+      <div class="al2 w">Le formule non eseguono codice: il gestionale le legge con un elenco chiuso di operazioni. Una formula scritta da console con un nome sbagliato o un'istruzione non ammessa la rifiuta anche il database. Acquisti legge solo i modelli <b>attivi</b> (per generare le voci) e non li scrive; gli altri ruoli non li vedono.</div>
       <div class="al2 i">Fino all'aggiornamento del database il riquadro in Impostazioni e il bottone in Verifiche tecniche non compaiono.</div>
+
+      <h4 id="info-tit-125">125. 🧮 Genera voci dal modello: porte ed estintori</h4>
+      <p>
+        Con l'aggiornamento del database trovi tra i modelli di preventivo due <b>modelli di partenza in 📝 Bozza</b>: <b>«Porte tagliafuoco: nuova e sostituzione»</b> (porta, maniglione antipanico se c'è, 2 per le porte a due ante, <b>selettore di chiusura</b> solo per le porte a due ante, elettromagnete se c'è lo sgancio, posa, smontaggio e smaltimento solo per la sostituzione) e <b>«Estintori: fornitura»</b> (estintore, cartello, carrellato, ritiro e smaltimento degli esistenti). Controllali, collega i prodotti del catalogo (così il costo arriva da solo) e premi <b>✅ Attiva</b>: solo allora Acquisti li vede.
+      </p>
+      <ul>
+        <li>Nell'editor <b>Voci e PDF per il cliente</b> tu e Acquisti avete <b>🧮 Genera voci dal modello</b> (solo se il progetto ha una scheda con un modello attivo): un gruppo per ogni posizione P-xx, con le righe del modello calcolate dai dati del rilievo. Si sceglie riga per riga cosa applicare, poi <b>💾 Salva preventivo</b>. Facoltativo: le voci a mano restano possibili e non vengono mai toccate.</li>
+        <li>Rigenerando dopo una modifica della scheda si vedono le <b>differenze riga per riga</b>: le correzioni manuali (costo, quantità con il motivo) restano e la riga avvisa quando quella del modello è cambiata.</li>
+        <li>Il preventivo salva la <b>versione del modello</b> usata (es. «porte_rei v1 · estintori v1», nel riquadro in testa). Attivare una versione nuova <b>non cambia</b> i preventivi già fatti: rigenerando, la finestra dice «fatto con … oggi …» e propone solo le differenze.</li>
+        <li><b>📦 Offerta a corpo comprensiva dei componenti</b>: i componenti del gruppo a costo 0 con la nota «(compreso nel prezzo a corpo)».</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Correggi il modello delle porte: «📄 Nuova versione», selettore con formula <code>quantita * 2</code>, <b>✅ Attiva</b>. Il preventivo di ieri resta identico (voci, totale, PDF); se Acquisti lo riapre e preme <b>🧮 Genera voci dal modello</b> vede «Selettore · quantità calcolata 1 → 2» e decide lui.
+      </div>
+      <div class="al2 w">Decisione da confermare: Acquisti legge <b>solo i modelli attivi</b> e non li scrive. «Presidi manutenzione» non ha ancora un modello: la lavorazione non ha campi per le formule.</div>
+      <div class="al2 i">Fino all'aggiornamento del database il bottone non compare e tutto funziona come prima.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -14589,6 +14625,7 @@
 <script defer src="js/157-voci-obbligatorie.js?v=202612111421"></script>
 <script defer src="js/158-noli-regole.js?v=202612111421"></script>
 <script defer src="js/159-modelli-preventivo.js?v=202612111421"></script>
+<script defer src="js/160-genera-voci-modello.js?v=202612111421"></script>
 <script defer src="js/19-init.js?v=202612111421"></script>
 
 
