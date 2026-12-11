@@ -413,7 +413,7 @@ const righeRiquadro = s => s.page.evaluate(() => [...document.querySelectorAll('
     const p0 = await apriSito(browser, urlPrima); sessioni.push(p0);
     await login(p0, com);
     await apriEditor(p0, prev);
-    const paginaPrima = await testo(p0, '#pvd-costi-content');
+    const paginaPrima = await editorSenzaObbl(p0);
     const pdfPrima = contenutoPdf(testoPdf(fs.readFileSync(await generaPdf(p0))));
     erroriJs(p0, 'sito di prima');
     await chiudi(p0);

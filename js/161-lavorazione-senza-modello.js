@@ -16,7 +16,7 @@
 //   'manuale_senza_modello' (js/156, sql/316).
 // - PDF e invii: restano gli avvisi che ci sono (voci obbligatorie di
 //   js/157 con trasporto e documentazione, noli di js/158, giorni squadra di
-//   js/137, margine di js/133): se uno compare, il messaggio comincia con la
+//   js/137; il margine di js/133 è un blocco a parte e non cambia): se uno compare, il messaggio comincia con la
 //   riga «🏷️ Preventivo senza modello…». Nessun messaggio in più.
 // - Modelli di preventivo (js/159, titolare e ingegnere): riquadro «⏳
 //   Lavorazioni senza modello attivo»; il titolare sceglie chi prepara il
