@@ -496,9 +496,10 @@ async function avvisoKmSedePrimaInvio(preventivoId) {
     if (!lontane.length) return true;
     const memo = preventivoId + '|' + lontane.map(function(s) { return s.id; }).join(',');
     if (memoKmSedeInvio[memo] && Date.now() - memoKmSedeInvio[memo] < 60 * 1000) return true;
-    const ok = confirm('⚠️ Avviso: la sede ' + lontane.map(function(s) {
+    const piu = lontane.length > 1;
+    const ok = confirm('⚠️ Avviso: ' + (piu ? 'le sedi ' : 'la sede ') + lontane.map(function(s) {
       return '«' + (s.nome || s.citta || 'sede') + '» (' + numeroIt(Number(s.km_base)) + ' km)';
-    }).join(', ') + ' è oltre ' + numeroIt(soglia) + ' km e i km non sono ancora verificati: la trasferta va controllata.\n' +
+    }).join(', ') + (piu ? ' sono' : ' è') + ' oltre ' + numeroIt(soglia) + ' km e i km non sono ancora verificati: la trasferta va controllata.\n' +
       'Si verificano dal cliente con «📍 Dati della sede» (Ho controllato il percorso).\n\n' +
       'Non è un blocco: OK = invia comunque, Annulla = torno a controllare.');
     if (ok) memoKmSedeInvio[memo] = Date.now();
