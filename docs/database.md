@@ -5129,7 +5129,7 @@ sql/317: una sola richiesta (404 di voci_obbligatorie_attive), editor, Elimina e
 info-tit-122, info-seg-61. Prove (11/12, copia del database locale fatta con pg_dump/pg_restore, senza 316 e 124):
 317-...-PROVA.sql OK (letture per ruolo, scritture del titolare e dell'informatico, 42501 ad Acquisti, segreteria e
 rappresentante, lavorazione inesistente, motivo corto, doppione, voci del preventivo libere come prima, registro);
-ROLLBACK con pg_dump -s identico; matrice TUTTO OK; test/voci-obbligatorie.spec.js TUTTO OK con sql/317 e con
+ROLLBACK con pg_dump -s identico; matrice TUTTO OK (con una riga in voci_obbligatorie_escluse: a tabella VUOTA, come subito dopo l'esecuzione, la matrice dà 6 righe DIVERSO perché le policy fanno exists sul preventivo; non è un errore); test/voci-obbligatorie.spec.js TUTTO OK con sql/317 e con
 VOCI_OBBL_SENZA_SQL=1 (editor, Elimina e PDF identici al sito di prima); smoke test TUTTO OK con sql/317.
 ROLLBACK: 317-voci-obbligatorie-ROLLBACK.sql (editor: si perdono regole e voci tolte; preventivi e voci restano).
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli

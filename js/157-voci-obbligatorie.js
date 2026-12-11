@@ -144,8 +144,10 @@ function situazioneVociObbligatorie(voci, ctx) {
     if (q && (v.categoria === 'manodopera' || POSA_VOCE_OBBL_RE.test(d))) posa = true;
     if (/sostituzion/i.test(d)) sostituzione = true;
   });
+  // Come js/147 (controlloVociManutenzione): i preventivi nascono tutti con
+  // tipo «fornitura_e_posa», quindi conta il testo delle voci.
   const manutenzione = /manutenz/i.test(ctx.tipo || '') || !!lav.manutenzione_porte_rei ||
-    (!/posa|fornitura/i.test(ctx.tipo || '') && testi.some(function(t) { return MANUTENZIONE_VOCE_OBBL_RE.test(t); }));
+    testi.some(function(t) { return MANUTENZIONE_VOCE_OBBL_RE.test(t); });
   return { lavorazioni: lav, tipoLavoro: manutenzione ? 'manutenzione' : 'installazione', materiale: materiale, posa: posa, sostituzione: sostituzione };
 }
 
@@ -224,8 +226,8 @@ function htmlVociObbligatorieEditor() {
       '<div style="min-width:0"><b>' + esc(nomeComponenteObbl(g.componente)) + '</b>: ' + esc(g.descrizione) +
         (g.nota ? '<div class="vob-nota">' + esc(g.nota) + '</div>' : '') + '</div>' +
       (bloccate ? '' : '<div class="vob-bottoni">' +
-        '<button class="btn sm" type="button" onclick="aggiungiVoceObbligatoriaPreventivo(\'' + esc(g.chiave) + '\')">➕ Aggiungi la voce</button>' +
-        (titolare ? '<button class="btn sm" type="button" onclick="apriEscludiVoceObbligatoria(\'' + esc(g.chiave) + '\')">🚫 Non serve…</button>' : '') +
+        '<button class="btn sm" type="button" onclick="aggiungiVoceObbligatoriaPreventivo(' + esc(JSON.stringify(g.chiave)) + ')">➕ Aggiungi la voce</button>' +
+        (titolare ? '<button class="btn sm" type="button" onclick="apriEscludiVoceObbligatoria(' + esc(JSON.stringify(g.chiave)) + ')">🚫 Non serve…</button>' : '') +
       '</div>') +
     '</div>';
   };
@@ -243,7 +245,7 @@ function htmlVociObbligatorieEditor() {
         const e = g.esclusa;
         return '<div>🚫 Tolta dal titolare: <b>' + esc(g.descrizione) + '</b> — «' + esc(e.motivo) + '» (' +
           esc(e.escluso_da_nome || '—') + (e.escluso_il ? ', ' + esc(fd(String(e.escluso_il).slice(0, 10))) : '') + ')' +
-          (titolare && !bloccate ? ' <button class="btn sm" type="button" onclick="rimettiVoceObbligatoria(\'' + esc(e.id) + '\')">↩ Rimetti</button>' : '') +
+          (titolare && !bloccate ? ' <button class="btn sm" type="button" onclick="rimettiVoceObbligatoria(' + esc(JSON.stringify(e.id)) + ')">↩ Rimetti</button>' : '') +
           '</div>';
       }).join('') +
     '</div>';
