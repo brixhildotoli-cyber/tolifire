@@ -5008,6 +5008,24 @@
       <div class="al2 w">L'avviso non blocca: <b>OK</b> = vai avanti lo stesso, <b>Annulla</b> = torni a completare. Se non manca niente, nessun messaggio.</div>
       <div class="al2 i">Fino all'aggiornamento del database il bollino non compare e tutto funziona come prima.</div>
 
+      <h4 id="info-com-73">73. 🧩 Voce fuori modello</h4>
+      <p>
+        Nei preventivi fatti con <b>🧮 Genera voci dal modello</b>, una voce che aggiungi a mano (con <b>+ Aggiungi voce</b>, dal catalogo o dal computo) è una voce <b>fuori modello</b>: non è prevista dal modello della lavorazione. Nasce già segnata «Fuori modello (aggiunta)» e sulla voce compare una riga gialla <b>🧩 Voce fuori modello</b>.
+      </p>
+      <ul>
+        <li>Nella riga gialla puoi scrivere <b>Perché?</b> (facoltativo): aiuta l'ingegnere e il titolare a capire. Si salva con <b>💾 Salva preventivo</b>.</li>
+        <li>In alto nell'editor «🧩 N voci fuori modello da vedere»: le guarda l'ingegnere (parte tecnica) o il titolare (prezzo). Quando una è vista la riga diventa «✅ Voce fuori modello vista da …».</li>
+        <li>Prima di <b>📄 Genera PDF cliente</b> e dell'invio, se ci sono voci fuori modello non ancora viste, lo dice l'avviso di sempre (insieme alle voci obbligatorie e ai noli, un solo messaggio). <b>OK</b> = vai avanti lo stesso.</li>
+        <li>Se dopo la vista cambi descrizione, quantità o prezzo di quella voce, la vista si toglie: la rivedono.</li>
+        <li>Se la voce non è davvero fuori modello (es. l'hai solo spostata), cambi l'origine in <b>🧩 Gruppo, posizione, componente</b>. I noli restano fuori: hanno la loro domanda «Nolo necessario?».</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Preventivo di porte tagliafuoco generato dal modello. Il cliente chiede anche una <b>griglia di aerazione REI</b>: + Aggiungi voce, scrivi descrizione e prezzo, in «Perché?» scrivi «richiesta del cliente» e salvi. Il PDF parte con l'avviso «🧩 Voci fuori modello non ancora viste» (OK = vado avanti); il giorno dopo l'ingegnere la segna vista e l'avviso non c'è più.
+      </div>
+      <div class="al2 w">Non è un'approvazione che ferma il preventivo: nessun campo obbligatorio, nessun passaggio in più. Il motivo è facoltativo.</div>
+      <div class="al2 i">Fino all'aggiornamento del database la riga gialla non compare e le voci nuove restano «Manuale (nessun modello)» come oggi.</div>
+
 <h4>Checklist prima dell’invio</h4>
 
   <ul>
@@ -8476,6 +8494,22 @@
       <div class="al2 w">Nessun blocco per Acquisti: gli «obbligatori» del piano sono solo avvisi (OK = vado avanti). La riga nel report del venerdì arriverà con il report.</div>
       <div class="al2 i">Fino all'aggiornamento del database il riquadro e le righe non compaiono e tutto funziona come prima.</div>
 
+      <h4 id="info-tit-127">127. 🧩 Voci fuori modello: vederle e aggiornare il modello</h4>
+      <p>
+        Quando Acquisti aggiunge a mano una voce in un preventivo fatto con il modello, la voce è <b>fuori modello</b> (con il motivo, se l'ha scritto). In <b>Cosa tocca a me</b> e nella pagina <b>⚖️ Decisioni</b> compare «🧩 Voci fuori modello da vedere»: <b>Apri</b> porta alla finestra <b>🧩 Voci fuori modello</b>.
+      </p>
+      <ul>
+        <li>Per ogni voce: preventivo, cliente, chi l'ha preparato, quantità, <b>prezzo e costo</b> (li vedi solo tu), motivo. <b>✅ Vista, va bene</b> la toglie dall'elenco; <b>↩ Togli la vista</b> (in «Viste negli ultimi 30 giorni») la rimette; <b>📄 Apri il preventivo</b> porta all'editor.</li>
+        <li>Anche nell'editor, sulla riga gialla della voce, hai <b>✅ Vista, va bene</b>. L'ingegnere vede le stesse voci senza i prezzi e può segnarle viste lui (parte tecnica): basta una vista.</li>
+        <li>Se la stessa voce (stessa descrizione) è fuori modello e non vista in <b>2 o più preventivi</b>, compare «🧮 Voci fuori modello ripetute: aggiornare il modello?»: valuta di aggiungerla al modello della lavorazione con <b>🧮 Modelli di preventivo</b> (nuova versione, poi ✅ Attiva).</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        «🧮 Voci fuori modello ripetute: «Griglia di aerazione REI» in 2 preventivi». Apri, controlli i prezzi (90 € e 95 €), premi ✅ Vista sulle due voci e aggiungi la griglia al modello delle porte tagliafuoco: dai preventivi successivi nasce dal modello.
+      </div>
+      <div class="al2 w">La vista è solo un'indicazione: il preventivo non si ferma mai in attesa. Prima di PDF e invio Acquisti vede solo un avviso (OK = vado avanti). Se Acquisti cambia descrizione, quantità o prezzo dopo la vista, la voce torna da vedere.</div>
+      <div class="al2 i">Fino all'aggiornamento del database le righe e la finestra non compaiono.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -10432,6 +10466,22 @@
         «🧮 Modelli di preventivo da preparare: Compartimentazione entro il 31/01». Apri, scrivi il modello in bozza con <b>🧪 Prova su una posizione</b>, avvisi il titolare che lo attiva.
       </div>
       <div class="al2 i">Fino all'aggiornamento del database il riquadro e la riga non compaiono.</div>
+
+      <h4 id="info-ing-40">40. 🧩 Voci fuori modello da vedere</h4>
+      <p>
+        Quando Acquisti aggiunge a mano una voce in un preventivo fatto con il modello, la voce è <b>fuori modello</b>. In <b>Cosa tocca a me</b> compare «🧩 Voci fuori modello da vedere»: <b>Apri</b> porta alla finestra con le voci (preventivo, cliente, quantità, motivo; i prezzi li vede solo il titolare).
+      </p>
+      <ul>
+        <li>Controlla la parte tecnica (la voce serve? è giusta per la lavorazione?) e premi <b>✅ Vista, va bene</b>. Basta la vista tua o del titolare.</li>
+        <li>Se la stessa voce ritorna in più preventivi conviene aggiungerla al modello: prepara la nuova versione in <b>🧮 Modelli di preventivo</b> (vedi la sezione 38) e avvisa il titolare che la attiva.</li>
+        <li>Solo tu e il titolare potete segnare viste le voci: se altri ci provano, anche dalla console, lo rifiuta il database.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        «🧩 Voci fuori modello da vedere: Griglia di aerazione REI (prev. n. 805)», motivo «richiesta del cliente». È corretta per la porta REI: <b>✅ Vista, va bene</b> e la riga sparisce.
+      </div>
+      <div class="al2 w">Non è un'approvazione che ferma il preventivo: Acquisti può mandarlo anche prima della tua vista (vede solo un avviso).</div>
+      <div class="al2 i">Fino all'aggiornamento del database la riga e la finestra non compaiono.</div>
 
 <h4>Checklist veloce prima di chiudere la giornata</h4>
 
@@ -14672,6 +14722,7 @@
 <script defer src="js/159-modelli-preventivo.js?v=202612111633"></script>
 <script defer src="js/160-genera-voci-modello.js?v=202612111633"></script>
 <script defer src="js/161-lavorazione-senza-modello.js?v=202612111633"></script>
+<script defer src="js/162-voce-fuori-modello.js?v=202612111633"></script>
 <script defer src="js/19-init.js?v=202612111633"></script>
 
 

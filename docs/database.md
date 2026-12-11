@@ -34,7 +34,10 @@ fatture registrate, nessun permesso agli utenti); vedi "Dopo sql/122")
 Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
 - preventivi, preventivi_voci, preventivi_certificati (dopo sql/316, F16.15, DA ESEGUIRE: voci con gruppo,
   voce sopra, posizione, componente, origine, quantità calcolata e motivo; preventivi con tipo_contratto e
-  modello_versione; vedi "Dopo sql/316")
+  modello_versione; vedi "Dopo sql/316") (preventivi_voci: dopo sql/322, F16.23, DA ESEGUIRE, colonne
+  fuori_modello_motivo, approvata_da, approvata_da_nome, approvata_il e RPC voci_fuori_modello,
+  voce_fuori_modello_vista: voce fuori modello con motivo facoltativo e «vista» di ingegnere o titolare, solo
+  avviso; vedi "Dopo sql/322")
 - voci_obbligatorie, voci_obbligatorie_escluse (dopo sql/317, F16.16, DA ESEGUIRE: regole del titolare delle
   voci che non devono mancare nel preventivo e voci tolte dal titolare su un preventivo con il motivo; solo avvisi
   nel sito; vedi "Dopo sql/317")
@@ -5322,6 +5325,57 @@ controllo (vincoli di Erika). Senza sql/321: una sola richiesta (404 di lavorazi
 titolare, Acquisti e ingegnere; editor, avvisi, modelli e «Cosa tocca a me» identici. Guide info-com-72, info-tit-126,
 info-ing-39. ROLLBACK: 321-regola-transizione-lavorazione-senza-modello-ROLLBACK.sql (editor: drop delle RPC, del
 trigger e delle due colonne; si perdono responsabile e data).
+Dopo sql/322 (F16.23 voce fuori modello; il piano riservava sql/108 e i file js/18 e js/46, numeri cambiati, piano
+F16 del 03/12 con i vincoli di Erika: «approvazione» e «blocco dell'invio» = SOLO AVVISO, motivo FACOLTATIVO,
+nessun passaggio nuovo per Acquisti; DA ESEGUIRE: preparato e provato l'11/12 su una copia del database locale con
+311 e 316-321; in produzione DOPO sql/316 (il file si ferma da solo se manca), dopo il backup (sql/BACKUP.md),
+l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/322"; il file NON ha drop né cancellazioni (anche dal server MCP); CONTROLLO in
+fondo (atteso colonne 4, vincolo 1, trigger 1, viste 0, rpc 3, anon false, interna_al_sito false, policy 4,
+fuori_modello, voci e totale = anteprima)); richiede 07, 67, 71 (eseguiti) e 316; NON richiede 317-321. Nessuna
+tabella nuova, nessuna policy nuova: MATRICE INVARIATA (sulla copia preventivi_voci TUTTO OK; restano solo le 18
+caselle note di voci_obbligatorie_escluse e preventivi_noli_risposte a tabella vuota, vedi sql/317-318); registro
+delle azioni già sulla tabella (registra la vista), nessun -REGISTRO-CANCELLAZIONI. COLONNE NUOVE di preventivi_voci
+(vuote): fuori_modello_motivo (300 caratteri, una riga, spazi in più tolti; vincolo
+preventivi_voci_fuori_modello_motivo_check; Acquisti e titolare, dopo l'esito solo il titolare, gli altri 42501),
+approvata_da, approvata_da_nome, approvata_il (la «vista»: la mettono e la tolgono SOLO ingegnere e titolare,
+informatico compreso; chi e quando li riscrive il trigger, valori falsi dal titolare riscritti; Acquisti e gli altri
+42501 se le cambiano; si vista solo una voce con origine 'fuori_modello', 22023). TRIGGER trg_preventivi_voci_fuori_modello
+(BEFORE INSERT OR UPDATE; editor SQL libero; voce nuova con una vista: la tiene solo la copia della revisione,
+nuova_revisione_preventivo di sql/131 con toli.revisione_preventivo = 'rpc', per gli altri nasce senza vista come lo
+sconto di sql/258; descrizione, quantità o prezzo cambiati da chi non vista = vista tolta; voci senza colonne nuove =
+nessun controllo). Nessun trigger sull'invio del preventivo. RPC voci_fuori_modello() (security definer; titolare e
+ingegnere, gli altri 42501): voci fuori modello dei preventivi non sostituiti, non rifiutati né scaduti, da vedere e
+viste negli ultimi 30 giorni (al massimo 300), con numero, revisione, stato, cliente, preparato_da, gruppo,
+descrizione, quantità, prezzo e costo (SOLO al titolare, all'ingegnere null), motivo, vista, uguali (in quanti
+preventivi c'è la stessa descrizione, minuscole e spazi a parte, fuori modello e non vista).
+voce_fuori_modello_vista(voce, vista default true) (titolare e ingegnere, gli altri 42501; voce inesistente P0002).
+voci_fuori_modello_attiva() -> true (authenticated, anon no). Sito: js/162-voce-fuori-modello.js (dopo js/161):
+editor (Acquisti e titolare) nei preventivi con voci origine 'modello': voce nuova (non nolo, non obbligatoria)
+proposta 'fuori_modello' una volta sola (si cambia da «🧩 Gruppo, posizione, componente»), riga gialla «🧩 Voce
+fuori modello» con «Perché? (facoltativo)» (salvato con la voce; "Annulla" e "Modifiche non salvate" lo
+comprendono), «✅ Voce fuori modello vista da …», per il titolare «✅ Vista, va bene» / «↩ Togli la vista»; in testa
+«🧩 N voci fuori modello da vedere». PDF e due invii: righe nell'avviso di js/157-158 (avvolta
+avvisoVociObbligatoriePrimaInvio: UN solo messaggio «OK = vado avanti»), da sole se quell'avviso non compare; nessun
+messaggio se sono tutte viste. «Cosa tocca a me» e pagina Decisioni (fonti di js/46): voci-fuori-modello
+(ingegnere e titolare) e modelli-da-aggiornare (titolare: stessa voce non vista in 2 o più preventivi); finestra
+m-voci-fuori-modello (✅ Vista, va bene, ↩ Togli la vista, 📄 Apri il preventivo al titolare, 🧮 Modelli di
+preventivo). Senza sql/322: per titolare e ingegnere una sola richiesta (404 di voci_fuori_modello_attiva), Acquisti
+nessuna (colonna vista dalle voci lette con select *); editor, voci nuove (manuale_senza_modello), avvisi e «Cosa
+tocca a me» identici. Guide info-com-73, info-tit-127, info-ing-40. Prove (11/12, copia del database locale con
+pg_dump/pg_restore, 311 + 316-322): 322-...-PROVA.sql OK (motivo pulito e 301 caratteri, ruoli che non vedono le voci
+0 righe, Acquisti da console 42501 su vista, RPC ed elenco, tecnico, segreteria, rappresentante, capo tecnico 42501,
+elenco del titolare con prezzi e dell'ingegnere senza, uguali 2 con maiuscole e spazi diversi, preventivo rifiutato
+escluso, vista dell'ingegnere con nome e ora, registro, voce non fuori modello 22023, inesistente P0002, revisione
+con motivo e vista copiati, prezzo cambiato da Acquisti = vista tolta, titolare con valori falsi riscritti,
+informatico, voce nuova con vista inventata senza vista, dopo l'esito motivo solo titolare e vista possibile, voci di
+prima libere); ROLLBACK con pg_dump -s identico; test/voce-fuori-modello.spec.js TUTTO OK con sql/322 (Acquisti a
+390 px, un solo messaggio con le voci obbligatorie e da solo, OK = avanti, console 42501; titolare Cosa tocca a me,
+Decisioni, finestra con prezzi e ripetute; ingegnere senza prezzi e vista; titolare dall'editor; vista tolta dal
+cambio di prezzo; tecnico 42501) e con FUORI_MODELLO_SENZA_SQL=1 (Acquisti, titolare, ingegnere identici al sito di
+prima); genera-voci-modello, lavorazione-senza-modello, voci-obbligatorie, noli-regole e smoke test 9 ruoli TUTTO OK
+con sql/322 (smoke titolare, ingegnere, rappresentante + Acquisti anche senza). ROLLBACK:
+322-voce-fuori-modello-ROLLBACK.sql (editor: drop delle RPC, del trigger e delle quattro colonne; si perdono motivi e
+viste; voci, origini e prezzi restano).
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup
