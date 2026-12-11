@@ -36,10 +36,18 @@
 // m-modello-preventivo (modello, id mmp1-).
 // Senza sql/319 (RPC modelli_preventivo_attivi assente): nessun bottone,
 // nessun riquadro, una sola richiesta per sapere che il file non c'è.
-// Agganci: loadVerificheTecniche (js/04, avvolta qui), loadImp (js/10).
+// Agganci: loadVerificheTecniche (js/16, avvolta qui), loadImp (js/10).
 // ════════════════════════════════════════════════════════════════════
 
 // ── Valutatore delle formule (JavaScript puro) ──────────────────────────
+// Caratteri invisibili copiati da Word/Excel: tolti (BOM, spazi a larghezza
+// zero) o resi spazio normale (spazio non separabile), sia nel controllo sia
+// al salvataggio, così sito e database leggono la stessa formula.
+function pulisciTestoFormulaModello(testo) {
+  return String(testo === null || testo === undefined ? '' : testo)
+    .replace(/[\uFEFF\u200B-\u200D\u2060]/g, '')
+    .replace(/[\u00A0\u202F\u2007]/g, ' ');
+}
 const FUNZIONI_FORMULA_MODELLO = {
   arrotonda: { min: 1, max: 2, uso: 'arrotonda(x) o arrotonda(x, decimali)' },
   min: { min: 1, max: 20, uso: 'min(a, b, ...)' },
@@ -77,7 +85,7 @@ function campiFormulaLavorazione(lav) {
 }
 
 function tokenFormulaModello(testo) {
-  const t = String(testo);
+  const t = pulisciTestoFormulaModello(testo);
   const out = [];
   let i = 0;
   while (i < t.length) {
@@ -705,8 +713,8 @@ function righeModelloPerSalvare() {
       componente: String(r.componente || '').trim(),
       sottocomponente: String(r.sottocomponente || '').trim() || null,
       componente_id: r.componente_id || null,
-      formula: String(r.formula || '').trim(),
-      condizione: String(r.condizione || '').trim() || null,
+      formula: pulisciTestoFormulaModello(r.formula).trim(),
+      condizione: pulisciTestoFormulaModello(r.condizione).trim() || null,
       arrotondamento: r.arrotondamento || 'nessuno',
       obbligatoria: !!r.obbligatoria
     };
