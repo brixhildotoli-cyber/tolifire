@@ -1532,6 +1532,8 @@
     </div>
     <button class="btn" type="button" id="vt-catalogo-btn" style="display:none" onclick="apriCatalogoLavorazioni()">📚 Catalogo lavorazioni</button>
     <button class="btn" type="button" id="vt-testi-fornitori-btn" style="display:none" onclick="apriTestiStandardRichiesta()">📝 Testi per i fornitori</button>
+    <!-- F16.20 — MODELLI DI PREVENTIVO (js/159, sql/319): ingegnere e titolare; senza sql/319 nascosto -->
+    <button class="btn" type="button" id="vt-modelli-prev-btn" style="display:none" onclick="apriModelliPreventivo()">🧮 Modelli di preventivo</button>
   </div>
 
   <div id="verifiche-tecniche-lista">
@@ -2674,6 +2676,12 @@
     <div style="font-size:13px;font-weight:600;margin-bottom:6px">🏗️ Regole dei noli</div>
     <div style="font-size:12px;color:var(--m);margin-bottom:8px">Quando un dato del rilievo (altezza, altezza di lavoro, peso) supera la soglia, nel preventivo compare la domanda «Nolo necessario?» per trabattello, PLE, ponteggio o sollevatore, con il costo al giorno e la consegna e il ritiro. Senza risposta Acquisti vede un avviso (mai un blocco).</div>
     <button class="btn p" type="button" onclick="apriRegoleNoli()">🏗️ Apri le regole dei noli</button>
+  </div>
+  <!-- F16.20 — MODELLI DI PREVENTIVO (js/159, sql/319): titolare qui (l'ingegnere da Verifiche tecniche); senza sql/319 nascosto -->
+  <div class="card" id="si-modelli-prev-card" style="margin-top:14px;display:none">
+    <div style="font-size:13px;font-weight:600;margin-bottom:6px">🧮 Modelli di preventivo</div>
+    <div style="font-size:12px;color:var(--m);margin-bottom:8px">Per ogni lavorazione le righe del preventivo (impianto, componente, sottocomponente) con la formula della quantità sui dati del rilievo. Le scrivete tu e l'ingegnere; <b>attivare</b> o <b>ritirare</b> un modello lo puoi fare solo tu. Una formula con un campo che non c'è o un'istruzione non ammessa non si salva.</div>
+    <button class="btn p" type="button" onclick="apriModelliPreventivo()">🧮 Apri i modelli di preventivo</button>
   </div>
   <!-- F19.1 — CATALOGO CORSI E ABILITAZIONI (js/91-catalogo-corsi.js, sql/152): solo titolare -->
   <div class="card" id="si-corsi-card" style="margin-top:14px">
@@ -8384,6 +8392,23 @@
       <div class="al2 w">È SOLO un avviso (decisione del 03/12): senza risposta né Acquisti né il database fermano il PDF o l'invio. Le regole le cambi solo tu (Acquisti le legge, da console riceve il rifiuto); alla domanda rispondono Acquisti e tu.</div>
       <div class="al2 i">Una revisione del preventivo è un preventivo nuovo: le risposte vanno date di nuovo. Fino all'aggiornamento del database il riquadro in Impostazioni non compare.</div>
 
+      <h4 id="info-tit-124">124. 🧮 Modelli di preventivo e formule</h4>
+      <p>
+        In <b>Impostazioni</b> → <b>🧮 Apri i modelli di preventivo</b> (o dalla pagina <b>Verifiche tecniche</b>, bottone <b>🧮 Modelli di preventivo</b>) scrivi, per una lavorazione del catalogo, le righe che il preventivo dovrà avere: <b>impianto</b> → <b>componente</b> → <b>sottocomponente</b>, il <b>prodotto del catalogo</b> (facoltativo), la <b>formula della quantità</b> sui dati del rilievo, la <b>condizione</b> (facoltativa: la riga vale solo se è vera), l'<b>arrotondamento</b> e <b>Obbligatoria</b>. Li scrivete tu e l'ingegnere; la generazione delle voci del preventivo dai modelli arriverà dopo: per ora Acquisti non vede nulla di nuovo.
+      </p>
+      <ul>
+        <li>Scegli la lavorazione e premi <b>➕ Nuovo modello</b>: nasce in <b>📝 Bozza</b> con la versione data dal gestionale (1, 2, 3...). <b>➕ Aggiungi riga</b>, ↑ ↓ per l'ordine, 🗑️ per toglierla, poi <b>💾 Salva la bozza</b>.</li>
+        <li>Nelle formule si usano SOLO i <b>codici dei campi</b> della lavorazione (elenco «🏷️ Campi della lavorazione» nella finestra), i numeri con il punto (2.5), + - * / e parentesi, i confronti = &lt;&gt; &lt; &gt; &lt;= &gt;=, le parole e, o, non, e le funzioni <b>arrotonda</b>, <b>min</b>, <b>max</b>, <b>se</b>. Un campo che non c'è o un'istruzione diversa: errore in rosso sotto la riga e il modello <b>non si salva</b> (lo rifiuta anche il database).</li>
+        <li><b>🧪 Prova su una posizione</b>: scrivi i dati di una posizione di prova e premi <b>🧮 Calcola</b>: vedi la quantità di ogni riga, o perché non vale.</li>
+        <li><b>✅ Attiva</b> lo puoi fare solo tu: il modello attivo di prima della stessa lavorazione passa a <b>⏹ Ritirato</b>. Un modello attivo o ritirato non si cambia (solo la nota): per correggerlo <b>📄 Nuova versione</b> (copia le righe in una bozza nuova). <b>🗑️ Elimina la bozza</b> vale solo per le bozze.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Porte REI, riga «Porte → Porta REI → Maniglione antipanico», formula <code>quantita</code>, condizione <code>maniglione = "si"</code>. Riga «Porte → Porta REI → Guarnizione termoespandente», formula <code>se(larghezza &gt; 120, quantita * 2, quantita)</code>. Prova con quantita 3, larghezza 130, maniglione Sì: maniglione 3, guarnizione 6. Con maniglione No la prima riga dice «non vale (condizione falsa)».
+      </div>
+      <div class="al2 w">Le formule non eseguono codice: il gestionale le legge con un elenco chiuso di operazioni. Una formula scritta da console con un nome sbagliato o un'istruzione non ammessa la rifiuta anche il database. Gli altri ruoli (anche Acquisti) non vedono e non scrivono i modelli.</div>
+      <div class="al2 i">Fino all'aggiornamento del database il riquadro in Impostazioni e il bottone in Verifiche tecniche non compaiono.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -10309,6 +10334,23 @@
         Testo: «Porta tagliafuoco {rei} {tipologia}, luce {misure}, {ubicazione}». Per la P-03 il fornitore legge: «Porta tagliafuoco REI 120 Battente doppio, luce 140 × 210 cm, Corridoio nord».
       </div>
       <div class="al2 i">Fino all'aggiornamento del database il bottone 📝 non compare e le richieste restano come prima.</div>
+
+      <h4 id="info-ing-38">38. 🧮 Modelli di preventivo e formule</h4>
+      <p>
+        Nella pagina <b>Verifiche tecniche</b>, in alto, il bottone <b>🧮 Modelli di preventivo</b> apre l'elenco dei modelli. Per una lavorazione del catalogo scrivi le righe del preventivo: <b>impianto</b> → <b>componente</b> → <b>sottocomponente</b>, il <b>prodotto del catalogo</b> (facoltativo), la <b>formula della quantità</b> sui dati del rilievo, la <b>condizione</b> (facoltativa), l'<b>arrotondamento</b> e <b>Obbligatoria</b>.
+      </p>
+      <ul>
+        <li>Scegli la lavorazione e premi <b>➕ Nuovo modello</b> (nasce in <b>📝 Bozza</b>), poi <b>➕ Aggiungi riga</b> e <b>💾 Salva la bozza</b>. Da un modello esistente, <b>📄 Nuova versione</b> copia le righe in una bozza nuova.</li>
+        <li>Nomi ammessi: SOLO i codici dei campi della lavorazione (elenco «🏷️ Campi della lavorazione»), numeri con il punto (2.5), + - * / e parentesi, = &lt;&gt; &lt; &gt; &lt;= &gt;=, e, o, non, e le funzioni <b>arrotonda</b>, <b>min</b>, <b>max</b>, <b>se</b>; i valori dei menu tra virgolette ("si", "rei_120"). Un errore compare in rosso sotto la riga e la bozza non si salva.</li>
+        <li><b>🧪 Prova su una posizione</b> → <b>🧮 Calcola</b>: la quantità di ogni riga con i dati che scrivi, senza salvare nulla.</li>
+        <li><b>Attivare</b> o <b>ritirare</b> un modello lo fa solo il titolare: tu prepari la bozza e gliela segnali. Un modello attivo non si cambia: si fa una nuova versione.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Porte REI, superficie della porta in m² per la verniciatura: formula <code>larghezza * altezza / 10000 * quantita</code> (larghezza e altezza in cm), arrotondamento «All'intero superiore». Prova con larghezza 90, altezza 210, quantita 2: 3,78 diventa 4.
+      </div>
+      <div class="al2 w">Una formula con un campo che non c'è (es. <code>larghezzza</code>) o con un'istruzione non ammessa (es. <code>eval(...)</code>) non si salva: la rifiuta anche il database.</div>
+      <div class="al2 i">Fino all'aggiornamento del database il bottone 🧮 non compare.</div>
 
 <h4>Checklist veloce prima di chiudere la giornata</h4>
 
@@ -13742,6 +13784,60 @@
   </div>
 </div>
 
+<!-- F16.20 — MODELLI DI PREVENTIVO E VALUTATORE DELLE FORMULE (js/159-modelli-preventivo.js, sql/319): titolare e ingegnere; senza sql/319 non si apre -->
+<div class="mbg" id="m-modelli-preventivo">
+  <div class="modal" style="max-width:760px">
+    <button class="x" onclick="closeM('m-modelli-preventivo')">×</button>
+    <h3>🧮 Modelli di preventivo</h3>
+    <div style="font-size:12px;color:var(--m);margin-bottom:10px">Un modello per lavorazione, a versioni: si scrive in <b>bozza</b>, il titolare lo <b>attiva</b> (quello attivo di prima passa a ritirato). Un modello attivo non si cambia: per correggerlo <b>📄 Nuova versione</b>.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:8px">
+      <div class="f" style="flex:1;min-width:220px;margin:0"><label>Lavorazione</label><select id="mmp-lavorazione"></select></div>
+      <button class="btn p" type="button" onclick="nuovoModelloPreventivo()">➕ Nuovo modello</button>
+    </div>
+    <div id="mmp-elenco"></div>
+    <div class="ma">
+      <button class="btn" onclick="closeM('m-modelli-preventivo')">Chiudi</button>
+    </div>
+  </div>
+</div>
+<div class="mbg" id="m-modello-preventivo">
+  <div class="modal" style="max-width:860px">
+    <button class="x" onclick="closeM('m-modello-preventivo')">×</button>
+    <h3 id="mmp1-titolo">🧮 Modello di preventivo</h3>
+    <div id="mmp1-stato" style="margin-bottom:8px"></div>
+    <div class="g2">
+      <div class="f"><label>Nome</label><input type="text" id="mmp1-nome" maxlength="120"></div>
+      <div class="f"><label>Nota</label><input type="text" id="mmp1-nota" maxlength="1000"></div>
+    </div>
+    <details style="margin-bottom:10px">
+      <summary style="cursor:pointer;font-weight:600">📖 Come si scrive una formula</summary>
+      <div style="font-size:12px;margin-top:6px">
+        <div>Numeri con il <b>punto</b> per i decimali (2.5); <b>+ - * /</b> e le parentesi; confronti <b>= &lt;&gt; &lt; &gt; &lt;= &gt;=</b>; parole <b>e</b>, <b>o</b>, <b>non</b>, <b>vero</b>, <b>falso</b>; i valori dei menu tra virgolette ("si", "rei_120").</div>
+        <div>Funzioni: <b>arrotonda(x)</b> o <b>arrotonda(x, decimali)</b>, <b>min(a, b, ...)</b>, <b>max(a, b, ...)</b>, <b>se(condizione, allora, altrimenti)</b>. Nient'altro: ogni altra istruzione è rifiutata.</div>
+        <div>Esempi: <code>quantita * 2</code> · <code>larghezza * altezza / 10000</code> (m² da cm) · <code>se(larghezza &gt; 120, quantita * 2, quantita)</code> · condizione <code>maniglione = "si"</code></div>
+      </div>
+    </details>
+    <details style="margin-bottom:10px" open>
+      <summary style="cursor:pointer;font-weight:600">🏷️ Campi della lavorazione (i soli nomi ammessi)</summary>
+      <div id="mmp1-campi" style="font-size:12px;margin-top:6px;max-height:160px;overflow:auto"></div>
+    </details>
+    <div id="mmp1-righe"></div>
+    <datalist id="mmp1-prodotti"></datalist>
+    <button class="btn" type="button" id="mmp1-aggiungi" onclick="aggiungiRigaModelloPrev()">➕ Aggiungi riga</button>
+    <div class="card" style="margin-top:12px;padding:10px">
+      <div style="font-weight:600;margin-bottom:6px">🧪 Prova su una posizione</div>
+      <div style="font-size:12px;color:var(--m);margin-bottom:6px">Scrivi i dati di una posizione di prova e premi <b>🧮 Calcola</b>: vedi la quantità di ogni riga (anche prima di salvare). Non cambia nulla nel database.</div>
+      <div id="mmp1-prova" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 10px"></div>
+      <button class="btn" type="button" onclick="provaModelloPreventivo()">🧮 Calcola</button>
+      <div id="mmp1-risultato" style="margin-top:8px"></div>
+    </div>
+    <div class="ma">
+      <button class="btn" onclick="closeM('m-modello-preventivo')">Chiudi</button>
+      <button class="btn p" id="mmp1-salva" onclick="salvaModelloPreventivo()">💾 Salva la bozza</button>
+    </div>
+  </div>
+</div>
+
 <!-- F16.36 — DIRITTO DI USCITA E VISITA MINIMA (js/139-diritto-uscita.js, sql/114): commerciale, capo tecnico, segreteria, titolare, rappresentante; senza sql/114 non si apre. Dopo m-scheda: si apre anche dal buono -->
 <div class="mbg" id="m-diritto-uscita">
   <div class="modal" style="max-width:620px">
@@ -14492,6 +14588,7 @@
 <script defer src="js/156-voci-strutturate.js?v=202612111349"></script>
 <script defer src="js/157-voci-obbligatorie.js?v=202612111349"></script>
 <script defer src="js/158-noli-regole.js?v=202612111349"></script>
+<script defer src="js/159-modelli-preventivo.js?v=202612111349"></script>
 <script defer src="js/19-init.js?v=202612111349"></script>
 
 

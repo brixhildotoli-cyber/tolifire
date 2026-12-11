@@ -379,6 +379,8 @@ async function loadImp(){
   if(ge('si-voci-obbl-card')){if(typeof mostraVociObbligatorieImpostazioni==='function')mostraVociObbligatorieImpostazioni().catch(e=>console.warn('Voci obbligatorie:',e));else ge('si-voci-obbl-card').style.display='none';}
   // F16.19: regole dei noli (solo titolare; senza sql/318 nascosto, js/158)
   if(ge('si-noli-card')){if(typeof mostraRegoleNoliImpostazioni==='function')mostraRegoleNoliImpostazioni().catch(e=>console.warn('Regole dei noli:',e));else ge('si-noli-card').style.display='none';}
+  // F16.20: modelli di preventivo (solo titolare qui, l'ingegnere da Verifiche tecniche; senza sql/319 nascosto, js/159)
+  if(ge('si-modelli-prev-card')){if(typeof mostraModelliPreventivoImpostazioni==='function')mostraModelliPreventivoImpostazioni().catch(e=>console.warn('Modelli di preventivo:',e));else ge('si-modelli-prev-card').style.display='none';}
   // F15.13: regole di smistamento per famiglia (solo titolare; senza sql/83 "non ancora attivo", js/67)
   if(ge('si-smistamento-card')){if(ROLE!=='titolare')ge('si-smistamento-card').style.display='none';else if(typeof mostraRegoleSmistamentoImpostazioni==='function')mostraRegoleSmistamentoImpostazioni().catch(e=>console.warn('Smistamento:',e));}
   // F16.7: modelli dei PDF nuovi, testi fissi (solo titolare; senza sql/98 "non ancora attivo", js/72)

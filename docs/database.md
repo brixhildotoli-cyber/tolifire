@@ -41,6 +41,9 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
 - regole_noli, preventivi_noli_risposte (dopo sql/318, F16.19, DA ESEGUIRE: regole del titolare dei noli
   (dato del rilievo oltre soglia → trabattello, PLE, ponteggio, sollevatore, con costi) e risposte alla domanda
   «Nolo necessario?» per preventivo, scheda e mezzo; solo avvisi nel sito; vedi "Dopo sql/318")
+- modelli_preventivo (dopo sql/319, F16.20, DA ESEGUIRE: modelli di preventivo per lavorazione, a versioni
+  bozza/attivo/ritirato, righe jsonb con formula, condizione, arrotondamento, obbligatoria; formule controllate al
+  salvataggio sui codici di lavorazioni_campi; scrivono titolare e ingegnere, attiva solo il titolare; vedi "Dopo sql/319")
 - progetti_tecnici, progetti_tecnici_allegati, progetti_tecnici_fornitori,
   progetti_tecnici_schede, progetti_tecnici_storico
 - fornitori, fornitore_tipologie, preventivi_fornitori (offerte/richieste
@@ -5179,6 +5182,51 @@ ROLLBACK con pg_dump -s identico; matrice TUTTO OK; test/noli-regole.spec.js TUT
 (un solo messaggio con voci obbligatorie e noli) e con NOLI_SENZA_SQL=1 (editor, PDF identici al sito di prima).
 ROLLBACK: 318-noli-domanda-regole-base-ROLLBACK.sql (editor: si perdono regole e risposte; preventivi e voci,
 anche quelle di nolo già aggiunte, restano).
+Dopo sql/319 (F16.20 modelli di preventivo in tabella e valutatore sicuro delle formule; il piano riservava
+sql/106 e js/58, numeri cambiati da Erika, piano F16 del 03/12; DA ESEGUIRE: preparato e provato l'11/12 su una
+copia del database locale; in produzione dopo il backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI:
+sql/319"; il file non ha drop né cancellazioni di dati (solo la policy «for delete»), poi
+319-...-REGISTRO-CANCELLAZIONI dall'editor; CONTROLLO in fondo (atteso rls true, policy 4, modelli 0,
+trigger_registro 1, anon false, attivo true, formula_ok true, campo_sbagliato e istruzione con il motivo,
+lavorazioni e campi = anteprima); richiede 07, 67, 71, 75 (eseguiti); NON richiede 316, 317, 318. Nulla cambia per
+Acquisti e gli altri ruoli: nessun trigger su preventivi e voci, la generazione delle voci dai modelli è F16.21.
+TABELLA NUOVA modelli_preventivo: lavorazione_id -> lavorazioni(id) e versione (data dal database: max + 1 per
+lavorazione, unica) fisse; stato bozza | attivo | ritirato (nasce in bozza; attivare e ritirare SOLO il titolare,
+42501 all'ingegnere; un solo attivo per lavorazione, indice unico parziale: attivandone uno quello di prima passa
+a ritirato; mai di nuovo in bozza; un modello senza righe non si attiva; attivo o ritirato: righe e nome fissi,
+22023, la nota si cambia); nome, nota; righe jsonb (al massimo 300) di oggetti con SOLO impianto, componente
+(obbligatorio), sottocomponente (200 caratteri), componente_id (prodotti_catalogo.id, deve esistere), formula
+(obbligatoria), condizione (facoltativa), arrotondamento nessuno | su | giu | vicino, obbligatoria (boolean);
+pulite e riscritte dal trigger (modello_preventivo_righe_pulite); chi e quando (creato, aggiornato, attivato),
+ritirato_il. Lettura, inserimento e modifica titolare (informatico) e ingegnere; cancellazione solo delle bozze;
+gli altri ruoli nessuna riga e 42501 dal trigger trg_modelli_preventivo. CONTROLLO DELLE FORMULE al salvataggio:
+formula_modello_errore(testo, campi) (execute solo dal trigger): testi tra virgolette liberi, poi solo i caratteri
+lettere, cifre, _ spazio . , ( ) + - * / < > =; un nome seguito da «(» solo arrotonda, min, max, se (e, o, non);
+ogni altro nome = codice di un campo ATTIVO della lavorazione di tipo numero, menu, si_no, testo
+(lavorazioni_campi) o e, o, non, vero, falso; errore 22023 «Riga N (componente), formula: il campo «x» non c'è
+nella lavorazione» / «istruzione non ammessa «eval(»». RPC modelli_preventivo_attivi() -> true. Registro delle
+azioni; matrice: 10 righe (cancellazione «no» a titolare e ingegnere perché a tabella vuota la policy delle bozze
+non vale: con bozze presenti risulterebbe si). Sito: js/159-modelli-preventivo.js (dopo js/158): VALUTATORE in
+JavaScript puro (tokenizzatore + parser a discesa ricorsiva con precedenza o → e → non → confronto → + - → * / →
+segno; elenco chiuso; niente eval/new Function; profondità massima 40; chiavi degli elenchi solo proprie, niente
+constructor/__proto__): analizzaFormulaModello, calcolaFormulaModello (se calcola solo il ramo scelto; dato
+mancante, divisione per zero, testo al posto di un numero = errore), calcolaRigaModello (condizione, formula,
+arrotondamento, quantità negativa = errore), controllaRigheModello, campiFormulaLavorazione: per F16.21. Pagina:
+«🧮 Modelli di preventivo» in Verifiche tecniche (ingegnere e titolare) e riquadro si-modelli-prev-card in
+Impostazioni (titolare): elenco per lavorazione (✏️ Apri, 📄 Nuova versione, ✅ Attiva e ⏹ Ritira solo al titolare,
+🗑️ Elimina la bozza), modello con le righe (errore sotto la riga mentre si scrive, bozza non salvata con un
+errore), «🧪 Prova su una posizione» (dati scritti a mano → quantità di ogni riga, senza salvare). Senza sql/319:
+una sola richiesta (404 di modelli_preventivo_attivi) per titolare e ingegnere, nessun bottone né riquadro. Guide
+info-tit-124, info-ing-38. Prove (11/12, copia del database locale con pg_dump/pg_restore, senza 316-318):
+319-...-PROVA.sql OK (ruoli non ammessi 42501 e 0 righe, bozza dell'ingegnere con testi puliti, campo inesistente,
+eval, «;», condizione, funzione senza parentesi, formula vuota, dato in più, arrotondamento, prodotto inesistente,
+virgolette, campo non attivo: tutti 22023; attivare 42501 all'ingegnere, titolare e informatico attivano, un solo
+attivo, ritirato fisso, senza righe non si attiva, cancellazione solo bozze, registro anche con
+-REGISTRO-CANCELLAZIONI); ROLLBACK con pg_dump -s identico; matrice TUTTO OK; test/modelli-preventivo.spec.js TUTTO
+OK con sql/319 (ingegnere: formule sbagliate rifiutate, prova quantita 3, larghezza 130, maniglione Sì → 3 e 6;
+titolare attiva e nuova versione; Acquisti, tecnico, rappresentante 0 righe e 42501) e con MODELLI_SENZA_SQL=1
+(Verifiche tecniche e Impostazioni identiche al sito di prima); smoke test titolare e ingegnere TUTTO OK con sql/319.
+ROLLBACK: 319-modelli-preventivo-valutatore-formule-ROLLBACK.sql (editor: si perdono i modelli; nient'altro cambia).
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup
