@@ -38,6 +38,9 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
 - voci_obbligatorie, voci_obbligatorie_escluse (dopo sql/317, F16.16, DA ESEGUIRE: regole del titolare delle
   voci che non devono mancare nel preventivo e voci tolte dal titolare su un preventivo con il motivo; solo avvisi
   nel sito; vedi "Dopo sql/317")
+- regole_noli, preventivi_noli_risposte (dopo sql/318, F16.19, DA ESEGUIRE: regole del titolare dei noli
+  (dato del rilievo oltre soglia → trabattello, PLE, ponteggio, sollevatore, con costi) e risposte alla domanda
+  «Nolo necessario?» per preventivo, scheda e mezzo; solo avvisi nel sito; vedi "Dopo sql/318")
 - progetti_tecnici, progetti_tecnici_allegati, progetti_tecnici_fornitori,
   progetti_tecnici_schede, progetti_tecnici_storico
 - fornitori, fornitore_tipologie, preventivi_fornitori (offerte/richieste
@@ -5137,6 +5140,45 @@ rappresentante, lavorazione inesistente, motivo corto, doppione, voci del preven
 ROLLBACK con pg_dump -s identico; matrice TUTTO OK (con una riga in voci_obbligatorie_escluse: a tabella VUOTA, come subito dopo l'esecuzione, la matrice dà 6 righe DIVERSO perché le policy fanno exists sul preventivo; non è un errore); test/voci-obbligatorie.spec.js TUTTO OK con sql/317 e con
 VOCI_OBBL_SENZA_SQL=1 (editor, Elimina e PDF identici al sito di prima); smoke test TUTTO OK con sql/317.
 ROLLBACK: 317-voci-obbligatorie-ROLLBACK.sql (editor: si perdono regole e voci tolte; preventivi e voci restano).
+Dopo sql/318 (F16.19 noli: domanda «Nolo necessario?» e regole base; il piano riservava sql/105, numero cambiato
+da Erika; piano F16 del 03/12: «obbligatorio/blocco» = SOLO AVVISO, nessun trigger su preventivi_voci, nessun
+passaggio nuovo per Acquisti; DA ESEGUIRE: preparato e provato l'11/12 su una copia del database locale; in
+produzione dopo il backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/318"; il file non ha drop né
+cancellazioni di dati (solo «on delete cascade» e le policy «for delete»), poi 318-...-REGISTRO-CANCELLAZIONI
+dall'editor; CONTROLLO in fondo (atteso rls 2, policy 8, regole 6, risposte 0, trigger_registro 2, anon false, attivo
+true, preventivi e voci = anteprima); richiede 07, 67, 71, 75 (eseguiti); NON richiede 104 (giorni uomo: senza, la
+durata proposta è 1 giorno + consegna e ritiro), 316, 317. TABELLE NUOVE: regole_noli (componente trabattello | ple |
+ponteggio | sollevatore | altro; campo = codice del dato della scheda di rilievo o della posizione (altezza,
+altezza_lavoro, peso o altro codice, minuscole e _); lavorazione -> lavorazioni(codice), null = qualsiasi; soglia da
+(compreso) / sotto (escluso) OPPURE uguale = valore del menu; descrizione_voce, riconosci (parole come sql/317),
+costo_giorno, costo_trasporto (consegna e ritiro a corpo), giorni_consegna_ritiro 0-10, nota, attiva, ordine, chi e
+quando; lettura titolare e commerciale, scrive solo il titolare (gli altri 42501 dal trigger trg_regole_noli); 6
+regole base a costi 0: altezza da 2,5 a sotto 5 m → trabattello, da 5 m → PLE, altezza_lavoro = trabattello / ple /
+ponteggio, peso da 150 kg → sollevatore) e preventivi_noli_risposte (preventivo_id -> preventivi on delete cascade,
+gruppo_chiave = id della scheda di rilievo, gruppo_nome, componente, risposta confermato | escluso, motivo
+attrezzatura_nostra | attrezzatura_cliente | non_serve_altezza | altro (obbligatorio se escluso, con «altro» nota di
+almeno 3 caratteri), risposto_da/nome/il dal trigger, unica per preventivo, gruppo e componente; lettura e scrittura
+titolare e commerciale solo sui preventivi che vedono, gli altri 42501). RPC noli_regole_attive() -> true. Registro
+delle azioni sulle due tabelle; matrice: 20 righe (TUTTO OK sulla copia con una risposta; a tabella VUOTA 12 righe
+DIVERSO per l'exists sul preventivo, come sql/317: non è un errore). Sito: js/158-noli-regole.js (dopo js/157):
+«gruppo» = ogni scheda di rilievo del progetto del preventivo con le sue posizioni (non tolte); altezza in metri
+(posizioni in cm ÷ 100; nella scheda «8 m», «210 cm» o numero: oltre 20 = cm); riquadro giallo «🏗️ Noli» nell'editor
+(Acquisti e titolare) con «Nolo necessario?» per scheda e mezzo: «✅ Sì, aggiungi il nolo» (voce categoria nolo:
+giorni = giorni squadra di preventivi_giorni_uomo arrotondati in su + giorni di consegna e ritiro, costo al giorno della
+regola, prezzo 0; più la voce «… - consegna e ritiro» a corpo se ha un costo; risposta confermato) o «🚫 No…» (motivo
+dalla lista), «↩ Cambia risposta»; la domanda sparisce se c'è già una voce che si riconosce dalle parole (quantità >
+0; parole fino a 3 lettere solo intere). PDF e due invii: le domande senza risposta entrano nell'avviso di js/157
+(avvisoVociObbligatoriePrimaInvio avvolta: UN solo messaggio «OK = vado avanti lo stesso»); senza voci obbligatorie
+mancanti (o senza sql/317) un solo avviso dei noli. Impostazioni (titolare): «🏗️ Regole dei noli» (nuova, modifica, non
+attiva). Preventivo senza progetto o senza dati: nessuna domanda. Senza sql/318: una sola richiesta (404 di
+noli_regole_attive), editor e PDF identici. Guide info-com-70, info-tit-123. Prove (11/12, copia del database locale
+con pg_dump/pg_restore, senza 104 e 316): 318-...-PROVA.sql OK (letture per ruolo, scritture del titolare e
+dell'informatico, 42501 ad Acquisti, segreteria e tecnico sulle regole e a tecnico, rappresentante e segreteria sulle
+risposte, vincoli di soglia, motivo e nota, doppione, voci libere, registro, anche con -REGISTRO-CANCELLAZIONI);
+ROLLBACK con pg_dump -s identico; matrice TUTTO OK; test/noli-regole.spec.js TUTTO OK con sql/318, con sql/317+318
+(un solo messaggio con voci obbligatorie e noli) e con NOLI_SENZA_SQL=1 (editor, PDF identici al sito di prima).
+ROLLBACK: 318-noli-domanda-regole-base-ROLLBACK.sql (editor: si perdono regole e risposte; preventivi e voci,
+anche quelle di nolo già aggiunte, restano).
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup

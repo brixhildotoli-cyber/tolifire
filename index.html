@@ -2669,6 +2669,12 @@
     <div style="font-size:12px;color:var(--m);margin-bottom:8px">Trasporto, trasferta, documentazione (corretta posa, DiCo, registro), smaltimento e oneri della sicurezza: quali voci non devono mancare, per lavorazione e tipo di lavoro. Se mancano, Acquisti vede un avviso giallo (mai un blocco).</div>
     <button class="btn p" type="button" onclick="apriVociObbligatorie()">📌 Apri le voci obbligatorie</button>
   </div>
+  <!-- F16.19 — REGOLE DEI NOLI (js/158, sql/318): solo titolare; senza sql/318 nascosto -->
+  <div class="card" id="si-noli-card" style="margin-top:14px;display:none">
+    <div style="font-size:13px;font-weight:600;margin-bottom:6px">🏗️ Regole dei noli</div>
+    <div style="font-size:12px;color:var(--m);margin-bottom:8px">Quando un dato del rilievo (altezza, altezza di lavoro, peso) supera la soglia, nel preventivo compare la domanda «Nolo necessario?» per trabattello, PLE, ponteggio o sollevatore, con il costo al giorno e la consegna e il ritiro. Senza risposta Acquisti vede un avviso (mai un blocco).</div>
+    <button class="btn p" type="button" onclick="apriRegoleNoli()">🏗️ Apri le regole dei noli</button>
+  </div>
   <!-- F19.1 — CATALOGO CORSI E ABILITAZIONI (js/91-catalogo-corsi.js, sql/152): solo titolare -->
   <div class="card" id="si-corsi-card" style="margin-top:14px">
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:6px">
@@ -4940,6 +4946,24 @@
       </div>
       <div class="al2 w">Non è mai un blocco: il preventivo si salva, il PDF si fa e si invia anche con le voci mancanti. L'avviso serve a non dimenticarle.</div>
       <div class="al2 i">Prezzi, totali, margine e PDF non cambiano. Fino all'aggiornamento del database il riquadro non compare e tutto funziona come prima.</div>
+
+      <h4 id="info-com-70">70. 🏗️ Noli: «Nolo necessario?» (solo avviso)</h4>
+      <p>
+        Quando un dato del rilievo supera le soglie scritte dal titolare serve un mezzo: per esempio una posizione alta <b>5 m</b> (500 cm) propone la <b>PLE</b>, da 2,5 m il <b>trabattello</b>; anche «Altezza di lavoro» = Trabattello, PLE o Ponteggio nella scheda di rilievo. La domanda vale per ogni <b>scheda di rilievo</b> del progetto tecnico (con le sue posizioni P-xx): un preventivo senza progetto, o senza questi dati, non ha domande.
+      </p>
+      <ul>
+        <li>Nell'editor <b>Voci e PDF per il cliente</b> compare il riquadro giallo <b>🏗️ Noli: N domande senza risposta</b>: per ogni scheda e mezzo vedi il perché (es. «P-01: altezza 5 m»).</li>
+        <li><b>✅ Sì, aggiungi il nolo</b>: aggiunge la voce categoria Nolo con i giorni (giorni squadra di <b>👷 Calcola dalle rese</b>, cioè giorni uomo diviso persone, più i giorni di consegna e ritiro della regola) e il costo al giorno; se la regola ha un costo di consegna e ritiro, anche la voce «… - consegna e ritiro». Il prezzo è 0: scrivilo e premi <b>💾 Salva preventivo</b> come sempre. Senza giorni squadra i giorni sono 1 + consegna e ritiro: controllali.</li>
+        <li><b>🚫 No…</b>: scegli il motivo (attrezzatura nostra, attrezzatura del cliente, non serve con l'altezza scritta, altro con la nota). La domanda sparisce e resta scritto chi ha risposto; <b>↩ Cambia risposta</b> la fa tornare.</li>
+        <li>Se nel preventivo c'è già una voce del nolo (es. «Nolo PLE», «piattaforma», «trabattello», quantità sopra 0) la domanda non compare.</li>
+        <li><b>📄 Genera PDF cliente</b> e <b>📤 Invia</b>: le domande senza risposta compaiono nello stesso avviso delle voci obbligatorie (un solo messaggio). <b>OK</b> = vai avanti lo stesso, <b>Annulla</b> = torni a rispondere.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Portone REI P-01 alto 500 cm nel magazzino: compare «Nolo necessario? 🏗️ PLE · P-01: altezza 5 m». Il cliente ha la sua PLE: <b>🚫 No…</b> → «Attrezzatura del cliente», nota «PLE del cliente in cantiere». Se invece serve: <b>✅ Sì</b>, la voce «Nolo piattaforma di lavoro elevabile (PLE): 3 giorni» arriva con il costo; scrivi il prezzo e salva.
+      </div>
+      <div class="al2 w">Non è mai un blocco: senza risposta il preventivo si salva, il PDF si fa e si invia lo stesso. Le regole le scrive il titolare.</div>
+      <div class="al2 i">Prezzi, totali, margine e PDF non cambiano finché non aggiungi la voce. Fino all'aggiornamento del database il riquadro non compare e tutto funziona come prima.</div>
 
 <h4>Checklist prima dell’invio</h4>
 
@@ -8342,6 +8366,23 @@
       </div>
       <div class="al2 w">Le voci obbligatorie sono SOLO avvisi (decisione del 03/12): né Acquisti né il database fermano il salvataggio, l'eliminazione, la quantità 0, il PDF o l'invio. Le regole le cambi solo tu (Acquisti e segreteria le leggono, da console ricevono il rifiuto).</div>
       <div class="al2 i">Una revisione del preventivo è un preventivo nuovo: le voci tolte con «Non serve» vanno segnate di nuovo. Fino all'aggiornamento del database il riquadro in Impostazioni non compare.</div>
+
+      <h4 id="info-tit-123">123. 🏗️ Regole dei noli e domanda «Nolo necessario?»</h4>
+      <p>
+        In <b>Impostazioni</b> → <b>🏗️ Apri le regole dei noli</b> scrivi quando serve un mezzo. Ogni regola dice il <b>mezzo</b> (trabattello, PLE, ponteggio, sollevatore, altro), la <b>lavorazione</b> (o qualsiasi), il <b>dato del rilievo</b> (altezza, altezza di lavoro, peso o un altro codice della scheda), <b>quando</b> (numero tra «da» compreso e «sotto» escluso, oppure il valore del menu), la <b>descrizione della voce</b>, le <b>parole</b> che la riconoscono, il <b>costo al giorno</b>, la <b>consegna e ritiro</b> (a corpo) e i <b>giorni in più</b> per consegna e ritiro.
+      </p>
+      <ul>
+        <li>Ci sono 6 regole base: altezza da 2,5 m e sotto 5 m → trabattello, da 5 m → PLE, «Altezza di lavoro» = Trabattello, PLE o Ponteggio, peso da 150 kg → sollevatore. I <b>costi sono a 0</b>: scrivili con <b>✏️ Modifica</b> (in elenco «costo da scrivere»).</li>
+        <li>Altezza in metri: le posizioni P-xx sono in cm e si dividono per 100; nella scheda vale «8 m», «210 cm» o un numero (oltre 20 = cm). Peso in kg.</li>
+        <li>Una regola non si cancella: <b>⏸️ Non attiva</b> e <b>▶️ Riattiva</b>; <b>➕ Nuova regola</b> per aggiungerne.</li>
+        <li>Nell'editor del preventivo vedi lo stesso riquadro di Acquisti (<b>✅ Sì, aggiungi il nolo</b>, <b>🚫 No…</b> con il motivo, <b>↩ Cambia risposta</b>). La durata proposta è giorni squadra (giorni uomo / persone) + giorni di consegna e ritiro.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        La PLE costa 150 € al giorno e 120 € tra consegna e ritiro, con 1 giorno in più: su entrambe le regole della PLE scrivi 150, 120 e 1. Un preventivo con 2 giorni squadra riceve «Nolo PLE: 3 giorni (compresi 1 per consegna e ritiro)» a 150 € e la voce di consegna e ritiro a 120 €.
+      </div>
+      <div class="al2 w">È SOLO un avviso (decisione del 03/12): senza risposta né Acquisti né il database fermano il PDF o l'invio. Le regole le cambi solo tu (Acquisti le legge, da console riceve il rifiuto); alla domanda rispondono Acquisti e tu.</div>
+      <div class="al2 i">Una revisione del preventivo è un preventivo nuovo: le risposte vanno date di nuovo. Fino all'aggiornamento del database il riquadro in Impostazioni non compare.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -13640,6 +13681,66 @@
     </div>
   </div>
 </div>
+<!-- F16.19 — NOLI: REGOLE E DOMANDA «NOLO NECESSARIO?» (js/158-noli-regole.js, sql/318): regole del titolare; risposta di Acquisti e titolare; senza sql/318 non si apre -->
+<div class="mbg" id="m-regole-noli">
+  <div class="modal" style="max-width:680px">
+    <button class="x" onclick="closeM('m-regole-noli')">×</button>
+    <h3>🏗️ Regole dei noli</h3>
+    <div style="font-size:12px;color:var(--m);margin-bottom:10px">Quando un dato della scheda di rilievo o di una posizione P-xx supera la soglia (o vale come il menu), nell'editor del preventivo compare la domanda <b>«Nolo necessario?»</b>. Senza risposta, prima del PDF e dell'invio c'è un <b>avviso</b>: non è mai un blocco. Una regola non si cancella: si mette <b>non attiva</b>.</div>
+    <div id="mrn-elenco"></div>
+    <div class="ma">
+      <button class="btn" onclick="closeM('m-regole-noli')">Chiudi</button>
+      <button class="btn p" onclick="apriRegolaNolo()">➕ Nuova regola</button>
+    </div>
+  </div>
+</div>
+<div class="mbg" id="m-regola-nolo">
+  <div class="modal" style="max-width:600px">
+    <button class="x" onclick="closeM('m-regola-nolo')">×</button>
+    <h3 id="mrn1-titolo">🏗️ Nuova regola del nolo</h3>
+    <input type="hidden" id="mrn1-id">
+    <div class="g2">
+      <div class="f"><label>Mezzo</label><select id="mrn1-componente"></select></div>
+      <div class="f"><label>Lavorazione</label><select id="mrn1-lavorazione"></select></div>
+      <div class="f"><label>Dato del rilievo *</label><input type="text" id="mrn1-campo" maxlength="41" list="mrn1-campi" autocomplete="off" placeholder="altezza"><datalist id="mrn1-campi"><option value="altezza">Altezza (m; posizioni in cm)</option><option value="altezza_lavoro">Altezza di lavoro (menu della scheda)</option><option value="peso">Peso (kg)</option></datalist></div>
+      <div class="f"><label>Quando</label><select id="mrn1-tipo" onchange="tipoCondizioneRegolaNoloCambiato()"><option value="soglia">Il numero è tra le soglie</option><option value="uguale">Il menu vale…</option></select></div>
+    </div>
+    <div class="g2" id="mrn1-soglia">
+      <div class="f"><label>Da (compreso)</label><input type="text" inputmode="decimal" id="mrn1-da" placeholder="es. 5"></div>
+      <div class="f"><label>Sotto (escluso)</label><input type="text" inputmode="decimal" id="mrn1-sotto" placeholder="vuoto = senza limite"></div>
+    </div>
+    <div class="f" id="mrn1-menu" style="display:none"><label>Valore del menu</label><input type="text" id="mrn1-uguale" maxlength="60" placeholder="es. ple, trabattello, ponteggio"></div>
+    <div style="font-size:12px;color:var(--m);margin:-4px 0 8px">Altezza in metri: le posizioni sono in cm e si dividono per 100; nella scheda vale «8 m», «210 cm» o un numero (oltre 20 = cm). Peso in kg.</div>
+    <div class="f"><label>Descrizione della voce del nolo *</label><input type="text" id="mrn1-descrizione" maxlength="200" placeholder="es. Nolo piattaforma di lavoro elevabile (PLE)"></div>
+    <div class="f"><label>Si riconosce da queste parole * (separate da virgola)</label><input type="text" id="mrn1-riconosci" maxlength="300" placeholder="es. ple, piattaform, cestell"><div style="font-size:12px;color:var(--m);margin-top:4px">Basta l'inizio della parola; le parole di 3 lettere o meno (es. «ple») valgono solo intere. Se nel preventivo c'è già una voce così (quantità sopra 0), la domanda non compare.</div></div>
+    <div class="g2">
+      <div class="f"><label>Costo al giorno (€)</label><input type="text" inputmode="decimal" id="mrn1-costo-giorno" placeholder="0"></div>
+      <div class="f"><label>Consegna e ritiro, a corpo (€)</label><input type="text" inputmode="decimal" id="mrn1-costo-trasporto" placeholder="0"></div>
+      <div class="f"><label>Giorni in più per consegna e ritiro</label><input type="text" inputmode="decimal" id="mrn1-giorni" placeholder="0"></div>
+      <div class="f"><label>Ordine nell'elenco</label><input type="number" id="mrn1-ordine" min="0" step="1"></div>
+    </div>
+    <div class="f"><label>Nota</label><textarea id="mrn1-nota" rows="2" maxlength="500"></textarea></div>
+    <div class="ma">
+      <button class="btn" onclick="closeM('m-regola-nolo')">Annulla</button>
+      <button class="btn p" onclick="salvaRegolaNolo()">💾 Salva</button>
+    </div>
+  </div>
+</div>
+<div class="mbg" id="m-nolo-no">
+  <div class="modal" style="max-width:480px">
+    <button class="x" onclick="closeM('m-nolo-no')">×</button>
+    <h3>🚫 Nolo non necessario</h3>
+    <input type="hidden" id="mnn-chiave">
+    <div style="font-weight:600;margin-bottom:8px;overflow-wrap:anywhere" id="mnn-domanda"></div>
+    <div style="font-size:12px;color:var(--m);margin-bottom:8px">Solo per questo preventivo: la domanda non compare più. Resta scritto chi ha risposto, quando e perché; con <b>↩ Cambia risposta</b> torna.</div>
+    <div class="f"><label>Motivo *</label><select id="mnn-motivo"></select></div>
+    <div class="f"><label>Nota (obbligatoria con «Altro»)</label><textarea id="mnn-nota" rows="2" maxlength="300" placeholder="es. Il cliente mette a disposizione la sua PLE"></textarea></div>
+    <div class="ma">
+      <button class="btn" onclick="closeM('m-nolo-no')">Annulla</button>
+      <button class="btn p" onclick="salvaNoNolo()">💾 Salva la risposta</button>
+    </div>
+  </div>
+</div>
 
 <!-- F16.36 — DIRITTO DI USCITA E VISITA MINIMA (js/139-diritto-uscita.js, sql/114): commerciale, capo tecnico, segreteria, titolare, rappresentante; senza sql/114 non si apre. Dopo m-scheda: si apre anche dal buono -->
 <div class="mbg" id="m-diritto-uscita">
@@ -14390,6 +14491,7 @@
 <script defer src="js/155-modulo-risposta-fornitore.js?v=202612111156"></script>
 <script defer src="js/156-voci-strutturate.js?v=202612111156"></script>
 <script defer src="js/157-voci-obbligatorie.js?v=202612111156"></script>
+<script defer src="js/158-noli-regole.js?v=202612111156"></script>
 <script defer src="js/19-init.js?v=202612111156"></script>
 
 

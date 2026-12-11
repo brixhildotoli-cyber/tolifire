@@ -377,6 +377,8 @@ async function loadImp(){
   if(ge('si-basi-card')){if(typeof mostraBasiImpostazioni==='function')mostraBasiImpostazioni().catch(e=>console.warn('Basi operative:',e));else ge('si-basi-card').style.display='none';}
   // F16.16: voci obbligatorie del preventivo (solo titolare; senza sql/317 nascosto, js/157)
   if(ge('si-voci-obbl-card')){if(typeof mostraVociObbligatorieImpostazioni==='function')mostraVociObbligatorieImpostazioni().catch(e=>console.warn('Voci obbligatorie:',e));else ge('si-voci-obbl-card').style.display='none';}
+  // F16.19: regole dei noli (solo titolare; senza sql/318 nascosto, js/158)
+  if(ge('si-noli-card')){if(typeof mostraRegoleNoliImpostazioni==='function')mostraRegoleNoliImpostazioni().catch(e=>console.warn('Regole dei noli:',e));else ge('si-noli-card').style.display='none';}
   // F15.13: regole di smistamento per famiglia (solo titolare; senza sql/83 "non ancora attivo", js/67)
   if(ge('si-smistamento-card')){if(ROLE!=='titolare')ge('si-smistamento-card').style.display='none';else if(typeof mostraRegoleSmistamentoImpostazioni==='function')mostraRegoleSmistamentoImpostazioni().catch(e=>console.warn('Smistamento:',e));}
   // F16.7: modelli dei PDF nuovi, testi fissi (solo titolare; senza sql/98 "non ancora attivo", js/72)
