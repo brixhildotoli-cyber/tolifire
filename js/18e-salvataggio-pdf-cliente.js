@@ -1700,6 +1700,9 @@ if (!rappresentanteId) {
   // F16.16 (js/157, sql/317): voci obbligatorie mancanti, solo un avviso.
   if (typeof avvisoVociObbligatoriePrimaInvio === 'function' &&
       !(await avvisoVociObbligatoriePrimaInvio(currentPreventivoId, 'invio'))) return;
+  // F16.17 (js/147, sql/124): sede oltre 150 km con i km non verificati.
+  if (typeof avvisoKmSedePrimaInvio === 'function' &&
+      !(await avvisoKmSedePrimaInvio(currentPreventivoId))) return;
 
   if (!confirm(
     'Inviare il PDF del preventivo n. ' + preventivo.numero +
@@ -1780,6 +1783,9 @@ async function inviaPreventivoPerApprovazione(preventivoId) {
   // F16.16 (js/157): voci obbligatorie mancanti, solo un avviso.
   if (typeof avvisoVociObbligatoriePrimaInvio === 'function' &&
       !(await avvisoVociObbligatoriePrimaInvio(preventivoId, 'invio'))) return;
+  // F16.17 (js/147, sql/124): sede oltre 150 km con i km non verificati.
+  if (typeof avvisoKmSedePrimaInvio === 'function' &&
+      !(await avvisoKmSedePrimaInvio(preventivoId))) return;
 
   const { error } = await db
     .from('preventivi')

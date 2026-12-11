@@ -471,6 +471,41 @@ function controlloVociManutenzione(voci, tipoPreventivo) {
   if (testi.some(function(t) { return /estintor/i.test(t); }) && !testi.some(function(t) { return /cartellin/i.test(t); })) manca.push('i cartellini degli estintori');
   return manca;
 }
+// F16.17 (piano del 03/12: solo avviso). Sede del preventivo oltre la regola
+// controllo_km_oltre (150 km) con i km NON verificati: all'invio un avviso
+// (OK = invia comunque). La sede è quella scelta nelle schede del progetto
+// (dati.sede_id); senza, l'unica sede del cliente. Più sedi e nessuna
+// scelta: niente avviso (non si sa quale).
+const memoKmSedeInvio = {};
+async function avvisoKmSedePrimaInvio(preventivoId) {
+  if (!datiSedePronti() || !preventivoId || !['commerciale', 'titolare'].includes(ROLE)) return true;
+  try {
+    const { data: p, error } = await db.from('preventivi').select('cliente_id, progetto_tecnico_id').eq('id', preventivoId).maybeSingle();
+    if (error || !p || !p.cliente_id) return true;
+    let ids = [];
+    if (p.progetto_tecnico_id) {
+      const sch = await db.from('progetti_tecnici_schede').select('dati').eq('progetto_tecnico_id', p.progetto_tecnico_id);
+      (sch.data || []).forEach(function(x) { const id = x.dati && x.dati.sede_id; if (id && ids.indexOf(id) < 0) ids.push(id); });
+    }
+    let q = db.from('sedi_cliente').select('id, nome, citta, km_base, km_verificato_il').eq('cliente_id', p.cliente_id);
+    if (ids.length) q = q.in('id', ids);
+    const { data: sedi, error: e2 } = await q;
+    if (e2 || !sedi || (!ids.length && sedi.length !== 1)) return true;
+    const soglia = regolaDatiSede('controllo_km_oltre', 150);
+    const lontane = sedi.filter(function(s) { return !s.km_verificato_il && Number(s.km_base) > soglia; });
+    if (!lontane.length) return true;
+    const memo = preventivoId + '|' + lontane.map(function(s) { return s.id; }).join(',');
+    if (memoKmSedeInvio[memo] && Date.now() - memoKmSedeInvio[memo] < 60 * 1000) return true;
+    const ok = confirm('⚠️ Avviso: la sede ' + lontane.map(function(s) {
+      return '«' + (s.nome || s.citta || 'sede') + '» (' + numeroIt(Number(s.km_base)) + ' km)';
+    }).join(', ') + ' è oltre ' + numeroIt(soglia) + ' km e i km non sono ancora verificati: la trasferta va controllata.\n' +
+      'Si verificano dal cliente con «📍 Dati della sede» (Ho controllato il percorso).\n\n' +
+      'Non è un blocco: OK = invia comunque, Annulla = torno a controllare.');
+    if (ok) memoKmSedeInvio[memo] = Date.now();
+    return ok;
+  } catch (e) { return true; }
+}
+
 async function avvisoVociManutenzionePrimaInvio(preventivoId) {
   if (!datiSedePronti() || !preventivoId) return true;
   try {

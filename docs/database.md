@@ -4707,6 +4707,11 @@ preventivo (o della fattura); righe delle schede ordinarie e delle voci di contr
 media del preventivo sulle fatture di anticipo e finale; perdita = storno anche di quanto già maturato sugli incassi
 veri (oggi è una scelta del titolare caso per caso); incassi registrati prima del file senza provvigione; "report del
 venerdì" non esiste ancora (prospetto solo nella pagina Fatture).
+F16.17 (11/12, solo sito, nessun SQL nuovo: colonne, «verificato da», mappe e avviso oltre 150 km nella scheda della sede
+esistono già con sql/124, qui sotto): js/147 avvisoKmSedePrimaInvio, chiamata dai due invii di js/18e dopo le voci
+obbligatorie. Sede dalle schede del progetto (dati.sede_id) o l'unica del cliente; oltre controllo_km_oltre (150) con
+km_verificato_il vuoto = confirm «OK = invia comunque» (piano del 03/12: niente blocco). Senza sql/124 nessuna richiesta.
+
 Dopo sql/124 (F16.46 dati della sede, km dalle mappe e diritto di uscita nelle voci; piano del titolare, vincoli di
 Erika del 03/12/2026: dove il piano dice "obbligatorio" o "non si invia" SOLO AVVISO, nessun prezzo riscritto da
 solo; DA ESEGUIRE: preparato e provato il 10/12 su copie del database locale (solo 124; con 96 e 114; con 96, 114 e
