@@ -5342,7 +5342,7 @@ informatico compreso; chi e quando li riscrive il trigger, valori falsi dal tito
 42501 se le cambiano; si vista solo una voce con origine 'fuori_modello', 22023). TRIGGER trg_preventivi_voci_fuori_modello
 (BEFORE INSERT OR UPDATE; editor SQL libero; voce nuova con una vista: la tiene solo la copia della revisione,
 nuova_revisione_preventivo di sql/131 con toli.revisione_preventivo = 'rpc', per gli altri nasce senza vista come lo
-sconto di sql/258; descrizione, quantità o prezzo cambiati da chi non vista = vista tolta; voci senza colonne nuove =
+sconto di sql/258; descrizione, quantità o prezzo al cliente cambiati da chi non vista = vista tolta (sconto e costo no); voci senza colonne nuove =
 nessun controllo). Nessun trigger sull'invio del preventivo. RPC voci_fuori_modello() (security definer; titolare e
 ingegnere, gli altri 42501): voci fuori modello dei preventivi non sostituiti, non rifiutati né scaduti, da vedere e
 viste negli ultimi 30 giorni (al massimo 300), con numero, revisione, stato, cliente, preparato_da, gruppo,
@@ -5353,14 +5353,15 @@ voci_fuori_modello_attiva() -> true (authenticated, anon no). Sito: js/162-voce-
 editor (Acquisti e titolare) nei preventivi con voci origine 'modello': voce nuova (non nolo, non obbligatoria)
 proposta 'fuori_modello' una volta sola (si cambia da «🧩 Gruppo, posizione, componente»), riga gialla «🧩 Voce
 fuori modello» con «Perché? (facoltativo)» (salvato con la voce; "Annulla" e "Modifiche non salvate" lo
-comprendono), «✅ Voce fuori modello vista da …», per il titolare «✅ Vista, va bene» / «↩ Togli la vista»; in testa
+comprendono), «✅ Voce fuori modello vista da …» (le copie non salvate, soluzione duplicata o «Annulla», nascono senza vista), per il titolare «✅ Vista, va bene» / «↩ Togli la vista»; in testa
 «🧩 N voci fuori modello da vedere». PDF e due invii: righe nell'avviso di js/157-158 (avvolta
 avvisoVociObbligatoriePrimaInvio: UN solo messaggio «OK = vado avanti»), da sole se quell'avviso non compare; nessun
 messaggio se sono tutte viste. «Cosa tocca a me» e pagina Decisioni (fonti di js/46): voci-fuori-modello
 (ingegnere e titolare) e modelli-da-aggiornare (titolare: stessa voce non vista in 2 o più preventivi); finestra
 m-voci-fuori-modello (✅ Vista, va bene, ↩ Togli la vista, 📄 Apri il preventivo al titolare, 🧮 Modelli di
-preventivo). Senza sql/322: per titolare e ingegnere una sola richiesta (404 di voci_fuori_modello_attiva), Acquisti
-nessuna (colonna vista dalle voci lette con select *); editor, voci nuove (manuale_senza_modello), avvisi e «Cosa
+preventivo). Senza sql/322: al più una richiesta (404 di voci_fuori_modello_attiva, come js/157-161): titolare e
+ingegnere per «Cosa tocca a me»; Acquisti solo se apre un preventivo vuoto e poi ha voci del modello (Genera →
+Applica) o se invia senza aver aperto l'editor (con voci già lette la colonna si vede da loro, select *); editor, voci nuove (manuale_senza_modello), avvisi e «Cosa
 tocca a me» identici. Guide info-com-73, info-tit-127, info-ing-40. Prove (11/12, copia del database locale con
 pg_dump/pg_restore, 311 + 316-322): 322-...-PROVA.sql OK (motivo pulito e 301 caratteri, ruoli che non vedono le voci
 0 righe, Acquisti da console 42501 su vista, RPC ed elenco, tecnico, segreteria, rappresentante, capo tecnico 42501,

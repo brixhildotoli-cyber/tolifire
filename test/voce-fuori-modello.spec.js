@@ -3,6 +3,9 @@
 // puppeteer-core, SOLO DATABASE LOCALE (una COPIA: SMOKE_REST_URL di un
 // PostgREST sulla copia e SMOKE_DB_NAME=<copia>, con sql/316-322) e il sito
 // di prima in FUORI_MODELLO_SITO_PRIMA (git archive HEAD).
+//  0. Acquisti, sessione nuova, bozza vuota: 🧮 Genera → Applica, poi una
+//     voce a mano: diventa fuori modello (una sola richiesta per sapere che
+//     sql/322 c'è).
 //  1. Acquisti (390 px): nel preventivo con voci del modello la voce nuova
 //     nasce «Fuori modello (aggiunta)», riga gialla con il motivo facoltativo
 //     e riquadro in testa; salvata con origine e motivo, nessuna «modifica
@@ -349,8 +352,9 @@ const GRIGLIA = 'Griglia di aerazione REI PROVA322';
   const cli = uuid(psqlAdmin(`insert into public.clienti (ragione_sociale, citta, stato, rappresentante_id) values ('${NOTA} Cliente', 'Milano', 'attivo', '${rap.id}') returning id`));
   const prog = uuid(psqlAdmin(`set session_replication_role = replica; insert into public.progetti_tecnici (cliente_id, rappresentante_id, titolo, tipologia, descrizione_tecnica, stato)
     values ('${cli}', '${rap.id}', '${NOTA} porte', 'porte_rei', 'Prova voce fuori modello', 'in_preventivazione') returning id`));
+  const campoPorte = psql(`select codice from public.lavorazioni_campi where lavorazione_id = ${lavPorte} and attivo and tipo = 'numero' order by ordine, id limit 1`);
   psqlAdmin(`set session_replication_role = replica; insert into public.progetti_tecnici_schede (progetto_tecnico_id, famiglia, numero, dati)
-    values ('${prog}', 'porte_rei', 1, '{"tipo_intervento": "fornitura_e_posa"}')`);
+    values ('${prog}', 'porte_rei', 1, '{"tipo_intervento": "fornitura_e_posa", "${campoPorte}": 2}')`);
   let ord = 0;
   const aggiungiVoci = (id, voci) => voci.forEach(v => psqlAdmin(`set session_replication_role = replica; insert into public.preventivi_voci (preventivo_id, categoria, descrizione, unita_misura, quantita, costo_unitario, prezzo_unitario, ordinamento, origine)
     values ('${id}', '${v[0]}', '${v[1]}', '${v[2]}', ${v[3]}, ${v[4]}, ${v[5]}, ${ord++}, ${v[6] ? "'" + v[6] + "'" : 'null'})`));
@@ -362,10 +366,11 @@ const GRIGLIA = 'Griglia di aerazione REI PROVA322';
     return id;
   };
   const prevA = nuovoPrev([['materiale', 'Porta tagliafuoco REI 60 PROVA322', 'pz', 1, 300, 500, 'modello'], ['manodopera', 'Posa in opera porta PROVA322', 'a corpo', 1, 100, 200, 'modello']]);
+  const prevV = nuovoPrev([]);   // bozza vuota: Genera → Applica → voce a mano (sessione nuova)
   const prevB = nuovoPrev([['materiale', 'Porta tagliafuoco REI 120 PROVA322', 'pz', 1, 400, 650, 'modello'], ['materiale', GRIGLIA, 'pz', 1, 40, 95, 'fuori_modello']]);
   // modello attivo per le porte (niente bollino «senza modello» nei messaggi)
   if (con319) {
-    const campo = psql(`select codice from public.lavorazioni_campi where lavorazione_id = ${lavPorte} and attivo and tipo = 'numero' order by ordine, id limit 1`);
+    const campo = campoPorte;
     psqlAdmin(`set session_replication_role = replica;
       update public.modelli_preventivo set stato = 'ritirato' where lavorazione_id = ${lavPorte} and stato = 'attivo';
       insert into public.modelli_preventivo (lavorazione_id, versione, stato, nome, nota, righe)
@@ -384,7 +389,7 @@ const GRIGLIA = 'Griglia di aerazione REI PROVA322';
   const entra = async (u, sito) => { const s = await apriSito(browser, sito || url); sessioni.push(s); await login(s, u); return s; };
   const fontiPagina = s => s.page.evaluate(async () => (await leggiFontiToccaAMePerPagina()).map(x => ({ id: x.f.id, n: x.r.n, nota: x.r.nota || '', livello: x.r.livello || '' })));
   const avviso = (s, id) => s.page.evaluate(async id => await avvisoVociObbligatoriePrimaInvio(id, 'pdf'), id);
-  const nuovaVoce = s => s.page.evaluate(desc => {
+  const nuovaVoce = (s, descrizione) => s.page.evaluate(desc => {
     aggiungiVocePreventivo();
     const i = vociPreventivoDati.length - 1;
     aggiornaCampoVocePreventivo(i, 'descrizione', desc);
@@ -392,7 +397,7 @@ const GRIGLIA = 'Griglia di aerazione REI PROVA322';
     aggiornaCampoVocePreventivo(i, 'costo_unitario', 40);
     aggiornaCampoVocePreventivo(i, 'prezzo_unitario', 90);
     return i;
-  }, GRIGLIA);
+  }, descrizione || GRIGLIA);
   try {
     if (SENZA_SQL) {
       // ── Senza sql/322: tutto identico al sito di prima ────────────────
@@ -427,6 +432,34 @@ const GRIGLIA = 'Griglia di aerazione REI PROVA322';
         else righe.push('senza sql/322: ' + u.ruolo + ' «Cosa tocca a me»' + (u.ruolo !== 'ingegnere' ? ', editor, voce nuova (dati salvati ' + b.dati + '), avviso del PDF' : '') + ' identici al sito di prima (richieste: ' + (b.richieste.join(', ') || 'nessuna') + ')');
       }
     } else {
+      // ── 0. Sessione nuova, bozza vuota: Genera → Applica → voce a mano ─
+      const v = await entra(com);
+      await apriEditor(v, prevV);
+      const attivaPrima = await v.page.evaluate(() => FUORI_MODELLO.attiva);
+      const conGenera = con319 && await v.page.evaluate(() => !!ge('pgm-bottone'));
+      if (conGenera) {
+        await v.page.click('#pgm-bottone');
+        await v.page.waitForFunction(() => ge('m-genera-voci-modello') && ge('m-genera-voci-modello').classList.contains('on') && !ge('pgm-elenco').querySelector('.load'), { timeout: 20000 });
+        await attendiQuiete(v.stato, 500);
+        await v.page.click('#pgm-applica');
+        await attendiQuiete(v.stato, 1200);
+      }
+      const iv = await nuovaVoce(v, 'Sigillatura perimetrale PROVA322');
+      await attendiQuiete(v.stato, 800);
+      const stV = await v.page.evaluate(i => ({ attiva: FUORI_MODELLO.attiva, modello: vociPreventivoDati.filter(x => x.origine === 'modello').length,
+        origine: vociPreventivoDati[i].origine, riga: !!ge('pvv-fm-' + i) }), iv);
+      await salva(v);
+      const dbV = psql(`select string_agg(coalesce(origine, '-'), ',' order by ordinamento) from public.preventivi_voci where preventivo_id = '${prevV}'`);
+      const richV = v.stato.rete.filter(x => /fuori_modello/.test(x.dove)).length;
+      if (!conGenera || attivaPrima !== null || stV.attiva !== true || !(stV.modello > 0) || stV.origine !== 'fuori_modello' || !stV.riga || !/,fuori_modello$/.test(dbV || ''))
+        KO('0. bozza vuota, Genera + Applica + voce a mano: ' + JSON.stringify({ conGenera, attivaPrima, stV, dbV }));
+      else righe.push('0. sessione nuova, bozza vuota: dopo 🧮 Genera → Applica (' + stV.modello + ' voci del modello) la voce a mano è «fuori modello» con la riga gialla e si salva così (' + dbV + ')');
+      erroriJs(v, 'commerciale bozza vuota'); erroriRete(v, 'commerciale bozza vuota');
+      if (richV) KO('0b. richieste fallite: ' + richV);
+      await chiudi(v);
+      // la voce a mano di questa prova non entra nei conteggi dei passi dopo
+      psqlAdmin(`set session_replication_role = replica; delete from public.preventivi_voci where preventivo_id = '${prevV}'`);
+
       // ── 1. Acquisti ──────────────────────────────────────────────────
       const a = await entra(com);
       await a.page.setViewport({ width: 390, height: 860 });
@@ -540,6 +573,16 @@ const GRIGLIA = 'Griglia di aerazione REI PROVA322';
       if (!/Voce fuori modello/.test(rigaB) || vistaB !== tit.id || !/vista da/.test(rigaB2) || fonti4.some(f => ['voci-fuori-modello', 'modelli-da-aggiornare'].includes(f.id)))
         KO('4a. titolare dall\'editor: ' + JSON.stringify({ rigaB, vistaB, rigaB2, fonti4 }));
       else righe.push('4a. titolare dall\'editor: «✅ Vista, va bene» sulla voce, poi «' + rigaB2.slice(0, 60) + '…»; nessuna riga in «Cosa tocca a me»');
+      const copia = await t2.page.evaluate(i => {
+        if (typeof duplicaSoluzionePreventivo !== 'function' || typeof soluzioniAttiveEditor !== 'function' || !soluzioniAttiveEditor()) return 'senza soluzioni';
+        duplicaSoluzionePreventivo();
+        const c = vociPreventivoDati.find(x => !x.id && x.origine === 'fuori_modello');
+        const idx = vociPreventivoDati.indexOf(c);
+        return c ? { vista: c.approvata_il || null, riga: (ge('pvv-fm-' + idx) || {}).innerText || '' } : 'nessuna copia';
+      }, iB);
+      if (copia !== 'senza soluzioni' && (typeof copia !== 'object' || copia.vista || /vista da/.test(copia.riga)))
+        KO('4c. soluzione duplicata: ' + JSON.stringify(copia));
+      else righe.push('4c. ⧉ Duplica soluzione: la copia della voce vista nasce «da vedere»' + (copia === 'senza soluzioni' ? ' (sql/311 assente: saltata)' : ''));
       erroriJs(t2, 'titolare editor'); erroriRete(t2, 'titolare editor');
       await chiudi(t2);
       const a2 = await entra(com);

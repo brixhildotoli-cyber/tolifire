@@ -26,9 +26,11 @@
 //   o più preventivi. Finestra m-voci-fuori-modello: ✅ Vista, va bene /
 //   ↩ Togli la vista, 🧮 Modelli di preventivo.
 // Senza sql/322: nessuna riga, nessun avviso, voci nuove come prima
-// (manuale_senza_modello); per titolare e ingegnere una sola richiesta per
-// sapere che il file non c'è (404), Acquisti nessuna (la colonna si vede
-// dalle voci lette con select *).
+// (manuale_senza_modello); al più una richiesta per sapere che il file non
+// c'è (404 di voci_fuori_modello_attiva, come js/157-161): titolare e
+// ingegnere per «Cosa tocca a me», Acquisti solo se apre un preventivo vuoto
+// e poi ha voci del modello, o se invia senza aver aperto l'editor (con voci
+// già lette la colonna si vede da loro, select *).
 // Agganci (avvolte qui): caricaStrutturaPreventivo, disegnaVociPreventivo,
 // scriviCampoStrutturaVoce, datiStrutturaVocePreventivo,
 // fotografiaStrutturaVoce (js/156), renderCostiPreventivo (js/18e),
@@ -44,6 +46,7 @@ const FUORI_MODELLO = {
   elenco: null,        // righe di voci_fuori_modello() (titolare, ingegnere)
   letto: 0,
   inCorso: null,
+  inVerifica: false,   // richiesta di voci_fuori_modello_attiva in corso
   memo: {}
 };
 
@@ -392,9 +395,38 @@ if (typeof registraFonteToccaAMe === 'function') {
 }
 
 // ── Agganci dell'editor ──────────────────────────────────────────────────
-// La colonna approvata_il si vede dalle voci lette con select * (Acquisti:
-// nessuna richiesta in più); senza voci si chiede all'RPC solo se il
-// preventivo ha già voci del modello (mai, senza voci).
+// Se le voci lette all'apertura ci sono, la colonna approvata_il si vede da
+// loro (select *: nessuna richiesta in più). Se il preventivo era vuoto
+// (es. bozza nuova, poi «🧮 Genera voci dal modello» → Applica), al primo
+// disegno con voci del modello si chiede UNA volta all'RPC
+// voci_fuori_modello_attiva (404 senza sql/322, come js/157-161); anche un
+// invio senza aver aperto l'editor fa quella sola richiesta.
+function verificaFuoriModelloDopoDisegno() {
+  if (FUORI_MODELLO.attiva !== null || FUORI_MODELLO.inVerifica) return;
+  if (typeof ROLE === 'undefined' || !RUOLI_FUORI_MODELLO_EDITOR.includes(ROLE)) return;
+  if (typeof vociStrutturateAttive !== 'function' || !vociStrutturateAttive() || !preventivoConVociModello()) return;
+  FUORI_MODELLO.inVerifica = true;
+  verificaVociFuoriModelloAttive().then(function(ok) {
+    FUORI_MODELLO.inVerifica = false;
+    if (!ok) return;
+    proponiFuoriModelloVociNuove();
+    mostraFuoriModelloEditor();
+  }).catch(function(e) { FUORI_MODELLO.inVerifica = false; console.warn('Voci fuori modello:', e); });
+}
+
+// Voci non ancora salvate (copia di una soluzione, js/150, o rimesse da
+// «Annulla»): la vista è della voce salvata, la copia nasce senza.
+function togliVistaVociNonSalvate() {
+  const elenchi = [vociPreventivoDati || []];
+  if (typeof vociAltreSoluzioniPreventivo !== 'undefined' && Array.isArray(vociAltreSoluzioniPreventivo)) elenchi.push(vociAltreSoluzioniPreventivo);
+  elenchi.forEach(function(elenco) {
+    elenco.forEach(function(v) {
+      if (!v || v.id) return;
+      if (v.approvata_il || v.approvata_da || v.approvata_da_nome) { v.approvata_il = null; v.approvata_da = null; v.approvata_da_nome = null; }
+    });
+  });
+}
+
 if (typeof caricaStrutturaPreventivo === 'function') {
   const caricaStrutturaSenzaFuoriModello = caricaStrutturaPreventivo;
   // eslint-disable-next-line no-global-assign
@@ -414,9 +446,9 @@ if (typeof disegnaVociPreventivo === 'function') {
   const disegnaVociPreventivoSenzaFuoriModello = disegnaVociPreventivo;
   // eslint-disable-next-line no-global-assign
   disegnaVociPreventivo = function() {
-    try { proponiFuoriModelloVociNuove(); } catch (e) { console.warn('Voci fuori modello:', e); }
+    try { togliVistaVociNonSalvate(); proponiFuoriModelloVociNuove(); } catch (e) { console.warn('Voci fuori modello:', e); }
     const risultato = disegnaVociPreventivoSenzaFuoriModello.apply(this, arguments);
-    try { mostraFuoriModelloEditor(); } catch (e) { console.warn('Voci fuori modello:', e); }
+    try { mostraFuoriModelloEditor(); verificaFuoriModelloDopoDisegno(); } catch (e) { console.warn('Voci fuori modello:', e); }
     return risultato;
   };
 }
