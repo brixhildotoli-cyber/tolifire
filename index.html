@@ -4897,6 +4897,23 @@
       </div>
       <div class="al2 i">Il PDF della richiesta resta come prima (anche indirizzo dei lavori, referente e telefono). Se l'ingegnere ha scritto il testo standard della lavorazione, nella tabella delle posizioni vedi la descrizione standard con quantità, unità, classe e componenti; altrimenti la tabella di prima.</div>
       <div class="al2 w">Il modulo non è obbligatorio: richieste, PDF e «📤 Segna come inviata» funzionano come prima anche senza.</div>
+      <h4 id="info-com-68">68. 🧩 Voci in gruppi, componenti e quantità calcolata (facoltativo)</h4>
+      <p>
+        Nell'editor <b>Voci e PDF per il cliente</b> ogni voce ha in fondo <b>🧩 Gruppo, posizione, componente</b> (chiuso). Non è obbligatorio: se non lo apri, la voce e il preventivo restano come sempre.
+      </p>
+      <ul>
+        <li><b>Gruppo</b>: una lavorazione o una posizione (es. «P-01 Porta REI 120», «Verniciatura»). Le voci dello stesso gruppo stanno una dopo l'altra sotto l'intestazione <b>📂 nome · N voci · totale</b>, con <b>✏️ Rinomina</b> e <b>+ Voce nel gruppo</b>. Le freccine <b>▲▼</b> spostano la voce dentro il suo gruppo.</li>
+        <li><b>Sotto la voce</b>: la voce diventa un componente di un'altra dello stesso gruppo (es. il maniglione sotto la porta) e compare rientrata con «↳ componente della voce N».</li>
+        <li><b>Posizione del rilievo</b> (se il preventivo ha un progetto con posizioni) e <b>📐 Usa la quantità del rilievo</b>; <b>Codice del componente</b> del catalogo; <b>Origine</b> della voce (modello, offerta del fornitore, manuale, fuori modello, obbligatoria).</li>
+        <li><b>Quantità calcolata</b>: se cambi la quantità rispetto a quella proposta (rilievo, offerta, modello) compare un avviso giallo con il menu <b>Perché?</b>: scegli il motivo. Non blocca il salvataggio.</li>
+        <li>In alto: <b>Tipo di contratto</b> (a corpo / a misura) e l'elenco dei gruppi.</li>
+        <li><b>Usa nel preventivo cliente</b> nella scheda Fornitori: se l'offerta ha il <b>📋 Dettaglio per posizione</b> e le voci hanno le stesse posizioni, ti chiede se scrivere il costo su quelle voci. <b>Annulla</b> = la voce «a corpo» di sempre.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Gruppo «P-01 Porta REI 120» con porta, maniglione (sotto la porta) e posa; gruppo «Verniciatura» con la vernice. La porta ha la posizione P-01 e la quantità del rilievo 2: se scrivi 3 compare l'avviso, scegli «Richiesta del cliente» e salvi.
+      </div>
+      <div class="al2 i">Il PDF per il cliente, i totali e il margine non cambiano: le voci di un gruppo sono solo vicine. Fino all'aggiornamento del database il riquadro non compare e tutto funziona come prima.</div>
 
 <h4>Checklist prima dell’invio</h4>
 
@@ -8266,6 +8283,22 @@
         Porte REI: scrivi «Porta tagliafuoco {rei} {tipologia}, luce {misure}, {ubicazione}» e salva. Acquisti genera il PDF e il modulo per 10 porte: il fornitore vede 10 righe descritte allo stesso modo e risponde nelle celle gialle.
       </div>
       <div class="al2 w">Come deciso il 03/12 niente è obbligatorio: il modulo è un aiuto, le richieste vecchie si aprono, si salvano e si stampano come prima. Il testo standard compare solo dopo l'aggiornamento del database; modulo e testo della mail ci sono subito. Il PDF resta con indirizzo, referente e telefono come prima (decisione dell'11/12).</div>
+      <h4 id="info-tit-121">121. 🧩 Voci in gruppi, componenti e quantità calcolata (facoltativo)</h4>
+      <p>
+        Nell'editor <b>Voci e PDF per il cliente</b> tu e Acquisti potete mettere le voci in <b>gruppi</b> (lavorazione o posizione) e una voce <b>sotto</b> un'altra come componente, da <b>🧩 Gruppo, posizione, componente</b> in fondo a ogni voce. È facoltativo: i preventivi di prima si aprono, si salvano e fanno il PDF come sempre.
+      </p>
+      <ul>
+        <li>Intestazione <b>📂 nome del gruppo · N voci · totale</b> con <b>✏️ Rinomina</b> e <b>+ Voce nel gruppo</b>; componenti rientrati sotto la loro voce (un solo livello).</li>
+        <li>Per ogni voce: posizione del rilievo (dello stesso progetto), codice del componente del catalogo, origine (modello, fornitore, manuale, fuori modello, obbligatoria), quantità calcolata. Quantità diversa senza motivo = <b>solo avviso giallo</b>, il salvataggio non si ferma.</li>
+        <li>Sul preventivo: <b>Tipo di contratto</b> (a corpo / a misura); la revisione del preventivo copia gruppi, componenti e tipo di contratto.</li>
+        <li><b>Usa nel preventivo cliente</b>: con l'offerta per posizione chiede se scrivere il costo sulle voci delle stesse posizioni; altrimenti la voce «a corpo» come sempre.</li>
+        <li>Dopo l'esito del cliente gruppi, componenti e tipo di contratto li cambi solo tu; il rappresentante non li vede e non li cambia (rifiutato anche dal database).</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Preventivo porte: gruppo «P-01 Porta REI 120» (porta 2 pz, maniglione sotto la porta, posa) e gruppo «Verniciatura»: il totale e il PDF sono gli stessi di prima, nell'editor le voci sono raccolte per gruppo con il loro totale.
+      </div>
+      <div class="al2 i">Il PDF per il cliente, i totali, il margine e gli sconti non cambiano. Fino all'aggiornamento del database il riquadro non compare.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -14247,6 +14280,7 @@
 <script defer src="js/153-costo-arrivato-offerta.js?v=202612111023"></script>
 <script defer src="js/154-richiesta-fornitore-prodotto.js?v=202612111023"></script>
 <script defer src="js/155-modulo-risposta-fornitore.js?v=202612111023"></script>
+<script defer src="js/156-voci-strutturate.js?v=202612111023"></script>
 <script defer src="js/19-init.js?v=202612111023"></script>
 
 

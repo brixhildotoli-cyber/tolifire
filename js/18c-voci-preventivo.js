@@ -70,7 +70,9 @@ function fotografiaVociPreventivo(voci) {
       numeroPreventivo(voce.prezzo_unitario),
       String(voce.codice_cliente || '').trim(),
       numeroPreventivo(voce.sconto_acquisti_perc)
-    ].concat(typeof soluzioniAttiveEditor === 'function' && soluzioniAttiveEditor() ? [soluzioneVocePreventivo(voce)] : []);
+    ].concat(typeof soluzioniAttiveEditor === 'function' && soluzioniAttiveEditor() ? [soluzioneVocePreventivo(voce)] : [])
+      // F16.15 (js/156, sql/316): gruppo, voce sopra, posizione, componente, origine, quantità calcolata e motivo
+      .concat(typeof fotografiaStrutturaVoce === 'function' ? fotografiaStrutturaVoce(voce) : []);
   }));
 }
 
@@ -732,6 +734,9 @@ function aggiornaCampoVocePreventivo(indice, campo, valore) {
 
   const avvisoQuantita = ge('pvv-manca-q-' + indice);
   if (avvisoQuantita) avvisoQuantita.style.display = mancaQuantitaVocePreventivo(voce) ? '' : 'none';
+  // F16.15 (js/156): quantità diversa da quella calcolata, totali dei gruppi
+  if (typeof aggiornaAvvisoQuantitaVoce === 'function') aggiornaAvvisoQuantitaVoce(indice);
+  if (typeof aggiornaTestateGruppiVociPreventivo === 'function') aggiornaTestateGruppiVociPreventivo();
   const euro = etichettaEuroUnitaVoce(voce);
   ['pvv-eu-costo-', 'pvv-eu-prezzo-'].forEach(function(prefisso) {
     const el = ge(prefisso + indice);
@@ -830,7 +835,7 @@ function disegnaVociPreventivo() {
             const venditaRiga = totaleVocePreventivo(voce, 'vendita');
             const margineRiga = venditaRiga - costoRiga;
 
-            return `
+            return `${typeof htmlGruppoVocePreventivo === 'function' ? htmlGruppoVocePreventivo(indice) : ''}
               <div class="card" id="pvv-voce-${indice}" style="margin-bottom:12px">
                 <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px">
                   <div style="font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px">
@@ -931,6 +936,7 @@ ${typeof htmlProdottoVocePreventivo === 'function' ? htmlProdottoVocePreventivo(
                 <div id="pvv-manca-q-${indice}" class="pvv-manca-quantita" style="color:var(--r);font-size:13px;font-weight:600;margin:-4px 0 10px;${mancaQuantitaVocePreventivo(voce) ? '' : 'display:none'}">
                   Manca la quantità: il totale resta 0
                 </div>
+${typeof vociStrutturateAttive === 'function' && vociStrutturateAttive() ? `<div id="pvv-avviso-q-${indice}">${htmlAvvisoQuantitaVoce(voce, indice)}</div>` : ''}
 
                 <div class="g2">
                   ${irHtmlPreventivo('Costo riga', `<span id="pvv-costo-riga-${indice}">${euroPreventivo(costoRiga)}</span>`)}
@@ -940,6 +946,7 @@ ${typeof htmlProdottoVocePreventivo === 'function' ? htmlProdottoVocePreventivo(
                 </div>
                 <div id="pvv-avviso-riga-${indice}">${typeof htmlAvvisoRigaScaglioni === 'function' ? htmlAvvisoRigaScaglioni(voce) : ''}</div>
                 ${typeof htmlPrezzoMercatoVoce === 'function' ? htmlPrezzoMercatoVoce(voce, indice) : ''}
+${typeof htmlStrutturaVocePreventivo === 'function' ? htmlStrutturaVocePreventivo(voce, indice) : ''}
               </div>
             `;
           }).join('')

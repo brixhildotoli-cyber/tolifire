@@ -451,8 +451,18 @@ const totaleDb = id => psql(`select totale_imponibile::text || '|' || (select su
       await login(a, com);
       await apriEditor(a, prev);
       let st = await statoEditor(a);
-      const pagina = (await testo(a, '#pvd-costi-content')).replace(" + Aggiungi un'altra soluzione", '');
-      if (st.barra || st.aggiungi !== 1 || pagina !== paginaPrima) KO('1a: una soluzione: ' + JSON.stringify({ barra: st.barra, aggiungi: st.aggiungi, uguale: pagina === paginaPrima }));
+      // F16.15 (sql/316, js/156): se nella copia c'è anche sql/316 si tolgono i suoi riquadri (gruppi, tipo di contratto)
+      const pagina = (await a.page.evaluate(() => {
+        const c = ge('pvd-costi-content').cloneNode(true);
+        c.querySelectorAll('.pvv-struttura, #pvv-struttura-testa, .pvv-gruppo-testa').forEach(x => x.remove());
+        document.body.appendChild(c);
+        const t = c.innerText.replace(/\s+/g, ' ').trim();
+        c.remove();
+        return t;
+      })).replace(" + Aggiungi un'altra soluzione", '');
+      // il sito di prima può avere già js/150 (git HEAD dopo il 10/12): il bottone si toglie anche lì
+      const paginaPrimaSenzaBottone = paginaPrima.replace(" + Aggiungi un'altra soluzione", '');
+      if (st.barra || st.aggiungi !== 1 || pagina !== paginaPrimaSenzaBottone) KO('1a: una soluzione: ' + JSON.stringify({ barra: st.barra, aggiungi: st.aggiungi, uguale: pagina === paginaPrimaSenzaBottone }));
       else righe.push('1a. Acquisti a 390 px, una soluzione: editor come prima (stesso testo) più il solo bottone «+ Aggiungi un\'altra soluzione»');
       const pdf1 = contenutoPdf(testoPdf(fs.readFileSync(await generaPdf(a))));
       if (pdf1 !== pdfPrima) { KO('1b: PDF con una soluzione diverso da prima'); fs.writeFileSync(path.join(CARTELLA_OUT, 'pdf-prima.txt'), pdfPrima, 'latin1'); fs.writeFileSync(path.join(CARTELLA_OUT, 'pdf-una.txt'), pdf1, 'latin1'); }

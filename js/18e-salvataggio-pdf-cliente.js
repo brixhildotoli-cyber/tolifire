@@ -80,6 +80,10 @@ vociPreventivoDati = data || [];
 if (typeof caricaSoluzioniPreventivo === 'function') {
   try { await caricaSoluzioniPreventivo(vociPreventivoDati); } catch (e) { console.warn('Soluzioni del preventivo:', e); }
 }
+// F16.15 (js/156, sql/316): gruppi, componenti, posizioni, tipo di contratto
+if (typeof caricaStrutturaPreventivo === 'function') {
+  try { await caricaStrutturaPreventivo(vociPreventivoDati); } catch (e) { console.warn('Voci strutturate:', e); }
+}
 // sql/265: le voci si leggono con select *: se la colonna c'è si vede lì,
 // senza voci si guarda una voce che il ruolo legge (nessuna richiesta in errore).
 // 12/11 (Erika): campo "Quantità x UM" tolto dal sito, si torna a una sola quantità
@@ -237,6 +241,8 @@ async function eseguiSalvataggioVociPreventivo() {
   // sql/311 (js/150): titoli delle soluzioni (null = una sola soluzione)
   const titoliSoluzioni = typeof valoreSoluzioniTitoliPreventivo === 'function' ? valoreSoluzioniTitoliPreventivo() : undefined;
   if (titoliSoluzioni !== undefined) datiPreventivo.soluzioni_titoli = titoliSoluzioni;
+  // F16.15 (js/156, sql/316): tipo di contratto ({} senza sql/316)
+  if (typeof datiStrutturaPreventivo === 'function') Object.assign(datiPreventivo, datiStrutturaPreventivo());
 
   // sql/264: oggetto e nota prima della tabella dei prezzi (solo se le
   // colonne ci sono; i limiti sono gli stessi dei vincoli del database).
@@ -318,6 +324,7 @@ async function eseguiSalvataggioVociPreventivo() {
     if (typeof codiceClienteVociDisponibile !== 'undefined' && codiceClienteVociDisponibile === true) datiVoce.codice_cliente = testoCodiceClienteVoce(voce.codice_cliente) || null; // F16.34, sql/112
     if (scontoAcquistiEditorDisponibile) datiVoce.sconto_acquisti_perc = Number(voce.sconto_acquisti_perc || 0); // sql/309
     if (typeof soluzioniAttiveEditor === 'function' && soluzioniAttiveEditor()) datiVoce.soluzione = soluzioneVocePreventivo(voce); // sql/311
+    if (typeof datiStrutturaVocePreventivo === 'function') Object.assign(datiVoce, datiStrutturaVocePreventivo(voce, vociDaSalvare)); // F16.15, sql/316
 
     const { error } = await db
       .from('preventivi_voci')
@@ -349,6 +356,7 @@ async function eseguiSalvataggioVociPreventivo() {
     if (scontoAcquistiEditorDisponibile) riga.sconto_acquisti_perc = Number(voce.sconto_acquisti_perc || 0); // sql/309
     if (typeof soluzioniAttiveEditor === 'function' && soluzioniAttiveEditor()) riga.soluzione = soluzioneVocePreventivo(voce); // sql/311
     if (voce.prodotto_id) riga.prodotto_id = voce.prodotto_id; // F16.4, sql/95: voce presa dal catalogo (js/135)
+    if (typeof datiStrutturaVocePreventivo === 'function') Object.assign(riga, datiStrutturaVocePreventivo(voce, vociDaSalvare)); // F16.15, sql/316
     righe.push(riga);
   });
 
@@ -376,6 +384,9 @@ async function eseguiSalvataggioVociPreventivo() {
     });
     allineaStoricoUndoPreventivo(idNuovi, null);
   }
+
+  // F16.15 (js/156, sql/316): componenti sotto una voce appena inserita
+  if (typeof completaPadriVociPreventivo === 'function' && !(await completaPadriVociPreventivo(vociDaSalvare))) return false;
 
   const { error: erroreTotale } = await db
     .from('preventivi')

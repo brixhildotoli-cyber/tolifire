@@ -32,7 +32,9 @@ titolare, si scrive solo con le RPC; vista interna prezzo_storico_cliente (12 me
 fatture registrate, nessun permesso agli utenti); vedi "Dopo sql/122")
 
 Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
-- preventivi, preventivi_voci, preventivi_certificati
+- preventivi, preventivi_voci, preventivi_certificati (dopo sql/316, F16.15, DA ESEGUIRE: voci con gruppo,
+  voce sopra, posizione, componente, origine, quantità calcolata e motivo; preventivi con tipo_contratto e
+  modello_versione; vedi "Dopo sql/316")
 - progetti_tecnici, progetti_tecnici_allegati, progetti_tecnici_fornitori,
   progetti_tecnici_schede, progetti_tecnici_storico
 - fornitori, fornitore_tipologie, preventivi_fornitori (offerte/richieste
@@ -5037,6 +5039,61 @@ nascosto, codice giusto), testo della mail, incolla della riga del modulo, lavor
 titolare a 1280 px) TUTTO OK; con MODULO_RISPOSTA_SENZA_SQL=1 dopo il ROLLBACK TUTTO OK; richiesta-fornitore-sezioni,
 richiesta-fornitore-prodotto, offerte-fornitori-rapide TUTTO OK con 241 + 313 + 314 + 315; matrice dei permessi
 TUTTO OK. ROLLBACK: 315-...-ROLLBACK.sql (editor: si perdono i testi scritti).
+Dopo sql/316 (F16.15 voci del preventivo strutturate: gruppi, componenti, posizione, componente del catalogo,
+origine, quantità calcolata e motivo; tipo di contratto e versione del modello; il piano riservava sql/101, numero
+cambiato da Erika; piano F16 del 03/12 con i vincoli di Erika: tutto facoltativo, "obbligatorio" = solo avviso; DA
+ESEGUIRE: preparato e provato l'11/12 su una copia del database locale; in produzione dopo il backup (sql/BACKUP.md),
+l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/316"; il file NON ha drop né delete (anche dal server MCP), poi il CONTROLLO in
+fondo (atteso colonne_voci 7, colonne_prev 2, vincoli 10, trigger 2, voci_strutturate 0, preventivi_con_tipo 0,
+revisione true, interne_al_sito false, voci e totale uguali all'anteprima); richiede 07, 25, 67, 71, 76, 131
+(facoltativo); NON richiede 94-124, 241, 300, 303-315; compatibile con sql/311 prima o dopo (provati i due ordini e i
+due rollback). Nessuna tabella nuova: MATRICE INVARIATA (TUTTO OK sulla copia con 241, 311 e 316), registro delle
+azioni già sulle due tabelle, nessun -REGISTRO-CANCELLAZIONI. COLONNE NUOVE di preventivi_voci (vuote per le voci di
+oggi): gruppo (80 caratteri, una riga, spazi in più tolti; vincolo preventivi_voci_gruppo_check), padre_voce_id ->
+preventivi_voci on delete set null (componente: stesso preventivo, un solo livello, mai sé stessa; vincolo
+preventivi_voci_padre_check), posizione_id -> progetti_tecnici_posizioni on delete set null (del progetto del
+preventivo), componente_id -> prodotti_catalogo on delete set null, origine (modello | fornitore |
+manuale_senza_modello | fuori_modello | obbligatoria; null = voce di prima), quantita_calcolata numeric(14,3) >= 0
+(proposta da rilievo, offerta, modello; i conti usano sempre quantita), quantita_motivo (misura_ricontrollata |
+sfrido_posa | confezioni_minimo_ordine | richiesta_cliente | indicazione_tecnica | calcolo_da_correggere | altro);
+indici parziali su padre, posizione, componente. COLONNE NUOVE di preventivi: tipo_contratto (a_corpo | a_misura,
+null = non indicato) e modello_versione (40 caratteri, una riga). TRIGGER NUOVI: trg_preventivi_voci_struttura
+(BEFORE INSERT OR UPDATE delle voci: pulisce gruppo e motivo; se cambia una colonna nuova solo Acquisti e titolare,
+altri 42501; dopo l'esito solo il titolare; voce sopra e posizione 22023; lo scollegamento ON DELETE SET NULL è
+libero; voci senza colonne nuove = nessun controllo, quindi sql/56 del rappresentante invariato) e
+trg_preventivi_struttura (BEFORE INSERT OR UPDATE OF tipo_contratto, modello_versione: solo Acquisti e titolare, il
+rappresentante 42501 anche da console; dopo l'esito solo il titolare). AGGANCIO SUL POSTO in nuova_revisione_preventivo
+(sql/131): copia tipo_contratto e modello_versione e le voci con id nuovi (mappa jsonb vecchio -> nuovo), così la voce
+sopra punta alla voce copiata (anche se il componente viene prima nell'ordine). NON CAMBIANO (provato: md5 delle
+uscite per tutte le commesse e i preventivi della copia identiche con e senza il file): scheda_cantiere_commessa
+(sql/34), voci_lavori_extra_commessa (sql/38), calcolo_fattura_finale_commessa (sql/39), offerte_ordinabili_commessa,
+dati_pdf_preventivo_cliente, sconti_voci_importo; trg_preventivi_voci_blocco (sql/25) guarda le sue 8 colonne;
+totale, margine (sql/92), sconti (258, 309, 310). SCELTA DICHIARATA: la quantità cambiata senza motivo SI SALVA (solo
+avviso giallo, decisione del 03/12), il "Fatto quando" del piano diceva "non salva". Sito: js/156-voci-strutturate.js
+(dopo js/155, prima di js/19; avvolge disegnaVociPreventivo, spostaVocePreventivo, usaQuotazioneFornitoreNelPreventivo;
+agganci in js/18c: intestazione del gruppo, avviso della quantità, «🧩 Gruppo, posizione, componente», fotografia per
+Annulla e "Modifiche non salvate"; in js/18e: caricamento, campi nel salvataggio, voce sopra scritta dopo
+l'inserimento delle voci nuove, tipo di contratto). Solo Acquisti e titolare: riquadro in testa (Tipo di contratto,
+elenco dei gruppi, avviso delle quantità senza motivo), intestazioni «📂 gruppo · N voci · totale» (✏️ Rinomina, + Voce
+nel gruppo), componenti rientrati «↳ componente della voce N», ▲▼ solo dentro il gruppo, posizione con «📐 Usa la
+quantità del rilievo» (che riempie anche quantita_calcolata), codice del componente del catalogo, origine (voci nuove
+= manuale_senza_modello; voce del catalogo con sql/95 = componente_id dal prodotto). «Usa nel preventivo cliente» con
+sql/241: se l'offerta in vigore ha righe quotate con posizione_id uguale a quello di voci principali del preventivo,
+confirm «OK = costo su queste voci / Annulla = voce a corpo come sempre»; OK scrive costo_unitario = prezzo netto della
+riga, preventivo_fornitore_id, origine 'fornitore', quantita_calcolata = quantità richiesta (e quantita se era 0),
+prezzo al cliente solo se la voce non ne ha. PDF per il cliente INVARIATO. Senza sql/316: nessun riquadro, nessuna
+richiesta alle colonne nuove (la presenza si vede da select *). CSS .pvv-gruppo-testa, .pvv-componente, .pvv-struttura.
+Guide info-com-68, info-tit-121. Prove (11/12, copia del database locale): 316-...-PROVA.sql OK (gruppi puliti, 81
+caratteri, voce sopra di un altro preventivo / sé stessa / due livelli / inesistente, posizione di un altro progetto,
+prodotto inesistente, origine e motivo fuori elenco, quantità senza motivo salvata, tipo di contratto, rappresentante
+0 righe e 42501, voce "come sql/56", dopo l'esito Acquisti e titolare "come" Acquisti 42501, eliminazione della voce
+sopra, revisione con la voce sopra copiata, registro); ROLLBACK con pg_dump identico; test/voci-strutturate.spec.js
+TUTTO OK con sql/316 (Acquisti a 390 px, 2 gruppi, componente, Annulla, ▲▼, voce nuova sotto voce nuova, quantità e
+motivo, tipo di contratto, PDF identico, offerta per posizione OK/Annulla, dopo l'esito, titolare, rappresentante da
+console) e con VOCI_SENZA_SQL=1 (editor e PDF identici al sito di prima); soluzioni-preventivo, offerte-strutturate,
+margine-categorie, sconto-per-voce, revisioni-preventivo e smoke test TUTTO OK sulla copia con 241, 311 e 316.
+ROLLBACK: 316-...-ROLLBACK.sql (editor: si perdono gruppi, componenti, posizione, origine, quantità calcolata e motivo,
+tipo di contratto e versione; voci, quantità e prezzi restano).
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup
