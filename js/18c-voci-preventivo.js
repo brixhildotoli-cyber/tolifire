@@ -657,6 +657,55 @@ function applicaPropostaPrezziPreventivo() {
   applicaRicaricoFornitura();
 }
 
+// Maggiorazione del costo unitario interno (richiesta di Erika dell'11/12):
+// Acquisti scrive una % o un importo in € e lo aggiunge al costo unitario
+// interno di TUTTE le voci che hanno un costo (le voci a costo 0 restano
+// così). I prezzi al cliente non cambiano: dopo si preme «Applica prezzi a
+// scaglioni». Si annulla con «↶ Annulla ultima modifica».
+function htmlMaggiorazioneCostoPreventivo() {
+  if (typeof vociPreventivoBloccate !== 'undefined' && vociPreventivoBloccate) return '';
+  return '<span class="pvv-maggiorazione" style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;padding:2px 6px;border:1px solid var(--bo);border-radius:8px">' +
+    '<span style="font-size:12px;color:var(--m)">Maggiora costo interno</span>' +
+    '<input type="text" id="pvv-maggiorazione-valore" inputmode="decimal" autocomplete="off" placeholder="es. 5" style="width:80px" ' +
+    'oninput="virgolaCampoImportoPreventivo(this)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();applicaMaggiorazioneCostoPreventivo()}">' +
+    '<select id="pvv-maggiorazione-tipo" style="width:auto">' +
+      '<option value="perc">%</option>' +
+      '<option value="euro">€ in più</option>' +
+    '</select>' +
+    '<button type="button" class="btn sm" onclick="applicaMaggiorazioneCostoPreventivo()">➕ Applica al costo</button>' +
+    '</span>';
+}
+
+function applicaMaggiorazioneCostoPreventivo() {
+  if (typeof vociPreventivoBloccate !== 'undefined' && vociPreventivoBloccate) return;
+  const campo = ge('pvv-maggiorazione-valore');
+  const tipo = (ge('pvv-maggiorazione-tipo') || {}).value === 'euro' ? 'euro' : 'perc';
+  const valore = leggiImportoPreventivo(campo ? campo.value : '');
+  if (!(valore > 0)) {
+    toast('Scrivi la maggiorazione (un numero maggiore di zero)', 'err');
+    return;
+  }
+  const conCosto = vociPreventivoDati.filter(function(v) { return numeroPreventivo(v.costo_unitario) > 0; });
+  if (!conCosto.length) {
+    toast('Nessuna voce ha un costo unitario interno da maggiorare', 'err');
+    return;
+  }
+  const testo = tipo === 'perc' ? '+' + String(valore).replace('.', ',') + '%' : '+' + euroPreventivo(valore) + ' a unità';
+  if (!confirm('Maggiorare il costo unitario interno di ' + conCosto.length + (conCosto.length === 1 ? ' voce' : ' voci') +
+      ' (' + testo + ')?\nI prezzi al cliente non cambiano: dopo premi «Applica prezzi a scaglioni».')) return;
+  const prima = costoTotaleFornituraPreventivo();
+  registraStatoUndoPreventivo('maggiorazione-' + Date.now());
+  conCosto.forEach(function(v) {
+    const costo = numeroPreventivo(v.costo_unitario);
+    const nuovo = tipo === 'perc' ? costo * (1 + valore / 100) : costo + valore;
+    v.costo_unitario = Math.round(nuovo * 100) / 100;
+  });
+  disegnaVociPreventivo();
+  toast('Costo interno maggiorato (' + testo + ') su ' + conCosto.length + (conCosto.length === 1 ? ' voce' : ' voci') +
+    ': da ' + euroPreventivo(prima) + ' a ' + euroPreventivo(costoTotaleFornituraPreventivo()) +
+    '. Ora puoi applicare i prezzi a scaglioni; salva il preventivo per confermare.', 'ok');
+}
+
 function testoBottoneRicaricoPreventivo(ricaricoFornitura) {
   const scaglioni = typeof etichettaBottoneRicaricoPreventivo === 'function' ? etichettaBottoneRicaricoPreventivo() : null;
   if (scaglioni) return scaglioni;
@@ -821,6 +870,8 @@ function disegnaVociPreventivo() {
   class="btn sm info pvv-bottone-ricarico"
   onclick="applicaPropostaPrezziPreventivo()"
 >${testoBottoneRicaricoPreventivo(ricaricoFornitura)}</button>
+
+      ${htmlMaggiorazioneCostoPreventivo()}
 
     </div>
     <div class="pvv-avvisi-modifiche">${htmlAvvisiModificheVociPreventivo()}</div>
