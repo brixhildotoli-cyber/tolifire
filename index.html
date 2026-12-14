@@ -5060,6 +5060,20 @@
       </div>
       <div class="al2 w">Controlla la categoria delle due dichiarazioni (la corretta posa nasce come manodopera, la DiCo come materiale): si cambia come sempre. Nulla è obbligatorio: le voci a mano restano possibili.</div>
 
+      <h4 id="info-com-76">76. 🧮 Modello della compartimentazione: sigillatura degli attraversamenti</h4>
+      <p>
+        Nella <b>Compartimentazione</b> c'è una bozza di partenza, <b>«Compartimentazione: sigillatura degli attraversamenti»</b>: la vedi da <b>📦 Catalogo</b> → <b>🧮 Modelli di preventivo</b>. Finché il titolare non la attiva, <b>🧮 Genera voci dal modello</b> non propone nulla per la compartimentazione.
+      </p>
+      <ul>
+        <li>Puoi aprirla, provarla e collegare i <b>prodotti del catalogo</b> (sigillatura, etichetta) alle righe, poi <b>💾 Salva la bozza</b>.</li>
+        <li>Quando è attiva, per ogni scheda con Intervento <b>Sigillatura attraversamenti</b> nascono: sigillatura certificata (una per attraversamento) con sotto l'<b>etichetta di identificazione</b> (una per attraversamento), posa in opera, ripristino del supporto se la scheda lo chiede, dichiarazione di corretta posa.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Scheda con 10 attraversamenti di tubi in plastica Ø 110 e ripristino «Sì»: <b>🧮 Genera voci dal modello</b> propone sigillatura 10, etichetta 10, posa 10, ripristino 10 e una corretta posa. Il prodotto giusto (collare, benda, sacchetto…) lo scegli tu nella voce della sigillatura, come oggi.
+      </div>
+      <div class="al2 w">Pareti, contropareti e controsoffitti in cartongesso non sono ancora nel modello (mancano i dati nella scheda): quelle voci si scrivono a mano come sempre. Nulla è obbligatorio.</div>
+
 <h4>Checklist prima dell’invio</h4>
 
   <ul>
@@ -8581,6 +8595,22 @@
       <div class="al2 w">Da decidere: nella scheda non c'è il <b>peso</b> del portone, quindi il sollevatore usa la superficie (4 m², nella condizione della riga: la cambi tu con una nuova versione). Non ci sono ancora i campi per porte multiuso non REI, vetrate tagliafuoco e serrande nei canali di ventilazione: restano fuori dal modello. Nessun prodotto del catalogo è collegato.</div>
       <div class="al2 i">Finché non premi ✅ Attiva la bozza non cambia nulla per Acquisti.</div>
 
+      <h4 id="info-tit-130">130. 🧮 Modello di partenza: compartimentazione e sigillature</h4>
+      <p>
+        Con l'aggiornamento del database trovi nella <b>Compartimentazione</b> una bozza: <b>«Compartimentazione: sigillatura degli attraversamenti»</b> (5 righe). Vale per le schede con Intervento <b>Sigillatura attraversamenti</b> e usa solo tre dati della scheda: Intervento, Numero attraversamenti e Necessità ripristino.
+      </p>
+      <ul>
+        <li><b>Sigillatura certificata degli attraversamenti</b>: una per attraversamento; sotto, l'<b>etichetta di identificazione</b>, obbligatoria, una per attraversamento.</li>
+        <li><b>Posa in opera</b> della sigillatura (una per attraversamento) e, se la scheda dice ripristino «Sì», il <b>ripristino del supporto</b> attorno agli attraversamenti.</li>
+        <li><b>Dichiarazione di corretta posa in opera</b>: una per scheda.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Apri la bozza, <b>🧪 Prova su una posizione</b>: tipo_intervento Sigillatura attraversamenti, numero_attraversamenti 10, ripristino Sì. Escono sigillatura 10, etichetta 10, posa 10, ripristino 10 e corretta posa 1. Confronta con un preventivo di sigillature già approvato, collega i prodotti del catalogo, poi <b>✅ Attiva</b>.
+      </div>
+      <div class="al2 w">Da decidere: la scheda non ha ancora i dati per le <b>pareti, contropareti, controsoffitti e cavedi in cartongesso</b> (metri quadri come campo, numero di strati del sistema certificato, tipo controparete o cavedio) né per scegliere il <b>prodotto per tipo e diametro</b> dell'attraversamento (collare, benda, sacchetto, mastice, schiuma, pannello): restano fuori dal modello finché non si decide come raccoglierli. Nessun prodotto del catalogo è collegato. Trabattello e PLE li chiede già la domanda dei noli.</div>
+      <div class="al2 i">Finché non premi ✅ Attiva la bozza non cambia nulla per Acquisti.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -10587,6 +10617,20 @@
         Portone 300 × 300 motorizzato: la prova dà nolo del sollevatore, motorizzazione, installazione elettrica, posa, corretta posa e DiCo. Con 150 × 200 manuale il sollevatore e la DiCo spariscono.
       </div>
       <div class="al2 w">Il peso del portone non è un campo della scheda: il sollevatore scatta da 4 m² di superficie (<code>larghezza * altezza &gt;= 40000</code>, in cm²). Se serve un'altra soglia, cambiala nella condizione.</div>
+
+      <h4 id="info-ing-43">43. 🧮 Controllare il modello di partenza della compartimentazione</h4>
+      <p>
+        Dopo l'aggiornamento del database nella <b>Compartimentazione</b> c'è una bozza: <b>«Compartimentazione: sigillatura degli attraversamenti»</b> (5 righe). Le condizioni usano solo <code>tipo_intervento</code>, <code>numero_attraversamenti</code> e <code>ripristino</code>, che restano anche con la scheda nuova delle righe degli attraversamenti (lì il numero si conta dalle righe).
+      </p>
+      <ul>
+        <li>Aprila con <b>✏️ Apri</b>: l'<b>🌳 Albero</b> mostra la sigillatura con l'etichetta sotto, la posa, il ripristino e la corretta posa.</li>
+        <li>Provala con <b>🧪 Prova su una posizione</b> e con <b>📂 Anteprima su un progetto</b> vero; correggi se serve e <b>💾 Salva la bozza</b>; poi avvisa il titolare, che la attiva.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Sigillatura attraversamenti, 10 attraversamenti, ripristino Sì: sigillatura 10, etichetta 10, posa 10, ripristino 10, corretta posa 1. Con ripristino No sparisce il ripristino; con Intervento Parete non esce nulla.
+      </div>
+      <div class="al2 w">Le pareti in cartongesso della scheda sono un elenco (larghezza × altezza per parete) e le formule leggono solo campi singoli; non c'è il numero di strati. Per ora le lastre, i profili e il prodotto per tipo e diametro non si calcolano: si decide con il titolare come raccogliere questi dati.</div>
 
 <h4>Checklist veloce prima di chiudere la giornata</h4>
 

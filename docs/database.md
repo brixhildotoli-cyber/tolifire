@@ -52,6 +52,8 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
   vedi "Dopo sql/323")
   (dopo sql/324, F16.25, DA ESEGUIRE, solo dati: bozza di partenza porte_rei «Porte, portoni e serrande tagliafuoco:
   tutti gli interventi», da attivare dal titolare; vedi "Dopo sql/324")
+  (dopo sql/325, F16.26, DA ESEGUIRE, solo dati: bozza di partenza compartimentazione «Compartimentazione:
+  sigillatura degli attraversamenti», da attivare dal titolare; vedi "Dopo sql/325")
   (lavorazioni: dopo sql/321, F16.22, DA ESEGUIRE, colonne responsabile_modello e modello_entro e RPC
   lavorazioni_senza_modello: regola di transizione delle lavorazioni senza modello attivo; vedi "Dopo sql/321")
 - progetti_tecnici, progetti_tecnici_allegati, progetti_tecnici_fornitori,
@@ -5476,6 +5478,52 @@ del titolare subito dopo il login sulla copia: rilanciati, TUTTO OK).
 ROLLBACK: 324-modelli-porte-altre-lavorazioni-ROLLBACK.sql (editor: delete della sola bozza ancora intatta, cioè in
 bozza, da «Editor SQL» e con aggiornato_il = creato_il; se è stata cambiata o attivata resta: «🗑️ Elimina la bozza» o
 ⏹ Ritira dal sito).
+Dopo sql/325 (F16.26 modelli: compartimentazione e sigillature; il piano riservava js/58 e nessun SQL, numero dato da
+Erika, piano F16 del 03/12; DA ESEGUIRE: preparato e provato il 14/12 su una copia del database locale con 311 e
+316-324, poi anche con sql/312; in produzione DOPO sql/319 (il file si ferma da solo se manca; con o senza 312 e
+320-324), dopo il backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/325"; il file NON ha drop né
+cancellazioni (anche dal server MCP); CONTROLLO in fondo (atteso bozza 1, righe 5, versione = la più alta di
+compartimentazione, attivi, preventivi e voci = anteprima)). SOLO DATI: nessuna tabella, colonna, policy, funzione o
+trigger; MATRICE INVARIATA; registro delle azioni di sql/319 (entra come «Editor SQL»). Si può rieseguire: con il
+modello già presente (stesso nome, compartimentazione) non fa nulla; non tocca nessun altro modello (md5 degli altri
+modelli prima e dopo). DATI: UNA nuova versione in BOZZA della lavorazione compartimentazione, «Compartimentazione:
+sigillatura degli attraversamenti» (nota «Modello di partenza (sql/325)…»; la attiva SOLO il titolare). 5 righe,
+nessun prodotto del catalogo collegato, codici tipo_intervento, numero_attraversamenti, ripristino (gli unici utili che
+restano attivi anche dopo sql/312: minuti, tipo_attraversamento, dimensioni_foro e posizione li spegne sql/312, e
+classe cambia valori). S = tipo_intervento "sigillatura_attraversamenti". Sigillatura degli attraversamenti (S):
+«Sigillatura certificata degli attraversamenti (sistema classificato EI secondo tipo e diametro: collare, benda,
+sacchetto, mastice, schiuma o pannello)» numero_attraversamenti, obbligatoria; sotto «Etichetta di identificazione
+dell'attraversamento» numero_attraversamenti, obbligatoria (etichetta per attraversamento del piano); «Posa in opera
+della sigillatura degli attraversamenti» numero_attraversamenti; «Ripristino del supporto attorno agli
+attraversamenti (parete, solaio o controsoffitto)» (S e ripristino = "si") numero_attraversamenti, facoltativa.
+Documenti finali: dichiarazione di corretta posa in opera (S, 1 per scheda o posizione; documento_finale della
+lavorazione). Categorie dal testo (js/160): posa e corretta posa manodopera, il resto materiale. Nessun nolo:
+trabattello e PLE li chiede la regola dei noli di sql/318 su altezza_lavoro. Senza numero_attraversamenti le tre
+righe che lo usano danno «⚠️ formula: il risultato deve essere un numero» (si completa la scheda). NON COPERTE
+(domande per Toli, nessun campo inventato): pareti, contropareti, controsoffitti e cavedi in cartongesso (lastre = m²
+× strati × sfrido, profili, viti, stucco, nastri): la scheda ha le pareti come ELENCO pareti_cartongesso (unita,
+larghezza, altezza in m, angoli) e il valutatore (js/159, formula_modello_errore di sql/319) legge solo campi singoli
+(numero, menu, si/no, testo); mancano il numero di strati (o il sistema certificato come menu) e i tipi controparete e
+cavedio in tipo_intervento; prodotto per tipo e diametro (collari, bende, sacchetti, mastici, schiume, pannelli): tipo
+e diametro sono nelle righe dati.attraversamenti di sql/312 (elenco) o in campi che sql/312 spegne; pavimento e giunto
+(nessuna misura). Per il criterio del piano (parete 50 m² a 2 strati → 105 m² di lastre con sfrido 5%; 10 tubi Ø 110
+→ 10 collari e 10 etichette) servono funzioni nuove del valutatore sugli elenchi (es. somma delle superfici delle
+pareti, somma dei quanti degli attraversamenti per tipo e intervallo di diametro) in js/159 E in
+formula_modello_errore (modifica di una funzione del database: conferma di Toli) più il dato degli strati. Sito
+invariato a parte le guide info-tit-130, info-ing-43, info-com-76. Prove (14/12, copia del database locale con
+pg_dump/pg_restore, 311 + 316-324 + 325): 325-...-PROVA.sql OK (bozza unica di 5 righe da «Editor SQL» mai cambiata,
+nessun prodotto, ogni formula e condizione passa formula_modello_errore, righe già pulite, solo i tre codici,
+etichetta obbligatoria, ingegnere e Acquisti non attivano 42501, bozza cambiata = il ROLLBACK non la trova, titolare
+attiva, righe fisse 22023, Acquisti la legge); file rieseguito = «già presente», altri modelli identici (md5); ROLLBACK
+toglie la bozza intatta e lascia quella cambiata; test/modelli-compartimentazione.spec.js TUTTO OK (ingegnere: bozza
+senza errori, «🧪 Prova» 10 attraversamenti con ripristino → sigillatura 10, etichetta 10, posa 10, ripristino 10,
+corretta posa 1; senza ripristino 4 righe; parete nessuna riga; senza numero ⚠️; Acquisti la apre dal Catalogo senza ✅
+Attiva; titolare la attiva; Acquisti genera su 3 schede (10 tubi in plastica Ø 110 con ripristino 5 righe, 4 cavi 4
+righe, parete in cartongesso 10 × 5 nessuna) e salva 9 voci, etichette sotto la sigillatura, modello_versione
+«compartimentazione v1»; modelli rimessi com'erano con md5); modelli-porte, modelli-preventivo, editor-modelli,
+genera-voci-modello e smoke test 9 ruoli TUTTO OK con sql/325; poi sql/312 sulla stessa copia: PROVA OK e
+modelli-compartimentazione TUTTO OK con le righe degli attraversamenti (numero contato dal trigger di sql/312).
+ROLLBACK: 325-modelli-compartimentazione-sigillature-ROLLBACK.sql (editor: delete della sola bozza ancora intatta).
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup
