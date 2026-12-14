@@ -54,6 +54,9 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
   tutti gli interventi», da attivare dal titolare; vedi "Dopo sql/324")
   (dopo sql/325, F16.26, DA ESEGUIRE, solo dati: bozza di partenza compartimentazione «Compartimentazione:
   sigillatura degli attraversamenti», da attivare dal titolare; vedi "Dopo sql/325")
+  (dopo sql/326, F16.27, DA ESEGUIRE, solo dati: bozze di partenza vernice_intumescente «Vernice intumescente:
+  protezione di acciaio, calcestruzzo e legno» e coppelle «Coppelle: rivestimento antincendio delle tubazioni», da
+  attivare dal titolare; vedi "Dopo sql/326")
   (lavorazioni: dopo sql/321, F16.22, DA ESEGUIRE, colonne responsabile_modello e modello_entro e RPC
   lavorazioni_senza_modello: regola di transizione delle lavorazioni senza modello attivo; vedi "Dopo sql/321")
 - progetti_tecnici, progetti_tecnici_allegati, progetti_tecnici_fornitori,
@@ -5524,6 +5527,65 @@ righe, parete in cartongesso 10 × 5 nessuna) e salva 9 voci, etichette sotto la
 genera-voci-modello e smoke test 9 ruoli TUTTO OK con sql/325; poi sql/312 sulla stessa copia: PROVA OK e
 modelli-compartimentazione TUTTO OK con le righe degli attraversamenti (numero contato dal trigger di sql/312).
 ROLLBACK: 325-modelli-compartimentazione-sigillature-ROLLBACK.sql (editor: delete della sola bozza ancora intatta).
+Dopo sql/326 (F16.27 modelli: protezione delle strutture; il piano riservava js/58 e nessun SQL, numero dato da Erika,
+piano F16 del 03/12; DA ESEGUIRE: preparato e provato il 14/12 su una copia del database locale con 311 e 316-325, poi
+anche con sql/312; in produzione DOPO sql/319 (il file si ferma da solo se manca; con o senza 312 e 320-325), dopo il
+backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/326"; il file NON ha drop né cancellazioni (anche dal
+server MCP); CONTROLLO in fondo (atteso bozze 2, righe_vernice 7, righe_coppelle 8, versioni = le più alte delle due
+lavorazioni, attivi, preventivi e voci = anteprima, modelli = anteprima + 2)). SOLO DATI: nessuna tabella, colonna,
+policy, funzione o trigger; MATRICE INVARIATA; registro delle azioni di sql/319 (entra come «Editor SQL»); js/159
+(valutatore) INVARIATO: alle formule di questi modelli bastano + - * / e le condizioni. Si può rieseguire: con il
+modello già presente (stesso nome e lavorazione) non fa nulla; non tocca nessun altro modello (md5 degli altri modelli
+prima e dopo). DATI: DUE nuove versioni in BOZZA (nota «Modello di partenza (sql/326)…»; le attiva SOLO il titolare),
+nessun prodotto del catalogo collegato (senza prodotto la voce nasce in «pz»: l'unità è tra parentesi nel componente).
+A. vernice_intumescente, «Vernice intumescente: protezione di acciaio, calcestruzzo e legno», 7 righe, codici
+materiale_supporto, preparazione, superficie, colore, ambiente. AC = materiale_supporto "acciaio": «Sabbiatura delle
+superfici in acciaio (m²)» (AC e preparazione "sabbiatura") superficie; «Primer compatibile con la pittura intumescente
+(m²)» (AC e preparazione primer, sabbiatura o trattamento_ruggine) superficie; «Posa in opera della pittura intumescente
+su acciaio, spessore secco dal calcolo dell'ingegnere o del fornitore (m²)» (AC) superficie, obbligatoria; «Finitura
+protettiva sopra la pittura intumescente (m²)» (AC e (colore o ambiente esterno o umidita)) superficie. CL =
+materiale_supporto "calcestruzzo" o "legno": «Protettivo antincendio per calcestruzzo o legno, pittura o intonaco
+certificato per la classe R (kg = m² × 1,2 kg/m² + sfrido 5%)» formula superficie * 1.2 * 1.05 all'intero superiore,
+obbligatoria (1,2 kg/m² e 5% = valori di partenza del piano del titolare: solaio 100 m² → 120 kg + sfrido = 126; prima
+di attivare si scrivono consumo e sfrido del prodotto scelto); «Posa in opera del protettivo su calcestruzzo o legno
+(m²)» superficie, obbligatoria. Documenti finali (AC o CL): dichiarazione di corretta posa in opera (1). Supporto
+«altro»: nessuna riga. B. coppelle, «Coppelle: rivestimento antincendio delle tubazioni», 8 righe, codici
+tipo_intervento, lunghezza, finitura, numero_attraversamenti_coppelle: «Coppella antincendio certificata per diametro e
+classe EI (pezzi da 1 m)» lunghezza / 1 all'intero superiore, obbligatoria (10 m → 10 coppelle); «Posa in opera delle
+coppelle (m)» lunghezza, obbligatoria; «Finitura esterna delle coppelle: alluminio, PVC o lamierino (m)» (finitura e
+finitura <> "nessuna") lunghezza; Attraversamenti (numero_attraversamenti_coppelle diverso da 0 e scritto): «Sigillatura
+dell'attraversamento della tubazione rivestita (parete o solaio)» con sotto «Etichetta di identificazione
+dell'attraversamento», obbligatorie, numero_attraversamenti_coppelle; Sostituzione (tipo_intervento "sostituzione"):
+«Smontaggio delle coppelle esistenti (m)» e «Ritiro e smaltimento delle coppelle rimosse (m)» lunghezza; Documenti
+finali: dichiarazione di corretta posa in opera (1). Categorie dal testo (js/160): pose, smontaggio e corretta posa
+manodopera, smaltimento servizio, il resto materiale. Nessun nolo: trabattello, PLE e ponteggio li chiede la regola dei
+noli di sql/318 su altezza_lavoro. sql/312 non tocca questi campi (cambia solo la compartimentazione). Senza superficie
+o lunghezza le righe che le usano danno «⚠️ formula: …» (si completa la scheda). NON COPERTE (domande per Toli, nessun
+campo inventato): quantità della pittura intumescente su acciaio (litri o kg = m² × spessore secco / resa + sfrido):
+lo spessore dipende da profilo, esposizione, classe R e temperatura critica ed è il calcolo del Regista (R.68-R.69,
+tabelle del produttore verificate dall'ing; AU-65 «nessun default»): non anticipato, il modello ha solo la posa a m²;
+m² dal profilo (perimetro esposto × lunghezza): profilo è un testo libero e non c'è la tabella dei profili (R.68a): si
+usa la superficie della scheda; pannelli su calcestruzzo o legno: la scheda non dice se si usa pittura, intonaco o
+pannelli (ciclo è un testo libero); consumo per prodotto e classe R e lunghezza della coppella per diametro: non sono
+dati della scheda (costanti nella formula; il diametro è un testo, una se(diametro <= ...) funziona solo se scritto
+come numero); rivestimenti (porta, infisso, pavimento) e supporto «altro». Sito invariato a parte le guide info-tit-131,
+info-ing-44, info-com-77. Prove (14/12, copia del database locale con pg_dump/pg_restore, 311 + 316-325 + 326):
+326-...-PROVA.sql OK (2 bozze, 7 e 8 righe, da «Editor SQL» mai cambiate, nessun prodotto, ogni formula e condizione
+passa formula_modello_errore, righe già pulite, solo i codici detti, tutti attivi, solaio 100 → 126, 10 m → 10
+coppelle, etichetta obbligatoria, ingegnere e Acquisti non attivano 42501, bozza cambiata = il ROLLBACK non la trova,
+titolare attiva le due, righe fisse 22023, Acquisti le legge); file rieseguito = «già presente», altri modelli
+identici (md5); ROLLBACK toglie le bozze intatte e lascia quella cambiata; test/modelli-strutture.spec.js TUTTO OK
+(ingegnere: bozze senza errori, «🧪 Prova» solaio in calcestruzzo 100 m² → protettivo 126, posa 100, corretta posa 1;
+legno 20,5 m² → 26 e 21; acciaio 50 m² sabbiatura esterno → sabbiatura, primer, posa, finitura 50; acciaio solo pulizia
+→ posa; acciaio con primer e RAL → primer, posa, finitura; acciaio senza superficie ⚠️; supporto altro nessuna riga;
+coppelle 10 m Ø 20 → 10 coppelle, posa 10, corretta posa; sostituzione 12,5 m alluminio 2 attraversamenti → 13, 13,
+13, sigillatura 2 + etichette 2, smontaggio e smaltimento 13; senza lunghezza ⚠️; Acquisti le apre dal Catalogo senza
+✅ Attiva; titolare le attiva; Acquisti genera su 3 schede e salva 11 voci, modello_versione «vernice_intumescente v1 ·
+coppelle v1»; modelli rimessi com'erano con md5 compresi aggiornato_da e aggiornato_da_nome); modelli-preventivo,
+editor-modelli, genera-voci-modello, modelli-porte, modelli-compartimentazione TUTTO OK con sql/326 (le bozze di sql/326
+restano intatte: quei test puliscono solo porte_rei o i loro modelli); poi sql/312 sulla stessa copia: PROVA OK,
+modelli-strutture e modelli-compartimentazione TUTTO OK.
+ROLLBACK: 326-modelli-protezione-strutture-ROLLBACK.sql (editor: delete delle sole bozze ancora intatte).
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup

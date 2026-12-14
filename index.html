@@ -5074,6 +5074,21 @@
       </div>
       <div class="al2 w">Pareti, contropareti e controsoffitti in cartongesso non sono ancora nel modello (mancano i dati nella scheda): quelle voci si scrivono a mano come sempre. Nulla è obbligatorio.</div>
 
+      <h4 id="info-com-77">77. 🧮 Modelli della vernice intumescente e delle coppelle</h4>
+      <p>
+        Ci sono due bozze di partenza: <b>«Vernice intumescente: protezione di acciaio, calcestruzzo e legno»</b> e <b>«Coppelle: rivestimento antincendio delle tubazioni»</b>. Le vedi da <b>📦 Catalogo</b> → <b>🧮 Modelli di preventivo</b>. Finché il titolare non le attiva, <b>🧮 Genera voci dal modello</b> non propone nulla per queste due lavorazioni.
+      </p>
+      <ul>
+        <li>Puoi aprirle, provarle e collegare i <b>prodotti del catalogo</b> (protettivo, primer, coppelle, finitura) alle righe, poi <b>💾 Salva la bozza</b>. Nel protettivo per calcestruzzo e legno scrivi nella formula il <b>consumo</b> (kg/m²) e lo <b>sfrido</b> del prodotto scelto: nella bozza ci sono 1,2 kg/m² e 5%.</li>
+        <li>Nelle coppelle scrivi la <b>lunghezza della coppella</b> del prodotto scelto: nella bozza c'è 1 m (<code>lunghezza / 1</code>).</li>
+        <li>Senza prodotto collegato la voce nasce in «pz»: l'unità vera è scritta tra parentesi nel nome (m², kg, m). Collegando il prodotto prende la sua unità.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Scheda della vernice con un solaio in calcestruzzo di 100 m²: <b>🧮 Genera voci dal modello</b> propone 126 kg di protettivo (100 × 1,2 = 120 kg più il 5% di sfrido), posa 100 m² e una corretta posa. Scheda delle coppelle con 10 m di tubazione Ø 20: 10 coppelle, posa 10 m e una corretta posa.
+      </div>
+      <div class="al2 w">Sull'acciaio il modello propone sabbiatura, primer, posa e finitura a m², ma <b>non i litri o i kg della pittura intumescente</b>: dipendono dallo spessore che calcola l'ingegnere (o il fornitore) da profilo, classe R e temperatura critica. Quella voce la scrivi a mano come oggi. Nulla è obbligatorio.</div>
+
 <h4>Checklist prima dell’invio</h4>
 
   <ul>
@@ -8611,6 +8626,23 @@
       <div class="al2 w">Da decidere: la scheda non ha ancora i dati per le <b>pareti, contropareti, controsoffitti e cavedi in cartongesso</b> (metri quadri come campo, numero di strati del sistema certificato, tipo controparete o cavedio) né per scegliere il <b>prodotto per tipo e diametro</b> dell'attraversamento (collare, benda, sacchetto, mastice, schiuma, pannello): restano fuori dal modello finché non si decide come raccoglierli. Nessun prodotto del catalogo è collegato. Trabattello e PLE li chiede già la domanda dei noli.</div>
       <div class="al2 i">Finché non premi ✅ Attiva la bozza non cambia nulla per Acquisti.</div>
 
+      <h4 id="info-tit-131">131. 🧮 Modelli di partenza: protezione delle strutture (vernice intumescente e coppelle)</h4>
+      <p>
+        Con l'aggiornamento del database trovi due bozze: <b>«Vernice intumescente: protezione di acciaio, calcestruzzo e legno»</b> (7 righe) e <b>«Coppelle: rivestimento antincendio delle tubazioni»</b> (8 righe). Usano solo dati che la scheda ha già: per la vernice Materiale del supporto, Superficie da trattare, Preparazione, Colore e Condizioni ambientali; per le coppelle Tipo di intervento, Lunghezza da rivestire, Finitura e Numero di attraversamenti.
+      </p>
+      <ul>
+        <li><b>Acciaio</b>: sabbiatura (se la preparazione è sabbiatura), primer (con primer, sabbiatura o trattamento ruggine), <b>posa della pittura intumescente</b> a m², finitura (se c'è un colore o l'ambiente è esterno o umido).</li>
+        <li><b>Calcestruzzo e legno</b>: protettivo in kg = m² × consumo + sfrido (nella bozza 1,2 kg/m² e 5%) e posa a m².</li>
+        <li><b>Coppelle</b>: numero di coppelle = lunghezza ÷ lunghezza della coppella (nella bozza 1 m), posa e finitura a metri, sigillatura con l'<b>etichetta</b> per ogni attraversamento, smontaggio e smaltimento se è una sostituzione.</li>
+        <li>Per tutte: <b>dichiarazione di corretta posa in opera</b>, una per scheda.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Apri la bozza della vernice, <b>🧪 Prova su una posizione</b>: materiale_supporto Calcestruzzo, superficie 100. Escono protettivo 126 (120 kg + 5%), posa 100 e corretta posa 1. Nelle coppelle: lunghezza 10 → 10 coppelle. Fai scrivere a ingegnere o Acquisti il consumo e la lunghezza della coppella dei prodotti scelti, confronta con un preventivo già approvato, poi <b>✅ Attiva</b>.
+      </div>
+      <div class="al2 w">Da decidere: i <b>litri o kg della pittura intumescente sull'acciaio</b> (servono lo spessore dal calcolo, che arriverà con le tabelle dei produttori verificate dall'ingegnere) e i <b>m² dal profilo</b> (il profilo è un testo libero: oggi si usa la Superficie scritta nella scheda) non sono nel modello. Mancano anche un campo per scegliere <b>pittura, intonaco o pannelli</b> sul calcestruzzo e il legno, e la lunghezza della coppella per diametro (il diametro è un testo). Nessun prodotto del catalogo è collegato. Trabattello, PLE e ponteggio li chiede già la domanda dei noli.</div>
+      <div class="al2 i">Finché non premi ✅ Attiva le bozze non cambiano nulla per Acquisti.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -10631,6 +10663,21 @@
         Sigillatura attraversamenti, 10 attraversamenti, ripristino Sì: sigillatura 10, etichetta 10, posa 10, ripristino 10, corretta posa 1. Con ripristino No sparisce il ripristino; con Intervento Parete non esce nulla.
       </div>
       <div class="al2 w">Le pareti in cartongesso della scheda sono un elenco (larghezza × altezza per parete) e le formule leggono solo campi singoli; non c'è il numero di strati. Per ora le lastre, i profili e il prodotto per tipo e diametro non si calcolano: si decide con il titolare come raccogliere questi dati.</div>
+
+      <h4 id="info-ing-44">44. 🧮 Controllare i modelli di partenza della vernice intumescente e delle coppelle</h4>
+      <p>
+        Dopo l'aggiornamento del database ci sono due bozze: <b>«Vernice intumescente: protezione di acciaio, calcestruzzo e legno»</b> e <b>«Coppelle: rivestimento antincendio delle tubazioni»</b>. Le condizioni usano solo <code>materiale_supporto</code>, <code>preparazione</code>, <code>superficie</code>, <code>colore</code>, <code>ambiente</code> (vernice) e <code>tipo_intervento</code>, <code>lunghezza</code>, <code>finitura</code>, <code>numero_attraversamenti_coppelle</code> (coppelle).
+      </p>
+      <ul>
+        <li>Nella riga del protettivo per calcestruzzo e legno la formula è <code>superficie * 1.2 * 1.05</code>: 1,2 è il consumo in kg/m² e 1,05 lo sfrido del 5%. Scrivi i valori del prodotto e della classe R dalla scheda tecnica o dal rapporto di classificazione.</li>
+        <li>Nella riga delle coppelle la formula è <code>lunghezza / 1</code>: 1 è la lunghezza della coppella in metri. Se il prodotto cambia lunghezza con il diametro puoi usare <code>se(diametro &lt;= 50, lunghezza / 1, lunghezza / 1.2)</code>, solo se nella scheda il diametro è scritto come numero (es. 48, non «Ø 48 mm»).</li>
+        <li>Provale con <b>🧪 Prova su una posizione</b> e con <b>📂 Anteprima su un progetto</b>; correggi se serve, <b>💾 Salva la bozza</b> e avvisa il titolare, che le attiva.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Vernice: Calcestruzzo, superficie 100 → protettivo 126, posa 100, corretta posa 1. Acciaio, superficie 50, preparazione Sabbiatura, ambiente Esterno → sabbiatura, primer, posa della pittura intumescente e finitura 50, corretta posa 1. Coppelle: lunghezza 10 → 10 coppelle e posa 10; senza lunghezza le righe dicono «⚠️ formula».
+      </div>
+      <div class="al2 w">La quantità della pittura intumescente sull'acciaio non c'è: lo spessore secco dipende da profilo, esposizione, classe R e temperatura critica e lo calcolerai con le tabelle dei produttori verificate (lavoro previsto più avanti). Per ora il modello propone solo la posa a m²; la pittura la scrivi a mano. Se nella scheda c'è solo il profilo senza la Superficie, la posa dice «⚠️ formula»: scrivi i m².</div>
 
 <h4>Checklist veloce prima di chiudere la giornata</h4>
 
