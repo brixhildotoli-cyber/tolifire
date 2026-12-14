@@ -5663,7 +5663,7 @@ e prova di pressione e portata ai terminali (UNI 10779)» (idranti o naspi); «C
 protetto dopo l'installazione (door fan test, UNI EN 15004-1 / ISO 14520-1)» e «Collaudo dell'installazione a gas:
 prove funzionali di rivelazione, comando, ritardo e segnalazione di scarica (UNI EN 15004-1)»; «Collaudo
 dell'installazione a schiuma: … (UNI EN 13565-2)»; «Prova di portata e pressione del gruppo di pompaggio a servizio
-dell'installazione (UNI EN 12845 / UNI 11292)» con alimentazione = "gruppo_pompe" e impianto idranti, naspi, sprinkler
+dell'installazione (UNI EN 12845)» con alimentazione = "gruppo_pompe" e impianto idranti, naspi, sprinkler
 o schiuma, NON obbligatoria (si toglie se il gruppo non è toccato; water mist escluso: pompe proprie); «Dichiarazione
 di conformità dell'installazione (DiCo, DM 37/08)» per ogni tipo, anche «altro» e scheda vuota. Categorie dal testo
 (js/160): tutte manodopera («installazione» nel nome; collaudi e prove sono servizi tecnici: caso dubbio, nessuna

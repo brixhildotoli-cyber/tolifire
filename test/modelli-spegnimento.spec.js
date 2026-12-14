@@ -306,7 +306,7 @@ const COLL_WM = 'Collaudo dell\'installazione water mist: prova idraulica e prov
 const TENUTA = 'Prova di tenuta del locale protetto dopo l\'installazione (door fan test, UNI EN 15004-1 / ISO 14520-1)';
 const COLL_GAS = 'Collaudo dell\'installazione a gas: prove funzionali di rivelazione, comando, ritardo e segnalazione di scarica (UNI EN 15004-1)';
 const COLL_SCH = 'Collaudo dell\'installazione a schiuma: prova idraulica e prova di espansione e drenaggio della schiuma (UNI EN 13565-2)';
-const POMPE = 'Prova di portata e pressione del gruppo di pompaggio a servizio dell\'installazione (UNI EN 12845 / UNI 11292)';
+const POMPE = 'Prova di portata e pressione del gruppo di pompaggio a servizio dell\'installazione (UNI EN 12845)';
 const DICO = 'Dichiarazione di conformità dell\'installazione (DiCo, DM 37/08)';
 const toastTesto = s => s.page.evaluate(() => (ge('toast') || {}).textContent || '');
 async function vaiA(s, pagina) { await s.page.evaluate(p => gotoPage(p), pagina); await attendiQuiete(s.stato, 1500); }
