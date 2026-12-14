@@ -48,6 +48,8 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
   bozza/attivo/ritirato, righe jsonb con formula, condizione, arrotondamento, obbligatoria; formule controllate al
   salvataggio sui codici di lavorazioni_campi; scrivono titolare e ingegnere, attiva solo il titolare; vedi "Dopo sql/319")
   (dopo sql/320, F16.21, DA ESEGUIRE: Acquisti legge SOLO i modelli attivi per generare le voci; vedi "Dopo sql/320")
+  (dopo sql/323, F16.24, DA ESEGUIRE: Acquisti legge tutti i modelli e scrive le bozze, cancella solo le sue, non attiva;
+  vedi "Dopo sql/323")
   (lavorazioni: dopo sql/321, F16.22, DA ESEGUIRE, colonne responsabile_modello e modello_entro e RPC
   lavorazioni_senza_modello: regola di transizione delle lavorazioni senza modello attivo; vedi "Dopo sql/321")
 - progetti_tecnici, progetti_tecnici_allegati, progetti_tecnici_fornitori,
@@ -5377,6 +5379,50 @@ prima); genera-voci-modello, lavorazione-senza-modello, voci-obbligatorie, noli-
 con sql/322 (smoke titolare, ingegnere, rappresentante + Acquisti anche senza). ROLLBACK:
 322-voce-fuori-modello-ROLLBACK.sql (editor: drop delle RPC, del trigger e delle quattro colonne; si perdono motivi e
 viste; voci, origini e prezzi restano).
+Dopo sql/323 (F16.24 editor dei modelli: anche Acquisti scrive le bozze; il piano riservava js/58-59 e nessun SQL,
+numeri dati da Erika, piano F16 del 03/12; DA ESEGUIRE: preparato e provato il 14/12 su una copia del database locale con
+311 e 316-322; in produzione DOPO sql/319 (il file si ferma da solo se manca; con o senza 320-322), dopo il backup
+(sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/323"; il file NON ha drop né cancellazioni (anche dal server
+MCP); CONTROLLO in fondo (atteso policy = anteprima + 4, policy_acquisti 4, attiva true, anon false, trigger_ok true,
+modelli = anteprima)); richiede 07, 71 (eseguiti) e 319. Nessuna tabella nuova. FUNZIONE trg_modelli_preventivo
+riscritta identica a sql/319 tranne l'elenco dei ruoli che scrivono (titolare, ingegnere, commerciale) e il messaggio;
+attivare e ritirare restano SOLO del titolare (42501). QUATTRO POLICY NUOVE (permissive, nessuna tolta):
+modelli_preventivo_acquisti_lettura (select, commerciale, tutti i modelli), _acquisti_inserimento (insert, commerciale:
+nasce sempre in bozza), _acquisti_modifica (update, commerciale, solo bozze prima e dopo: un modello attivo non lo tocca,
+nemmeno la nota, 0 righe), _acquisti_cancellazione (delete, commerciale, solo bozze con creato_da =
+utente_effettivo()). Formule controllate dal trigger come per gli altri (22023). RPC modelli_preventivo_acquisti_attiva()
+-> true (authenticated, anon no). Registro delle azioni: quello di sql/319 (nessun -REGISTRO-CANCELLAZIONI nuovo).
+Matrice: riga commerciale di modelli_preventivo si;si;si;no (la cancellazione vale solo per le bozze sue: nella prova non
+ce ne sono), TUTTO OK sulla copia a parte le 18 caselle note di voci_obbligatorie_escluse e preventivi_noli_risposte.
+Sito: js/163-editor-modelli.js (dopo js/162), nella finestra di un modello (js/159, titolare e ingegnere con sql/319;
+Acquisti con sql/323): «🌳 Albero delle righe» (impianto → componente → sottocomponente con formula e condizione, ⚠️ sugli
+errori, un tocco porta alla riga), campi della lavorazione da toccare per scriverli nella formula o nella condizione
+su cui si scrive, ⧉ duplica la riga, «📋 Copia le righe» da un altro modello (anche di un'altra lavorazione: gli errori
+restano sotto le righe), «🔍 Differenze con un'altra versione» (di partenza l'attiva: righe nuove, tolte, cambiate per
+formula, condizione, prodotto, arrotondamento, obbligatoria; anche prima di salvare), «📂 Anteprima su un progetto»
+(progetti con schede della famiglia = codice della lavorazione; per ogni posizione non tolta, o la scheda, quantità con
+questa versione e con quella attiva, in giallo le diverse; solo lettura), domanda chiudendo con modifiche non salvate
+(chiudiModelloPreventivo). Acquisti: bottone btn-modelli-prev-catalogo «🧮 Modelli di preventivo» nella pagina Catalogo
+(solo con sql/323), nessun ✅ Attiva/⏹ Ritira, «🗑️ Elimina la bozza» solo sulle sue, modello attivo in sola lettura (nota
+e salva bloccati). Senza sql/323: Acquisti al più una richiesta (404 di modelli_preventivo_acquisti_attiva) aprendo il
+Catalogo, pagina identica; titolare e ingegnere hanno gli strumenti dell'editor già con sql/319; senza sql/319 nulla
+cambia. Guide info-tit-128 (e info-tit-124 aggiornata), info-ing-41, info-com-74. Prove (14/12, copia del database
+locale con pg_dump/pg_restore, 311 + 316-322 + 323): 323-...-PROVA.sql OK (Acquisti crea in bozza, non già attivo
+22023, aggiunge righe, eval e campo sbagliato 22023, attivare e ritirare no, vede e cambia la bozza dell'ingegnere ma
+non la cancella, cancella la sua, modello attivo intoccabile 0 righe, ingegnere non attiva 42501, titolare attiva,
+tecnico, segreteria, rappresentante, capo tecnico 42501 e 0 righe, informatico come il titolare, registro); ROLLBACK con
+pg_dump -s identico; test/editor-modelli.spec.js TUTTO OK con sql/323 (ingegnere: campo toccato, duplica, albero,
+modifiche non salvate, v1 in bozza; titolare attiva la v1, preventivo con modello_versione v1; ingegnere: nuova
+versione, differenze 1 nuova e 1 cambiata, anteprima su un progetto con 2 posizioni e 3 quantità diverse, v2 salvata in
+bozza; Acquisti: bottone nel Catalogo, modello estintori nuovo con copia e righe tolte, salvato in bozza da lui, attivo
+in sola lettura, console 42501; titolare attiva la v2: v1 ritirata, preventivo identico sulla v1) e con
+EDITOR_SENZA_SQL=1 (dopo il ROLLBACK di 323: Catalogo di Acquisti identico al sito di prima; editor dell'ingegnere con
+gli strumenti; anche a 390 px); modelli-preventivo.spec.js aggiornato (con sql/323 la prova di Acquisti è nel nuovo
+test; i 404 delle RPC *_attiva di js/161-162 non sono più errori: senza sql/319-322 TUTTO OK) e genera-voci-modello.spec.js
+(con sql/323 Acquisti scrive una bozza da console, cancellata subito) TUTTO OK con e senza 323; lavorazione-senza-modello,
+voce-fuori-modello e smoke test 9 ruoli TUTTO OK con sql/323 (smoke anche senza 319-323).
+ROLLBACK: 323-editor-modelli-acquisti-ROLLBACK.sql (editor: drop delle 4 policy e dell'RPC, funzione del trigger come
+sql/319; le bozze scritte da Acquisti restano).
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup

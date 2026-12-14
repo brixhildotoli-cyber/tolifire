@@ -15,7 +15,8 @@
 //     il modello attivo si vede ma non si cambia; 📄 Nuova versione = bozza
 //     versione 2; attivata: la versione 1 passa a ritirato.
 //  3. Acquisti, tecnico, rappresentante da console (REST): 0 modelli,
-//     inserimento rifiutato (42501).
+//     inserimento rifiutato (42501). Con sql/323 (F16.24) Acquisti scrive le
+//     bozze: la sua prova è in editor-modelli.spec.js.
 // Con MODELLI_SENZA_SQL=1 (dopo il ROLLBACK di sql/319): Verifiche tecniche
 // e Impostazioni identiche al sito di prima, nessun bottone né riquadro,
 // nessun errore (solo il 404 di modelli_preventivo_attivi).
@@ -344,7 +345,7 @@ const righeDb = lav => psql(`select coalesce(string_agg((versione - ${BASE}) || 
   const sessioni = [];
   const erroriJs = (s, chi) => { if (s.stato.erroriJs.length) KO('errori JavaScript (' + chi + '): ' + s.stato.erroriJs.join(' | ')); };
   const erroriRete = (s, chi, ammessi) => {
-    const e = s.stato.rete.filter(x => !(x.status === 404 && /^\/rpc\/\w+_attiv[eio]$/.test(x.dove)) &&
+    const e = s.stato.rete.filter(x => !(x.status === 404 && /^\/rpc\/\w+_attiv[aeio]$/.test(x.dove)) &&
       !(x.dove === '/preventivi_condizioni_diverse' && /relationship/.test(x.msg)) && !(ammessi && ammessi(x)));
     if (e.length) KO('errori di rete (' + chi + '): ' + JSON.stringify(e.slice(0, 5)));
   };
@@ -464,7 +465,10 @@ const righeDb = lav => psql(`select coalesce(string_agg((versione - ${BASE}) || 
       await chiudi(t);
 
       // ── 3. Ruoli non ammessi da console ─────────────────────────────
-      for (const u of [com, tec, rap]) {
+      // F16.24 (sql/323): Acquisti scrive le bozze; la prova di Acquisti è in editor-modelli.spec.js
+      const con323 = psql("select count(*) from pg_proc where proname = 'modelli_preventivo_acquisti_attiva'") === '1';
+      if (con323) righe.push('3. commerciale: con sql/323 scrive le bozze (vedi editor-modelli.spec.js), qui solo tecnico e rappresentante');
+      for (const u of (con323 ? [tec, rap] : [com, tec, rap])) {
         // F16.21 (sql/320): Acquisti legge SOLO i modelli attivi
         const con320 = psql("select count(*) from pg_proc where proname = 'modelli_preventivo_generazione_attiva'") === '1';
         const attesi = con320 && u.ruolo === 'commerciale' ? Number(psql("select count(*) from public.modelli_preventivo where stato = 'attivo'")) : 0;

@@ -13,7 +13,8 @@
 //  2. Correzioni manuali (costo della porta, quantità del maniglione con il
 //     motivo), poi la scheda cambia (quantità delle posizioni): differenze riga
 //     per riga, la correzione del costo e quella della quantità RESTANO.
-//  3. Acquisti da console: solo modelli attivi, nessuna scrittura.
+//  3. Acquisti da console: solo modelli attivi, nessuna scrittura (con sql/323,
+//     F16.24: legge tutti i modelli e scrive le bozze, l'attivo resta fisso).
 //  4. Titolare: nuova versione attivata, il preventivo già fatto NON cambia;
 //     rigenerando, avviso della versione diversa.
 //  5. Soluzione 2 aperta (390 px): le voci vanno lì; offerta a corpo
@@ -505,15 +506,21 @@ const vociElenco = id => vociDb(id).split(';').filter(Boolean).map(r => r.split(
       await a.page.evaluate(() => closeM('m-genera-voci-modello'));
 
       // ── 3. Acquisti da console: legge solo i modelli attivi, non scrive
+      // F16.24 (sql/323): Acquisti legge tutti i modelli e scrive le BOZZE (la bozza di prova si cancella subito);
+      // il modello attivo resta intoccabile (modifica 0 righe)
+      const con323 = psql("select count(*) from pg_proc where proname = 'modelli_preventivo_acquisti_attiva'") === '1';
       const cons = await a.page.evaluate(async (l, id) => {
         const r = await db.from('modelli_preventivo').select('id, stato');
-        const ins = await db.from('modelli_preventivo').insert({ lavorazione_id: Number(l), righe: [] });
+        const ins = await db.from('modelli_preventivo').insert({ lavorazione_id: Number(l), righe: [] }).select('id');
+        if (!ins.error && ins.data && ins.data[0]) await db.from('modelli_preventivo').delete().eq('id', ins.data[0].id);
         const upd = await db.from('modelli_preventivo').update({ nota: 'x' }).eq('id', id).select('id');
-        return { stati: (r.data || []).map(x => x.stato), ins: ins.error && ins.error.code, upd: upd.error ? upd.error.code : (upd.data || []).length };
+        return { stati: (r.data || []).map(x => x.stato), ins: ins.error ? ins.error.code : 'inserito', upd: upd.error ? upd.error.code : (upd.data || []).length };
       }, lavPorte, idPorte);
-      if (cons.stati.length !== 2 || cons.stati.some(x => x !== 'attivo') || cons.ins !== '42501' || !(cons.upd === 0 || cons.upd === '42501'))
+      const attivi = cons.stati.filter(x => x === 'attivo').length;
+      if (attivi !== 2 || (!con323 && (cons.stati.length !== 2 || cons.ins !== '42501')) || (con323 && cons.ins !== 'inserito') || !(cons.upd === 0 || cons.upd === '42501'))
         KO('3. Acquisti da console: ' + JSON.stringify(cons));
-      else righe.push('3. Acquisti da console: legge solo i 2 modelli attivi, inserimento 42501, modifica 0 righe');
+      else righe.push(con323 ? '3. Acquisti da console (sql/323): legge tutti i modelli (' + cons.stati.length + ', 2 attivi), scrive una bozza (cancellata subito), modifica del modello attivo 0 righe'
+        : '3. Acquisti da console: legge solo i 2 modelli attivi, inserimento 42501, modifica 0 righe');
       erroriJs(a, 'commerciale'); erroriRete(a, 'commerciale', x => x.dove === '/modelli_preventivo' && x.status === 403); // 42501 voluto (prova 3)
       await chiudi(a);
 

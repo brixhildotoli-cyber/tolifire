@@ -1682,6 +1682,8 @@
       <button class="btn" id="btn-import-excel" onclick="openM('m-import-catalogo');aggiornaAnteprima()" style="display:none">📥 Importa listino</button>
       <button class="btn p" id="btn-add-prodotto" onclick="addProdottoCatalogo()" style="display:none">+ Aggiungi prodotto</button>
       <button class="btn" id="btn-voci-obbl-catalogo" onclick="apriVociObbligatorie()" style="display:none" title="Le voci che non devono mancare nei preventivi (F16.16)">📌 Voci obbligatorie</button>
+      <!-- F16.24 — MODELLI DI PREVENTIVO PER ACQUISTI (js/163, sql/323): solo commerciale, senza sql/323 nascosto -->
+      <button class="btn" id="btn-modelli-prev-catalogo" onclick="apriModelliPreventivo()" style="display:none" title="Scrivi e prova i modelli di preventivo (li attiva il titolare)">🧮 Modelli di preventivo</button>
     </div>
   </div>
   <input type="file" id="excel-file-input" accept=".xlsx,.xls" style="display:none" onchange="importaExcelCatalogo(this)">
@@ -5025,6 +5027,24 @@
       </div>
       <div class="al2 w">Non è un'approvazione che ferma il preventivo: nessun campo obbligatorio, nessun passaggio in più. Il motivo è facoltativo.</div>
       <div class="al2 i">Fino all'aggiornamento del database la riga gialla non compare e le voci nuove restano «Manuale (nessun modello)» come oggi.</div>
+
+      <h4 id="info-com-74">74. 🧮 Scrivere un modello di preventivo</h4>
+      <p>
+        Dopo l'aggiornamento del database, nella pagina <b>📦 Catalogo</b> c'è <b>🧮 Modelli di preventivo</b>: puoi scrivere tu il modello di una lavorazione (le righe che <b>🧮 Genera voci dal modello</b> metterà nel preventivo), senza chiedere alla programmatrice.
+      </p>
+      <ul>
+        <li>Scegli la lavorazione e premi <b>➕ Nuovo modello</b> (o <b>📄 Nuova versione</b> su un modello che c'è già: copia le righe). Nasce in <b>📝 Bozza</b>.</li>
+        <li><b>➕ Aggiungi riga</b>: impianto, componente, sottocomponente, prodotto del catalogo (facoltativo), formula della quantità. Tocca la formula, poi un campo in <b>🏷️ Campi della lavorazione</b>: il codice si scrive da solo. <b>⧉</b> duplica una riga, <b>📋 Copia le righe</b> prende quelle di un altro modello.</li>
+        <li>L'<b>🌳 Albero delle righe</b> mostra il modello come lo vedrai nel preventivo; un errore è in rosso sotto la riga e il modello non si salva finché non lo correggi.</li>
+        <li>Prova: <b>🧪 Prova su una posizione</b> (dati scritti a mano) o <b>📂 Anteprima su un progetto</b> (le posizioni vere di un progetto). Non cambia nulla.</li>
+        <li><b>💾 Salva la bozza</b>, poi avvisa il titolare: <b>✅ Attiva</b> lo fa solo lui. Puoi cancellare solo le bozze che hai creato tu; un modello attivo lo puoi vedere e provare ma non cambiare.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Lavorazione Estintori: <b>➕ Nuovo modello</b>, riga «Estintori → Estintore portatile», tocchi la formula e poi il campo <code>numero_installare</code>. <b>🧪 Prova</b> con numero_installare 6: quantità 6. <b>💾 Salva la bozza</b> e scrivi al titolare di attivarla: dal preventivo successivo <b>🧮 Genera voci dal modello</b> la usa.
+      </div>
+      <div class="al2 w">I preventivi non cambiano mentre scrivi: valgono solo i modelli attivi. Nulla è obbligatorio: se non vuoi scrivere modelli, il preventivo si fa come sempre.</div>
+      <div class="al2 i">Fino all'aggiornamento del database il bottone nel Catalogo non compare.</div>
 
 <h4>Checklist prima dell’invio</h4>
 
@@ -8459,7 +8479,7 @@
         <b>Esempio</b><br>
         Porte REI, riga «Porte → Porta REI → Maniglione antipanico», formula <code>quantita</code>, condizione <code>maniglione = "si"</code>. Riga «Porte → Porta REI → Guarnizione termoespandente», formula <code>se(larghezza &gt; 120, quantita * 2, quantita)</code>. Prova con quantita 3, larghezza 130, maniglione Sì: maniglione 3, guarnizione 6. Con maniglione No la prima riga dice «non vale (condizione falsa)».
       </div>
-      <div class="al2 w">Le formule non eseguono codice: il gestionale le legge con un elenco chiuso di operazioni. Una formula scritta da console con un nome sbagliato o un'istruzione non ammessa la rifiuta anche il database. Acquisti legge solo i modelli <b>attivi</b> (per generare le voci) e non li scrive; gli altri ruoli non li vedono.</div>
+      <div class="al2 w">Le formule non eseguono codice: il gestionale le legge con un elenco chiuso di operazioni. Una formula scritta da console con un nome sbagliato o un'istruzione non ammessa la rifiuta anche il database. Acquisti legge solo i modelli <b>attivi</b> (per generare le voci) e non li scrive (dopo l'aggiornamento del database dell'editor scrive le bozze: punto 128); gli altri ruoli non li vedono.</div>
       <div class="al2 i">Fino all'aggiornamento del database il riquadro in Impostazioni e il bottone in Verifiche tecniche non compaiono.</div>
 
       <h4 id="info-tit-125">125. 🧮 Genera voci dal modello: porte ed estintori</h4>
@@ -8509,6 +8529,26 @@
       </div>
       <div class="al2 w">La vista è solo un'indicazione: il preventivo non si ferma mai in attesa. Prima di PDF e invio Acquisti vede solo un avviso (OK = vado avanti). Se Acquisti cambia descrizione, quantità o prezzo al cliente dopo la vista, la voce torna da vedere (lo sconto e il costo interno no).</div>
       <div class="al2 i">Fino all'aggiornamento del database le righe e la finestra non compaiono.</div>
+
+      <h4 id="info-tit-128">128. 🧮 Editor dei modelli: albero, differenze, anteprima, Acquisti</h4>
+      <p>
+        Nella finestra di un modello (<b>🧮 Modelli di preventivo</b> → <b>✏️ Apri</b> o <b>👁️ Vedi e prova</b>) ci sono gli strumenti per scrivere e controllare i modelli senza la programmatrice. Li hanno anche l'ingegnere e Acquisti.
+      </p>
+      <ul>
+        <li><b>🌳 Albero delle righe</b>: in alto, impianto → componente → sottocomponente con formula e condizione; ⚠️ = riga con un errore. Tocca una riga dell'albero per andare alla riga da cambiare.</li>
+        <li><b>🏷️ Campi della lavorazione</b>: tocca la formula (o la condizione) di una riga, poi tocca il campo: il codice si scrive da solo, senza errori di battitura.</li>
+        <li><b>⧉</b> sulla riga la duplica subito sotto; <b>📋 Copia le righe</b> copia in fondo le righe di un altro modello (anche di un'altra lavorazione: i campi che non ci sono diventano rossi sotto la riga, da correggere o togliere).</li>
+        <li><b>🔍 Differenze con un'altra versione</b>: righe nuove, tolte e cambiate (formula, condizione, prodotto, arrotondamento, obbligatoria) rispetto alla versione scelta (di partenza quella attiva). Guardala <b>prima di ✅ Attiva</b>.</li>
+        <li><b>📂 Anteprima su un progetto</b>: scegli un progetto con le schede di rilievo della lavorazione e premi <b>👁️ Anteprima</b>: per ogni posizione la quantità di ogni riga con questa versione e con quella attiva; in giallo quelle diverse. Non cambia nulla nel progetto né nei preventivi.</li>
+        <li>Chiudendo con modifiche non salvate il gestionale chiede se perderle (Annulla = resti nella finestra).</li>
+        <li><b>Acquisti</b> (dopo l'aggiornamento del database): nella pagina <b>📦 Catalogo</b> ha <b>🧮 Modelli di preventivo</b>: scrive modelli nuovi e nuove versioni in bozza, cambia le bozze, cancella solo le sue. <b>✅ Attiva</b> e <b>⏹ Ritira</b> restano solo tuoi.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        L'ingegnere fa la <b>📄 Nuova versione</b> delle porte REI (versione 2): il maniglione diventa <code>se(larghezza &gt; 120, quantita * 2, quantita)</code> e aggiunge «Posa in opera». Tu apri la versione 2: <b>🔍 Differenze</b> dice «1 riga nuova, 1 cambiata»; <b>📂 Anteprima</b> sul progetto del cliente mostra in giallo il maniglione della porta larga (4 invece di 2). Va bene: <b>✅ Attiva</b>. I preventivi già fatti restano con la versione 1 (nell'editor: «voci già generate con porte_rei v1»).
+      </div>
+      <div class="al2 w">Attivare cambia i preventivi NUOVI e quelli che Acquisti rigenera: controlla differenze e anteprima prima. I preventivi già fatti non cambiano.</div>
+      <div class="al2 i">Albero, differenze e anteprima ci sono già con i modelli di preventivo; il bottone di Acquisti compare solo dopo l'aggiornamento del database.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -10482,6 +10522,25 @@
       </div>
       <div class="al2 w">Non è un'approvazione che ferma il preventivo: Acquisti può mandarlo anche prima della tua vista (vede solo un avviso).</div>
       <div class="al2 i">Fino all'aggiornamento del database la riga e la finestra non compaiono.</div>
+
+      <h4 id="info-ing-41">41. 🧮 Scrivere i modelli: albero, campi, differenze, anteprima</h4>
+      <p>
+        Nella finestra di un modello (<b>🧮 Modelli di preventivo</b> → <b>✏️ Apri</b>) hai gli strumenti per scriverli e provarli da solo.
+      </p>
+      <ul>
+        <li><b>🌳 Albero delle righe</b> in alto: impianto → componente → sottocomponente con formula e condizione; ⚠️ = riga con un errore. Tocca una riga dell'albero per andare alla riga.</li>
+        <li>Tocca la <b>formula</b> (o la <b>condizione</b>) di una riga, poi un campo in <b>🏷️ Campi della lavorazione</b>: il codice si scrive da solo.</li>
+        <li><b>⧉</b> duplica una riga subito sotto (es. lo stesso componente con un'altra condizione); <b>📋 Copia le righe</b> prende le righe di un altro modello (i campi che non ci sono diventano rossi, da correggere).</li>
+        <li><b>🔍 Differenze con un'altra versione</b>: cosa cambia rispetto alla versione attiva, anche prima di salvare.</li>
+        <li><b>📂 Anteprima su un progetto</b>: scegli un progetto con le schede di rilievo della lavorazione, <b>👁️ Anteprima</b>: quantità di ogni riga per posizione, con questa versione e con quella attiva (in giallo le diverse). Non cambia nulla.</li>
+        <li><b>💾 Salva la bozza</b> e avvisa il titolare: <b>✅ Attiva</b> lo fa solo lui. Chiudendo con modifiche non salvate il gestionale te lo chiede.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Porte REI attive alla versione 1: <b>📄 Nuova versione</b> (versione 2). Nella riga del maniglione tocchi la formula e scrivi <code>se(larghezza &gt; 120, quantita * 2, quantita)</code> toccando i campi <code>larghezza</code> e <code>quantita</code>; <b>➕ Aggiungi riga</b> «Posa in opera». <b>🔍 Differenze</b>: «1 riga nuova, 1 cambiata». <b>📂 Anteprima</b> su un progetto: la porta da 160 cm ha maniglione 4 invece di 2. <b>💾 Salva la bozza</b>: il titolare la attiva, i preventivi già fatti restano sulla versione 1.
+      </div>
+      <div class="al2 w">Una bozza non cambia nessun preventivo finché il titolare non la attiva. Anche Acquisti, dopo l'aggiornamento del database, può scrivere bozze: guardate le differenze prima di chiedere l'attivazione.</div>
+      <div class="al2 i">Gli strumenti ci sono già con i modelli di preventivo (sezione 38).</div>
 
 <h4>Checklist veloce prima di chiudere la giornata</h4>
 
@@ -13933,7 +13992,7 @@
 </div>
 <div class="mbg" id="m-modello-preventivo">
   <div class="modal" style="max-width:860px">
-    <button class="x" onclick="closeM('m-modello-preventivo')">×</button>
+    <button class="x" onclick="chiudiModelloPreventivo()">×</button>
     <h3 id="mmp1-titolo">🧮 Modello di preventivo</h3>
     <div id="mmp1-stato" style="margin-bottom:8px"></div>
     <div class="g2">
@@ -13952,9 +14011,18 @@
       <summary style="cursor:pointer;font-weight:600">🏷️ Campi della lavorazione (i soli nomi ammessi)</summary>
       <div id="mmp1-campi" style="font-size:12px;margin-top:6px;max-height:160px;overflow:auto"></div>
     </details>
+    <!-- F16.24 (js/163): albero delle righe -->
+    <div id="mmp1-albero" style="margin-bottom:10px"></div>
     <div id="mmp1-righe"></div>
     <datalist id="mmp1-prodotti"></datalist>
-    <button class="btn" type="button" id="mmp1-aggiungi" onclick="aggiungiRigaModelloPrev()">➕ Aggiungi riga</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <button class="btn" type="button" id="mmp1-aggiungi" onclick="aggiungiRigaModelloPrev()">➕ Aggiungi riga</button>
+      <!-- F16.24 (js/163): copia le righe da un altro modello (solo bozze) -->
+      <span id="mmp1-copia-box" style="display:none;gap:6px;flex-wrap:wrap;align-items:center">
+        <select id="mmp1-copia-da" style="max-width:340px"></select>
+        <button class="btn" type="button" onclick="copiaRigheModelloPrev()">📋 Copia le righe</button>
+      </span>
+    </div>
     <div class="card" style="margin-top:12px;padding:10px">
       <div style="font-weight:600;margin-bottom:6px">🧪 Prova su una posizione</div>
       <div style="font-size:12px;color:var(--m);margin-bottom:6px">Scrivi i dati di una posizione di prova e premi <b>🧮 Calcola</b>: vedi la quantità di ogni riga (anche prima di salvare). Non cambia nulla nel database.</div>
@@ -13962,8 +14030,29 @@
       <button class="btn" type="button" onclick="provaModelloPreventivo()">🧮 Calcola</button>
       <div id="mmp1-risultato" style="margin-top:8px"></div>
     </div>
+    <!-- F16.24 (js/163): differenze con un'altra versione e anteprima su un progetto vero (solo lettura) -->
+    <div id="mmp1-editor">
+      <details class="card" id="mmp1-confronto-box" style="margin-top:12px;padding:10px;display:none">
+        <summary style="cursor:pointer;font-weight:600">🔍 Differenze con un'altra versione</summary>
+        <div style="font-size:12px;color:var(--m);margin:6px 0">Righe nuove, tolte e cambiate (formula, condizione, prodotto, arrotondamento, obbligatoria) rispetto alla versione scelta, anche prima di salvare.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+          <div class="f" style="margin:0;min-width:200px"><label>Confronta con</label><select id="mmp1-confronto" onchange="confrontaModelloPrev()"></select></div>
+          <button class="btn" type="button" onclick="confrontaModelloPrev()">🔍 Confronta</button>
+        </div>
+        <div id="mmp1-differenze"></div>
+      </details>
+      <details class="card" id="mmp1-anteprima-box" style="margin-top:12px;padding:10px" ontoggle="if(this.open) preparaAnteprimaProgettoModelloPrev()">
+        <summary style="cursor:pointer;font-weight:600">📂 Anteprima su un progetto</summary>
+        <div style="font-size:12px;color:var(--m);margin:6px 0">Le schede di rilievo e le posizioni di un progetto di questa lavorazione: la quantità di ogni riga con questa versione e con quella attiva. Solo anteprima: nulla cambia nel progetto né nei preventivi.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+          <div class="f" style="margin:0;flex:1;min-width:220px"><label>Progetto</label><select id="mmp1-progetto"></select></div>
+          <button class="btn" type="button" onclick="anteprimaProgettoModelloPrev()">👁️ Anteprima</button>
+        </div>
+        <div id="mmp1-anteprima"></div>
+      </details>
+    </div>
     <div class="ma">
-      <button class="btn" onclick="closeM('m-modello-preventivo')">Chiudi</button>
+      <button class="btn" onclick="chiudiModelloPreventivo()">Chiudi</button>
       <button class="btn p" id="mmp1-salva" onclick="salvaModelloPreventivo()">💾 Salva la bozza</button>
     </div>
   </div>
@@ -14723,6 +14812,7 @@
 <script defer src="js/160-genera-voci-modello.js?v=202612140950"></script>
 <script defer src="js/161-lavorazione-senza-modello.js?v=202612140950"></script>
 <script defer src="js/162-voce-fuori-modello.js?v=202612140950"></script>
+<script defer src="js/163-editor-modelli.js?v=202612140950"></script>
 <script defer src="js/19-init.js?v=202612140950"></script>
 
 
