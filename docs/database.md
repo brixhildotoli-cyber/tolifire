@@ -57,6 +57,9 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
   (dopo sql/326, F16.27, DA ESEGUIRE, solo dati: bozze di partenza vernice_intumescente «Vernice intumescente:
   protezione di acciaio, calcestruzzo e legno» e coppelle «Coppelle: rivestimento antincendio delle tubazioni», da
   attivare dal titolare; vedi "Dopo sql/326")
+  (dopo sql/327, F16.28, DA ESEGUIRE, solo dati: bozza di partenza rilevazione_incendi «Rilevazione incendi:
+  componenti dalle quantità del progetto, collaudo e DiCo», da attivare dal titolare; evacuatori e luci di emergenza
+  senza lavorazione nel catalogo, nessun modello; vedi "Dopo sql/327")
   (lavorazioni: dopo sql/321, F16.22, DA ESEGUIRE, colonne responsabile_modello e modello_entro e RPC
   lavorazioni_senza_modello: regola di transizione delle lavorazioni senza modello attivo; vedi "Dopo sql/321")
 - progetti_tecnici, progetti_tecnici_allegati, progetti_tecnici_fornitori,
@@ -5586,6 +5589,59 @@ editor-modelli, genera-voci-modello, modelli-porte, modelli-compartimentazione T
 restano intatte: quei test puliscono solo porte_rei o i loro modelli); poi sql/312 sulla stessa copia: PROVA OK,
 modelli-strutture e modelli-compartimentazione TUTTO OK.
 ROLLBACK: 326-modelli-protezione-strutture-ROLLBACK.sql (editor: delete delle sole bozze ancora intatte).
+Dopo sql/327 (F16.28 modelli: rilevazione, evacuatori, luci di emergenza; il piano riservava js/58 e nessun SQL,
+numero dato da Erika, piano F16 del 03/12; DA ESEGUIRE: preparato e provato il 14/12 su una copia del database locale
+con 311 e 316-326, poi anche con sql/312; in produzione DOPO sql/319 (il file si ferma da solo se manca; con o senza
+312 e 320-326), dopo il backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/327"; il file NON ha drop né
+cancellazioni (anche dal server MCP); CONTROLLO in fondo (atteso bozze 1, righe 26, versione = la più alta di
+rilevazione_incendi, attivi, preventivi e voci = anteprima, modelli = anteprima + 1)). SOLO DATI: nessuna tabella,
+colonna, policy, funzione o trigger; MATRICE INVARIATA; registro delle azioni di sql/319 (entra come «Editor SQL»);
+js/159 (valutatore) e js/160 INVARIATI: bastano + e se() con le condizioni. Si può rieseguire: con il modello già
+presente (stesso nome e lavorazione) non fa nulla; non tocca nessun altro modello. DATI: UNA nuova versione in BOZZA
+(nota «Modello di partenza (sql/327)…»; la attiva SOLO il titolare), nessun prodotto collegato (senza prodotto la voce
+nasce in «pz»: l'unità è tra parentesi nel componente). rilevazione_incendi, «Rilevazione incendi: componenti dalle
+quantità del progetto, collaudo e DiCo», 26 righe, codici tipo_intervento, progetto_esistente, rivelatori_ottici,
+rivelatori_termici, rivelatori_speciali, barriere, vesda_unita, vesda_tubazione, cavo_termosensibile,
+pulsanti_manuali, sirene, cavo_schermato, cavo_resistente, cartellonistica, sigillature (numeri e menu, nessun
+elenco). Tutte le righe con tipo_intervento <> "manutenzione" (manutenzione = nessuna riga); i componenti con il loro
+campo nella condizione (vale solo se > 0: scheda incompleta senza «⚠️»). Centrale (tipo_intervento nuovo_impianto o
+sostituzione_centrale): «Centrale di rivelazione e segnalazione incendi (EN 54-2 / EN 54-4, tipo dalla scheda)» 1,
+sotto «Batterie tampone della centrale (12 V, capacità dal calcolo di autonomia)» 2 (valore di partenza), «Posa in
+opera, cablaggio e programmazione della centrale» 1. Rivelatori: ottici EN 54-7, termici EN 54-5, multicriterio/gas/
+fiamma, «Posa in opera dei rivelatori puntiformi» = somma con se(campo, campo, 0); barriere EN 54-12 e posa con
+allineamento; ASD EN 54-20 (vesda_unita), tubazione di campionamento (m) e installazione con taratura (m); cavo
+termosensibile e posa (m). Pulsanti EN 54-11, pannelli ottico-acustici/sirene EN 54-3/23, posa = somma. Cavi:
+schermato twistato (m), resistente al fuoco FTG18M / PH30-PH120 (m), «Posa in opera dei cavi (m)» = somma. Targhe
+(obbligatoria no), «Sigillatura certificata degli attraversamenti dei cavi tra compartimenti» con sotto l'etichetta
+di identificazione (sigillature). Documenti: «Progettazione dell'impianto secondo UNI 9795» se progetto_esistente =
+"no"; «Collaudo dell'installazione: programmazione, prove funzionali e prove con fumo (UNI 9795)» 1; «Dichiarazione di
+conformità dell'installazione (DiCo, DM 37/08)» 1. Esempio del piano: nuovo impianto con 20 rivelatori ottici e 300 m
+di cavo resistente → centrale 1 + 2 batterie + posa, rivelatori 20, posa 20, cavo 300, posa 300, collaudo, DiCo.
+Categorie dal testo (js/160): pose, «installazione» (ASD, collaudo, DiCo) manodopera; componenti materiale; la
+PROGETTAZIONE esce «materiale» (nessuna parola di js/160 la porta a servizio: caso dubbio, Acquisti cambia la
+categoria). Nessun nolo: trabattello e PLE li chiede la regola dei noli di sql/318 su altezza_lavoro. NON COPERTE
+(domande per Toli, nessun campo inventato): EVACUATORI DI FUMO E CALORE e LUCI DI EMERGENZA non hanno una lavorazione
+né una scheda nel catalogo (sql/75; gli evacuatori sono solo presidi della manutenzione, js/01 evacuatore_fumi): prima
+la scheda (import del catalogo del titolare), poi il modello; nella rilevazione moduli di ingresso/uscita (comandi_terzi
+e interfacce sono testi), schede di espansione loop (dipende da quanti loop ha la centrale scelta), canaline e tubi (i
+metri non sono quelli dei cavi), alimentatori, ripetitori, combinatore, sinottico (accessori_centrale è testo),
+capacità delle batterie, ATEX (cambia il prodotto). Sito invariato a parte le guide info-tit-132, info-ing-45,
+info-com-78. Prove (14/12, copia del database locale con pg_dump/pg_restore, 311 + 316-326 + 327):
+327-...-PROVA.sql OK (1 bozza, 26 righe, da «Editor SQL» mai cambiata, nessun prodotto, ogni formula e condizione passa
+formula_modello_errore, righe già pulite, solo i 15 codici, tutti attivi numero o menu, ogni riga fuori dalla
+manutenzione, 20 rivelatori → 20 e posa 20, 300 m → 300 e posa 300, somme delle pose, DiCo e collaudo obbligatori,
+centrale solo nuovo impianto o sostituzione, etichetta obbligatoria, nessun nolo, ingegnere e Acquisti non attivano
+42501, bozza cambiata = il ROLLBACK non la trova, titolare attiva, righe fisse 22023, Acquisti la legge); file
+rieseguito = «già presente»; ROLLBACK toglie la bozza intatta e lascia quella cambiata, altri modelli identici (md5);
+test/modelli-rilevazione.spec.js TUTTO OK (ingegnere: bozza senza errori, «🧪 Prova» esempio del piano; ampliamento
+completo senza progetto 23 righe con somme 20, 7, 570 e ASD 40,5 → 41; sostituzione centrale; manutenzione nessuna
+riga; scheda vuota solo collaudo e DiCo; Acquisti la apre dal Catalogo senza ✅ Attiva; titolare la attiva; Acquisti
+genera su 2 schede e salva 19 voci con le batterie sotto la centrale, modello_versione «rilevazione_incendi v1»;
+modelli rimessi com'erano con md5 compresi aggiornato_da e aggiornato_da_nome); modelli-preventivo, editor-modelli,
+genera-voci-modello (al secondo giro: il primo un 401 isolato della sessione a 390 px, non legato a sql/327),
+lavorazione-senza-modello, voce-fuori-modello, modelli-porte, modelli-compartimentazione, modelli-strutture TUTTO OK
+con sql/327 (la bozza resta intatta); poi sql/312 sulla stessa copia: PROVA OK, modelli-rilevazione TUTTO OK.
+ROLLBACK: 327-modelli-rilevazione-incendi-ROLLBACK.sql (editor: delete della sola bozza ancora intatta).
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup
