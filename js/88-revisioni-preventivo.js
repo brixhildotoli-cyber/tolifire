@@ -132,7 +132,7 @@ function segnaRevisioniPagina() {
 document.addEventListener('DOMContentLoaded', function() {
   let attesa = null;
   new MutationObserver(function() {
-    if (!REVISIONI.attivo || attesa) return;
+    if (!REVISIONI.attivo || attesa || !ROLE) return; // niente letture prima del login (401 anon)
     attesa = setTimeout(function() { attesa = null; caricaMappaRevisioni().then(function(ok) { if (ok) segnaRevisioniPagina(); }); }, 500);
   }).observe(document.body, { childList: true, subtree: true });
   setTimeout(function() { if (typeof ROLE !== 'undefined' && ROLE && ['titolare', 'commerciale', 'rappresentante'].includes(ROLE)) caricaMappaRevisioni(); }, 4000);

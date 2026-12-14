@@ -223,7 +223,7 @@ function segnaSospesePagina() {
 document.addEventListener('DOMContentLoaded', function() {
   let attesa = null;
   new MutationObserver(function() {
-    if (!SOSP.attivo || attesa) return;
+    if (!SOSP.attivo || attesa || !ROLE) return; // niente letture prima del login (401 anon)
     attesa = setTimeout(function() { attesa = null; caricaMappaSospese().then(function(ok) { if (ok) segnaSospesePagina(); }); }, 500);
   }).observe(document.body, { childList: true, subtree: true });
   setTimeout(function() { if (typeof ROLE !== 'undefined' && ROLE) caricaMappaSospese(); }, 4000);
