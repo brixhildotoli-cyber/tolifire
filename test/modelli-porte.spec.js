@@ -499,7 +499,7 @@ const rigaBreve = r => { const m = /^nuova:➕ (.+?) · quantità ([0-9,]+)/.exe
     try {
       pulisci();
       psqlAdmin(`set session_replication_role = replica;
-        ${modelliPrima.split(',').filter(Boolean).map(x => { const [id, st] = x.split(':'); return `update public.modelli_preventivo set stato = '${st}', attivato_da = null, attivato_da_nome = null, attivato_il = null, ritirato_il = null where id = '${id}';`; }).join('\n')}`);
+        ${modelliPrima.split(',').filter(Boolean).map(x => { const [id, st] = x.split(':'); return `update public.modelli_preventivo set stato = '${st}', attivato_da = null, attivato_da_nome = null, attivato_il = null, ritirato_il = null, aggiornato_il = creato_il where id = '${id}';`; }).join('\n')}`);
       if (psql("select coalesce(string_agg(id || ':' || stato, ',' order by id), '') from public.modelli_preventivo") !== modelliPrima) KO('pulizia: modelli non rimessi com\'erano');
     } catch (e) { KO('pulizia: ' + e.message); }
   }
