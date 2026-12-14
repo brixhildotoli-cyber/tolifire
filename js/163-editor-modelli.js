@@ -147,6 +147,17 @@ if (typeof apriModelloPreventivo === 'function') {
     EDITOR_MODELLI.fuoco = null;
     const risultato = await apriModelloPreventivoSenzaEditor.apply(this, arguments);
     try { preparaEditorModelloPrev(); } catch (e) { console.warn('Editor dei modelli:', e); }
+    // Click sul fondo grigio: stessa domanda di × e Chiudi (il listener di
+    // openM in js/01 chiuderebbe senza chiedere). In cattura, così parte prima.
+    const fondo = ge('m-modello-preventivo');
+    if (fondo && !fondo._fuoriEditorModelli) {
+      fondo._fuoriEditorModelli = true;
+      fondo.addEventListener('click', function(e) {
+        if (e.target !== fondo) return;
+        e.stopImmediatePropagation();
+        chiudiModelloPreventivo();
+      }, true);
+    }
     return risultato;
   };
 }
