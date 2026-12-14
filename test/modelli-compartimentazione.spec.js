@@ -351,7 +351,7 @@ const rigaBreve = r => { const m = /^nuova:➕ (.+?) · quantità ([0-9,]+)/.exe
   const modelliPrima = psql("select coalesce(string_agg(id || ':' || stato, ',' order by id), '') from public.modelli_preventivo");
   // id|stato|aggiornato_il|attivato_da|attivato_da_nome|attivato_il|ritirato_il di prima (rimessi uguali alla fine: una
   // bozza intatta resta con aggiornato_il = creato_il e il ROLLBACK di sql/325 la riconosce ancora)
-  const statiPrima = psql(`select coalesce(string_agg(concat_ws('|', id, stato, aggiornato_il, coalesce(attivato_da::text, ''), coalesce(attivato_da_nome, ''), coalesce(attivato_il::text, ''), coalesce(ritirato_il::text, '')), ';' order by id), '') from public.modelli_preventivo`);
+  const statiPrima = psql(`select coalesce(string_agg(concat_ws('|', id, stato, aggiornato_il, coalesce(attivato_da::text, ''), coalesce(attivato_da_nome, ''), coalesce(attivato_il::text, ''), coalesce(ritirato_il::text, ''), coalesce(aggiornato_da::text, ''), coalesce(aggiornato_da_nome, '')), ';' order by id), '') from public.modelli_preventivo`);
   const md5Prima = psql("select md5(string_agg(id || stato || nome || coalesce(nota, '') || righe::text || aggiornato_il::text, ',' order by id)) from public.modelli_preventivo");
 
   const srv = await avviaSito();
@@ -516,9 +516,9 @@ const rigaBreve = r => { const m = /^nuova:➕ (.+?) · quantità ([0-9,]+)/.exe
       pulisci();
       psqlAdmin(`set session_replication_role = replica;
         ${statiPrima.split(';').filter(Boolean).map(x => {
-          const [id, st, agg, ada, adn, ail, ril] = x.split('|');
+          const [id, st, agg, ada, adn, ail, ril, agda, agdn] = x.split('|');
           const t = y => y ? `'${y.replace(/'/g, "''")}'` : 'null';
-          return `update public.modelli_preventivo set stato = '${st}', attivato_da = ${t(ada)}, attivato_da_nome = ${t(adn)}, attivato_il = ${t(ail)}, ritirato_il = ${t(ril)}, aggiornato_il = '${agg}' where id = '${id}';`;
+          return `update public.modelli_preventivo set stato = '${st}', attivato_da = ${t(ada)}, attivato_da_nome = ${t(adn)}, attivato_il = ${t(ail)}, ritirato_il = ${t(ril)}, aggiornato_da = ${t(agda)}, aggiornato_da_nome = ${t(agdn)}, aggiornato_il = '${agg}' where id = '${id}';`;
         }).join('\n')}`);
       if (psql("select coalesce(string_agg(id || ':' || stato, ',' order by id), '') from public.modelli_preventivo") !== modelliPrima) KO('pulizia: modelli non rimessi com\'erano');
       const md5Dopo = psql("select md5(string_agg(id || stato || nome || coalesce(nota, '') || righe::text || aggiornato_il::text, ',' order by id)) from public.modelli_preventivo");
