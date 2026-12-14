@@ -50,6 +50,8 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
   (dopo sql/320, F16.21, DA ESEGUIRE: Acquisti legge SOLO i modelli attivi per generare le voci; vedi "Dopo sql/320")
   (dopo sql/323, F16.24, DA ESEGUIRE: Acquisti legge tutti i modelli e scrive le bozze, cancella solo le sue, non attiva;
   vedi "Dopo sql/323")
+  (dopo sql/324, F16.25, DA ESEGUIRE, solo dati: bozza di partenza porte_rei «Porte, portoni e serrande tagliafuoco:
+  tutti gli interventi», da attivare dal titolare; vedi "Dopo sql/324")
   (lavorazioni: dopo sql/321, F16.22, DA ESEGUIRE, colonne responsabile_modello e modello_entro e RPC
   lavorazioni_senza_modello: regola di transizione delle lavorazioni senza modello attivo; vedi "Dopo sql/321")
 - progetti_tecnici, progetti_tecnici_allegati, progetti_tecnici_fornitori,
@@ -5423,6 +5425,57 @@ test; i 404 delle RPC *_attiva di js/161-162 non sono più errori: senza sql/319
 voce-fuori-modello e smoke test 9 ruoli TUTTO OK con sql/323 (smoke anche senza 319-323).
 ROLLBACK: 323-editor-modelli-acquisti-ROLLBACK.sql (editor: drop delle 4 policy e dell'RPC, funzione del trigger come
 sql/319; le bozze scritte da Acquisti restano).
+Dopo sql/324 (F16.25 modelli: altre lavorazioni porte; il piano riservava js/58 e nessun SQL, numero dato da Erika,
+piano F16 del 03/12; DA ESEGUIRE: preparato e provato il 14/12 su una copia del database locale con 311 e 316-323; in
+produzione DOPO sql/319 (il file si ferma da solo se manca; con o senza 320-323), dopo il backup (sql/BACKUP.md),
+l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/324"; il file NON ha drop né cancellazioni (anche dal server MCP); CONTROLLO in
+fondo (atteso bozza 1, righe 23, versione = la più alta di porte_rei, attivi, preventivi e voci = anteprima)). SOLO DATI:
+nessuna tabella, colonna, policy, funzione o trigger; MATRICE INVARIATA; registro delle azioni di sql/319 (entra come
+«Editor SQL»). Si può rieseguire: con il modello già presente (stesso nome, porte_rei) non fa nulla; non tocca nessun
+altro modello (verificato con md5 degli altri modelli prima e dopo). DATI: UNA nuova versione in BOZZA della lavorazione
+porte_rei, «Porte, portoni e serrande tagliafuoco: tutti gli interventi» (nota «Modello di partenza (sql/324)…»; la
+attiva SOLO il titolare dopo il confronto con un preventivo passato approvato). Un solo modello attivo per lavorazione
+(sql/319): tutti i casi delle porte stanno qui, scelti dalle condizioni. 23 righe, nessun prodotto del catalogo
+collegato (componente_id vuoto), codici di porte_rei (sql/75-80: quantita, tipo_intervento, tipologia, maniglione,
+dispositivo_sgancio, smaltimento, funzionamento, larghezza, altezza, stato_vano, collegato_rilevazione). N =
+tipo_intervento fornitura_e_posa o sostituzione, PS = tipologia portone, serranda o scorrevole. Porte (N e non PS),
+stessi testi di sql/320 (le voci già generate si riconoscono): porta tagliafuoco quantita; sotto maniglione antipanico
+(maniglione = "si", quantita × 2 per battente_doppio), selettore di chiusura delle ante (battente_doppio), elettromagnete
+di trattenuta (dispositivo_sgancio = "si", × 2 a due ante); posa in opera; smontaggio (sostituzione) e smaltimento
+(sostituzione e smaltimento = "si"). Portoni e serrande (N e PS): portone o serranda; sotto motorizzazione con quadro di
+comando (funzionamento = "automatica") e dispositivo di sgancio; posa in opera; installazione elettrica della
+motorizzazione (automatica); nolo del sollevatore per la posa (formula 1, condizione larghezza * altezza >= 40000, cioè
+4 m²: la scheda NON ha il peso; la regola dei noli di sql/318 «peso da 150 kg» oggi non scatta mai perché nessuna scheda
+ha il dato peso; la voce contiene «sollevator» e js/158 la riconosce come nolo già scritto). Adeguamento (tipo_intervento
+= "adeguamento", tutte le tipologie): adeguamento della porta esistente quantita; sotto maniglione, selettore,
+elettromagnete con le stesse regole; posa dei componenti. Manutenzione: manodopera di manutenzione (controllo,
+regolazione e registrazione) quantita. Opere accessorie: adeguamento del vano (N e stato_vano = "da_adeguare"),
+collegamento all'impianto di rilevazione incendi ((N o adeguamento) e collegato_rilevazione e dispositivo_sgancio =
+"si"). Documenti finali: dichiarazione di corretta posa in opera (N o adeguamento, 1 per posizione), dichiarazione di
+conformità dell'impianto elettrico (DiCo, DM 37/08; (N o adeguamento) e funzionamento = "automatica", 1 per posizione).
+Categorie dal testo (js/160): nolo, manodopera (posa, installazione, manodopera), servizio (smaltimento), il resto
+materiale (DiCo, motorizzazione, collegamento, vano; la corretta posa risulta manodopera per la parola «posa»). NON COPERTE (mancano i campi, domande per Toli): peso del portone, porta multiuso metallica non
+REI (rei e tipologia non hanno il valore), vetrate tagliafuoco, serrande tagliafuoco HVAC con sigillatura
+dell'attraversamento (compartimentazione non ha il canale di ventilazione), manutenzione_porte_rei (spenta e senza campi).
+Nessun codice nuovo: il valutatore di js/159 e sql/319 basta (se, e, o, non, confronti, larghezza * altezza); sito
+invariato a parte le guide info-tit-129, info-ing-42, info-com-75. Prove (14/12, copia del database locale con
+pg_dump/pg_restore, 311 + 316-323 + 324): 324-...-PROVA.sql OK (bozza unica di 23 righe da «Editor SQL» mai cambiata,
+nessun prodotto, ogni formula e condizione passa formula_modello_errore sui campi di porte_rei, righe già pulite,
+sollevatore, DiCo e corretta posa presenti, modelli di sql/320 non toccati, ingegnere e Acquisti non attivano 42501,
+bozza cambiata dall'ingegnere = il ROLLBACK non la trova, titolare attiva: un solo attivo, quello di sql/320 ritirato,
+righe fisse 22023, Acquisti la legge); file rieseguito = «già presente», altri modelli identici (md5); ROLLBACK toglie la
+bozza intatta e lascia quella cambiata; test/modelli-porte.spec.js TUTTO OK (ingegnere: bozza senza errori, «🧪 Prova»
+portone 300×300 automatico → portone, motorizzazione, posa, installazione elettrica, nolo del sollevatore, corretta posa,
+DiCo; 150×200 manuale senza sollevatore né DiCo; senza misure «manca il dato larghezza»; Acquisti la apre dal Catalogo
+senza ✅ Attiva; titolare la attiva, v1 ritirata; Acquisti genera su 5 luoghi (portone motorizzato 8 righe, due ante in
+sostituzione 9, adeguamento 4, manutenzione 1, serranda 200×150 senza posizioni 3) e salva 25 voci, modello_versione
+«porte_rei v2»); modelli-preventivo.spec.js ed editor-modelli.spec.js aggiornati (DI_PROVA e pulizia lasciano anche la bozza di
+sql/324, come quelle di sql/320: prima la cancellavano); modelli-preventivo, editor-modelli, genera-voci-modello e smoke
+test 9 ruoli TUTTO OK con sql/324 (a volte, anche senza questo lavoro, un 401 «permission denied for table preventivi»
+del titolare subito dopo il login sulla copia: rilanciati, TUTTO OK).
+ROLLBACK: 324-modelli-porte-altre-lavorazioni-ROLLBACK.sql (editor: delete della sola bozza ancora intatta, cioè in
+bozza, da «Editor SQL» e con aggiornato_il = creato_il; se è stata cambiata o attivata resta: «🗑️ Elimina la bozza» o
+⏹ Ritira dal sito).
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup

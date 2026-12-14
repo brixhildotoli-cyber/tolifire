@@ -311,7 +311,8 @@ async function scriviRiga(s, i, k, valore) {
   await s.page.$eval(sel, el => el.dispatchEvent(new Event('change')));
 }
 // F16.21 (sql/320): le bozze di partenza restano; versioni contate da BASE (la più alta prima del test)
-const DI_PROVA = "coalesce(nota, '') not like 'Modello di partenza (sql/320)%'";
+// F16.25: anche la bozza di partenza di sql/324 (porte, portoni e serrande) non è del test
+const DI_PROVA = "coalesce(nota, '') not like 'Modello di partenza (sql/320)%' and coalesce(nota, '') not like 'Modello di partenza (sql/324)%'";
 let BASE = 0;
 const righeDb = lav => psql(`select coalesce(string_agg((versione - ${BASE}) || ':' || stato || ':' || jsonb_array_length(righe), ',' order by versione), '') from public.modelli_preventivo where lavorazione_id = ${lav} and ${DI_PROVA}`);
 
@@ -337,7 +338,8 @@ const righeDb = lav => psql(`select coalesce(string_agg((versione - ${BASE}) || 
 
   // database di prova: i modelli delle porte REI si tolgono prima e alla fine
   // F16.21: le bozze di partenza di sql/320 (nota «Modello di partenza (sql/320)…») restano; si tolgono solo i modelli del test
-  const pulisci = () => { if (con319) psqlAdmin(`delete from public.modelli_preventivo where lavorazione_id = ${lav} and coalesce(nota, '') not like 'Modello di partenza (sql/320)%'`); };
+  // F16.25: anche quella di sql/324 (porte, portoni e serrande): DI_PROVA
+  const pulisci = () => { if (con319) psqlAdmin(`delete from public.modelli_preventivo where lavorazione_id = ${lav} and ${DI_PROVA}`); };
   pulisci();
   if (con319) BASE = Number(psql(`select coalesce(max(versione), 0) from public.modelli_preventivo where lavorazione_id = ${lav}`));
 
