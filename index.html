@@ -5104,6 +5104,21 @@
       </div>
       <div class="al2 w">Non sono nel modello e si scrivono a mano come oggi: <b>moduli di ingresso/uscita</b>, schede di espansione loop, <b>canaline e tubi</b>, alimentatori, ripetitori, combinatore e sinottico. La <b>progettazione</b> esce come «materiale»: se serve cambiale la categoria. <b>Evacuatori di fumo e calore</b> e <b>luci di emergenza</b> non hanno ancora una scheda nel catalogo, quindi nessun modello. Nulla è obbligatorio.</div>
 
+      <h4 id="info-com-79">79. 🧮 Modello degli impianti di spegnimento</h4>
+      <p>
+        C'è una bozza di partenza: <b>«Impianti di spegnimento: collaudi, prova di tenuta e DiCo»</b>. La vedi da <b>📦 Catalogo</b> → <b>🧮 Modelli di preventivo</b>. Finché il titolare non la attiva, <b>🧮 Genera voci dal modello</b> non propone nulla per gli impianti di spegnimento.
+      </p>
+      <ul>
+        <li>La scheda degli impianti di spegnimento ha solo tre scelte che il modello sa leggere: <b>Tipo impianto</b>, <b>Tipo intervento</b> e <b>Alimentazione idrica</b>. Il resto (componenti, tubazioni, riserva) è testo libero.</li>
+        <li>Per ogni impianto (tranne la manutenzione) il modello propone il <b>collaudo</b> giusto (idranti e naspi UNI 10779, sprinkler UNI EN 12845, water mist, schiuma), per il gas anche la <b>prova di tenuta del locale</b>, e sempre la <b>dichiarazione di conformità (DiCo, DM 37/08)</b>. Se l'alimentazione è un gruppo pompe propone anche la prova del gruppo di pompaggio: se il gruppo non si tocca, togli la spunta.</li>
+        <li>Puoi collegare i <b>prodotti del catalogo</b> alle righe e poi <b>💾 Salva la bozza</b>.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Scheda con idranti, nuovo impianto, alimentazione Gruppo pompe: <b>🧮 Genera voci dal modello</b> propone collaudo della rete idranti, prova del gruppo di pompaggio e DiCo. Scheda con spegnimento a gas: prova di tenuta del locale, collaudo e DiCo.
+      </div>
+      <div class="al2 w">Non sono nel modello e si scrivono a mano come oggi: <b>tubazioni</b> (metri per diametro) e raccordi, idranti, naspi, attacchi VVF, testine sprinkler, bombole e agente estinguente, schiumogeno e il gruppo di pompaggio nuovo. Anche la <b>pulizia della riserva idrica</b> (autospurgo, smaltimento delle acque, lavoro in spazio confinato, rapporto) non c'è ancora: la scheda non ha i campi. Collaudi e DiCo escono come «manodopera». Nulla è obbligatorio.</div>
+
 <h4>Checklist prima dell’invio</h4>
 
   <ul>
@@ -8674,6 +8689,22 @@
       <div class="al2 w">Da decidere: <b>evacuatori di fumo e calore</b> (con PLE o gru e lavori in quota) e <b>luci di emergenza</b> non hanno una lavorazione nel catalogo delle lavorazioni: prima va creata la scheda (con l'import del catalogo da Impostazioni), poi si scrive il modello. Nella rilevazione mancano i dati per <b>moduli di ingresso/uscita</b> (oggi sono un testo), espansioni loop, canaline e accessori della centrale. Nessun prodotto del catalogo è collegato. Trabattello e PLE li chiede già la domanda dei noli.</div>
       <div class="al2 i">Finché non premi ✅ Attiva la bozza non cambia nulla per Acquisti.</div>
 
+      <h4 id="info-tit-133">133. 🧮 Modello di partenza: impianti di spegnimento (riserva idrica e quantità da decidere)</h4>
+      <p>
+        Con l'aggiornamento del database trovi una bozza: <b>«Impianti di spegnimento: collaudi, prova di tenuta e DiCo»</b> (8 righe). La scheda di oggi ha solo tre menu (Tipo impianto, Tipo intervento, Alimentazione idrica): tutte le quantità sono testi liberi, quindi il modello propone solo le righe che valgono una volta per impianto.
+      </p>
+      <ul>
+        <li><b>Collaudo</b> per tipo: idranti e naspi (UNI 10779), sprinkler (UNI EN 12845), water mist (UNI EN 14972-1), schiuma (UNI EN 13565-2); per il <b>gas</b> prova di tenuta del locale protetto e collaudo (UNI EN 15004-1).</li>
+        <li><b>Gruppo di pompaggio</b>: se l'alimentazione è «Gruppo pompe» (idranti, naspi, sprinkler, schiuma) c'è la prova di portata e pressione, non obbligatoria.</li>
+        <li><b>DiCo DM 37/08</b> per ogni impianto; la manutenzione non ha righe.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Apri la bozza, <b>🧪 Prova su una posizione</b>: tipo_impianto Gas, tipo_intervento Ampliamento. Escono prova di tenuta 1, collaudo 1 e DiCo 1. Confronta con un preventivo già approvato, fai collegare i prodotti, poi <b>✅ Attiva</b>.
+      </div>
+      <div class="al2 w">Da decidere: la <b>riserva idrica</b> (es. pulizia di una vasca da 85.000 l con autospurgo, smaltimento delle acque, lavoro in spazio confinato e rapporto) non si può fare: nella scheda mancano la riserva nel Tipo impianto, la pulizia nel Tipo intervento, il volume in litri, la superficie interna e l'accesso in spazio confinato. Mancano anche i numeri di tubazioni per diametro, idranti, naspi, testine, bombole e agente estinguente (oggi testi). I campi vanno aggiunti alla scheda (import del catalogo da Impostazioni), poi ingegnere e Acquisti completano il modello. Nessun prodotto è collegato.</div>
+      <div class="al2 i">Finché non premi ✅ Attiva la bozza non cambia nulla per Acquisti.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -10724,6 +10755,20 @@
         Nuovo impianto, rivelatori_ottici 20, cavo_resistente 300 → centrale 1, 2 batterie, posa della centrale, rivelatori 20, posa 20, cavo 300, posa 300, collaudo 1, DiCo 1. Ampliamento con progetto_esistente No → niente centrale, c'è la progettazione UNI 9795. Manutenzione → nessuna riga.
       </div>
       <div class="al2 w">I moduli di ingresso/uscita (Comandi a terzi e Interfacce sono testi), le espansioni loop, le canaline e gli accessori della centrale non si calcolano: scrivili a mano. Evacuatori di fumo e calore e luci di emergenza non hanno ancora una scheda nel catalogo: nessun modello finché il titolare non la crea.</div>
+
+      <h4 id="info-ing-46">46. 🧮 Controllare il modello di partenza degli impianti di spegnimento</h4>
+      <p>
+        Dopo l'aggiornamento del database c'è la bozza <b>«Impianti di spegnimento: collaudi, prova di tenuta e DiCo»</b>. Ogni riga ha la condizione <code>tipo_intervento &lt;&gt; "manutenzione"</code> e il tipo di impianto, per esempio <code>tipo_impianto = "gas"</code>; la formula è sempre <code>1</code>.
+      </p>
+      <ul>
+        <li>Controlla le norme dei collaudi (UNI 10779, UNI EN 12845, UNI EN 14972-1, UNI EN 15004-1 con la prova di tenuta del locale, UNI EN 13565-2) e la prova del gruppo di pompaggio (<code>alimentazione = "gruppo_pompe"</code>, non obbligatoria).</li>
+        <li>Provala con <b>🧪 Prova su una posizione</b> e con <b>📂 Anteprima su un progetto</b>; correggi se serve, <b>💾 Salva la bozza</b> e avvisa il titolare, che la attiva.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Idranti, Nuovo impianto, Gruppo pompe → collaudo UNI 10779, prova del gruppo di pompaggio, DiCo. Sprinkler da acquedotto → collaudo UNI EN 12845 e DiCo. Manutenzione → nessuna riga. Scheda vuota → solo DiCo.
+      </div>
+      <div class="al2 w">Le quantità non si calcolano: nella scheda componenti, percorsi e lunghezze delle tubazioni, riserva, pressione e portata sono testi. Tubazioni, idranti, testine, bombole e agente estinguente (quantità da progetto) li scrivi a mano. La riserva idrica (pulizia con autospurgo e spazio confinato) aspetta i campi nuovi della scheda decisi dal titolare.</div>
 
 <h4>Checklist veloce prima di chiudere la giornata</h4>
 

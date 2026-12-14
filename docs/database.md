@@ -60,6 +60,9 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
   (dopo sql/327, F16.28, DA ESEGUIRE, solo dati: bozza di partenza rilevazione_incendi «Rilevazione incendi:
   componenti dalle quantità del progetto, collaudo e DiCo», da attivare dal titolare; evacuatori e luci di emergenza
   senza lavorazione nel catalogo, nessun modello; vedi "Dopo sql/327")
+  (dopo sql/328, F16.29, DA ESEGUIRE, solo dati: bozza di partenza impianti_spegnimento «Impianti di spegnimento:
+  collaudi, prova di tenuta e DiCo», da attivare dal titolare; quantità, tubazioni e riserva idrica senza campi nella
+  scheda, nessuna riga; vedi "Dopo sql/328")
   (lavorazioni: dopo sql/321, F16.22, DA ESEGUIRE, colonne responsabile_modello e modello_entro e RPC
   lavorazioni_senza_modello: regola di transizione delle lavorazioni senza modello attivo; vedi "Dopo sql/321")
 - progetti_tecnici, progetti_tecnici_allegati, progetti_tecnici_fornitori,
@@ -5642,6 +5645,60 @@ genera-voci-modello (al secondo giro: il primo un 401 isolato della sessione a 3
 lavorazione-senza-modello, voce-fuori-modello, modelli-porte, modelli-compartimentazione, modelli-strutture TUTTO OK
 con sql/327 (la bozza resta intatta); poi sql/312 sulla stessa copia: PROVA OK, modelli-rilevazione TUTTO OK.
 ROLLBACK: 327-modelli-rilevazione-incendi-ROLLBACK.sql (editor: delete della sola bozza ancora intatta).
+Dopo sql/328 (F16.29 modelli: impianti di spegnimento e idrici; il piano riservava js/58 e nessun SQL, numero dato
+da Erika, piano F16 del 03/12; DA ESEGUIRE: preparato e provato il 14/12 su una copia del database locale con 311 e
+316-327, poi anche con sql/312; in produzione DOPO sql/319 (il file si ferma da solo se manca; con o senza 312 e
+320-327), dopo il backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/328"; il file NON ha drop né
+cancellazioni (anche dal server MCP); CONTROLLO in fondo (atteso bozze 1, righe 8, versione = la più alta di
+impianti_spegnimento, attivi, preventivi e voci = anteprima, modelli = anteprima + 1)). SOLO DATI: nessuna tabella,
+colonna, policy, funzione o trigger; MATRICE INVARIATA; registro delle azioni di sql/319 (entra come «Editor SQL»);
+js/159 (valutatore) e js/160 INVARIATI. Si può rieseguire: con il modello già presente (stesso nome e lavorazione)
+non fa nulla; non tocca nessun altro modello. DATI: UNA nuova versione in BOZZA (nota «Modello di partenza
+(sql/328)…»; la attiva SOLO il titolare), nessun prodotto collegato. impianti_spegnimento, «Impianti di spegnimento:
+collaudi, prova di tenuta e DiCo», 8 righe, tutte formula 1 e condizione tipo_intervento <> "manutenzione"
+(manutenzione = nessuna riga), codici SOLO tipo_impianto, tipo_intervento, alimentazione (i 3 menu della scheda: gli
+altri 15 campi sono testi). Righe: «Collaudo dell'installazione della rete idranti o naspi: prova idraulica della rete
+e prova di pressione e portata ai terminali (UNI 10779)» (idranti o naspi); «Collaudo dell'installazione sprinkler: …
+(UNI EN 12845)»; «Collaudo dell'installazione water mist: … (UNI EN 14972-1)»; gas: «Prova di tenuta del locale
+protetto dopo l'installazione (door fan test, UNI EN 15004-1 / ISO 14520-1)» e «Collaudo dell'installazione a gas:
+prove funzionali di rivelazione, comando, ritardo e segnalazione di scarica (UNI EN 15004-1)»; «Collaudo
+dell'installazione a schiuma: … (UNI EN 13565-2)»; «Prova di portata e pressione del gruppo di pompaggio a servizio
+dell'installazione (UNI EN 12845 / UNI 11292)» con alimentazione = "gruppo_pompe" e impianto idranti, naspi, sprinkler
+o schiuma, NON obbligatoria (si toglie se il gruppo non è toccato; water mist escluso: pompe proprie); «Dichiarazione
+di conformità dell'installazione (DiCo, DM 37/08)» per ogni tipo, anche «altro» e scheda vuota. Categorie dal testo
+(js/160): tutte manodopera («installazione» nel nome; collaudi e prove sono servizi tecnici: caso dubbio, nessuna
+parola di js/160 li porta a «servizio»). Nessun nolo: regola di sql/318 su altezza_lavoro. NON COPERTE (domande per
+Toli, nessun campo inventato): RISERVA IDRICA (criterio del piano: pulizia di una riserva da 85.000 l → autospurgo,
+smaltimento delle acque, voce spazio confinato, rapporto): tipo_impianto non ha «riserva idrica», tipo_intervento non
+ha «pulizia», riserva è un testo, mancano superficie interna e accesso in spazio confinato. Proposta di campi (da
+approvare, poi import del catalogo dal titolare, nessuno schema): tipo_impianto + «riserva_idrica» (e
+«gruppo_pompaggio»); tipo_intervento + «pulizia»; numero volume_riserva (l); numero superficie_interna (m²); si_no
+spazio_confinato; con questi il modello avrebbe «Svuotamento con autospurgo e smaltimento delle acque (m³)» =
+volume_riserva / 1000 (85.000 l → 85, categoria servizio per «smaltiment»), pulizia e sanificazione delle superfici
+interne (m²), «Lavori in spazio confinato (DPR 177/2011): squadra qualificata, recupero e monitoraggio dell'aria»
+(la parola «spazio confinato» accende anche il controllo dei corsi di sql/156) e «Rapporto di pulizia e ispezione con
+foto». Componenti: numeri per diametro delle tubazioni (es. tubazione_dn25_m … tubazione_dn100_m) con i raccordi
+come percentuale fissa da decidere, idranti_uni45, idranti_uni70, naspi_n, attacchi_vvf, testine_sprinkler,
+stazioni_controllo, gruppo_pompaggio (menu nuovo/esistente/nessuno), agente_kg (o volume_locale_m3) da progetto,
+bombole_n, ugelli_n, schiumogeno_l, progetto_esistente (menu si/no, per la progettazione). Sito invariato a parte le
+guide info-tit-133, info-ing-46, info-com-79. Prove (14/12, copia del database locale con pg_dump/pg_restore, 311 +
+316-327 + 328): 328-...-PROVA.sql OK (1 bozza, 8 righe, da «Editor SQL» mai cambiata, nessun prodotto, ogni formula e
+condizione passa formula_modello_errore, righe già pulite, solo i 3 menu, valori dei menu esistenti, fuori dalla
+manutenzione, DiCo obbligatoria, gas con prova di tenuta, un collaudo per impianto idrico, prova del gruppo non
+obbligatoria, nessun nolo, volume_riserva rifiutato dal valutatore, ingegnere e Acquisti non attivano 42501, bozza
+cambiata = il ROLLBACK non la trova, titolare attiva, righe fisse 22023, Acquisti la legge); file rieseguito = «già
+presente»; ROLLBACK toglie la bozza intatta e lascia quella cambiata, altri modelli identici (md5);
+test/modelli-spegnimento.spec.js TUTTO OK (ingegnere: bozza senza errori, «🧪 Prova» idranti nuovi con gruppo pompe →
+collaudo UNI 10779, prova del gruppo, DiCo; naspi da acquedotto; gas → prova di tenuta, collaudo, DiCo; sprinkler con
+e senza gruppo pompe; water mist senza prova del gruppo; schiuma; altro solo DiCo; manutenzione nessuna riga; scheda
+vuota solo DiCo; Acquisti la apre dal Catalogo senza ✅ Attiva; titolare la attiva; Acquisti genera su 2 schede e salva
+6 voci tutte manodopera, modello_versione «impianti_spegnimento v1»; modelli rimessi com'erano con md5 compresi
+aggiornato_da e aggiornato_da_nome); modelli-preventivo, editor-modelli, genera-voci-modello,
+lavorazione-senza-modello, voce-fuori-modello, modelli-porte, modelli-compartimentazione, modelli-strutture,
+modelli-rilevazione TUTTO OK con sql/328 (la bozza resta intatta); poi sql/312 sulla stessa copia: PROVA OK,
+modelli-spegnimento e modelli-compartimentazione TUTTO OK. NON fatto il criterio del piano sulla riserva idrica da
+85.000 l (mancano i campi: BLOCCATO, domande per Toli).
+ROLLBACK: 328-modelli-spegnimento-idrici-ROLLBACK.sql (editor: delete della sola bozza ancora intatta).
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup
