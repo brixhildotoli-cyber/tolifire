@@ -25,12 +25,6 @@
 // I file caricati non vanno da nessuna parte: il finto storage li scrive in
 // storage.objects della copia (tabella finta, come le PROVA di sql/174).
 // Uso: cd test && SMOKE_REST_URL=... SMOKE_DB_NAME=... node progettazione.spec.js
-//     testo del PDF delle schede (js/71) la scrivono «Sì, da sostituire».
-// Alla fine dati di prova cancellati e modelli rimessi com'erano (stato,
-// attivazione, aggiornato_il, aggiornato_da e aggiornato_da_nome di prima:
-// una bozza intatta resta con aggiornato_il = creato_il, così il ROLLBACK di
-// sql/329 la riconosce ancora; controllo con md5).
-// Uso: cd test && SMOKE_REST_URL=... SMOKE_DB_NAME=... node modelli-presidi.spec.js
 
 
 
