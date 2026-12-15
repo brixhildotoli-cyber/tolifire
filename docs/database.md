@@ -63,6 +63,10 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
   (dopo sql/328, F16.29, DA ESEGUIRE, solo dati: bozza di partenza impianti_spegnimento «Impianti di spegnimento:
   collaudi, prova di tenuta e DiCo», da attivare dal titolare; quantità, tubazioni e riserva idrica senza campi nella
   scheda, nessuna riga; vedi "Dopo sql/328")
+  (dopo sql/329, F16.30, DA ESEGUIRE, solo dati: bozze di partenza estintori «Estintori: fornitura, posa e
+  sostituzione» (nuova versione accanto a quella di sql/320) e cartellonistica «Cartellonistica di sicurezza e
+  planimetrie di emergenza», da attivare dal titolare; formazione e progettazione senza campi, DPI senza lavorazione,
+  nessun modello; vedi "Dopo sql/329")
   (lavorazioni: dopo sql/321, F16.22, DA ESEGUIRE, colonne responsabile_modello e modello_entro e RPC
   lavorazioni_senza_modello: regola di transizione delle lavorazioni senza modello attivo; vedi "Dopo sql/321")
 - progetti_tecnici, progetti_tecnici_allegati, progetti_tecnici_fornitori,
@@ -5699,6 +5703,77 @@ modelli-rilevazione TUTTO OK con sql/328 (la bozza resta intatta); poi sql/312 s
 modelli-spegnimento e modelli-compartimentazione TUTTO OK. NON fatto il criterio del piano sulla riserva idrica da
 85.000 l (mancano i campi: BLOCCATO, domande per Toli).
 ROLLBACK: 328-modelli-spegnimento-idrici-ROLLBACK.sql (editor: delete della sola bozza ancora intatta).
+Dopo sql/329 (F16.30 modelli: presidi, cartelli, formazione, progettazione, DPI; il piano riservava js/58 e nessun
+SQL, numero dato da Erika, piano F16 del 03/12, ultimo libero prima di 330 della Cassa; DA ESEGUIRE: preparato e
+provato il 14-15/12 su una copia del database locale con 311 e 316-328, poi anche con sql/312; in produzione DOPO
+sql/319 (il file si ferma da solo se manca; con o senza 312 e 320-328), dopo il backup (sql/BACKUP.md), l'ANTEPRIMA e
+"CONFERMATO DA TOLI: sql/329"; il file NON ha drop né cancellazioni (anche dal server MCP); CONTROLLO in fondo
+(atteso bozze 2, righe «cartellonistica 19, estintori 6», versioni = le più alte delle due lavorazioni, bozza
+«Estintori: fornitura» di sql/320 ancora presente, attivi, preventivi e voci = anteprima, modelli = anteprima + 2)).
+SOLO DATI: nessuna tabella, colonna, policy, funzione o trigger; MATRICE INVARIATA; registro delle azioni di sql/319
+(entra come «Editor SQL»); js/159 (valutatore) e js/160 INVARIATI: il valutatore ha già tutto quello che serve
+(divisione e arrotondamento «su» per le edizioni: 25 / 12 → 3). Si può rieseguire: un modello già presente (stesso
+nome e lavorazione) non si riscrive; non tocca nessun altro modello. DATI: DUE nuove versioni in BOZZA (nota «Modello
+di partenza (sql/329)…»; le attiva SOLO il titolare), nessun prodotto collegato; ogni riga vale solo se il suo numero
+è scritto e > 0 (condizione con il campo; somme con se(campo, campo, 0)); codici SOLO numero e menu delle schede.
+1) estintori «Estintori: fornitura, posa e sostituzione» (6 righe), NUOVA VERSIONE accanto alla bozza «Estintori:
+fornitura» di sql/320, che resta com'è (il titolare ne attiva una): quella mette numero_installare portatili PIÙ
+numero_carrellati_installare carrellati (ma nella scheda i carrellati sono «di cui»: contati due volte), il cartello
+con cartellonistica = "si" (il campo è «Cartellonistica presente»: lo mette quando c'è già), nessuna posa e i
+carrellati anche nella manutenzione. Prime 4 righe con gli STESSI TESTI di sql/320 (le voci già generate si
+riconoscono): «Estintore portatile» = numero_installare - se(numero_carrellati_installare, …, 0), solo se > 0; sotto
+«Cartello di segnalazione dell'estintore» = numero_installare con cartellonistica <> "si" (non obbligatorio);
+«Estintore carrellato» = numero_carrellati_installare; «Ritiro e smaltimento degli estintori esistenti» =
+numero_esistenti con sostituzione e smaltimento = "si"; poi «Posa degli estintori portatili a parete con staffa» e
+«Posa in opera degli estintori carrellati» (non obbligatorie). Tutte con tipo_intervento fornitura, sostituzione o
+adeguamento (il ritiro solo sostituzione); manutenzione nessuna riga (controlli e revisioni DM 1/9/2021 e
+UNI 9994-1 nel contratto, Fase 10). 2) cartellonistica «Cartellonistica di sicurezza e planimetrie di emergenza»
+(19 righe, versione 1): 10 cartelli dai 10 numeri della scheda (segnaletica D.Lgs. 81/08 Titolo V, simboli UNI EN
+ISO 7010: uscita di emergenza E001/E002, direzione di esodo con freccia, punto di raccolta E007, chiamata dei
+soccorsi 112; estintore e carrellato F001, pericolo tensione W012, sgancio dell'energia elettrica, vietato fumare
+P002, vietato usare fiamme libere P003); posa in due righe per gruppo (salvataggio ed emergenza; antincendio,
+avvertimento e divieto: la somma di tutti e 10 supera i 500 caratteri della formula) con tipo_intervento <>
+"sola_fornitura"; planimetria di emergenza ed evacuazione (ISO 23601), elaborazione grafica dalla pianta del
+cliente (non obbligatoria), cornice o pannello in forex/PVC da supporto_planimetria («solo stampa» nessuna riga),
+posa delle planimetrie (non sola fornitura); nella sostituzione rimozione e smaltimento dei cartelli esistenti, due
+righe per gruppo (non obbligatorie). Materiale e formato: li sceglie Acquisti col prodotto; «Altri cartelli» è un
+testo, a mano. Categorie dal testo (js/160): cartelli, planimetrie e supporti materiale, posa manodopera, rimozione
+e smaltimento servizio; l'ELABORAZIONE della planimetria è un servizio ma js/160 non lo riconosce (esce materiale,
+come corsi, progettazione e documenti: da decidere se aggiungere le parole a js/160, js non cambiato). Avvertenza:
+con le schede estintori e cartellonistica nello stesso progetto i cartelli degli estintori possono uscire due volte
+(guida). NON COPERTE (BLOCCATO, domande per Toli, nessun campo né lavorazione inventati): FORMAZIONE e PROGETTAZIONE
+sono lavorazioni spente e SENZA CAMPI (sql/75 «Oggi solo un'etichetta»); DPI e divise non hanno una lavorazione;
+manutenzione_porte_rei spenta e senza campi. Proposta di campi (da approvare; poi il titolare accende la lavorazione
+e aggiunge i campi con l'import del catalogo da Impostazioni, nessuno schema): formazione → menu livello_corso
+(livello_1, livello_2, livello_3 del DM 2/9/2021, e aggiornamento_1/2/3), menu tipo_corso (corso, aggiornamento),
+numero partecipanti, numero max_per_edizione, numero ore_edizione (precompilata dal livello: 4, 8, 16 per i corsi;
+2, 5, 8 per gli aggiornamenti), si_no prova_pratica (prova di spegnimento con estintori), numero estintori_prova,
+menu sede (cliente, toli); con questi il modello: «Edizione del corso» = partecipanti / max_per_edizione «su»
+(25 / 12 → 3), «Ore di docenza» = edizioni × ore_edizione, «Estintori per la prova pratica» = estintori_prova ×
+edizioni, «Attestato di partecipazione» = partecipanti; progettazione → menu tipo_progetto, numero superficie_m2,
+numero elaborati, menu progetto_rilevazione/spegnimento ecc., con ore = superficie_m2 × ore per m² ed elaborati;
+SCIA, CPI e asseverazioni ESCLUSE (riga di testo nelle note, nessuna voce); DPI e divise → lavorazione nuova (es.
+dpi_divise) con numero persone, menu articolo (scarpe, giubbotto, divisa…), numero pezzi_per_persona, numero
+consegne_anno, con «Fornitura» = persone × pezzi_per_persona × consegne_anno. Sito invariato a parte le guide
+info-tit-134, info-ing-47, info-com-80. Prove (14-15/12, copia del database locale con pg_dump/pg_restore, 311 +
+316-328 + 329): 329-...-PROVA.sql OK (2 bozze, 6 e 19 righe, da «Editor SQL» mai cambiate, nessun prodotto, ogni
+formula e condizione passa formula_modello_errore, righe già pulite, solo numero e menu, valori dei menu esistenti,
+ogni numero nella formula anche nella condizione, prime 4 righe degli estintori come sql/320, bozza di sql/320
+intatta, formule sotto i 500 caratteri, nessun nolo, scrive solo in estintori e cartellonistica,
+«partecipanti / max_per_edizione» accettata con quei campi e rifiutata sulla formazione di oggi, ingegnere e
+Acquisti non attivano 42501, bozza cambiata = il ROLLBACK trova solo l'altra, titolare attiva le due, la bozza di
+sql/320 resta bozza, righe fisse 22023, Acquisti le legge); file rieseguito = «già presente»; ROLLBACK toglie le
+bozze intatte e lascia quella cambiata, altri modelli identici (md5); test/modelli-presidi.spec.js TUTTO OK
+(ingegnere: bozze senza errori, «🧪 Prova» cartelli in fornitura e posa con 2 planimetrie in cornice, sola
+fornitura senza posa, sostituzione con rimozione, planimetria su forex, solo stampa, numeri a 0 e scheda vuota
+nessuna riga; estintori 10 di cui 2 carrellati → 8 + 10 cartelli + 2 + posa 8 e 2, sostituzione con ritiro,
+adeguamento con soli carrellati, manutenzione e scheda vuota nessuna riga; valutatore del sito 25 / 12 → 3 e
+24 / 12 → 2; Acquisti le apre dal Catalogo senza ✅ Attiva; titolare le attiva; Acquisti genera su 2 schede e salva
+15 voci, modello_versione «estintori v2 · cartellonistica v1»; modelli rimessi com'erano con md5); gli altri test
+dei modelli TUTTO OK con sql/329 (le bozze restano intatte); poi sql/312 sulla stessa copia: PROVA OK,
+modelli-presidi TUTTO OK. NON fatto il criterio del piano «una formazione per 25 persone con massimo 12 per
+edizione genera 3 edizioni» su una scheda vera (mancano i campi: BLOCCATO, domande per Toli).
+ROLLBACK: 329-modelli-presidi-cartellonistica-ROLLBACK.sql (editor: delete delle sole bozze ancora intatte).
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup
