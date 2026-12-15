@@ -57,6 +57,16 @@
 // preventivo come “…”» e la voce compare «➖» non spuntata.
 // modello_versione si scrive al salvataggio solo se le voci applicate ci sono
 // ancora (dopo «Annulla» resta quella di prima).
+// F16.32 (js/165, sql/341): CASI dell'offerta (materiale del cliente, solo
+// fornitura, subappalto, maggiorazioni). Qui solo gli agganci, tutti con
+// «typeof ... === 'function'»: righeCasoGenera (righe del modello per caso),
+// luoghiCasoGenera (gruppo «Condizioni dell'offerta»), confrontaCasoGenera
+// (voce già nel preventivo con il caso diverso: tipo «caso»),
+// voceCasoGenera e applicaCasoVoceGenera (costo, prezzo, nota, segno
+// fornito_dal_cliente), htmlCasiGenera (scelta del caso in testa alla
+// finestra), casoApplicatoGenera. Senza js/165 o senza sql/341 tutto come
+// prima. NOTE_TESTO_MODELLO: note aggiunte alla descrizione (js/165 ne
+// aggiunge) che il riconoscimento delle voci ignora.
 // Senza sql/316: nessuna richiesta in più. Senza sql/320 (RPC
 // modelli_preventivo_generazione_attiva assente): nessun bottone, una sola
 // richiesta per sapere che il file non c'è.
@@ -70,6 +80,7 @@ const RUOLI_GENERA_MODELLO = ['commerciale', 'titolare'];
 const NOTA_COMPRESO_MODELLO = ' (compreso nel prezzo a corpo)';
 const ORIGINI_GENERATE_MODELLO = ['modello', 'fornitore'];
 const MODELLO_VERSIONE_MAX = 40;
+const NOTE_TESTO_MODELLO = [NOTA_COMPRESO_MODELLO];
 
 const GENERA_MODELLO = {
   attiva: null,         // null = non si sa ancora (sql/320 eseguito?)
@@ -96,7 +107,9 @@ function generaVociModelloPossibile() {
 }
 
 function testoNormaleModello(t) {
-  return String(t == null ? '' : t).replace(NOTA_COMPRESO_MODELLO, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  let x = String(t == null ? '' : t);
+  NOTE_TESTO_MODELLO.forEach(function(n) { x = x.replace(n, ''); });
+  return x.replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
 // ── Lettura: schede, posizioni, modelli attivi, catalogo ──────────────
@@ -249,6 +262,8 @@ function luoghiGenera(dati) {
       });
     }
   });
+  // F16.32 (js/165): gruppo delle voci del caso scelto
+  if (typeof luoghiCasoGenera === 'function') luoghiCasoGenera(dati).forEach(function(l) { luoghi.push(l); });
   return luoghi;
 }
 
@@ -284,22 +299,37 @@ function calcolaPropostaGenera(dati) {
     const usate = [];
     const delLuogo = [];
     const campi = campiFormulaLavorazione(luogo.lavorazione);
-    const righeModello = luogo.tolta ? [] : (Array.isArray(luogo.modello.righe) ? luogo.modello.righe : []);
+    let righeModello = luogo.tolta ? [] : (Array.isArray(luogo.modello.righe) ? luogo.modello.righe : []);
+    if (!luogo.tolta && !luogo.caso && typeof righeCasoGenera === 'function') righeModello = righeCasoGenera(luogo, righeModello);
     righeModello.forEach(function(r, i) {
       const calc = calcolaRigaModello(r, luogo.valori, campi);
       const voce = voceDellaRigaGenera(r, candidate, usate);
       if (voce) usate.push(voce);
       const base = { luogo: luogo, riga: r, indiceRiga: i, voce: voce || null };
+      // F16.32: riga del caso non calcolabile (es. maggiorazione vuota nelle Regole)
+      if (r._errore) { delLuogo.push(Object.assign(base, { tipo: 'errore', errore: r._errore })); return; }
       if (calc.errore) { delLuogo.push(Object.assign(base, { tipo: 'errore', errore: calc.errore })); return; }
+      // F16.32: riga che il caso scelto toglie (es. posa nella solo fornitura)
+      if (r._escludi) {
+        if (voce && voce.origine === 'modello') delLuogo.push(Object.assign(base, { tipo: 'togli', perche: r._escludi, casoTogli: true }));
+        return;
+      }
       if (!calc.includi) {
         if (voce && voce.origine === 'modello') delLuogo.push(Object.assign(base, { tipo: 'togli', perche: 'la condizione del modello non vale più' }));
         return;
       }
       const q = calc.quantita;
-      if (!voce) { delLuogo.push(Object.assign(base, { tipo: q > 0 ? 'nuova' : 'zero', quantita: q })); return; }
-      delLuogo.push(conVoce(base, q, voce));
+      if (!voce) {
+        const n = Object.assign(base, { tipo: q > 0 ? 'nuova' : 'zero', quantita: q });
+        if (typeof confrontaCasoGenera === 'function') confrontaCasoGenera(n);
+        delLuogo.push(n);
+        return;
+      }
+      const y = conVoce(base, q, voce);
+      if (typeof confrontaCasoGenera === 'function') confrontaCasoGenera(y);
+      delLuogo.push(y);
     });
-    delLuogo.forEach(function(x) { x.scelta = x.tipo === 'nuova' || x.tipo === 'quantita' || x.tipo === 'quantita_corretta'; });
+    delLuogo.forEach(function(x) { x.scelta = x.tipo === 'nuova' || x.tipo === 'quantita' || x.tipo === 'quantita_corretta' || x.tipo === 'caso'; });
     // voci generate dal modello che nessuna riga riconosce più (es. descrizione
     // cambiata a mano): con UNA sola voce e UNA sola riga nuova dello stesso
     // livello (componente o sottocomponente) si abbinano («stessa riga,
@@ -308,13 +338,15 @@ function calcolaPropostaGenera(dati) {
     const orfane = luogo.tolta ? [] : candidate.filter(function(v) { return usate.indexOf(v) < 0 && v.origine === 'modello'; });
     [false, true].forEach(function(figlio) {
       const vo = orfane.filter(function(v) { return eFiglioVoce(v) === figlio; });
-      const nu = delLuogo.filter(function(x) { return (x.tipo === 'nuova' || x.tipo === 'zero') && eFiglioRiga(x.riga) === figlio; });
+      // le righe aggiunte dal caso (F16.32) non sono mai «la stessa riga rinominata»
+      const nu = delLuogo.filter(function(x) { return (x.tipo === 'nuova' || x.tipo === 'zero') && !x.riga._caso && eFiglioRiga(x.riga) === figlio; });
       if (!vo.length || !nu.length) return;
       if (vo.length === 1 && nu.length === 1) {
         const x = nu[0], v = vo[0];
         const k = delLuogo.indexOf(x);
         const y = conVoce({ luogo: luogo, riga: x.riga, indiceRiga: x.indiceRiga, voce: v, rinominata: true }, x.quantita, v);
-        y.scelta = y.tipo === 'quantita' || y.tipo === 'quantita_corretta';
+        if (typeof confrontaCasoGenera === 'function') confrontaCasoGenera(y);
+        y.scelta = y.tipo === 'quantita' || y.tipo === 'quantita_corretta' || y.tipo === 'caso';
         delLuogo[k] = y;
         usate.push(v);
         orfane.splice(orfane.indexOf(v), 1);
@@ -323,14 +355,17 @@ function calcolaPropostaGenera(dati) {
       }
     });
     orfane.forEach(function(v) {
-      delLuogo.push({ luogo: luogo, riga: null, voce: v, tipo: 'togli', scelta: false, perche: 'la riga non c\'è più nel modello' });
+      delLuogo.push(luogo.caso
+        ? { luogo: luogo, riga: null, voce: v, tipo: 'togli', scelta: true, casoTogli: true, perche: 'non serve nel caso scelto' }
+        : { luogo: luogo, riga: null, voce: v, tipo: 'togli', scelta: false, perche: 'la riga non c\'è più nel modello' });
     });
     if (luogo.tolta) {
       candidate.forEach(function(v) {
         if (v.origine === 'modello') delLuogo.push({ luogo: luogo, riga: null, voce: v, tipo: 'togli', scelta: false, perche: 'la posizione è stata tolta dal rilievo' });
       });
     }
-    delLuogo.forEach(function(x) { if (x.tipo === 'togli') x.scelta = false; righe.push(x); });
+    // ➖ togli: non spuntata, salvo quando lo chiede il caso scelto (F16.32)
+    delLuogo.forEach(function(x) { if (x.tipo === 'togli') x.scelta = !!x.casoTogli; righe.push(x); });
   });
   return { righe: righe, luoghi: luoghi };
 }
@@ -441,11 +476,14 @@ function htmlRigaGenera(x, k) {
         (typeof quantitaDiversaVoce === 'function' && quantitaDiversaVoce(x.voce) ? ' · la tua correzione ' + esc(quantitaTestoGenera(numeroPreventivo(x.voce.quantita))) + (mot ? ' (' + esc(mot) + ')' : '') + ' resta' : '') + '</span>'); break;
     case 'a_mano':
       html = fisso('<span style="color:var(--m)">✍️ ' + esc(nome) + ' · già nel preventivo con una voce scritta a mano («' + esc(String(x.voce.descrizione || '').slice(0, 50)) + '»): resta com\'è</span>'); break;
+    case 'caso':
+      html = casella('🔁 <b>' + esc(nome) + '</b> · ' + q + ' <span style="color:var(--m)">(' + esc(x.testoCaso || 'cambia per il caso scelto') + ')</span>'); break;
     case 'togli':
       html = casella('➖ ' + esc(String((x.voce && x.voce.descrizione) || nome)) + ' · <span style="color:var(--m)">' + esc(x.perche) + ': spunta per togliere la voce</span>'); break;
     default:
-      html = fisso('<span style="color:var(--r,#c0392b)">⚠️ ' + esc(nome) + ': non calcolata (' + esc(x.errore) + '). Completa la scheda o scrivi la voce a mano.</span>');
+      html = fisso('<span style="color:var(--r,#c0392b)">⚠️ ' + esc(nome) + ': non calcolata (' + esc(x.errore) + ').' + (r && r._caso ? '' : ' Completa la scheda o scrivi la voce a mano.') + '</span>');
   }
+  if (x.testoCaso && x.tipo !== 'caso') html += '<div style="padding-left:24px;font-size:12px;color:var(--m)">🔁 ' + esc(x.testoCaso) + '</div>';
   if (x.rinominata && x.voce) html += '<div style="padding-left:24px;font-size:12px;color:var(--m)">stessa riga del modello, descrizione cambiata a mano: «' + esc(String(x.voce.descrizione || '').slice(0, 60)) + '» (resta)</div>';
   return '<div class="pgm-riga" data-tipo="' + esc(x.tipo) + '" style="padding:6px 0;border-bottom:0.5px solid var(--bo);font-size:13px">' + html + '</div>';
 }
@@ -457,7 +495,7 @@ function disegnaGeneraVociModello() {
   const versioneSalvata = STRUTTURA_PREV.modello_versione;
   const soluzione = typeof piuSoluzioniPreventivo === 'function' && piuSoluzioniPreventivo() && typeof nomeSoluzionePreventivo === 'function'
     ? nomeSoluzionePreventivo(soluzioneAttivaPreventivo, titoliSoluzioniPreventivo[String(soluzioneAttivaPreventivo)]) : '';
-  ge('pgm-testa').innerHTML =
+  ge('pgm-testa').innerHTML = (typeof htmlCasiGenera === 'function' ? htmlCasiGenera() : '') +
     '<div class="al2 i" style="margin-bottom:8px;font-size:13px">Modell' + (d.modelli.length === 1 ? 'o attivo: ' : 'i attivi: ') +
       d.modelli.map(function(m) { return '<b>' + esc(nomeModelloGenera(m)) + '</b>'; }).join(', ') +
       (soluzione ? '<br>Le voci vanno nella soluzione aperta: <b>' + esc(soluzione) + '</b>.' : '') +
@@ -542,6 +580,7 @@ function nuovaVoceDaRigaGenera(x, padre) {
     if (padre.id) voce.padre_voce_id = padre.id;
     else voce._padre_chiave = padre._chiave;
   }
+  if (typeof voceCasoGenera === 'function') voceCasoGenera(voce, x);
   return voce;
 }
 
@@ -550,7 +589,7 @@ function applicaGeneraVociModello() {
   if (!p || !generaVociModelloPossibile()) return;
   if (typeof vociPreventivoBloccate !== 'undefined' && vociPreventivoBloccate) { toast('Il cliente ha già dato l\'esito: le voci non si cambiano più', 'err'); return; }
   registraStatoUndoPreventivo('genera-modello-' + Date.now());
-  let nuove = 0, aggiornate = 0, tolte = 0, compresi = 0, prezziAzzerati = 0;
+  let nuove = 0, aggiornate = 0, tolte = 0, compresi = 0, prezziAzzerati = 0, casi = 0;
   const applicate = [];
   p.luoghi.forEach(function(luogo) {
     const righe = p.righe.filter(function(x) { return x.luogo === luogo; });
@@ -600,6 +639,12 @@ function applicaGeneraVociModello() {
           tolte++;
         }
       }
+      // F16.32: voce già nel preventivo da cambiare per il caso scelto
+      if (x.voce && (x.tipo === 'caso' || x.tipo === 'quantita' || x.tipo === 'quantita_corretta') &&
+          (x.cambiaCaso || x.nuovoCosto !== undefined) && typeof applicaCasoVoceGenera === 'function') {
+        applicaCasoVoceGenera(x.voce, x);
+        casi++;
+      }
     });
     // offerta a corpo comprensiva: SOLO i componenti generati dal modello
     // (origine 'modello') a costo 0 con nota; con un prezzo già scritto anche
@@ -628,6 +673,7 @@ function applicaGeneraVociModello() {
     };
     STRUTTURA_PREV.modello_versione = p.versione || STRUTTURA_PREV.modello_versione;
   }
+  if (typeof casoApplicatoGenera === 'function') casoApplicatoGenera();
   closeM('m-genera-voci-modello');
   GENERA_MODELLO.proposta = null;
   disegnaVociPreventivo();
@@ -636,6 +682,7 @@ function applicaGeneraVociModello() {
   if (nuove) pezzi.push(nuove + (nuove === 1 ? ' voce nuova' : ' voci nuove'));
   if (aggiornate) pezzi.push(aggiornate + (aggiornate === 1 ? ' quantità aggiornata' : ' quantità aggiornate'));
   if (tolte) pezzi.push(tolte + (tolte === 1 ? ' voce tolta' : ' voci tolte'));
+  if (casi) pezzi.push(casi + (casi === 1 ? ' voce cambiata per il caso scelto' : ' voci cambiate per il caso scelto'));
   if (compresi) pezzi.push(compresi + (compresi === 1 ? ' componente del modello compreso' : ' componenti del modello compresi') + ' a costo 0' +
     (prezziAzzerati ? ' (' + prezziAzzerati + (prezziAzzerati === 1 ? ' aveva un prezzo, messo a 0' : ' avevano un prezzo, messo a 0') + ')' : ''));
   toast((pezzi.join(', ') || 'Nessuna modifica') + ': controlla costi e prezzi, poi premi 💾 Salva preventivo', 'ok');

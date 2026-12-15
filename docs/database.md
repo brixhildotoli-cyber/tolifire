@@ -37,7 +37,9 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
   modello_versione; vedi "Dopo sql/316") (preventivi_voci: dopo sql/322, F16.23, DA ESEGUIRE, colonne
   fuori_modello_motivo, approvata_da, approvata_da_nome, approvata_il e RPC voci_fuori_modello,
   voce_fuori_modello_vista: voce fuori modello con motivo facoltativo e «vista» di ingegnere o titolare, solo
-  avviso; vedi "Dopo sql/322")
+  avviso; vedi "Dopo sql/322") (dopo sql/341, F16.32, DA ESEGUIRE: preventivi_voci.fornito_dal_cliente,
+  preventivi.caso_modello e maggiorazioni_modello: casi dell'offerta nella generazione dai modelli; vedi
+  "Dopo sql/341")
 - voci_obbligatorie, voci_obbligatorie_escluse (dopo sql/317, F16.16, DA ESEGUIRE: regole del titolare delle
   voci che non devono mancare nel preventivo e voci tolte dal titolare su un preventivo con il motivo; solo avvisi
   nel sito; vedi "Dopo sql/317")
@@ -5862,6 +5864,59 @@ m-elaborato per i passi; segno «📐 Progettazione» nell'elenco delle commesse
 file mancante alla consegna = avviso giallo e conferma; incarico senza data = avviso giallo. Senza sql/340: RPC
 progettazione_attiva 404, nessun riquadro (provato). Guide: info-ing-48, info-seg-62, info-tit-135. Il giro
 controllo → firma → consegna dei documenti finali è F21.5.
+
+Dopo sql/341 (F16.32 casi dei modelli: posa con materiale del cliente, solo fornitura, subappalto, urgenza e
+notturno/festivo; il piano riservava sql/110 e js/58, numeri cambiati da Erika: F16 dal 340; DA ESEGUIRE: preparato
+e provato il 15/12 su una copia del database locale con 96, 104, 120, 311 e 316-329 (PROVA «PROVA sql/341 OK»,
+test/casi-modelli.spec.js con e senza il file, genera-voci-modello, editor-modelli e i test dei modelli uno alla
+volta; rollback con schema identico); in produzione DOPO sql/316 e 319 (il file si ferma da solo se mancano; meglio
+dopo 96 e 320), dopo il backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/341"; il file NON ha drop né
+cancellazioni (anche dal server MCP); CONTROLLO in fondo (atteso colonne 3, voci_fornite 0, casi_scelti 0, trigger
+2, attivi true, anon false, tipo_ok «manodopera», revisione_copia true, preventivi, voci e modelli = anteprima).
+NESSUNA TABELLA NUOVA: MATRICE INVARIATA; registro delle azioni già su preventivi, preventivi_voci,
+modelli_preventivo (nessun -REGISTRO-CANCELLAZIONI). Richiede 07, 67, 71, 146 (ESEGUITO), 316, 319.
+1) preventivi_voci.fornito_dal_cliente boolean not null default false (voci di oggi false): materiale fornito dal
+cliente. NON duplica commesse_materiale_cliente (sql/146): è il segno sulla voce del preventivo; nella commessa
+si riporta con la RPC che c'è già. Trigger trg_preventivi_voci_casi (before insert or update of
+fornito_dal_cliente): lo scrivono SOLO commerciale e titolare (ruolo_corrente; altri 42501), dopo l'esito del
+cliente solo il titolare; l'editor SQL è libero.
+2) preventivi.caso_modello (normale | materiale_cliente | solo_fornitura | subappalto, null = mai scelto) e
+preventivi.maggiorazioni_modello text[] (urgenza, notturno, festivo; null = nessuna; ordinate e senza doppioni dal
+trigger trg_preventivi_casi, stessi ruoli e regole dopo l'esito). La revisione (sql/131, aggancio sul posto sul
+pezzo di sql/316 'tipo_contratto', 'modello_versione') copia le due colonne; le voci le copiava già tutte.
+3) modello_preventivo_righe_pulite (sql/319) RISCRITTA identica + chiave facoltativa «tipo» della riga del modello:
+materiale | manodopera | capo_tecnico | corretta_posa | dop | servizio (altro 22023 con la riga); salvata solo se
+scritta (le righe senza restano identiche). Il ROLLBACK rimette la funzione di sql/319: le righe già salvate con
+«tipo» restano (il sito senza il file non lo legge e al primo salvataggio di una bozza lo toglie).
+4) RPC casi_modelli_attivi() -> true; materiale_cliente_dal_preventivo(commessa) -> descrizione (senza la nota
+«(fornito dal cliente)»), quantità sommata, unità, gia_segnato (stessa descrizione in commesse_materiale_cliente
+non tolta): stessi ruoli e controlli di segna_materiale_cliente (controlla_materiale_cliente: titolare, capo
+tecnico, rappresentante del cliente; commessa aperta). anon no.
+REGOLE: nessuna chiave nuova, si usano quelle di sql/96: maggiorazione_urgenza_perc 50, maggiorazione_notte_perc e
+maggiorazione_festivi_perc VUOTE (consulente del lavoro: riga «non calcolata»), coordinamento_subappaltatore 25
+(solo informazione). DA CONFERMARE CON TOLI: base delle maggiorazioni = costo e prezzo della manodopera della
+soluzione aperta (non i materiali), una voce per maggiorazione nel gruppo «Condizioni dell'offerta»; testo della
+clausola del materiale del cliente (DoP prima della posa, garanzia sulla sola posa).
+SITO: js/165-casi-modelli.js (nuovo, dopo js/164): in «🧮 Genera voci dal modello» (js/160, agganci typeof) scelta
+«Caso dell'offerta» e caselle ⚡ Urgenza, 🌙 Notturno, 📅 Festivo (con la percentuale della regola); la proposta si
+ricalcola. Tipo della riga: flag del modello o dalle parole (corretta posa e DiCo = dichiarazione di posa; DoP,
+marcatura CE; capo tecnico, direzione; posa, montaggio, installazione, opere murarie, collegamento... = posa; la
+categoria del modello). Materiale del cliente: materiali a costo 0 e prezzo 0 «(fornito dal cliente)» con il segno,
+voce «Condizioni per il materiale fornito dal cliente…». Solo fornitura: posa e capo tecnico esclusi, voci già
+generate proposte ➖ SPUNTATE, dichiarazioni di posa escluse, voce «DoP (dichiarazione di prestazione) e marcatura
+CE…». Subappalto: posa a costo e prezzo 0 «(in subappalto: compreso nella voce a corpo)» (quantità intatte: i
+giorni di js/137 si calcolano lo stesso), voce «Manodopera di posa in subappalto, a corpo» (manodopera, costo da
+scrivere, mai riscritto). Maggiorazioni: «Maggiorazione per lavoro urgente: +50% sulla manodopera» (servizio) con
+costo e prezzo = % della manodopera; rigenerando, se cambia, riga «🔁 caso» con costo vecchio → nuovo. Voce già
+generata con un altro caso: riga «🔁» (es. da fornito dal cliente a fornito da noi: nota tolta, costo dal catalogo
+se c'è il prodotto, prezzo da scrivere). Voci scritte a mano mai toccate. Il caso si salva con 💾 Salva preventivo
+(caso_modello, maggiorazioni_modello) e la finestra riparte da lì. Riquadro dell'editor: «Caso dell'offerta» e
+avviso giallo «N voci fornite dal cliente: DoP del cliente obbligatoria per la corretta posa» (+ avviso se hanno
+costo o prezzo): SOLO avvisi. Editor dei modelli (js/159, js/163): select «Tipo per i casi» su ogni riga (titolare,
+ingegnere, Acquisti), nelle modifiche non salvate. Commessa (js/109): nel riquadro «👤 Materiale del cliente» le voci
+fornite dal cliente non ancora segnate con «📥 Segna dal preventivo» (segna_materiale_cliente; all'arrivo la DoP come
+oggi). Senza sql/341: RPC casi_modelli_attivi 404, nessuna scelta né colonna scritta, finestra identica (provato).
+Guide: info-com-81, info-tit-136.
 
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database

@@ -5139,6 +5139,23 @@
       </div>
       <div class="al2 w">«Altri cartelli» è un testo: quei cartelli si scrivono a mano. Se nel progetto ci sono sia la scheda degli estintori sia quella della cartellonistica, controlla di non mettere due volte i cartelli degli estintori. L'elaborazione della planimetria esce come «materiale»: se serve cambiale la categoria. <b>Formazione</b>, <b>progettazione</b> e <b>DPI</b> non hanno ancora un modello. Nulla è obbligatorio.</div>
 
+      <h4 id="info-com-81">81. 🧮 Casi dell'offerta: materiale del cliente, solo fornitura, subappalto, urgenza</h4>
+      <p>
+        Dopo l'aggiornamento del database, in cima alla finestra <b>🧮 Genera voci dal modello</b> c'è <b>Caso dell'offerta</b>. Scegli il caso e la proposta si ricalcola subito; come sempre nulla cambia finché non premi <b>✅ Applica</b> e poi <b>💾 Salva preventivo</b>. La prossima volta la finestra riparte dal caso salvato.
+      </p>
+      <ul>
+        <li><b>Normale</b>: come prima, le righe del modello.</li>
+        <li><b>🏠 Posa con materiale del cliente</b>: porte, maniglioni e gli altri materiali del modello nascono a <b>costo 0 e prezzo 0</b> con «(fornito dal cliente)»; la posa resta. In più la voce <b>Condizioni</b>: il cliente consegna la <b>DoP</b> prima della posa (senza DoP non si rilascia la dichiarazione di corretta posa) e la garanzia copre la sola posa. Nell'editor compare l'avviso giallo «DoP del cliente obbligatoria».</li>
+        <li><b>📦 Solo fornitura</b>: niente posa e niente capo tecnico; al posto della dichiarazione di corretta posa la voce <b>DoP e marcatura CE</b>. Le voci di posa già nel preventivo sono proposte <b>➖ da togliere</b>, già spuntate.</li>
+        <li><b>🤝 Subappalto della posa</b>: le voci di posa restano (servono per i <b>👷 giorni</b>) ma a costo e prezzo 0 «(in subappalto: compreso nella voce a corpo)»; la voce a corpo <b>Manodopera di posa in subappalto</b> nasce a 0: scrivi il costo dall'offerta del subappaltatore.</li>
+        <li><b>⚡ Urgenza</b>, <b>🌙 Notturno</b>, <b>📅 Festivo</b> (si spuntano con ogni caso): una voce di maggiorazione sul costo e sul prezzo della manodopera, con la percentuale delle <b>Regole</b> del titolare. Se la regola è vuota la riga dice «non calcolata». Per i giorni scegli anche «Notturno o festivo» in 👷.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        P-01 Ufficio, 2 porte REI con maniglione, il cliente ha già comprato le porte: scegli <b>🏠 Posa con materiale del cliente</b>, <b>✅ Applica</b>, <b>💾 Salva preventivo</b>. Le porte e i maniglioni sono a 0 «(fornito dal cliente)», la posa delle 2 porte la scrivi come sempre. Con il subappalto e l'urgenza: scritto il costo dell'offerta del subappaltatore (1.000 €), rigenerando la maggiorazione propone «🔁 costo 0 → 500 €».
+      </div>
+      <div class="al2 w">Quale riga è materiale o posa lo dice il modello (si può segnare riga per riga in <b>🧮 Modelli di preventivo</b>, «Tipo per i casi»); se non è segnato si capisce dalle parole. Le voci scritte a mano non cambiano mai. Gli avvisi sulla DoP sono solo avvisi: il preventivo si salva e si invia lo stesso.</div>
+
 <h4>Checklist prima dell’invio</h4>
 
   <ul>
@@ -8756,6 +8773,22 @@
         Commessa 2026-001: incarico del 25/11. TAV-01 R0 consegnata il 30/11, osservazioni del cliente il 5/12, R1 consegnata il 10/12 e approvata il 13/12. Nel riquadro vedi la R1 «Approvato dal cliente» e sotto la R0 con le osservazioni.
       </div>
       <div class="al2 i">Il giro controllo → firma dell'ingegnere → consegna dei documenti finali è un lavoro successivo. Fino all'aggiornamento del database il riquadro non compare.</div>
+
+      <h4 id="info-tit-136">136. 🧮 Casi dell'offerta nei modelli: materiale del cliente, solo fornitura, subappalto, maggiorazioni</h4>
+      <p>
+        Dopo l'aggiornamento del database tu e Acquisti scegliete in <b>🧮 Genera voci dal modello</b> il <b>Caso dell'offerta</b>: <b>Normale</b>, <b>🏠 Posa con materiale del cliente</b> (materiali a costo 0 «fornito dal cliente», voce delle condizioni con la DoP del cliente e la garanzia sulla sola posa), <b>📦 Solo fornitura</b> (niente posa né capo tecnico, DoP e marcatura CE al posto della corretta posa), <b>🤝 Subappalto della posa</b> (posa a 0 per i giorni, voce a corpo dall'offerta del subappaltatore) e le maggiorazioni <b>⚡ Urgenza</b>, <b>🌙 Notturno</b>, <b>📅 Festivo</b>.
+      </p>
+      <ul>
+        <li>Le percentuali sono nelle <b>Regole</b> (prezzi): «Urgenza» 50%, «Notte» e «Festivi» vuote finché non arrivano dal consulente del lavoro: con la regola vuota la riga dice «non calcolata». Valgono sul costo e sul prezzo della manodopera del preventivo.</li>
+        <li>Nei <b>🧮 Modelli di preventivo</b> ogni riga ha <b>Tipo per i casi</b> (materiale, posa, capo tecnico, dichiarazione di corretta posa, DoP, servizio). Lascialo su «automatico» se le parole bastano; segnalo quando il caso sbaglia (es. una riga di opere che il sito prende per materiale). In un modello attivo si cambia con una nuova versione.</li>
+        <li>Nella commessa, nel riquadro <b>👤 Materiale del cliente</b>, le voci fornite dal cliente del preventivo non ancora segnate compaiono con <b>📥 Segna dal preventivo</b>: all'arrivo il capo tecnico allega la DoP come oggi.</li>
+        <li>Il caso lo scrivono solo Acquisti e tu (dopo l'esito del cliente solo tu): gli altri ruoli sono rifiutati anche dal database.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Preventivo di 2 porte REI con urgenza: <b>⚡ Urgenza</b> aggiunge «Maggiorazione per lavoro urgente: +50% sulla manodopera». Se cambi la regola a 40% e Acquisti rigenera, la riga propone il costo nuovo; il preventivo già salvato non cambia da solo.
+      </div>
+      <div class="al2 w">Da confermare con te: la maggiorazione vale sulla sola manodopera (non sui materiali) e la base è la manodopera scritta nel preventivo quando si genera. Senza l'aggiornamento del database non cambia nulla.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -15164,6 +15197,7 @@
 <script defer src="js/162-voce-fuori-modello.js?v=202612151632"></script>
 <script defer src="js/163-editor-modelli.js?v=202612151632"></script>
 <script defer src="js/164-progettazione.js?v=202612151632"></script>
+<script defer src="js/165-casi-modelli.js?v=202612151632"></script>
 <script defer src="js/19-init.js?v=202612151632"></script>
 
 

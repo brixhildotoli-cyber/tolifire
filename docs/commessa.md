@@ -958,3 +958,11 @@ elaborati (commesse_elaborati) hanno le revisioni R0, R1...: consegna (data e mo
 nuova revisione → consegna → approvazione, con le date. L'ingegnere lavora dal suo cruscotto (non apre la commessa).
 Stati e passaggi della commessa (sql/28) NON cambiano per il tipo; il giro controllo → firma → consegna dei documenti
 finali è F21.5. Dettagli in docs/database.md, "Dopo sql/340".
+
+Casi dell'offerta nei modelli (F16.32, sql/341 DA ESEGUIRE, js/165): in «🧮 Genera voci dal modello» Acquisti e il
+titolare scelgono Normale, Posa con materiale del cliente (materiali a 0 «fornito dal cliente», segno
+preventivi_voci.fornito_dal_cliente, condizioni con la DoP del cliente e la garanzia sulla sola posa), Solo fornitura
+(niente posa né capo tecnico, DoP e marcatura CE), Subappalto (posa a 0 per i giorni, voce a corpo dall'offerta del
+subappaltatore) e le maggiorazioni urgenza, notturno, festivo dalle Regole (sql/96). Nella commessa le voci fornite
+dal cliente si riportano nel materiale del cliente (sql/146) con «📥 Segna dal preventivo». Solo avvisi, nessun
+blocco. Dettagli in docs/database.md, "Dopo sql/341".
