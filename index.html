@@ -5124,13 +5124,13 @@
         Ci sono due bozze nuove: <b>«Estintori: fornitura, posa e sostituzione»</b> e <b>«Cartellonistica di sicurezza e planimetrie di emergenza»</b>. Le vedi da <b>📦 Catalogo</b> → <b>🧮 Modelli di preventivo</b>. Finché il titolare non le attiva, <b>🧮 Genera voci dal modello</b> non propone nulla di nuovo.
       </p>
       <ul>
-        <li><b>Estintori</b>: dal «Numero estintori da installare» toglie i carrellati (sono «di cui»), propone portatili, carrellati, la <b>posa</b> e il cartello dell'estintore solo se la cartellonistica non c'è già. Nella sostituzione propone il <b>ritiro e smaltimento</b> degli esistenti. La manutenzione non ha righe: va nel contratto.</li>
+        <li><b>Estintori</b>: dal «Numero estintori da installare» toglie i carrellati (sono «di cui»), propone portatili, carrellati e la <b>posa</b>. Il <b>cartello dell'estintore</b> (uno per estintore, carrellati compresi) esce quando «Cartellonistica presente» è No, Da integrare, <b>Sì, da sostituire</b> o non è scritta; con «Sì, da sostituire» esce anche la <b>rimozione e smaltimento dei cartelli esistenti</b>; con «Sì» nessun cartello. Nella sostituzione propone il <b>ritiro e smaltimento</b> degli estintori esistenti. La manutenzione non ha righe: va nel contratto.</li>
         <li><b>Cartellonistica</b>: un cartello per ogni numero scritto nella scheda (uscita di emergenza, punto di raccolta, estintore, vietato fumare…), la <b>posa</b> divisa in due gruppi, le <b>planimetrie di emergenza</b> con elaborazione, cornice o pannello e posa. Con «Sola fornitura» niente posa; con «Sostituzione» anche la rimozione dei cartelli vecchi.</li>
         <li>Materiale e formato dei cartelli li scegli tu con il <b>prodotto del catalogo</b>: collegalo alle righe e <b>💾 Salva la bozza</b>.</li>
       </ul>
       <div class="info-esempio">
         <b>Esempio</b><br>
-        Scheda estintori: 10 da installare, di cui 2 carrellati, cartellonistica No. <b>🧮 Genera voci dal modello</b> propone 8 estintori portatili, 10 cartelli, 2 carrellati, posa di 8 portatili e di 2 carrellati.
+        Scheda estintori: 10 da installare, di cui 2 carrellati, cartellonistica No. <b>🧮 Genera voci dal modello</b> propone 8 estintori portatili, 2 carrellati, posa di 8 portatili e di 2 carrellati, 10 cartelli. Con «Sì, da sostituire» in più la rimozione di 10 cartelli vecchi.
       </div>
       <div class="al2 w">«Altri cartelli» è un testo: quei cartelli si scrivono a mano. Se nel progetto ci sono sia la scheda degli estintori sia quella della cartellonistica, controlla di non mettere due volte i cartelli degli estintori. L'elaborazione della planimetria esce come «materiale»: se serve cambiale la categoria. <b>Formazione</b>, <b>progettazione</b> e <b>DPI</b> non hanno ancora un modello. Nulla è obbligatorio.</div>
 
@@ -8722,10 +8722,11 @@
 
       <h4 id="info-tit-134">134. 🧮 Modelli di partenza: estintori e cartellonistica (formazione, progettazione e DPI da decidere)</h4>
       <p>
-        Con l'aggiornamento del database trovi due bozze: <b>«Estintori: fornitura, posa e sostituzione»</b> (6 righe) e <b>«Cartellonistica di sicurezza e planimetrie di emergenza»</b> (19 righe). Ogni riga vale solo se il suo numero nella scheda è scritto e maggiore di zero.
+        Con l'aggiornamento del database trovi due bozze: <b>«Estintori: fornitura, posa e sostituzione»</b> (7 righe) e <b>«Cartellonistica di sicurezza e planimetrie di emergenza»</b> (19 righe). Ogni riga vale solo se il suo numero nella scheda è scritto e maggiore di zero.
       </p>
       <ul>
         <li><b>Estintori</b> è una <b>nuova versione</b> accanto alla bozza «Estintori: fornitura» che c'era già: quella conta due volte i carrellati, mette il cartello quando la cartellonistica c'è già e non ha la posa. Attiva <b>una sola</b> delle due (questa è consigliata); la manutenzione (DM 1/9/2021, UNI 9994-1) resta nel contratto.</li>
+        <li>Nella scheda estintori «Cartellonistica presente» ha una risposta nuova, <b>Sì, da sostituire</b> (i cartelli ci sono ma vanno cambiati): il modello mette il cartello nuovo (UNI EN ISO 7010 F001) per ogni estintore e la rimozione di quelli vecchi. Con «Sì» nessun cartello; con No, Da integrare o vuota solo il cartello nuovo.</li>
         <li><b>Cartellonistica</b>: cartelli con i simboli UNI EN ISO 7010 (segnaletica del D.Lgs. 81/08), posa per gruppo, planimetrie di emergenza (ISO 23601) con elaborazione, supporto e posa; rimozione e smaltimento nella sostituzione.</li>
       </ul>
       <div class="info-esempio">
@@ -10805,13 +10806,13 @@
         Dopo l'aggiornamento del database ci sono le bozze <b>«Estintori: fornitura, posa e sostituzione»</b> e <b>«Cartellonistica di sicurezza e planimetrie di emergenza»</b>. Ogni riga vale solo se il suo numero è scritto: per esempio la condizione <code>cartello_uscita_emergenza</code> è vera solo con un numero maggiore di zero.
       </p>
       <ul>
-        <li>Estintori: i portatili sono <code>numero_installare - se(numero_carrellati_installare, numero_carrellati_installare, 0)</code>, perché i carrellati sono «di cui». Il cartello vale con <code>cartellonistica &lt;&gt; "si"</code>.</li>
+        <li>Estintori: i portatili sono <code>numero_installare - se(numero_carrellati_installare, numero_carrellati_installare, 0)</code>, perché i carrellati sono «di cui». Il cartello dell'estintore (riga a sé, F001) vale con <code>cartellonistica &lt;&gt; "si"</code>; la rimozione dei cartelli esistenti con <code>cartellonistica = "si_da_sostituire"</code> (risposta nuova «Sì, da sostituire» della scheda).</li>
         <li>Cartellonistica: controlla i codici dei simboli (UNI EN ISO 7010: E001/E002, E007, F001, W012, P002, P003) e le due righe di posa (somma dei cartelli del gruppo, niente con «Sola fornitura»).</li>
         <li>Provale con <b>🧪 Prova su una posizione</b> e con <b>📂 Anteprima su un progetto</b>; correggi se serve, <b>💾 Salva la bozza</b> e avvisa il titolare, che le attiva.</li>
       </ul>
       <div class="info-esempio">
         <b>Esempio</b><br>
-        Estintori in sostituzione: 6 esistenti, 6 da installare, cartellonistica Sì, smaltimento Sì → 6 portatili, ritiro e smaltimento di 6, posa di 6. Manutenzione → nessuna riga.
+        Estintori in sostituzione: 6 esistenti, 6 da installare, cartellonistica Sì, smaltimento Sì → 6 portatili, ritiro e smaltimento di 6, posa di 6. Con «Sì, da sostituire» in più 6 cartelli e la rimozione di 6 cartelli vecchi. Manutenzione → nessuna riga.
       </div>
       <div class="al2 w">Formazione, progettazione e DPI non hanno ancora campi nella scheda: il modello non si può scrivere. Le edizioni di un corso si calcoleranno con <code>partecipanti / max_per_edizione</code> e arrotondamento «All'intero superiore» (25 e 12 → 3), appena il titolare aggiunge i campi.</div>
 

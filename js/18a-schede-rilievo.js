@@ -1225,6 +1225,7 @@ async function apriSchedaEstintori(numero) {
         ${selectPreventivo('Cartellonistica presente', 'es-cartellonistica', d.cartellonistica || '', [
           { value: '', label: 'Seleziona' },
           { value: 'si', label: 'Sì' },
+          { value: 'si_da_sostituire', label: 'Sì, da sostituire' },
           { value: 'no', label: 'No' },
           { value: 'da_integrare', label: 'Da integrare' }
         ])}

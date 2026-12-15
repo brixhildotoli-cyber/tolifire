@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // F16.30 (sql/329, con 316 e 319-328; anche con sql/312): modelli di
 // partenza degli ESTINTORI (nuova versione accanto a quella di sql/320) e
-// della CARTELLONISTICA. Formazione, progettazione e DPI non hanno campi o
+// della CARTELLONISTICA, e la risposta «Sì, da sostituire» della scheda
+// estintori (Cartellonistica presente, richiesta di Erika del 15/12). Formazione, progettazione e DPI non hanno campi o
 // lavorazione: nessun modello (domande per Toli); qui si prova solo che il
 // valutatore sa già fare le edizioni della formazione (25 / 12 → 3).
 // Chrome headless con puppeteer-core, SOLO DATABASE LOCALE (una COPIA:
@@ -12,7 +13,10 @@
 //     posizione»: cartelli per tipo con posa per gruppo, sola fornitura
 //     senza posa, sostituzione con rimozione e smaltimento, planimetrie con
 //     supporto, numeri 0 o vuoti → nessuna riga; estintori 10 di cui 2
-//     carrellati → 8 portatili e 2 carrellati con posa e cartelli,
+//     carrellati → 8 portatili e 2 carrellati con posa e 10 cartelli F001
+//     (cartellonistica no), da integrare e non scritta → cartelli, da
+//     sostituire → cartelli e rimozione dei vecchi, «Sì» → nessun cartello,
+//     soli carrellati → cartello come riga a sé (non sotto il portatile),
 //     sostituzione con ritiro, manutenzione → nessuna riga. Valutatore del
 //     sito: «partecipanti / max_per_edizione» all'intero superiore, 25 e 12
 //     → 3 edizioni.
@@ -24,6 +28,11 @@
 //     (cartellonistica in fornitura e posa; estintori in fornitura): righe e
 //     quantità attese per scheda, applicate e salvate (origine modello,
 //     categorie), modello_versione con le due versioni.
+//  5. Ingegnere: scheda estintori nel motore (F15): il menu «Cartellonistica
+//     presente» ha «Sì, da sostituire» dopo «Sì» (dal database), si salva
+//     (dati.cartellonistica = si_da_sostituire) e riaperta resta scelta;
+//     anche il menu della scheda vecchia (js/18a, se il motore non c'è) e il
+//     testo del PDF delle schede (js/71) la scrivono «Sì, da sostituire».
 // Alla fine dati di prova cancellati e modelli rimessi com'erano (stato,
 // attivazione, aggiornato_il, aggiornato_da e aggiornato_da_nome di prima:
 // una bozza intatta resta con aggiornato_il = creato_il, così il ROLLBACK di
@@ -319,8 +328,8 @@ const FOREX = 'Pannello in forex/PVC per la planimetria';
 const POSA_P = 'Posa delle planimetrie a parete';
 const RIMOZIONE_A = 'Rimozione e smaltimento dei cartelli antincendio, di avvertimento e di divieto esistenti';
 const PORTATILE = 'Estintore portatile';
-const CARTELLO_EST = 'Estintore portatile → Cartello di segnalazione dell\'estintore';
-const CARTELLO_EST_SOTTO = 'Cartello di segnalazione dell\'estintore';
+const CARTELLO_EST = 'Cartello di segnalazione dell\'estintore UNI EN ISO 7010 F001';
+const RIMOZ_CART = 'Rimozione e smaltimento dei cartelli esistenti';
 const CARRELLATO = 'Estintore carrellato';
 const RITIRO = 'Ritiro e smaltimento degli estintori esistenti';
 const POSA_PORT = 'Posa degli estintori portatili a parete con staffa';
@@ -356,14 +365,14 @@ const SCHEDA_EST = { tipo_intervento: 'fornitura', numero_installare: 10, numero
 // Righe attese per scheda (in ordine del modello): nome · quantità
 const ATTESE = {
   cartelli: [USCITA + '·4', DIREZIONE + '·6', POSA_S + '·10', ESTINTORE + '·3', FUMO + '·2', POSA_A + '·5', PLANIMETRIA + '·2', ELABORAZIONE + '·2', CORNICE + '·2', POSA_P + '·2'],
-  estintori: [PORTATILE + '·8', CARTELLO_EST + '·10', CARRELLATO + '·2', POSA_PORT + '·8', POSA_CARR + '·2']
+  estintori: [PORTATILE + '·8', CARRELLATO + '·2', POSA_PORT + '·8', POSA_CARR + '·2', CARTELLO_EST + '·10']
 };
-// nella finestra di generazione la riga sotto (cartello) si vede come «↳ » e il nome del sottocomponente
-const ATTESE_GENERA = { cartelli: ATTESE.cartelli, estintori: ATTESE.estintori.map(x => x.replace(CARTELLO_EST, '↳ ' + CARTELLO_EST_SOTTO)) };
+// il cartello dell'estintore è una riga a sé (non più sotto l'estintore portatile)
+const ATTESE_GENERA = ATTESE;
 // Categorie dal testo (js/160): «posa» → manodopera, «smaltimento» → servizio, il resto → materiale
 // (l'elaborazione della planimetria è un servizio, ma js/160 non lo riconosce: esce materiale)
 const CATEGORIE_ATTESE = { [USCITA]: 'materiale', [POSA_S]: 'manodopera', [POSA_A]: 'manodopera', [PLANIMETRIA]: 'materiale', [ELABORAZIONE]: 'materiale',
-  [CORNICE]: 'materiale', [POSA_P]: 'manodopera', [PORTATILE]: 'materiale', [CARTELLO_EST_SOTTO]: 'materiale', [CARRELLATO]: 'materiale', [POSA_PORT]: 'manodopera', [POSA_CARR]: 'manodopera' };
+  [CORNICE]: 'materiale', [POSA_P]: 'manodopera', [PORTATILE]: 'materiale', [CARTELLO_EST]: 'materiale', [CARRELLATO]: 'materiale', [POSA_PORT]: 'manodopera', [POSA_CARR]: 'manodopera' };
 // testo di una riga «nuova» della finestra → "nome·quantità"
 const rigaBreve = r => { const m = /^nuova:➕ (.+?) · quantità ([0-9,]+)/.exec(r); return m ? m[1] + '·' + m[2] : r; };
 
@@ -473,14 +482,18 @@ const rigaBreve = r => { const m = /^nuova:➕ (.+?) · quantità ([0-9,]+)/.exe
       else righe.push(nome + ': ' + (p.length ? p.map(x => x.split(' (')[0]).join(', ') : 'nessuna riga'));
     }
     const se = await apriModello(g, idEst);
-    if (se.righe !== 6 || se.errori !== 0 || !se.modificabile) KO('1. ingegnere, bozza degli estintori: ' + JSON.stringify(se));
-    else righe.push('1. ingegnere: «' + se.titolo + '» in bozza, 6 righe, nessun errore del valutatore, modificabile');
+    if (se.righe !== 7 || se.errori !== 0 || !se.modificabile) KO('1. ingegnere, bozza degli estintori: ' + JSON.stringify(se));
+    else righe.push('1. ingegnere: «' + se.titolo + '» in bozza, 7 righe, nessun errore del valutatore, modificabile');
     const casiEst = [
-      ['1h. 10 estintori da installare di cui 2 carrellati, senza cartellonistica', SCHEDA_EST, ATTESE.estintori],
-      ['1i. sostituzione di 6 con cartellonistica presente e smaltimento', { tipo_intervento: 'sostituzione', numero_esistenti: 6, numero_installare: 6, cartellonistica: 'si', smaltimento: 'si' },
+      ['1h. 10 estintori da installare di cui 2 carrellati, cartellonistica No', SCHEDA_EST, ATTESE.estintori],
+      ['1i. sostituzione di 6 con cartellonistica presente («Sì») e smaltimento: nessun cartello', { tipo_intervento: 'sostituzione', numero_esistenti: 6, numero_installare: 6, cartellonistica: 'si', smaltimento: 'si' },
         [PORTATILE + '·6', RITIRO + '·6', POSA_PORT + '·6']],
-      ['1j. adeguamento: 2 carrellati e nessun portatile', { tipo_intervento: 'adeguamento', numero_installare: 2, numero_carrellati_installare: 2, cartellonistica: 'da_integrare' },
-        [CARTELLO_EST + '·2', CARRELLATO + '·2', POSA_CARR + '·2']],
+      ['1j. adeguamento: soli 2 carrellati, cartellonistica da integrare (cartello riga a sé)', { tipo_intervento: 'adeguamento', numero_installare: 2, numero_carrellati_installare: 2, cartellonistica: 'da_integrare' },
+        [CARRELLATO + '·2', POSA_CARR + '·2', CARTELLO_EST + '·2']],
+      ['1j2. fornitura di 5, cartellonistica «Sì, da sostituire»: cartelli nuovi e rimozione dei vecchi', { tipo_intervento: 'fornitura', numero_installare: 5, cartellonistica: 'si_da_sostituire' },
+        [PORTATILE + '·5', POSA_PORT + '·5', CARTELLO_EST + '·5', RIMOZ_CART + '·5']],
+      ['1j3. fornitura di 3, cartellonistica non scritta: cartelli', { tipo_intervento: 'fornitura', numero_installare: 3 },
+        [PORTATILE + '·3', POSA_PORT + '·3', CARTELLO_EST + '·3']],
       ['1k. manutenzione di 20 esistenti (nessuna riga: contratto)', { tipo_intervento: 'manutenzione', numero_esistenti: 20, carrellati: 'si', numero_carrellati_esistenti: 2, smaltimento: 'si' }, []],
       ['1l. scheda vuota (nessuna riga, nessun «⚠️»)', {}, []]
     ];
@@ -553,7 +566,7 @@ const rigaBreve = r => { const m = /^nuova:➕ (.+?) · quantità ([0-9,]+)/.exe
     };
     const diversi = Object.keys(ATTESE_GENERA).filter(k => !uguale(trovato[k], ATTESE_GENERA[k]));
     if (prop.length !== 2 || diversi.length) KO('4. proposta: ' + JSON.stringify({ diversi, prop }));
-    else righe.push('4. proposta su 2 schede (' + prop.map(l => l.gruppo.replace(/^📂 /, '').slice(0, 40)).join(', ') + '): cartelli 4+6 e 3+2 con posa 10 e 5, 2 planimetrie con elaborazione, cornice e posa; estintori 8 portatili, 10 cartelli, 2 carrellati, posa 8 e 2');
+    else righe.push('4. proposta su 2 schede (' + prop.map(l => l.gruppo.replace(/^📂 /, '').slice(0, 40)).join(', ') + '): cartelli 4+6 e 3+2 con posa 10 e 5, 2 planimetrie con elaborazione, cornice e posa; estintori 8 portatili, 2 carrellati, posa 8 e 2, 10 cartelli');
     await a.page.click('#pgm-applica');
     await attendiQuiete(a.stato, 600);
     if (!(await salva(a))) KO('4. salvataggio non riuscito: ' + await toastTesto(a));
@@ -564,13 +577,57 @@ const rigaBreve = r => { const m = /^nuova:➕ (.+?) · quantità ([0-9,]+)/.exe
     const qta = d => generate.filter(r => r[0] === d).map(r => Number(r[4])).sort((x, y) => x - y).join(',');
     const versione = psql(`select coalesce(modello_versione, '-') from public.preventivi where id = '${prev}'`);
     const versioneOk = versione.includes('estintori v' + verEst) && versione.includes('cartellonistica v' + verCar);
-    const padreCartello = generate.find(r => r[0] === CARTELLO_EST_SOTTO);
-    if (generate.length !== totaleAtteso || catSbagliate.length || qta(POSA_S) !== '10' || qta(PORTATILE) !== '8' || qta(CARTELLO_EST_SOTTO) !== '10' ||
-        !padreCartello || padreCartello[1] !== PORTATILE || !versioneOk || !v.find(r => r[0] === 'Sopralluogo PROVA329' && r[3] === '-'))
+    const cartello = generate.find(r => r[0] === CARTELLO_EST);
+    if (generate.length !== totaleAtteso || catSbagliate.length || qta(POSA_S) !== '10' || qta(PORTATILE) !== '8' || qta(CARTELLO_EST) !== '10' ||
+        !cartello || cartello[1] !== '-' || !versioneOk || !v.find(r => r[0] === 'Sopralluogo PROVA329' && r[3] === '-'))
       KO('4. dopo il salvataggio: ' + JSON.stringify({ n: generate.length, totaleAtteso, catSbagliate, versione, v }));
-    else righe.push('4. salvate ' + generate.length + ' voci origine modello (cartelli e planimetrie materiale, posa manodopera, elaborazione della planimetria materiale perché js/160 non riconosce i servizi; cartello dell\'estintore sotto l\'estintore portatile), modello_versione «' + versione + '», voce a mano invariata');
+    else righe.push('4. salvate ' + generate.length + ' voci origine modello (cartelli e planimetrie materiale, posa manodopera, elaborazione della planimetria materiale perché js/160 non riconosce i servizi; cartello dell\'estintore F001 riga a sé, materiale), modello_versione «' + versione + '», voce a mano invariata');
     erroriJs(a, 'commerciale'); erroriRete(a, 'commerciale');
     await chiudi(a);
+
+    // ── 5. Ingegnere: «Sì, da sostituire» nella scheda estintori ──────
+    const g5 = await apriSito(browser, url); sessioni.push(g5);
+    await login(g5, ing); await vaiA(g5, 'verifiche-tecniche');
+    const opzioniMotore = async () => {
+      await g5.page.evaluate(async id => { await apriSchedaMotore(id, 'estintori', 2); }, prog);
+      await attendiQuiete(g5.stato, 1000);
+      return g5.page.evaluate(() => {
+        const el = ge('msm-c-cartellonistica');
+        return el && el.tagName === 'SELECT' ? { valore: el.value, opzioni: [...el.options].map(o => o.value + '=' + o.textContent.trim()) } : null;
+      });
+    };
+    const m1 = await opzioniMotore();
+    const iSi = m1 ? m1.opzioni.indexOf('si=Sì') : -1;
+    if (!m1 || iSi < 0 || m1.opzioni[iSi + 1] !== 'si_da_sostituire=Sì, da sostituire' || m1.valore !== 'no') KO('5. menu del motore: ' + JSON.stringify(m1));
+    else righe.push('5. ingegnere, scheda estintori nel motore: «Cartellonistica presente» ' + m1.opzioni.filter(x => !/^=/.test(x)).map(x => x.split('=')[1]).join(' / '));
+    await g5.page.evaluate(() => { const el = ge('msm-c-cartellonistica'); el.value = 'si_da_sostituire'; el.dispatchEvent(new Event('change', { bubbles: true })); });
+    await g5.page.evaluate(async () => { await salvaSchedaMotore(); });
+    await attendiQuiete(g5.stato, 1200);
+    const salvato = psql(`select coalesce(dati ->> 'cartellonistica', '-') from public.progetti_tecnici_schede where progetto_tecnico_id = '${prog}' and famiglia = 'estintori' and numero = 2`);
+    const m2 = await opzioniMotore();
+    if (salvato !== 'si_da_sostituire' || !m2 || m2.valore !== 'si_da_sostituire') KO('5. salvataggio di «Sì, da sostituire»: ' + JSON.stringify({ salvato, m2, toast: await toastTesto(g5) }));
+    else righe.push('5. salvata «Sì, da sostituire» (dati.cartellonistica = ' + salvato + '), riaperta resta scelta');
+    // scheda vecchia (js/18a, elenco fisso usato senza catalogo) e testo del PDF delle schede (js/71)
+    const vecchia = await g5.page.evaluate(async id => {
+      const prima = CATALOGO_LAV.disponibili;
+      CATALOGO_LAV.disponibili = false;
+      currentRilievoProgettoId = id; schedaRilievoAperta = null;
+      openM('m-rilievo-tecnico');
+      await apriSchedaEstintori(2);
+      const el = ge('es-cartellonistica');
+      const r = el ? { valore: el.value, opzioni: [...el.options].map(o => o.value + '=' + o.textContent.trim()) } : null;
+      CATALOGO_LAV.disponibili = prima;
+      schedaRilievoAperta = null; closeM('m-rilievo-tecnico');
+      const lav = lavorazioneCatalogo('estintori');
+      const campo = (lav.lavorazioni_campi || []).find(c => c.codice === 'cartellonistica');
+      return { r, pdf: typeof testoCampoPosizionePdf === 'function' ? testoCampoPosizionePdf(campo, 'si_da_sostituire') : '-' };
+    }, prog);
+    const iV = vecchia.r ? vecchia.r.opzioni.indexOf('si=Sì') : -1;
+    if (!vecchia.r || iV < 0 || vecchia.r.opzioni[iV + 1] !== 'si_da_sostituire=Sì, da sostituire' || vecchia.r.valore !== 'si_da_sostituire' || vecchia.pdf !== 'Sì, da sostituire')
+      KO('5. scheda vecchia e PDF: ' + JSON.stringify(vecchia));
+    else righe.push('5. scheda vecchia senza catalogo: «Sì, da sostituire» dopo «Sì» e scelta; testo del PDF delle schede «' + vecchia.pdf + '»');
+    erroriJs(g5, 'ingegnere'); erroriRete(g5, 'ingegnere');
+    await chiudi(g5);
   } catch (e) {
     KO('ECCEZIONE: ' + (e && e.stack || e));
   } finally {

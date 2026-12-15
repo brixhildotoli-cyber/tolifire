@@ -63,7 +63,8 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
   (dopo sql/328, F16.29, DA ESEGUIRE, solo dati: bozza di partenza impianti_spegnimento «Impianti di spegnimento:
   collaudi, prova di tenuta e DiCo», da attivare dal titolare; quantità, tubazioni e riserva idrica senza campi nella
   scheda, nessuna riga; vedi "Dopo sql/328")
-  (dopo sql/329, F16.30, DA ESEGUIRE, solo dati: bozze di partenza estintori «Estintori: fornitura, posa e
+  (dopo sql/329, F16.30, DA ESEGUIRE, solo dati: risposta «Sì, da sostituire» nel menu cartellonistica della scheda
+  estintori (lavorazioni_campi.valori_ammessi); bozze di partenza estintori «Estintori: fornitura, posa e
   sostituzione» (nuova versione accanto a quella di sql/320) e cartellonistica «Cartellonistica di sicurezza e
   planimetrie di emergenza», da attivare dal titolare; formazione e progettazione senza campi, DPI senza lavorazione,
   nessun modello; vedi "Dopo sql/329")
@@ -5708,24 +5709,35 @@ SQL, numero dato da Erika, piano F16 del 03/12, ultimo libero prima di 330 della
 provato il 14-15/12 su una copia del database locale con 311 e 316-328, poi anche con sql/312; in produzione DOPO
 sql/319 (il file si ferma da solo se manca; con o senza 312 e 320-328), dopo il backup (sql/BACKUP.md), l'ANTEPRIMA e
 "CONFERMATO DA TOLI: sql/329"; il file NON ha drop né cancellazioni (anche dal server MCP); CONTROLLO in fondo
-(atteso bozze 2, righe «cartellonistica 19, estintori 6», versioni = le più alte delle due lavorazioni, bozza
+(atteso bozze 2, righe «cartellonistica 19, estintori 7», risposte_cartellonistica «si, si_da_sostituire, no,
+da_integrare», versioni = le più alte delle due lavorazioni, bozza
 «Estintori: fornitura» di sql/320 ancora presente, attivi, preventivi e voci = anteprima, modelli = anteprima + 2)).
-SOLO DATI: nessuna tabella, colonna, policy, funzione o trigger; MATRICE INVARIATA; registro delle azioni di sql/319
+SOLO DATI: nessuna tabella, colonna, policy, funzione o trigger; MATRICE INVARIATA;
+0) (richiesta di Erika del 15/12: «i cartelli a volte ci sono e vanno sostituiti, a volte non ci sono e vanno
+messi») nella scheda estintori il menu «Cartellonistica presente» (lavorazioni_campi.valori_ammessi) ha la risposta
+nuova {"valore":"si_da_sostituire","etichetta":"Sì, da sostituire"} subito dopo «Sì», aggiunta solo se manca (le
+schede salvate non cambiano); anche nell'elenco fisso della scheda vecchia js/18a (es-cartellonistica, usato solo
+senza catalogo); motore delle schede (js/56), menu della scheda vecchia con il catalogo (js/55
+adattaMenuSchedaCatalogo), PDF delle schede (js/71), posizioni e controllo dell'invio (sql/82) leggono le risposte
+dal database: nessun altro elenco scritto a mano; registro delle azioni di sql/319
 (entra come «Editor SQL»); js/159 (valutatore) e js/160 INVARIATI: il valutatore ha già tutto quello che serve
 (divisione e arrotondamento «su» per le edizioni: 25 / 12 → 3). Si può rieseguire: un modello già presente (stesso
 nome e lavorazione) non si riscrive; non tocca nessun altro modello. DATI: DUE nuove versioni in BOZZA (nota «Modello
 di partenza (sql/329)…»; le attiva SOLO il titolare), nessun prodotto collegato; ogni riga vale solo se il suo numero
 è scritto e > 0 (condizione con il campo; somme con se(campo, campo, 0)); codici SOLO numero e menu delle schede.
-1) estintori «Estintori: fornitura, posa e sostituzione» (6 righe), NUOVA VERSIONE accanto alla bozza «Estintori:
+1) estintori «Estintori: fornitura, posa e sostituzione» (7 righe), NUOVA VERSIONE accanto alla bozza «Estintori:
 fornitura» di sql/320, che resta com'è (il titolare ne attiva una): quella mette numero_installare portatili PIÙ
 numero_carrellati_installare carrellati (ma nella scheda i carrellati sono «di cui»: contati due volte), il cartello
 con cartellonistica = "si" (il campo è «Cartellonistica presente»: lo mette quando c'è già), nessuna posa e i
-carrellati anche nella manutenzione. Prime 4 righe con gli STESSI TESTI di sql/320 (le voci già generate si
-riconoscono): «Estintore portatile» = numero_installare - se(numero_carrellati_installare, …, 0), solo se > 0; sotto
-«Cartello di segnalazione dell'estintore» = numero_installare con cartellonistica <> "si" (non obbligatorio);
+carrellati anche nella manutenzione. Righe dei presidi con gli STESSI TESTI di sql/320 (le voci già generate si
+riconoscono): «Estintore portatile» = numero_installare - se(numero_carrellati_installare, …, 0), solo se > 0;
 «Estintore carrellato» = numero_carrellati_installare; «Ritiro e smaltimento degli estintori esistenti» =
 numero_esistenti con sostituzione e smaltimento = "si"; poi «Posa degli estintori portatili a parete con staffa» e
-«Posa in opera degli estintori carrellati» (non obbligatorie). Tutte con tipo_intervento fornitura, sostituzione o
+«Posa in opera degli estintori carrellati» (non obbligatorie); «Cartello di segnalazione dell'estintore UNI EN ISO
+7010 F001» = numero_installare (carrellati compresi) con cartellonistica <> "si" (no, da_integrare, si_da_sostituire
+o non scritta; non obbligatorio), riga A SÉ (prima era sottoriga di «Estintore portatile» e con soli carrellati
+usciva «Estintore portatile – Cartello…»; nota del controllo); «Rimozione e smaltimento dei cartelli esistenti» =
+numero_installare con cartellonistica = "si_da_sostituire" (non obbligatoria, servizio per js/160). Tutte con tipo_intervento fornitura, sostituzione o
 adeguamento (il ritiro solo sostituzione); manutenzione nessuna riga (controlli e revisioni DM 1/9/2021 e
 UNI 9994-1 nel contratto, Fase 10). 2) cartellonistica «Cartellonistica di sicurezza e planimetrie di emergenza»
 (19 righe, versione 1): 10 cartelli dai 10 numeri della scheda (segnaletica D.Lgs. 81/08 Titolo V, simboli UNI EN
@@ -5756,24 +5768,33 @@ SCIA, CPI e asseverazioni ESCLUSE (riga di testo nelle note, nessuna voce); DPI 
 dpi_divise) con numero persone, menu articolo (scarpe, giubbotto, divisa…), numero pezzi_per_persona, numero
 consegne_anno, con «Fornitura» = persone × pezzi_per_persona × consegne_anno. Sito invariato a parte le guide
 info-tit-134, info-ing-47, info-com-80. Prove (14-15/12, copia del database locale con pg_dump/pg_restore, 311 +
-316-328 + 329): 329-...-PROVA.sql OK (2 bozze, 6 e 19 righe, da «Editor SQL» mai cambiate, nessun prodotto, ogni
+316-328 + 329; rifatte il 15/12 dopo la risposta «Sì, da sostituire»): 329-...-PROVA.sql OK (2 bozze, 7 e 19 righe, da «Editor SQL» mai cambiate, nessun prodotto, ogni
 formula e condizione passa formula_modello_errore, righe già pulite, solo numero e menu, valori dei menu esistenti,
-ogni numero nella formula anche nella condizione, prime 4 righe degli estintori come sql/320, bozza di sql/320
+ogni numero nella formula anche nella condizione, righe dei presidi come sql/320 e nessuna sottoriga, cartello
+F001 con cartellonistica <> "si" e rimozione con "si_da_sostituire", risposta «Sì, da sostituire» una volta dopo
+«Sì» e accettata dal controllo dell'invio (sql/82), bozza di sql/320
 intatta, formule sotto i 500 caratteri, nessun nolo, scrive solo in estintori e cartellonistica,
 «partecipanti / max_per_edizione» accettata con quei campi e rifiutata sulla formazione di oggi, ingegnere e
 Acquisti non attivano 42501, bozza cambiata = il ROLLBACK trova solo l'altra, titolare attiva le due, la bozza di
 sql/320 resta bozza, righe fisse 22023, Acquisti le legge); file rieseguito = «già presente»; ROLLBACK toglie le
-bozze intatte e lascia quella cambiata, altri modelli identici (md5); test/modelli-presidi.spec.js TUTTO OK
+bozze intatte e lascia quella cambiata, altri modelli identici (md5), toglie «Sì, da sostituire» solo se nessuna
+scheda salvata (progetti, preventivi, posizioni) la usa, altrimenti avvisa e la lascia; test/modelli-presidi.spec.js TUTTO OK
 (ingegnere: bozze senza errori, «🧪 Prova» cartelli in fornitura e posa con 2 planimetrie in cornice, sola
 fornitura senza posa, sostituzione con rimozione, planimetria su forex, solo stampa, numeri a 0 e scheda vuota
-nessuna riga; estintori 10 di cui 2 carrellati → 8 + 10 cartelli + 2 + posa 8 e 2, sostituzione con ritiro,
-adeguamento con soli carrellati, manutenzione e scheda vuota nessuna riga; valutatore del sito 25 / 12 → 3 e
+nessuna riga; estintori 10 di cui 2 carrellati con cartellonistica No → 8 + 2 + posa 8 e 2 + 10 cartelli, «Sì» nessun
+cartello (sostituzione con ritiro), da integrare con soli carrellati → cartello riga a sé, «Sì, da sostituire» →
+cartelli e rimozione dei vecchi, non scritta → cartelli, manutenzione e scheda vuota nessuna riga; valutatore del sito 25 / 12 → 3 e
 24 / 12 → 2; Acquisti le apre dal Catalogo senza ✅ Attiva; titolare le attiva; Acquisti genera su 2 schede e salva
-15 voci, modello_versione «estintori v2 · cartellonistica v1»; modelli rimessi com'erano con md5); gli altri test
-dei modelli TUTTO OK con sql/329 (le bozze restano intatte); poi sql/312 sulla stessa copia: PROVA OK,
+15 voci, modello_versione «estintori v2 · cartellonistica v1»; ingegnere: nel motore «Cartellonistica presente» ha
+«Sì, da sostituire» dopo «Sì», si salva e riaperta resta scelta, scheda vecchia senza catalogo e testo del PDF
+delle schede «Sì, da sostituire»; modelli rimessi com'erano con md5); gli altri test dei modelli TUTTO OK con sql/329 (le bozze restano intatte),
+smoke TUTTO OK; NON provati su una copia migrazione-schede, pdf-schede-tecniche, catalogo-lavorazioni e
+schede-rischi (scrivono con psql sempre nel database postgres, non leggono SMOKE_DB_NAME: sulla copia falliscono per
+questo, non per sql/329); poi sql/312 sulla stessa copia: PROVA OK,
 modelli-presidi TUTTO OK. NON fatto il criterio del piano «una formazione per 25 persone con massimo 12 per
 edizione genera 3 edizioni» su una scheda vera (mancano i campi: BLOCCATO, domande per Toli).
-ROLLBACK: 329-modelli-presidi-cartellonistica-ROLLBACK.sql (editor: delete delle sole bozze ancora intatte).
+ROLLBACK: 329-modelli-presidi-cartellonistica-ROLLBACK.sql (editor: delete delle sole bozze ancora intatte; toglie
+«Sì, da sostituire» dal menu solo se nessuna scheda salvata la usa).
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup
