@@ -221,6 +221,9 @@ async function loadDashIngegnere() {
       .order('data', { ascending: true })
   ]);
 
+  // F16.31: progettazioni dell'ingegnere (js/164, solo con sql/340)
+  if (typeof caricaProgettazioniIngegnere === 'function') caricaProgettazioniIngegnere().catch(function(e) { console.warn('Progettazioni:', e); });
+
   ge('ing-k-verifiche').textContent = verificheRes.count || 0;
   ge('ing-k-attivita').textContent = attivitaMeseRes.count || 0;
   ge('ing-k-scadenze').textContent = scadenzeRes.count || 0;

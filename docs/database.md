@@ -70,6 +70,11 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
   nessun modello; vedi "Dopo sql/329")
   (lavorazioni: dopo sql/321, F16.22, DA ESEGUIRE, colonne responsabile_modello e modello_entro e RPC
   lavorazioni_senza_modello: regola di transizione delle lavorazioni senza modello attivo; vedi "Dopo sql/321")
+- commesse_elaborati (dopo sql/340, F16.31, DA ESEGUIRE: elaborati della commessa di progettazione, una riga per
+  revisione R0, R1... con consegna, osservazioni e approvazione del cliente e le date; lettura titolare e segreteria,
+  ingegnere solo delle commesse di progettazione; scrittura solo dalle RPC; colonne nuove commesse.tipo (lavori |
+  progettazione), incarico_il, ingegnere_id, progettazione_*; cartella nuova "elaborati" di commesse_documenti;
+  vedi "Dopo sql/340")
 - progetti_tecnici, progetti_tecnici_allegati, progetti_tecnici_fornitori,
   progetti_tecnici_schede, progetti_tecnici_storico
 - fornitori, fornitore_tipologie, preventivi_fornitori (offerte/richieste
@@ -5795,6 +5800,69 @@ modelli-presidi TUTTO OK. NON fatto il criterio del piano «una formazione per 2
 edizione genera 3 edizioni» su una scheda vera (mancano i campi: BLOCCATO, domande per Toli).
 ROLLBACK: 329-modelli-presidi-cartellonistica-ROLLBACK.sql (editor: delete delle sole bozze ancora intatte; toglie
 «Sì, da sostituire» dal menu solo se nessuna scheda salvata la usa).
+Dopo sql/340 (F16.31 progettazione: elaborati e consegne; il piano riservava sql/109 e js/59, numeri cambiati da
+Erika il 15/12: F16 dal 340, js/59 è già delle notifiche; DA ESEGUIRE: preparato e provato il 15/12 su una copia del
+database locale (PROVA «PROVA sql/340 OK», test/progettazione.spec.js con e senza il file, smoke di titolare,
+segreteria e ingegnere, matrice TUTTO OK); in produzione dopo il backup (sql/BACKUP.md), l'ANTEPRIMA e
+"CONFERMATO DA TOLI: sql/340"; il file NON ha drop di tabelle né cancellazioni (solo il vincolo
+commesse_documenti_cartella_check rifatto con "elaborati"); poi 340-...-REGISTRO-CANCELLAZIONI dall'editor; CONTROLLO
+in fondo (atteso colonne 6, tutte_lavori true, rls true, policy 1, funzioni 16, regole_file 3, registro 1,
+cancellazioni_registrate 1, interna_negata true, anon false, attivo true, commesse e documenti = anteprima)).
+RICHIEDE 07, 26, 29, 67, 71 (tutti eseguiti). ROLLBACK: 340-...-ROLLBACK.sql (editor: drop; cancella le righe di
+commesse_documenti della cartella elaborati, i file restano nel bucket).
+1) commesse: colonne nuove tipo (text not null default 'lavori', vincolo commesse_tipo_check lavori | progettazione:
+tutte le commesse di oggi restano di lavori), incarico_il (date), ingegnere_id (→ utenti, on delete set null),
+progettazione_esclusioni (testo; il sito propone SCIA, CPI, asseverazioni e certificazioni CERT.REI/DICH.PROD/
+DICH.IMP, diritti dei Vigili del Fuoco), progettazione_impostata_da_nome e _il. Le scrive SOLO
+imposta_progettazione_commessa. Altri tipi (F18.1, F18.10, F18.11) si aggiungeranno allo stesso vincolo. La policy
+commesse_lettura NON cambia: l'ingegnere continua a non leggere la tabella commesse.
+2) commesse_documenti: cartella nuova "elaborati" nel vincolo (percorso <commessa>/elaborati/<file> nel bucket
+commesse-documenti). registra_documento_commessa di sql/29 NON cambia (rifiuta "elaborati"): i file degli elaborati
+entrano solo da crea_elaborato e allega_file_elaborato, ognuno legato alla sua revisione (documento_id, on delete
+restrict); nella cartella documenti della commessa (js/26) il gruppo «📐 Elaborati di progettazione» compare solo se
+ha file, senza 🗑️ e non è tra le cartelle del caricamento generico.
+3) TABELLA commesse_elaborati: id, commessa_id, codice (maiuscolo, es. TAV-01, REL-01; lettere, numeri, - . / _,
+massimo 30), titolo, revisione (0 = R0; > 0 solo con precedente_id), precedente_id, documento_id, stato
+da_consegnare | consegnato | osservazioni | approvato, consegnato_il, consegna_modo (pec, email, a_mano, portale,
+altro), consegnato_a, consegna_registrata_da_nome, osservazioni_il, osservazioni, osservazioni_registrate_da_nome,
+approvato_il, approvato_da (chi approva per il cliente), approvazione_registrata_da_nome, nota, creato_da/_nome/_il,
+aggiornato_il; unica (commessa, codice, revisione); vincolo delle date (consegna c'è se e solo se non è
+da_consegnare; osservazioni e approvazione non prima della consegna). Giro: R0 da consegnare → consegnato →
+osservazioni del cliente → nuova revisione R1 (la R0 resta nello storico) → consegnata → approvata. Solo l'ultima
+revisione di un codice va avanti; nuova revisione da consegnato o osservazioni; date non nel futuro (Europe/Rome).
+RLS: lettura titolare e segreteria (tutte), ingegnere solo delle commesse di progettazione
+(commessa_progettazione); nessun grant di scrittura (solo RPC). Registro delle azioni (trigger trg_registro_azioni,
+cancellazioni nel file -REGISTRO-CANCELLAZIONI). Matrice: 10 righe (si in lettura per titolare, informatico,
+segreteria; il resto no).
+4) RPC (security definer, ruolo con verifica_ruolo, "Entra come" incluso): progettazione_attiva() → true (il sito
+capisce che il file c'è); elenco_progettazioni() → jsonb delle commesse di progettazione non annullate con cliente,
+incarico, ingegnere, mia, conteggi delle ultime revisioni (titolare, segreteria, ingegnere); dati_progettazione(
+commessa) → commessa, elaborati (tutte le revisioni, con nome_file, storage_path, ultima), ingegneri attivi da
+scegliere (non all'ingegnere); per l'ingegnere solo commesse di progettazione (altrimenti 42501 «Commessa non
+trovata»); imposta_progettazione_commessa(commessa, progettazione, incarico_il, ingegnere_id, esclusioni) SOLO
+titolare e segreteria (incarico non nel futuro, ingegnere = utente attivo con ruolo ingegnere; ritorno a lavori solo
+senza elaborati; commessa chiusa o annullata solo il titolare); crea_elaborato(commessa, codice, titolo,
+precedente_id, storage_path, nome_file, nota) → id (R0 o nuova revisione; file facoltativo: deve esistere nel bucket,
+caricato da chi chiama); allega_file_elaborato(elaborato, storage_path, nome_file) → percorso del file vecchio (solo
+da consegnare); registra_passo_elaborato(elaborato, passo consegna | osservazioni | approvazione, data, testo, chi,
+modo); elimina_elaborato(elaborato) → percorso del file (solo da consegnare, ultima revisione). Titolare, segreteria,
+ingegnere; commessa di progettazione, non chiusa né annullata (il titolare sempre). Interne (revocate al sito):
+progettazione_controlla_commessa, progettazione_registra_file, progettazione_elaborato_json,
+progettazione_stato_testo. Per le policy: commessa_progettazione(text, solo_aperte), elaborato_file_caricabile,
+elaborato_file_visibile, elaborato_file_eliminabile.
+5) REGOLE DEI FILE nuove su storage.objects (bucket commesse-documenti, solo cartella elaborati; create solo se
+storage.objects c'è): commesse_elaborati_caricamento (insert: titolare, segreteria, ingegnere su commesse di
+progettazione aperte, il titolare anche chiuse), commesse_elaborati_lettura_ingegnere (select: ingegnere, commesse di
+progettazione), commesse_elaborati_eliminazione_ingegnere (delete: ingegnere, suoi file non registrati). Le regole di
+sql/29 restano: titolare e segreteria leggono e tolgono come sempre.
+SITO: js/164-progettazione.js (nuovo): riquadro #cmd-progettazione nella scheda della commessa (titolare e
+segreteria: «📐 Segna come progettazione», «✏️ Dati dell'incarico», elaborati con le revisioni e i bottoni dei passi),
+sezione #ing-progettazioni nel cruscotto dell'ingegnere (js/03 la chiama) con la finestra m-progettazione, finestra
+m-elaborato per i passi; segno «📐 Progettazione» nell'elenco delle commesse (js/26). Obbligatori solo come avvisi:
+file mancante alla consegna = avviso giallo e conferma; incarico senza data = avviso giallo. Senza sql/340: RPC
+progettazione_attiva 404, nessun riquadro (provato). Guide: info-ing-48, info-seg-62, info-tit-135. Il giro
+controllo → firma → consegna dei documenti finali è F21.5.
+
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup

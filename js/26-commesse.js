@@ -17,7 +17,8 @@
 // (sql/34); squadra del giorno: js/33 (sql/35); cronoprogramma e %
 // di avanzamento: js/34 (sql/36); lavori extra e riepilogo per la
 // chiusura dopo la fine lavori: js/36 (sql/38); dichiarazione di corretta
-// messa in opera: js/37.
+// messa in opera: js/37. Commessa di progettazione con elaborati,
+// revisioni R0/R1, consegne e approvazione: js/164 (sql/340).
 // =====================================================================
 
 // Cartelle dei documenti (stesso elenco del vincolo di sql/29).
@@ -28,7 +29,10 @@ const CARTELLE_DOCUMENTI_COMMESSA = [
   { id: 'cantiere',    icona: '📷', nome: 'Cantiere',                       aiuto: 'foto, report fotografici, cronoprogramma' },
   { id: 'certificati', icona: '🏅', nome: 'Certificati e schede tecniche',  aiuto: 'certificazioni dei prodotti, dichiarazioni di conformità' },
   { id: 'chiusura',    icona: '✅', nome: 'Chiusura',                       aiuto: 'dichiarazione di corretta messa in opera, collaudi, verbali' },
-  { id: 'altro',       icona: '📎', nome: 'Altro',                          aiuto: '' }
+  { id: 'altro',       icona: '📎', nome: 'Altro',                          aiuto: '' },
+  // F16.31 (sql/340): elaborati della progettazione, si caricano solo dal
+  // riquadro «📐 Progettazione» (js/164); qui si vedono se ce ne sono.
+  { id: 'elaborati',   icona: '📐', nome: 'Elaborati di progettazione',     aiuto: 'tavole e relazioni con le revisioni R0, R1...', soloDaProgettazione: true }
 ];
 
 const LIMITE_FILE_COMMESSA = 50 * 1024 * 1024; // 50 MB, come il bucket
@@ -112,6 +116,8 @@ function puoCaricareDocumentiCommessa(commessa) {
 }
 
 function puoTogliereDocumentoCommessa(commessa, documento) {
+  // F16.31: un elaborato si toglie dal riquadro Progettazione (js/164)
+  if (documento && documento.cartella === 'elaborati') return false;
   if (ROLE === 'titolare') return true;
   if (!commessaAperta(commessa)) return false;
   if (ROLE === 'segreteria') return true;
@@ -169,6 +175,8 @@ async function loadCommesse() {
   if (typeof caricaAvanzamentoCommesse === 'function') await caricaAvanzamentoCommesse();
   // Lavori extra accettati sommati all'importo (js/53, solo con sql/56).
   if (typeof caricaImportiExtraCommesse === 'function') await caricaImportiExtraCommesse(commesseElenco.map(function(c) { return c.id; }));
+  // F16.31: quali sono di progettazione (js/164, solo con sql/340)
+  if (typeof caricaCommesseProgettazione === 'function') await caricaCommesseProgettazione();
   renderEvidenzaCommesse();
   filtraCommesse();
 }
@@ -274,7 +282,7 @@ function filtraCommesse() {
       <tr${mia ? ' style="background:var(--al)"' : ''}>
         <td><b>${esc(c.codice)}</b>${mia ? ' ⭐' : ''}${conAvanzamento ? htmlAvanzamentoSottoCodice(c) : ''}</td>
         <td>${esc(c.clienti?.ragione_sociale || '—')}</td>
-        <td>${esc(c.titolo || '—')}</td>
+        <td>${esc(c.titolo || '—')}${typeof htmlSegnoProgettazione === 'function' ? htmlSegnoProgettazione(c.id) : ''}</td>
         <td>${sede ? esc(sede) : '<span style="color:var(--a)">da indicare</span>'}</td>
         <td>${badgeStatoCommessa(c.stato, c.id)}${prossimo ? `<div style="font-size:11px;color:var(--m);margin-top:2px">poi: ${esc(prossimo)}</div>` : ''}</td>
         ${conAvanzamento ? `<td>${htmlCellaAvanzamentoCommessa(c)}</td>` : ''}
@@ -359,6 +367,8 @@ async function caricaSchedaCommessa(commessaId) {
   if (typeof caricaRiepilogoLavoriExtra === 'function') await caricaRiepilogoLavoriExtra(commessa.id);
   if (typeof caricaImportiExtraCommesse === 'function') await caricaImportiExtraCommesse([commessa.id]);
   riepilogo.innerHTML = htmlRiepilogoCommessa(commessa);
+  // F16.31 (sql/340): progettazione, elaborati e consegne (js/164)
+  if (typeof caricaProgettazioneCommessa === 'function') caricaProgettazioneCommessa(commessa).catch(function(e) { console.warn('Progettazione:', e); });
   // F18.8: suggerimento del prossimo passaggio (js/107), senza aspettarlo
   caricaSuggerimentoPassoCommessa(commessa).catch(function(e) { console.warn('Suggerimento del passo:', e); });
   // F14.16: intestazione, "Cosa puoi fare", Collegati (cliente, sede,
@@ -513,6 +523,7 @@ async function caricaDocumentiCommessa(commessa) {
 
   const gruppi = CARTELLE_DOCUMENTI_COMMESSA.map(function(cartella) {
     const documenti = documentiCommessaAperta.filter(function(d) { return d.cartella === cartella.id; });
+    if (cartella.soloDaProgettazione && !documenti.length) return '';
     return `
       <div style="padding:8px 0;border-bottom:1px solid var(--bo)">
         <div style="font-size:13px;font-weight:700">${cartella.icona} ${esc(cartella.nome)} <span style="font-weight:400;color:var(--m)">(${documenti.length})</span></div>
@@ -635,7 +646,7 @@ function htmlCaricaDocumentoCommessa(commessa) {
           <label>Cartella *</label>
           <select id="cmd-doc-cartella">
             <option value="">— Scegli la cartella —</option>
-            ${CARTELLE_DOCUMENTI_COMMESSA.map(function(c) {
+            ${CARTELLE_DOCUMENTI_COMMESSA.filter(function(c) { return !c.soloDaProgettazione; }).map(function(c) {
               return `<option value="${esc(c.id)}">${c.icona} ${esc(c.nome)}</option>`;
             }).join('')}
           </select>

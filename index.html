@@ -763,6 +763,9 @@
     <!-- F12.1 — "Cosa tocca a me" (js/46) -->
     <div id="tam-ingegnere"></div>
 
+    <!-- F16.31 — progettazioni: elaborati e consegne (js/164, con sql/340; vuoto se non ce ne sono) -->
+    <div id="ing-progettazioni"></div>
+
     <button class="rap-primary" onclick="gotoPage('verifiche-tecniche')">
       <span class="ico">🔧</span>
       <span class="body">
@@ -2103,6 +2106,8 @@
   </div>
   <div class="tc on" id="cmd-tab-commessa">
     <div id="cmd-riepilogo"><div class="load">Caricamento...</div></div>
+    <!-- F16.31: progettazione, elaborati R0/R1, consegne e approvazione (js/164, con sql/340) -->
+    <div id="cmd-progettazione"></div>
     <!-- F14.15: domande sulla commessa (js/62, attive con sql/70) -->
     <div id="cmd-domande"></div>
     <!-- F8.5: fine lavori, riepilogo per la chiusura della segreteria (js/36) -->
@@ -8736,6 +8741,22 @@
       <div class="al2 w">Da decidere: <b>formazione</b> e <b>progettazione</b> sono nel catalogo delle lavorazioni ma spente e senza campi; <b>DPI e divise</b> non hanno una lavorazione. Il modello sa già calcolare le edizioni (25 partecipanti, massimo 12 per edizione → 3 edizioni), ma servono i campi della scheda: per la formazione livello del corso (1, 2, 3 del DM 2/9/2021), partecipanti, massimo per edizione, ore per edizione, prova pratica con estintori, attestati; per la progettazione m², elaborati e cosa è escluso (SCIA, CPI, asseverazioni); per i DPI articoli, persone e consegne programmate. I campi si aggiungono con l'import del catalogo da Impostazioni, poi ingegnere e Acquisti scrivono il modello.</div>
       <div class="al2 i">Finché non premi ✅ Attiva le bozze non cambiano nulla per Acquisti.</div>
 
+      <h4 id="info-tit-135">135. 📐 Progettazioni: incarico, elaborati R0/R1, consegne e approvazione</h4>
+      <p>
+        Una commessa può essere di <b>progettazione</b>: nella scheda della commessa <b>📐 Segna come progettazione</b> (lo fa anche la segreteria) con data dell'incarico, ingegnere che firma ed esclusioni (SCIA, CPI, asseverazioni: testo già scritto, modificabile). Le commesse di lavori restano come sono.
+      </p>
+      <ul>
+        <li>Riquadro <b>📐 Progettazione</b>: elaborati con le revisioni, ognuna con le sue date: consegna (e come), osservazioni del cliente, approvazione. Quando tutti gli elaborati sono approvati: «✅ Progettazione approvata dal cliente».</li>
+        <li>L'ingegnere lavora dal suo cruscotto (sezione 📐 Progettazioni): crea R0 e revisioni, allega i file, registra osservazioni. Non vede il resto della commessa.</li>
+        <li>I file stanno nella cartella documenti della commessa, «📐 Elaborati di progettazione»: lì si aprono, si tolgono solo dal riquadro (elaborati non ancora consegnati).</li>
+        <li>Su una commessa chiusa gli elaborati li cambi solo tu.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Commessa 2026-001: incarico del 25/11. TAV-01 R0 consegnata il 30/11, osservazioni del cliente il 5/12, R1 consegnata il 10/12 e approvata il 13/12. Nel riquadro vedi la R1 «Approvato dal cliente» e sotto la R0 con le osservazioni.
+      </div>
+      <div class="al2 i">Il giro controllo → firma dell'ingegnere → consegna dei documenti finali è un lavoro successivo. Fino all'aggiornamento del database il riquadro non compare.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -9616,6 +9637,22 @@
         Commessa di porte REI: nell'elenco vedi «📄 Documentazione: Dichiarazione di corretta posa in opera · Porte e portoni REI». A fine lavori controlli che la dichiarazione sia nel faldone.
       </div>
       <div class="al2 i">Fino all'aggiornamento del database il bottone non compare.</div>
+
+      <h4 id="info-seg-62">62. 📐 Commessa di progettazione: incarico, consegne degli elaborati</h4>
+      <p>
+        Se la commessa è un incarico di <b>progettazione</b> (tavole, relazione tecnica antincendio) e non di lavori: nella scheda della commessa premi <b>📐 Segna come progettazione</b>. Scrivi la <b>data dell'incarico</b>, l'<b>ingegnere che firma</b> e controlla il testo di cosa è <b>escluso</b> (già scritto: SCIA, CPI, asseverazioni e certificazioni, diritti dei Vigili del Fuoco).
+      </p>
+      <ul>
+        <li>Nel riquadro <b>📐 Progettazione</b> vedi gli elaborati con le revisioni (R0, R1...). Nell'elenco delle commesse sotto il lavoro c'è «📐 Progettazione».</li>
+        <li>Quando mandi un elaborato al cliente: <b>📤 Registra consegna</b> con la data e il modo (PEC, email, a mano, portale).</li>
+        <li>Quando il cliente risponde: <b>💬 Osservazioni del cliente</b> (poi l'ingegnere fa la R1) oppure <b>✅ Approvato dal cliente</b> con chi approva.</li>
+        <li>Dati sbagliati: <b>✏️ Dati dell'incarico</b>. Segnata per sbaglio e senza elaborati: <b>↩️ Torna commessa di lavori</b>.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Incarico del 25/11 per la progettazione antincendio di un capannone. Il 30/11 mandi la TAV-01 R0 per PEC all'ufficio tecnico del cliente: <b>📤 Registra consegna</b>, data 30/11, PEC. Il 13/12 arriva l'email di approvazione della R1: <b>✅ Approvato dal cliente</b>, data 13/12.
+      </div>
+      <div class="al2 w">Manca la data dell'incarico? Il riquadro lo segnala in giallo: le date delle consegne si contano da lì.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -10815,6 +10852,23 @@
         Estintori in sostituzione: 6 esistenti, 6 da installare, cartellonistica Sì, smaltimento Sì → 6 portatili, ritiro e smaltimento di 6, posa di 6. Con «Sì, da sostituire» in più 6 cartelli e la rimozione di 6 cartelli vecchi. Manutenzione → nessuna riga.
       </div>
       <div class="al2 w">Formazione, progettazione e DPI non hanno ancora campi nella scheda: il modello non si può scrivere. Le edizioni di un corso si calcoleranno con <code>partecipanti / max_per_edizione</code> e arrotondamento «All'intero superiore» (25 e 12 → 3), appena il titolare aggiunge i campi.</div>
+
+      <h4 id="info-ing-48">48. 📐 Progettazioni: elaborati R0, R1, consegne e approvazione</h4>
+      <p>
+        Quando titolare o segreteria segnano una commessa come <b>progettazione</b>, nel tuo cruscotto compare la sezione <b>📐 Progettazioni</b> (⭐ = quelle in cui sei tu l'ingegnere che firma). <b>Apri</b> mostra incarico, esclusioni ed elaborati: tu non apri la commessa intera, solo la progettazione.
+      </p>
+      <ul>
+        <li><b>➕ Nuovo elaborato (R0)</b>: codice (es. TAV-01, REL-01), titolo e il file (PDF, DWG; si può allegare anche dopo con <b>📎 Allega file</b>). Il file va nella cartella documenti della commessa, «Elaborati di progettazione».</li>
+        <li>Dopo la consegna al cliente: <b>📤 Registra consegna</b> (data, PEC, email, a mano...). Di solito la registra la segreteria che la manda.</li>
+        <li>Il cliente risponde: <b>💬 Osservazioni del cliente</b> (data e cosa chiede) oppure <b>✅ Approvato dal cliente</b>.</li>
+        <li>Con le osservazioni: <b>📝 Nuova revisione R1</b> con il file corretto; la R0 resta nello storico con le sue date.</li>
+        <li><b>🗑️</b> toglie solo un elaborato non ancora consegnato.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        TAV-01 R0 consegnata per PEC il 30/11; il 5/12 il cliente chiede di spostare la porta REI 120 del compartimento C2: <b>💬 Osservazioni del cliente</b>, poi <b>📝 Nuova revisione R1</b> con la tavola corretta. R1 consegnata a mano il 10/12, approvata il 13/12: la progettazione risulta «✅ Approvata dal cliente».
+      </div>
+      <div class="al2 i">Le date non possono essere nel futuro, e osservazioni e approvazione non prima della consegna. La firma digitale e il giro controllo → firma → consegna dei documenti finali arrivano più avanti.</div>
 
 <h4>Checklist veloce prima di chiudere la giornata</h4>
 
@@ -12585,6 +12639,28 @@
 </div>
 
 <!-- F20.10 — FERMI DEL CANTIERE (js/100, solo con sql/178) -->
+<!-- F16.31: progettazione aperta dal cruscotto dell'ingegnere (js/164) -->
+<div class="mbg" id="m-progettazione">
+  <div class="modal" style="max-width:760px">
+    <button class="x" onclick="closeM('m-progettazione')">×</button>
+    <h3 id="mpr-titolo">📐 Progettazione</h3>
+    <div id="mpr-sottotitolo" style="font-size:12px;color:var(--m);margin-bottom:8px"></div>
+    <div id="mpr-corpo"></div>
+    <div class="ma"><button class="btn" onclick="closeM('m-progettazione')">Chiudi</button></div>
+  </div>
+</div>
+<!-- F16.31: elaborato (nuovo, revisione, file, consegna, osservazioni, approvazione) e dati dell'incarico (js/164) -->
+<div class="mbg" id="m-elaborato">
+  <div class="modal" style="max-width:560px">
+    <button class="x" onclick="closeM('m-elaborato')">×</button>
+    <h3 id="mel-titolo">📐 Elaborato</h3>
+    <div id="mel-corpo"></div>
+    <div class="ma">
+      <button class="btn" onclick="closeM('m-elaborato')">Annulla</button>
+      <button class="btn p" id="mel-salva" onclick="salvaFormElaborato()">💾 Salva</button>
+    </div>
+  </div>
+</div>
 <div class="mbg" id="m-fermo-cantiere">
   <div class="modal" style="max-width:460px">
     <button class="x" onclick="closeM('m-fermo-cantiere')">×</button>
@@ -15087,6 +15163,7 @@
 <script defer src="js/161-lavorazione-senza-modello.js?v=202612151436"></script>
 <script defer src="js/162-voce-fuori-modello.js?v=202612151436"></script>
 <script defer src="js/163-editor-modelli.js?v=202612151436"></script>
+<script defer src="js/164-progettazione.js?v=202612151436"></script>
 <script defer src="js/19-init.js?v=202612151436"></script>
 
 

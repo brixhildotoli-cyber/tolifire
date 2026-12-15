@@ -951,3 +951,10 @@ titolare; regola del nome della dichiarazione (basta il PDF generato o
 serve la copia firmata?); extra compresi o fatturati a parte come
 predefinito; il contabile deve registrare la fattura finale (oggi non
 legge le commesse)?
+
+Commessa di progettazione (F16.31, sql/340 DA ESEGUIRE, js/164): titolare o segreteria segnano la commessa come
+progettazione (commesse.tipo, data dell'incarico, ingegnere che firma, esclusioni SCIA/CPI/asseverazioni). Gli
+elaborati (commesse_elaborati) hanno le revisioni R0, R1...: consegna (data e modo) → osservazioni del cliente →
+nuova revisione → consegna → approvazione, con le date. L'ingegnere lavora dal suo cruscotto (non apre la commessa).
+Stati e passaggi della commessa (sql/28) NON cambiano per il tipo; il giro controllo → firma → consegna dei documenti
+finali è F21.5. Dettagli in docs/database.md, "Dopo sql/340".
