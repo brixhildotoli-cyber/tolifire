@@ -3825,6 +3825,23 @@
         <li>Se un attraversamento è in un'altra zona, togli la spunta <b>«Zona: come sopra»</b> e scrivi piano, locale ed elemento della riga.</li>
       </ul>
       <div class="al2 i">Nessun campo nuovo è obbligatorio: compila quello che sai.</div>
+
+      <h4 id="info-rap-62">62. 📑 Condizioni del cliente: anticipo, ente pubblico, CIG</h4>
+      <p>
+        Nella finestra del cliente (<b>✏️ Modifica</b>, scheda <b>Fatturazione</b>) scegli il <b>Tipo di cliente</b> e l'<b>Anticipo di solito</b> (50%, un'altra percentuale, nessuno: contratto o SAL). Quando premi <b>✅ Accettato dal cliente</b> e Acquisti non ha indicato l'anticipo, la finestra propone quello del cliente.
+      </p>
+      <ul>
+        <li><b>Ente pubblico</b>: l'anticipo proposto è «No, senza anticipo». Nel riquadro <b>📑 Condizioni del cliente</b> scrivi il <b>CIG</b> (10 caratteri), il <b>CUP</b> se c'è, gli estremi della <b>determina od ordine MePA</b> (il documento è l'allegato) e spunta <b>tracciabilità</b> (L. 136/2010) e <b>DURC</b> quando sono fatti.</li>
+        <li><b>Impresa appaltatrice</b> (noi subappaltatori): spunta <b>lavoro pubblico</b> e <b>autorizzazione al subappalto</b> e scrivi la <b>ritenuta a garanzia</b>.</li>
+        <li>Se manca qualcosa (CIG dell'ente pubblico, P.IVA o codice fiscale, codice SDI o PEC, DURC, tracciabilità, autorizzazione al subappalto) compare un avviso giallo e alla conferma la domanda <b>Accettare lo stesso?</b>: puoi andare avanti e completare dopo.</li>
+        <li><b>Esente dall'anticipo</b> e <b>cliente affidabile</b> li decide il titolare; il <b>reverse charge</b> segreteria e titolare. Tu li vedi nella scheda del cliente.</li>
+        <li>In rosso <b>🚫 Niente contatto commerciale diretto</b>: il contratto con chi paga vieta di proporre lavori direttamente a quella sede.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Cliente con «Anticipo di solito: 30%». Il preventivo n. 210 è accettato: in <b>Il cliente paga un anticipo prima dei lavori?</b> trovi già «Sì», 30%. Per il Comune di Pisa senza CIG compare «ente pubblico senza CIG»: premi <b>✅ Conferma accettazione</b>, rispondi OK alla domanda e il CIG lo aggiungi quando arriva.
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database la finestra resta com'era.</div>
       </div>
 
       <h4>Regole pratiche</h4>
@@ -8790,6 +8807,21 @@
       </div>
       <div class="al2 w">Da confermare con te: la maggiorazione vale sulla sola manodopera (non sui materiali) e la base è la manodopera scritta nel preventivo quando si genera. Senza l'aggiornamento del database non cambia nulla.</div>
 
+      <h4 id="info-tit-137">137. 📑 Condizioni contrattuali del cliente: esenzione, affidabile, reverse charge</h4>
+      <p>
+        Nella finestra del cliente (<b>✏️ Modifica</b>, scheda <b>Fatturazione</b>), riquadro <b>📑 Condizioni contrattuali</b>: tipo di cliente, anticipo di solito, codice IPA, ritenuta a garanzia, e le spunte che puoi cambiare <b>solo tu</b>: <b>Esente dall'anticipo</b> e <b>✅ Cliente affidabile</b> (la segreteria lo propone con «Proposto come cliente affidabile»). Il database scrive chi e quando; gli altri ruoli sono rifiutati anche da console.
+      </p>
+      <ul>
+        <li><b>Reverse charge</b> (decisione E5): tu e la segreteria, con la natura N6.3 (subappalto edile) o N6.7 (comparto edile). Le bozze nuove partono con quella natura (IVA 0, dicitura dell'inversione contabile e art. 17 c. 6 nel PDF), le fatture d'anticipo e finale hanno righe N6 e rate senza IVA. Mai insieme allo split payment.</li>
+        <li>Nella finestra <b>✅ Accettato dal cliente</b> l'anticipo proposto viene dal cliente (ente pubblico o esente: senza anticipo) e ci sono CIG, CUP, determina/MePA, tracciabilità, DURC; per l'impresa appaltatrice lavoro pubblico, autorizzazione al subappalto e ritenuta a garanzia. Quello che manca è solo un avviso con conferma, mai un blocco.</li>
+        <li>Sotto ogni sede del cliente: <b>🧾 Committente di fatturazione</b> e il divieto di contatto commerciale diretto.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        La segreteria propone affidabile la ditta Rossi (due commesse pagate puntuali): apri il cliente, <b>✏️ Modifica</b>, scheda Fatturazione, spunta <b>✅ Cliente affidabile</b> e salva. Nella scheda si legge «approvato da» con il tuo nome.
+      </div>
+      <div class="al2 w">Da decidere con te: il testo delle condizioni nel PDF del preventivo resta quello scritto da Acquisti (non si compila dal cliente) e il cliente affidabile per ora non cambia nessun passaggio. Senza l'aggiornamento del database non cambia nulla.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -9686,6 +9718,23 @@
         Incarico del 25/11 per la progettazione antincendio di un capannone. Il 30/11 mandi la TAV-01 R0 per PEC all'ufficio tecnico del cliente: <b>📤 Registra consegna</b>, data 30/11, PEC. Il 13/12 arriva l'email di approvazione della R1: <b>✅ Approvato dal cliente</b>, data 13/12.
       </div>
       <div class="al2 w">Manca la data dell'incarico? Il riquadro lo segnala in giallo: le date delle consegne si contano da lì.</div>
+
+      <h4 id="info-seg-63">63. 📑 Condizioni contrattuali del cliente e reverse charge</h4>
+      <p>
+        Nella finestra del cliente (<b>✏️ Modifica</b>, scheda <b>Fatturazione</b>) c'è il riquadro <b>📑 Condizioni contrattuali</b>: <b>Tipo di cliente</b> (privato, azienda, impresa appaltatrice, ente pubblico), <b>Anticipo di solito</b> (50%, un'altra percentuale, nessuno: contratto o SAL), il <b>codice IPA</b> per l'ente pubblico e la <b>ritenuta a garanzia</b> per l'impresa appaltatrice.
+      </p>
+      <ul>
+        <li><b>Proposto come cliente affidabile</b>: spuntalo quando il cliente ha almeno una commessa chiusa e pagata senza insoluti. Il titolare lo approva (<b>✅ Cliente affidabile</b>).</li>
+        <li><b>Esente dall'anticipo</b>: lo mette solo il titolare; tu lo vedi spento.</li>
+        <li><b>Reverse charge</b> (inversione contabile): spunta e scegli la natura, per l'edilizia <b>N6.3</b> (subappalto nel settore edile) o <b>N6.7</b> (prestazioni del comparto edile). Le bozze nuove del cliente partono già con quella natura in <b>🧾 Dati fiscali › IVA delle righe</b>: IVA 0, nel PDF la dicitura dell'inversione contabile con l'art. 17 c. 6. Le fatture d'anticipo e finale hanno rate senza IVA.</li>
+        <li>Reverse charge e <b>split payment</b> non vanno insieme: con il reverse charge la spunta dello split si spegne.</li>
+        <li>Nella scheda del cliente, sotto ogni sede, <b>🧾 Committente di fatturazione</b>: nei contratti di manutenzione chi paga (un altro cliente) e se il contratto vieta il contatto commerciale diretto con la sede servita (si vede in rosso).</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Impresa edile che ci subappalta la posa delle porte REI: tipo <b>Impresa appaltatrice</b>, ritenuta a garanzia 5%, <b>Reverse charge</b> con <b>N6.7</b>. La bozza della scheda di lavoro esce con «N6.7 inversione contabile: senza IVA» e la rata è uguale all'imponibile.
+      </div>
+      <div class="al2 w">Il reverse charge lo decide il commercialista in base al contratto: nel dubbio chiedi prima di spuntarlo. Fino all'aggiornamento del database il riquadro non compare.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -15198,6 +15247,7 @@
 <script defer src="js/163-editor-modelli.js?v=202612151725"></script>
 <script defer src="js/164-progettazione.js?v=202612151725"></script>
 <script defer src="js/165-casi-modelli.js?v=202612151725"></script>
+<script defer src="js/166-condizioni-cliente.js?v=202612151725"></script>
 <script defer src="js/19-init.js?v=202612151725"></script>
 
 

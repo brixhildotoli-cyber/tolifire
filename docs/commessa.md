@@ -966,3 +966,13 @@ preventivi_voci.fornito_dal_cliente, condizioni con la DoP del cliente e la gara
 subappaltatore) e le maggiorazioni urgenza, notturno, festivo dalle Regole (sql/96). Nella commessa le voci fornite
 dal cliente si riportano nel materiale del cliente (sql/146) con «📥 Segna dal preventivo». Solo avvisi, nessun
 blocco. Dettagli in docs/database.md, "Dopo sql/341".
+
+Condizioni contrattuali del cliente (F16.39, sql/342 DA ESEGUIRE, js/166): nel cliente tipo (privato, azienda,
+impresa appaltatrice, ente pubblico), anticipo di solito (50%, altra %, nessuno: contratto o SAL), esente
+dall'anticipo (solo titolare), cliente affidabile (proposto dalla segreteria, approvato dal titolare), codice IPA,
+ritenuta a garanzia, reverse charge N6.x (segreteria e titolare). Passaggio «esito del cliente»: la finestra
+«Accettato dal cliente» propone l'anticipo del cliente e raccoglie CIG, CUP, determina/MePA, tracciabilità L.
+136/2010, DURC, autorizzazione al subappalto; quello che manca è un avviso giallo con conferma, mai un blocco.
+Fatture del cliente in reverse charge: bozza nuova con la natura proposta, fattura d'anticipo e finale con righe
+N6.x e rate senza IVA. Sedi: committente di fatturazione e divieto di contatto diretto (contratti di
+manutenzione). Dettagli in docs/database.md, "Dopo sql/342".

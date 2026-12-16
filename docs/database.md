@@ -18,6 +18,10 @@ calendario_personale, impostazioni, utenti
 km_fonte, km_link, km_calcolato_il, km_verificato_da/_nome/_il, sede_provvisoria, zona_giro, accesso_* e
 spese_accesso_euro calcolata; si scrivono solo con la RPC salva_dati_sede; RPC sedi_da_verificare; vedi
 "Dopo sql/124")
+(clienti, sedi_cliente: dopo sql/342, F16.39, DA ESEGUIRE, clienti con tipo_cliente, anticipo_default_tipo/
+valore, esente_anticipo (solo titolare), affidabile_proposto/affidabile (approva solo il titolare), codice_ipa,
+ritenuta_garanzia_pct, reverse_charge e natura_reverse_charge (segreteria e titolare, mai con lo split); sedi con
+committente_fatturazione_id e divieto_contatto_diretto; vedi "Dopo sql/342")
 (clienti_periodicita: dopo sql/118, F16.40, DA ESEGUIRE, anche tipo_contratto, valore_annuo e
 documento_firmato_path; RPC fascia_cliente; vedi "Dopo sql/118")
 prezzi_contratto (dopo sql/119, F16.41, DA ESEGUIRE: prezzi bloccati del contratto, una riga per voce
@@ -39,7 +43,9 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
   voce_fuori_modello_vista: voce fuori modello con motivo facoltativo e «vista» di ingegnere o titolare, solo
   avviso; vedi "Dopo sql/322") (dopo sql/341, F16.32, DA ESEGUIRE: preventivi_voci.fornito_dal_cliente,
   preventivi.caso_modello e maggiorazioni_modello: casi dell'offerta nella generazione dai modelli; vedi
-  "Dopo sql/341")
+  "Dopo sql/341") (dopo sql/342, F16.39, DA ESEGUIRE: preventivi.cig, cup, determina_estremi, tracciabilita_ok,
+  durc_ok, lavoro_pubblico, subappalto_autorizzato, ritenuta_garanzia_pct, scritti con la RPC
+  salva_condizioni_preventivo; vedi "Dopo sql/342")
 - voci_obbligatorie, voci_obbligatorie_escluse (dopo sql/317, F16.16, DA ESEGUIRE: regole del titolare delle
   voci che non devono mancare nel preventivo e voci tolte dal titolare su un preventivo con il motivo; solo avvisi
   nel sito; vedi "Dopo sql/317")
@@ -5917,6 +5923,62 @@ ingegnere, Acquisti), nelle modifiche non salvate. Commessa (js/109): nel riquad
 fornite dal cliente non ancora segnate con «📥 Segna dal preventivo» (segna_materiale_cliente; all'arrivo la DoP come
 oggi). Senza sql/341: RPC casi_modelli_attivi 404, nessuna scelta né colonna scritta, finestra identica (provato).
 Guide: info-com-81, info-tit-136.
+
+Dopo sql/342 (F16.39 condizioni contrattuali del cliente; il piano riservava sql/117, numero cambiato da Erika: F16
+dal 340; decisione E5 di Toli sul reverse charge; DA ESEGUIRE: preparato e provato il 16/12 su una copia del
+database locale con sql/308 (PROVA «PROVA sql/342 OK», test/condizioni-cliente.spec.js con e senza il file,
+test fatturazione-segreteria con il file su una copia; ROLLBACK con schema identico); in produzione DOPO sql/308,
+24, 67, 71, 161 (si ferma da solo se mancano), dopo il backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI:
+sql/342"; il file NON ha drop né cancellazioni; CONTROLLO in fondo (atteso colonne_clienti 16, colonne_preventivi
+8, colonne_sedi 2, funzioni 4, trigger 3, per_login 2, interne_negate true, segni/preventivi/sedi usati 0; md5 dei
+totali delle fatture uguale prima e dopo). Il ROLLBACK ha drop (lo esegue Erika dall'editor) e si ferma se i campi
+nuovi sono già usati (toli.rollback_342 = 'forza' per toglierli lo stesso).
+NESSUNA TABELLA NUOVA: MATRICE INVARIATA, nessun -REGISTRO-CANCELLAZIONI. Registro delle azioni: clienti con
+trg_registro_clienti_condizioni (update delle colonne nuove); preventivi già con trg_registro_azioni.
+1) clienti: tipo_cliente (privato | azienda | impresa_appaltatrice | ente_pubblico), anticipo_default_tipo
+(percentuale con anticipo_default_valore 0-100 | nessuno = contratto o SAL), esente_anticipo (+ _da, _da_nome,
+_il), affidabile_proposto, affidabile (+ affidabile_approvato_da, _da_nome, _il), codice_ipa, ritenuta_garanzia_pct,
+reverse_charge, natura_reverse_charge (N6.1-N6.9). CHECK: reverse charge con la natura, reverse charge e
+split_payment mai insieme (clienti_reverse_split_check). Trigger trg_clienti_condizioni (before insert or update,
+funzione clienti_condizioni_contrattuali): esente_anticipo e affidabile solo il titolare, affidabile_proposto,
+reverse_charge e natura solo segreteria e titolare (ruolo_corrente, «Entra come» compreso; altri 42501; editor
+libero); chi e quando li scrive solo il trigger (non falsificabili dal sito). Le altre colonne: chi già modifica
+il cliente (RLS di oggi: titolare, segreteria, commerciale, rappresentante sui suoi).
+2) Fatture: natura N6.x per riga, dicitura «inversione contabile» con la norma (art. 17 c. 6 lett. a e a-ter fino
+al 31/12/2026, poi D.Lgs. 10/2026 art. 64), divieto N6 + split nella bozza e nota di credito ferma per le N6 c'erano
+già (sql/308). Nuovo solo il trigger trg_fatture_righe_reverse_charge (before insert su fatture_righe, funzione
+fatture_righe_reverse_charge): con l'interruttore toli.fatture_rpc acceso (fattura d'anticipo e finale di sql/46,
+vendita da DDT di sql/133), fattura in bozza, non nota di credito, senza split e cliente in reverse charge → riga
+senza natura = natura del cliente (IVA 0, totale e rate senza IVA). Le righe di salva_bozza_fattura (interruttore
+spento) restano come le sceglie chi fattura (il sito propone la natura del cliente nella bozza nuova). Riga N6.x in
+una fattura con lo split: 22023 sempre. NESSUNA FUNZIONE DELLE FATTURE RIDEFINITA (salva_bozza_fattura,
+emetti_nota_credito, emetti_nota_credito_parziale, emissione_fattura_interna restano di sql/308 e 59).
+3) preventivi: cig (10 caratteri), cup (15), determina_estremi, tracciabilita_ok, durc_ok, lavoro_pubblico,
+subappalto_autorizzato, ritenuta_garanzia_pct. RPC salva_condizioni_preventivo(preventivo, dati jsonb) (security
+definer, search_path public come sql/46 perché i trigger di preventivi chiamano get_user_role senza schema):
+titolare, segreteria, commerciale, rappresentante del preventivo o del cliente o seguito dal capo (sql/161); anche
+dopo l'esito; CIG e CUP ripuliti (maiuscole, senza spazi). accetta_preventivo NON cambia: «obbligatori» = solo avvisi
+nel sito (decisione di Erika del 03/12).
+4) sedi_cliente: committente_fatturazione_id (cliente che paga il servizio della sede, diverso dal cliente della
+sede, on delete set null) e divieto_contatto_diretto. Scrive chi già modifica le sedi (RLS di oggi).
+5) RPC condizioni_contrattuali_attive() -> true. anon no.
+SITO: js/166-condizioni-cliente.js (nuovo, dopo js/165). Finestra del cliente (scheda Fatturazione): riquadro
+«📑 Condizioni contrattuali» (tipo, anticipo di solito, codice IPA, ritenuta a garanzia; esente e affidabile accesi
+solo per il titolare, proposto per segreteria e titolare; reverse charge con la natura solo segreteria e titolare:
+spegne la spunta split payment). Scheda del cliente: riquadro delle condizioni, avviso rosso «Niente contatto
+commerciale diretto», «🧾 Committente di fatturazione» sotto ogni sede (finestra m-committente-sede). «Accettato
+dal cliente» (js/18h): anticipo proposto dal cliente se Acquisti non l'ha indicato (ente pubblico, esente o nessuno
+= No; percentuale = Sì con la %), riquadro «📑 Condizioni del cliente» con CIG, CUP, determina/MePA, tracciabilità,
+DURC (ente pubblico o dati già scritti) e per l'impresa appaltatrice lavoro pubblico, subappalto autorizzato,
+ritenuta a garanzia; avvisi gialli (CIG dell'ente, P.IVA o C.F., SDI o PEC, DURC, tracciabilità, subappalto) e alla
+conferma «Accettare lo stesso?»; i dati con salva_condizioni_preventivo prima di accetta_preventivo. Fatture: bozza
+nuova del cliente in reverse charge con la natura già scelta in «IVA delle righe» (js/132), spunta split spenta con
+l'inversione; emissione d'anticipo e finale (js/44) con totale e rate senza IVA e avviso. PDF: dicitura di js/132
+(sql/308), invariata. Senza sql/342: RPC condizioni_contrattuali_attive 404, nessun riquadro (provato).
+NON FATTO (da decidere con Toli/Erika): condizioni del cliente stampate da sole in condizioni_pagamento del PDF del
+preventivo (resta il testo di Acquisti) e proposta dell'anticipo nell'editor di Acquisti (flusso di Acquisti
+invariato); «cliente affidabile» senza effetti sui passaggi; SAL dell'appaltatore; export Aruba (F23.6/CA.10, la
+natura N6.x è già per riga). Guide: info-seg-63, info-rap-62, info-tit-137.
 
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
