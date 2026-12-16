@@ -925,6 +925,65 @@ salvate. Domande aperte per Toli: il capo tecnico può generarla
 (RUOLI_DICHIARAZIONE_POSA)? testo e riferimenti normativi; nome fisso del
 responsabile tecnico; per la SCIA ai VV.F. serve comunque la modulistica ufficiale (es. DICH.PROD, PIN 2.3): questo PDF è la dichiarazione dell'impresa da allegare.
 
+Modelli PDF corretta posa e DiCo (F21.2, js/37 con js/00 e js/169; sito SENZA SQL
+per segreteria e titolare; sql/346 DA ESEGUIRE solo per l'ingegnere e per i testi
+della DiCo in Impostazioni; vedi docs/database.md "Dopo sql/346"). Regola: quello
+che manca è un avviso giallo nella finestra o un «manca» nel PDF, MAI un blocco.
+1. Corretta messa in opera (stessa finestra, stessi bottoni): in più la sezione
+   «📍 Posizioni posate» (spunte) e nel PDF la tabella POSIZIONI POSATE IN OPERA,
+   una riga per P-xx non tolta: ubicazione, lavorazione, misura (reale dalla
+   differenza di misura di sql/176, se c'è, con quella del rilievo; altrimenti del
+   rilievo), classe con la fonte (campi rei/classe del rilievo della posizione →
+   scheda di rilievo → descrizione del prodotto ordinato), prodotto con
+   matricola o lotto e DoP (righe d'ordine con posizione_codice, sql/145 e 171),
+   posa (data dell'ultimo punto segnato, posatori = chi ha segnato i punti,
+   checklist N/M, numero di foto), differenze e «non fotografabile» con il motivo,
+   «manca: …» (misura, classe, prodotto, matricola o lotto, DoP, checklist,
+   posatore). ALLEGATO FOTOGRAFICO in fondo: le foto dei punti della checklist
+   (bucket commesse-documenti, link firmati, ridotte a 900 px JPEG, 3 per riga
+   con didascalia P-xx, ubicazione, punto, data); una foto illeggibile si conta e
+   non ferma il PDF. Stampati anche: «Rev. N del gg/mm/aaaa» (N = dichiarazioni
+   già salvate in Chiusura + 1) in testa e in ogni piè di pagina, luogo (città
+   della sede dell'impresa, LUOGO_FIRMA_DICHIARAZIONI) e data accanto alla firma,
+   la nota sulla SCIA (TESTO_NOTA_SCIA). Fonti lette con le RPC di sempre
+   (posizioni_cantiere_commessa, checklist_posa_commessa) e le tabelle che
+   segreteria e titolare leggono già; ognuna è facoltativa (senza sql/171 o 174
+   il PDF è come prima).
+2. DiCo D.M. 37/08 (secondo modello, motore unico js/00, codice 'dico_37_08'):
+   «⚡ Prepara la DiCo» nel riquadro della dichiarazione (titolare, segreteria),
+   stessa finestra con #dmo-dico: impianto (dalle schede rilevazione_incendi e
+   impianti_spegnimento, IMPIANTI_DICO), «inteso come» (nuovo impianto,
+   trasformazione, ampliamento, manutenzione straordinaria, altro), uso
+   dell'edificio (industriale, civile, commercio, altri usi), norma tecnica (UNI ed
+   EN lette dalle descrizioni), progettista, dichiarazioni precedenti
+   («Nessuna»), dichiarante (proposto dal datore di lavoro di Figure della
+   sicurezza), responsabile tecnico (firmatario abilitato
+   «dichiarazione_conformita» di sql/345, come la posa). Allegati obbligatori
+   (ALLEGATI_DICO) cercati per nome negli allegati del progetto e nei documenti
+   della commessa (progetto, schema), certificato dei requisiti dai documenti
+   dell'impresa (abilitazione_dm37, poi visura_camerale, sql/159); relazione dei
+   materiali = Allegato A (prodotti spuntati e posizioni delle lavorazioni con la
+   DiCo; le porte partono non spuntate). PDF: Impresa installatrice, Impianto con
+   le caselle [X], DICHIARA, In particolare, Allegati obbligatori e facoltativi
+   (certificati spuntati), DECLINA, nota SCIA, luogo e data, firme del
+   responsabile tecnico e del dichiarante, Allegato A; revisione del modello
+   (modelli_pdf) e del documento stampate. Salvataggio in Chiusura con
+   PREFISSO_FILE_DICO «DiCo_37-08_<codice>_<cliente>.pdf» (lo riconosce js/89
+   Documenti finali). Approvazione e firma di F19.13 NON per la DiCo
+   (documenti_firme.tipo ammette solo pos e dichiarazione_posa: serve SQL).
+3. Ingegnere (con sql/346): pagina «📜 Certificati», riquadro «📄 Dichiarazioni
+   di fine lavori» con le commesse in fine lavori o chiuse, «📄 Corretta posa» e
+   «⚡ DiCo» (verde quello che serve dal catalogo); stessa finestra in sola
+   lettura dei dati (RPC dichiarazioni_dati_commessa, senza prezzi), solo
+   «⬇️ Solo scarica»; foto elencate per nome.
+TESTI DA VERIFICARE (consulente o Toli; «in sospeso, Erika controlla»): TESTI_DICO
+e TESTO_NOTA_SCIA in testa a js/37 (uguali al modello di sql/346), elenco e
+nomi degli allegati obbligatori, caselle di «inteso come» e uso dell'edificio,
+riferimento al D.M. 22 gennaio 2008, n. 37 (nessun articolo citato), luogo
+accanto alla firma. Per la SCIA ai VV.F. la modulistica ufficiale (DICH.PROD,
+PIN 2.3) NON si riproduce: lo dicono il PDF e le guide. Guide info-tit-141,
+info-seg-64, info-ing-49. Test test/dichiarazioni-pdf.spec.js.
+
 Fattura finale e chiusura della commessa (F9.2, js/38-fattura-finale-
 commessa.js; sql/39-fattura-finale-chiusura eseguito il 28/10, richiede 25, 26,
 28 e 29, tutti in produzione; 38 facoltativo, letto con to_regclass +

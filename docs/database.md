@@ -6149,6 +6149,34 @@ Test test/firmatari-abilitati.spec.js (titolare, informatico, segreteria, tecnic
 Guide info-tit-140 e info-seg-13. ROLLBACK: 345-...-ROLLBACK.sql (editor: drop; i firmatari registrati si perdono,
 anteprima nel file).
 
+Dopo sql/346 (F21.2 modelli PDF corretta posa e DiCo: lettura per l'ingegnere e testi del modello della DiCo; DA
+ESEGUIRE: preparato e provato il 16/12 su una copia del database locale con sql/345 (346-...-PROVA.sql come
+supabase_admin: «PROVA sql/346 OK»; ROLLBACK e riesecuzione provati; test/dichiarazioni-pdf.spec.js TUTTO OK con e
+senza il file); in produzione dopo il backup (sql/BACKUP.md), l'ANTEPRIMA (gia_eseguito false, prerequisiti true,
+modello_dico 0) e "CONFERMATO DA TOLI: sql/346"; il file NON ha drop né cancellazioni (va bene il server MCP); niente
+-REGISTRO-CANCELLAZIONI (nessuna tabella nuova); CONTROLLO in fondo (atteso funzioni 3, anon false, attivo true,
+modello_dico 1, revisione 1); richiede 07, 28, 29, 33, 34, 145, 171 (si ferma senza); 98, 159, 174, 176, 345 facoltativi
+(le parti mancanti si saltano). NESSUNA TABELLA NUOVA, nessuna regola RLS cambiata, matrice dei permessi invariata.
+RPC (security definer, verifica_ruolo('titolare', 'segreteria', 'ingegnere'): gli altri ruoli 42501 anche da console;
+anon nessun permesso): dichiarazioni_ingegnere_attive() (true = il file c'è), dichiarazioni_commesse_elenco()
+(commesse in fine_lavori o chiusa con codice, titolo, cliente, stato, data di fine lavori e documenti finali che
+servono dal catalogo, corretta_posa e dico_37_08), dichiarazioni_dati_commessa(commessa) (solo con la commessa in
+fine_lavori o chiusa, 22023 altrimenti; SENZA PREZZI: commessa, cliente, sede, progetto, nomi degli allegati del
+progetto, schede di rilievo con i dati, voci del preventivo accettato senza prezzo, ordini con le righe (lotto,
+posizione_codice, dop_documento_id, senza prezzo), posizioni_cantiere_dati di sql/171, posa_dati di sql/174,
+differenze di sql/176, nomi dei documenti della commessa, firmatari abilitati di sql/345 (null senza il file: il
+sito non propone nomi), documenti dell'impresa abilitazione_dm37 e visura_camerale di sql/159). L'ingegnere NON legge
+le commesse direttamente (RLS invariata) e non apre i file: le foto della checklist nel suo PDF sono elencate per
+nome. Modello 'dico_37_08' in modelli_pdf (sql/98), se non c'è: testi impresa_settore, impresa_registro (vuoto: lo
+scrive il titolare), impresa_albo, dichiara, declina, nota_scia = TESTI_DICO di js/37, DA VERIFICARE con il
+consulente o con Toli; dopo un ROLLBACK la riga resta non attiva e la riesecuzione la rimette attiva. Sito: js/37
+(caricaDichiarazioniIngegnere, apriDichiarazioneIngegnere: riquadro #ing-dichiarazioni nella pagina «📜
+Certificati», avvolge loadCertificatiIngegnere di js/18d), js/169 (propostaFirmatarioDaRighe). Senza sql/346:
+l'ingegnere non vede il riquadro (solo il 404 di rpc/dichiarazioni_ingegnere_attive), la DiCo usa i testi
+predefiniti del sito (iscrizione al registro «manca»), segreteria e titolare preparano i due PDF come con il file.
+Test test/dichiarazioni-pdf.spec.js. Guide info-tit-141, info-seg-64, info-ing-49. ROLLBACK:
+346-...-ROLLBACK.sql (editor: drop delle 3 funzioni, modello della DiCo non attivo; nessun dato perso).
+
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup

@@ -217,7 +217,9 @@ async function preparaPDF() {
 // modello (lo cambia il titolare, sql/98: modelli_pdf); { tipo: 'tabella',
 // titolo, colonne: [...], da } = righe dai dati (le "query" le fa
 // leggiDati); { tipo: 'allegati', titolo, da } = elenco di nomi;
-// { tipo: 'firme', etichette: [...] }. I testi fissi arrivano dalla tabella
+// { tipo: 'firme', etichette: [...] } (F21.2: o { da } = etichette dai dati);
+// { tipo: 'foto', titolo, da } (F21.2) = griglia di foto [{ dataUrl,
+// larghezza, altezza, didascalia }]. I testi fissi arrivano dalla tabella
 // modelli_pdf (js/72 leggiModelloPdf, con la revisione); senza sql/98 dai
 // testi predefiniti del modulo ("predefinito del sito").
 // ════════════════════════════════════════════════════════════════════════
@@ -305,6 +307,53 @@ function nomeFilePdfPulito(testo) {
     .replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 120) || 'documento';
 }
 
+// F21.2 — Griglia di foto (3 per riga) con didascalia sotto ogni foto.
+// foto = [{ dataUrl: 'data:image/jpeg;base64,...', larghezza, altezza
+// (pixel, per le proporzioni), didascalia }]. Restituisce la y dopo la
+// griglia; va a pagina nuova quando non c'è spazio. Usata dalla sezione
+// 'foto' del motore e dalla dichiarazione di corretta messa in opera (js/37).
+function disegnaGrigliaFotoPdf(doc, y, foto, opz) {
+  opz = opz || {};
+  const larghezza = doc.internal.pageSize.getWidth();
+  const margine = opz.margine || 16;
+  const fondo = opz.fondo || (doc.internal.pageSize.getHeight() - 20);
+  const perRiga = opz.perRiga || 3;
+  const spazioTra = 4;
+  const cella = (larghezza - margine * 2 - spazioTra * (perRiga - 1)) / perRiga;
+  const altezzaFoto = cella * 0.75;
+  let colonna = 0;
+  let altezzaRiga = 0;
+  foto.forEach(function(f) {
+    const didascalia = doc.splitTextToSize(String(f.didascalia || ''), cella).slice(0, 3);
+    const altezzaCella = altezzaFoto + 2 + didascalia.length * 3.4;
+    if (colonna === 0 && y + altezzaCella > fondo) { doc.addPage(); y = 20; }
+    const x = margine + colonna * (cella + spazioTra);
+    let w = cella, h = altezzaFoto;
+    if (f.larghezza && f.altezza) {
+      const r = f.larghezza / f.altezza;
+      if (r > cella / altezzaFoto) h = cella / r; else w = altezzaFoto * r;
+    }
+    try {
+      doc.addImage(f.dataUrl, 'JPEG', x + (cella - w) / 2, y + (altezzaFoto - h) / 2, w, h);
+    } catch (e) {
+      doc.setDrawColor(180, 180, 180);
+      doc.rect(x, y, cella, altezzaFoto);
+      doc.setFontSize(8);
+      doc.text('foto non leggibile', x + 2, y + 6);
+    }
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
+    doc.setTextColor(60, 60, 60);
+    doc.text(didascalia, x, y + altezzaFoto + 3.5);
+    doc.setTextColor(25, 25, 25);
+    altezzaRiga = Math.max(altezzaRiga, altezzaCella);
+    colonna++;
+    if (colonna === perRiga) { colonna = 0; y += altezzaRiga + 4; altezzaRiga = 0; }
+  });
+  if (colonna) y += altezzaRiga + 4;
+  return y;
+}
+
 // Modello pronto per il disegno: struttura del sito + titolo, testi e
 // revisione della tabella (se c'è). riga = riga di modelli_pdf o null.
 function unisciModelloPdf(definizione, riga) {
@@ -370,10 +419,11 @@ function disegnaPdfDaModello(modello, dati) {
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(15);
-  doc.text(doc.splitTextToSize(String(modello.titolo), larghezzaTesto - 40), margine, y);
+  const righeTitolo = doc.splitTextToSize(String(modello.titolo), larghezzaTesto - 40);
+  doc.text(righeTitolo, margine, y);
   doc.setFontSize(10);
   doc.text('Data: ' + new Date().toLocaleDateString('it-IT'), larghezza - margine, y, { align: 'right' });
-  y += 10;
+  y += 10 + Math.max(0, righeTitolo.length - 1) * 6.5;   // F21.2: titolo su più righe
 
   (modello.definizione.sezioni || []).forEach(function(s) {
     if (s.tipo === 'testo') {
@@ -412,8 +462,15 @@ function disegnaPdfDaModello(modello, dati) {
       if (!elenco.length) return;
       titoloSezione(s.titolo || 'Allegati');
       elenco.forEach(function(a, i) { paragrafo((i + 1) + '. ' + a); });
+    } else if (s.tipo === 'foto') {
+      // F21.2: foto (dataUrl JPEG già ridotte dal modulo) con didascalia
+      const foto = (dati[s.da] || []).filter(function(f) { return f && f.dataUrl; });
+      if (!foto.length) return;
+      titoloSezione(s.titolo || 'Foto');
+      y = disegnaGrigliaFotoPdf(doc, y, foto, { margine: margine, fondo: fondo });
     } else if (s.tipo === 'firme') {
-      const etichette = s.etichette || [];
+      // etichette fisse, o dai dati (F21.2: { da } = elenco di etichette con il nome)
+      const etichette = (s.da && Array.isArray(dati[s.da]) && dati[s.da].length) ? dati[s.da] : (s.etichette || []);
       if (!etichette.length) return;
       spazio(30);
       y += 6;

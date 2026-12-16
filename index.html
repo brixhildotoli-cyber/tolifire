@@ -1553,6 +1553,9 @@
     </div>
   </div>
 
+  <!-- F21.2: dichiarazioni di fine lavori dell'ingegnere (js/37, con sql/346) -->
+  <div id="ing-dichiarazioni"></div>
+
   <div id="certificati-ingegnere-lista">
     <div class="load">Caricamento certificati...</div>
   </div>
@@ -8937,6 +8940,23 @@
       </div>
       <div class="al2 w">Da decidere con te: chi firma ogni documento secondo la visura. Il POS oggi usa ancora il datore di lavoro di Impostazioni > <b>🦺 Figure della sicurezza</b>. Senza l'aggiornamento del database il riquadro non c'è e il nome si scrive a mano come prima.</div>
 
+      <h4 id="info-tit-141">141. 📄⚡ Dichiarazioni di fine lavori: corretta posa con le posizioni e DiCo D.M. 37/08</h4>
+      <p>
+        Quando serve: la commessa è in fine lavori e devi dare al cliente la dichiarazione di corretta messa in opera (porte, compartimentazioni) o la dichiarazione di conformità degli impianti (rilevazione, spegnimento). Apri la commessa, riquadri <b>📄 Dichiarazione di corretta messa in opera</b> e <b>⚡ Dichiarazione di conformità (D.M. 37/08)</b>.
+      </p>
+      <ul>
+        <li><b>📄 Prepara la dichiarazione</b>: oltre a lavorazioni e prodotti, il PDF ha la tabella <b>Posizioni posate</b>: per ogni P-xx ubicazione, lavorazione, misura (quella reale se il cantiere ha segnalato una differenza), classe con la fonte (rilievo della posizione, scheda di rilievo o prodotto ordinato), prodotto con matricola o lotto e DoP (dalle righe d'ordine collegate alla posizione), data di posa e posatore, differenze. In fondo l'<b>allegato fotografico</b> con le foto della checklist di posa. Revisione, luogo e data sono stampati.</li>
+        <li><b>⚡ Prepara la DiCo</b>: impresa, responsabile tecnico (dai <b>✍️ Firmatari abilitati</b>, documento «dichiarazione di conformità»), dichiarante (datore di lavoro di <b>🦺 Figure della sicurezza</b>), impianto, committente e luogo già scritti. Scegli <b>Inteso come</b> e <b>Edificio adibito a uso</b>; gli allegati obbligatori (progetto, schema, certificato dei requisiti) sono cercati nel fascicolo; l'Allegato A è la relazione sui materiali.</li>
+        <li>Quello che manca non blocca: compare un avviso giallo nella finestra e nel PDF resta scritto «manca». Le posizioni delle porte nella DiCo partono non spuntate (le porte non hanno la DiCo).</li>
+        <li>I testi fissi della DiCo (settore, <b>iscrizione al registro delle imprese</b>, dichiara, declina) li cambi in <b>Impostazioni</b> > <b>🧾 Modelli dei PDF</b> > Dichiarazione di conformità: ogni cambio alza la revisione stampata nel PDF.</li>
+        <li><b>💾 Genera e salva in Chiusura</b> salva il PDF nella cartella Chiusura (la DiCo con «DiCo» nel nome, così la riconoscono i Documenti finali).</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Commessa 2026-014 con 10 porte REI 60: il PDF esce con P-01…P-10, «matricola/lotto MATR-001», «DoP: DoP_porta_EI60.pdf», «posata il 05/12 da Mario Rossi», 20 foto in allegato. Per P-03 la misura è «95 × 211 cm (misura reale dal cantiere; rilievo 93 × 210 cm)».
+      </div>
+      <div class="al2 w">Da verificare con il consulente: testi della DiCo e note (sono nel modello «dico_37_08»). Per la SCIA ai Vigili del Fuoco serve comunque la modulistica ufficiale (es. DICH.PROD, PIN 2.3): il PDF lo ricorda. Scrivi una volta l'iscrizione al registro delle imprese, altrimenti nella DiCo resta «manca».</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -9850,6 +9870,22 @@
         Impresa edile che ci subappalta la posa delle porte REI: tipo <b>Impresa appaltatrice</b>, ritenuta a garanzia 5%, <b>Reverse charge</b> con <b>N6.7</b>. La bozza della scheda di lavoro esce con «N6.7 inversione contabile: senza IVA» e la rata è uguale all'imponibile.
       </div>
       <div class="al2 w">Il reverse charge lo decide il commercialista in base al contratto: nel dubbio chiedi prima di spuntarlo. Fino all'aggiornamento del database il riquadro non compare.</div>
+
+      <h4 id="info-seg-64">64. 📄⚡ Dichiarazione di corretta messa in opera con le posizioni, e DiCo</h4>
+      <p>
+        Quando serve: commessa in fine lavori, prima di chiuderla. Nella commessa trovi <b>📄 Prepara la dichiarazione</b> e, sotto, <b>⚡ Prepara la DiCo</b> (impianti di rilevazione e spegnimento).
+      </p>
+      <ul>
+        <li>La finestra mostra anche <b>📍 Posizioni posate</b>: ogni P-xx con misura, classe e fonte, prodotto con matricola o lotto e DoP, posatore e data. Se a una posizione manca qualcosa la riga dice <b>⚠️ manca: …</b> e in alto c'è un avviso giallo: puoi generare lo stesso, nel PDF resta «manca».</li>
+        <li>Per completare: matricola, lotto e DoP si registrano all'arrivo della merce nella riga d'ordine collegata alla posizione; la checklist di posa la completano squadra e capo tecnico; il certificato dei requisiti va in Team e subappalti > <b>🏢 Documenti di TOLI Fire</b>.</li>
+        <li>Nella DiCo scegli <b>Edificio adibito a uso</b> (industriale, civile, commercio, altri usi) e controlla gli allegati: quelli spuntati hanno il nome del file trovato, quelli in giallo mancano nel fascicolo.</li>
+        <li><b>💾 Genera e salva in Chiusura</b> per ognuno dei due: la revisione sale da sola (Rev. 1, Rev. 2…).</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Commessa con 10 porte: la riga P-07 dice «manca: matricola o lotto». Chiedi ad Acquisti di registrare il lotto all'arrivo, riapri la dichiarazione e la riga è a posto; poi <b>💾 Genera e salva in Chiusura</b>.
+      </div>
+      <div class="al2 w">Per la SCIA ai Vigili del Fuoco serve comunque la modulistica ufficiale (es. DICH.PROD, PIN 2.3): queste dichiarazioni la accompagnano. I testi della DiCo sono ancora da verificare con il consulente.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -11066,6 +11102,22 @@
         TAV-01 R0 consegnata per PEC il 30/11; il 5/12 il cliente chiede di spostare la porta REI 120 del compartimento C2: <b>💬 Osservazioni del cliente</b>, poi <b>📝 Nuova revisione R1</b> con la tavola corretta. R1 consegnata a mano il 10/12, approvata il 13/12: la progettazione risulta «✅ Approvata dal cliente».
       </div>
       <div class="al2 i">Le date non possono essere nel futuro, e osservazioni e approvazione non prima della consegna. La firma digitale e il giro controllo → firma → consegna dei documenti finali arrivano più avanti.</div>
+
+      <h4 id="info-ing-49">49. 📄⚡ Dichiarazioni di fine lavori: corretta posa e DiCo</h4>
+      <p>
+        Quando serve: una commessa è finita e devi controllare o firmare la dichiarazione di corretta messa in opera o la DiCo (D.M. 37/08). Vai in <b>📜 Certificati</b>: in alto il riquadro <b>📄 Dichiarazioni di fine lavori</b> con le commesse in fine lavori o chiuse.
+      </p>
+      <ul>
+        <li><b>📄 Corretta posa</b> e <b>⚡ DiCo</b> aprono la stessa finestra della segreteria, con i dati della commessa senza prezzi: posizioni P-xx, matricole o lotti, DoP, posatori, differenze, allegati obbligatori. Il bottone verde è il documento che serve secondo il catalogo delle lavorazioni.</li>
+        <li>Tu puoi solo <b>⬇️ Solo scarica</b>: il PDF lo salva nella commessa la segreteria (o il titolare).</li>
+        <li>Le foto della checklist nel tuo PDF sono elencate per nome (le immagini le apre l'ufficio).</li>
+        <li>Quello che manca è un avviso giallo e nel PDF resta «manca»: nessun blocco.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Commessa 2026-020 con la rilevazione incendi: <b>⚡ DiCo</b>, scegli l'uso dell'edificio, controlli norma (UNI 9795), progetto e schema trovati, scrivi chi ha redatto il progetto e scarichi il PDF da firmare.
+      </div>
+      <div class="al2 w">Il riquadro compare dopo l'aggiornamento del database. Per la SCIA ai Vigili del Fuoco serve comunque la modulistica ufficiale (es. DICH.PROD, PIN 2.3).</div>
 
 <h4>Checklist veloce prima di chiudere la giornata</h4>
 
@@ -12644,7 +12696,7 @@
 <div class="mbg" id="m-dichiarazione-posa">
   <div class="modal" style="max-width:640px">
     <button class="x" onclick="closeM('m-dichiarazione-posa')">×</button>
-    <h3>📄 Dichiarazione di corretta messa in opera</h3>
+    <h3 id="dmo-titolo">📄 Dichiarazione di corretta messa in opera</h3>
     <div id="dmo-sottotitolo" style="font-size:13px;color:var(--m);margin-bottom:10px"></div>
     <div id="dmo-avvisi"></div>
     <div style="font-size:11px;color:var(--m);margin-bottom:6px">I dati vengono dalla commessa, dal cliente e dal preventivo accettato (senza prezzi): non si riscrivono. Puoi togliere voci e aggiungere note.</div>
@@ -12656,15 +12708,43 @@
     <div id="dmo-prodotti" class="dmo-elenco"></div>
     <div class="dmo-gruppo">🏅 Certificazioni e schede tecniche</div>
     <div id="dmo-certificati" class="dmo-elenco"></div>
-    <div class="f" style="margin-top:10px">
-      <label>Testo della dichiarazione</label>
-      <textarea id="dmo-testo" rows="5" maxlength="3000"></textarea>
+    <!-- F21.2: dati per posizione (sql/171, 174, 176) -->
+    <div id="dmo-posizioni-box" style="display:none">
+      <div class="dmo-gruppo">📍 Posizioni posate</div>
+      <div style="font-size:11px;color:var(--m);margin-bottom:4px">Per ogni posizione: ubicazione, lavorazione, misura (reale se il cantiere l'ha segnalata), classe con la fonte, prodotto con matricola o lotto e DoP, checklist, data e posatore, differenze. Le foto della checklist vanno nell'allegato fotografico. Quello che manca resta scritto «manca».</div>
+      <div id="dmo-posizioni" class="dmo-elenco"></div>
     </div>
-    <div class="f">
-      <label>Riferimenti normativi</label>
-      <textarea id="dmo-normativa" rows="6" maxlength="3000"></textarea>
+    <div id="dmo-testi-posa">
+      <div class="f" style="margin-top:10px">
+        <label>Testo della dichiarazione</label>
+        <textarea id="dmo-testo" rows="5" maxlength="3000"></textarea>
+      </div>
+      <div class="f">
+        <label>Riferimenti normativi</label>
+        <textarea id="dmo-normativa" rows="6" maxlength="3000"></textarea>
+      </div>
+      <button class="btn sm" style="margin:-4px 0 10px" onclick="ripristinaTestiDichiarazionePosa()">↩️ Ripristina i testi predefiniti</button>
     </div>
-    <button class="btn sm" style="margin:-4px 0 10px" onclick="ripristinaTestiDichiarazionePosa()">↩️ Ripristina i testi predefiniti</button>
+    <!-- F21.2: DiCo D.M. 37/08 (testi fissi nel modello dei PDF 'dico_37_08') -->
+    <div id="dmo-dico" style="display:none">
+      <div class="dmo-gruppo">⚡ Impianto</div>
+      <div class="f"><label>Impianto eseguito (descrizione)</label><input type="text" id="dmo-dico-impianto" maxlength="300"></div>
+      <div class="fr">
+        <div class="f"><label>Inteso come</label><select id="dmo-dico-intervento"><option value="nuovo">nuovo impianto</option><option value="trasformazione">trasformazione</option><option value="ampliamento">ampliamento</option><option value="manutenzione_straordinaria">manutenzione straordinaria</option><option value="altro">altro</option></select></div>
+        <div class="f"><label>Edificio adibito a uso</label><select id="dmo-dico-uso" onchange="disegnaAvvisiDichiarazione()"><option value="">— scegli —</option><option value="industriale">industriale</option><option value="civile">civile</option><option value="commercio">commercio</option><option value="altri_usi">altri usi</option></select></div>
+      </div>
+      <div class="f"><label>Norma tecnica applicata (letta dalle descrizioni)</label><input type="text" id="dmo-dico-norme" maxlength="300" placeholder="es. UNI 9795"></div>
+      <div class="f"><label>Progetto redatto da (se c'è il progetto)</label><input type="text" id="dmo-dico-progettista" maxlength="200" placeholder="nome, titolo e iscrizione all'albo"></div>
+      <div class="dmo-gruppo">📎 Allegati obbligatori</div>
+      <div style="font-size:11px;color:var(--m);margin-bottom:4px">Cercati nel fascicolo: allegati del progetto, documenti della commessa, documenti di TOLI Fire. La relazione sui materiali è l'Allegato A del PDF.</div>
+      <div id="dmo-dico-allegati" class="dmo-elenco"></div>
+      <div class="f" style="margin-top:8px"><label>Dichiarazioni di conformità precedenti o parziali</label><input type="text" id="dmo-dico-precedenti" maxlength="300"></div>
+      <div class="f">
+        <label>Il dichiarante (titolare o legale rappresentante)</label>
+        <input type="text" id="dmo-dico-dichiarante" maxlength="120" placeholder="nome e cognome">
+        <div id="dmo-dico-dichiarante-nota" style="display:none;font-size:11px;color:var(--m);margin-top:4px"></div>
+      </div>
+    </div>
     <div class="f">
       <label>Note (facoltative)</label>
       <textarea id="dmo-note" rows="3" maxlength="2000" placeholder="es. porte installate ai piani 1 e 2, filtri a prova di fumo scala B"></textarea>

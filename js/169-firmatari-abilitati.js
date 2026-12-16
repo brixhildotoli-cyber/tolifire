@@ -68,6 +68,14 @@ async function firmatarioPerDocumento(tipo) {
   if (!RUOLI_LEGGONO_FIRMATARI.includes(ROLE)) return { attivo: false };
   if (!(await verificaFirmatariAbilitatiDisponibili())) return { attivo: false };
   const { righe, errore } = await leggiFirmatariAbilitati(tipo);
+  return propostaFirmatarioDaRighe(tipo, righe, errore);
+}
+
+// F21.2: stessa scelta del nome dalle righe già lette (anche dalla RPC
+// dichiarazioni_dati_commessa di sql/346 per l'ingegnere, che non legge la
+// tabella). righe come leggiFirmatariAbilitati (con utenti: nome, cognome, attivo).
+function propostaFirmatarioDaRighe(tipo, righe, errore) {
+  righe = (righe || []).filter(function(f) { return !tipo || !f.tipo_documento || f.tipo_documento === tipo; });
   const documento = (TIPI_FIRMATARIO[tipo] || tipo).toLowerCase();
   const dove = ROLE === 'titolare'
     ? ' Aggiornalo in Impostazioni > Team > ✍️ Firmatari abilitati.'
