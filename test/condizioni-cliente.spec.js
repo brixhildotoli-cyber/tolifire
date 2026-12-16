@@ -10,6 +10,7 @@
 //     avviso giallo «ente pubblico senza CIG»; alla conferma la domanda
 //     «Accettare lo stesso?» (risposta Annulla: non accettato; poi con il CIG
 //     scritto: accettato, CIG salvato).
+//     Cliente privato senza SDI e PEC: riga gialla, accettato senza domande.
 //  3. Rappresentante da console: esenzione dall'anticipo e reverse charge
 //     rifiutati dal database (42501); nella finestra del cliente l'esenzione
 //     è spenta e il reverse charge non c'è.
@@ -17,7 +18,7 @@
 //     split payment si spegne), salvato.
 //  5. Titolare: esenzione dall'anticipo accesa nella finestra e salvata.
 //  6. Segreteria: fattura d'anticipo (30%) del cliente in reverse charge:
-//     totale senza IVA (300), emessa con righe N6.7, IVA 0, rata 300; PDF
+//     totale senza IVA (300), somma delle rate «senza IVA», emessa con righe N6.7, IVA 0, rata 300; PDF
 //     con la dicitura dell'inversione contabile e l'art. 17 c. 6.
 //  7. Segreteria: bozza dalla scheda di lavoro del cliente in reverse
 //     charge: parte con N6.7 nel menù «IVA delle righe», spunta split
@@ -335,26 +336,29 @@ const q = x => "'" + String(x).replace(/'/g, "''") + "'";
   if (!tit || !seg || !rap || !tec || !com) fermati('servono titolare, segreteria, rappresentante, tecnico e commerciale attivi');
 
   // Dati di prova (come dall'editor SQL)
-  const ID = { edile: crypto.randomUUID(), ente: crypto.randomUUID(), pEdile: crypto.randomUUID(), pEnte: crypto.randomUUID(), scheda: crypto.randomUUID() };
+  const ID = { edile: crypto.randomUUID(), ente: crypto.randomUUID(), privato: crypto.randomUUID(), pEdile: crypto.randomUUID(), pEnte: crypto.randomUUID(), pPrivato: crypto.randomUUID(), scheda: crypto.randomUUID() };
   const pulisci = () => psqlAdmin(`set session_replication_role = replica;
-    delete from public.fatture_scadenze where fattura_id in (select id from public.fatture where cliente_id in (${q(ID.edile)}, ${q(ID.ente)}));
-    delete from public.fatture_righe where fattura_id in (select id from public.fatture where cliente_id in (${q(ID.edile)}, ${q(ID.ente)}));
-    delete from public.fatture where cliente_id in (${q(ID.edile)}, ${q(ID.ente)});
-    delete from public.commesse where preventivo_id in (${q(ID.pEdile)}, ${q(ID.pEnte)});
-    delete from public.preventivi where id in (${q(ID.pEdile)}, ${q(ID.pEnte)});
+    delete from public.fatture_scadenze where fattura_id in (select id from public.fatture where cliente_id in (${q(ID.edile)}, ${q(ID.ente)}, ${q(ID.privato)}));
+    delete from public.fatture_righe where fattura_id in (select id from public.fatture where cliente_id in (${q(ID.edile)}, ${q(ID.ente)}, ${q(ID.privato)}));
+    delete from public.fatture where cliente_id in (${q(ID.edile)}, ${q(ID.ente)}, ${q(ID.privato)});
+    delete from public.commesse where preventivo_id in (${q(ID.pEdile)}, ${q(ID.pEnte)}, ${q(ID.pPrivato)});
+    delete from public.preventivi where id in (${q(ID.pEdile)}, ${q(ID.pEnte)}, ${q(ID.pPrivato)});
     delete from public.schede_lavoro where id = ${q(ID.scheda)};
-    delete from public.sedi_cliente where cliente_id in (${q(ID.edile)}, ${q(ID.ente)});
-    delete from public.clienti where id in (${q(ID.edile)}, ${q(ID.ente)});
-    delete from storage.objects where name like ${q(ID.pEdile + '/%')} or name like ${q(ID.pEnte + '/%')};`);
+    delete from public.sedi_cliente where cliente_id in (${q(ID.edile)}, ${q(ID.ente)}, ${q(ID.privato)});
+    delete from public.clienti where id in (${q(ID.edile)}, ${q(ID.ente)}, ${q(ID.privato)});
+    delete from storage.objects where name like ${q(ID.pEdile + '/%')} or name like ${q(ID.pEnte + '/%')} or name like ${q(ID.pPrivato + '/%')};`);
   psqlAdmin(`set session_replication_role = replica;
     insert into public.clienti (id, ragione_sociale, piva, rappresentante_id, stato, giorni_pagamento, codice_sdi${con342 ? ', tipo_cliente, anticipo_default_tipo, anticipo_default_valore' : ''})
     values (${q(ID.edile)}, 'PROVA sql/342 Impresa edile', '01234567890', ${q(rap.id)}, 'attivo', 30, 'ABCDEFG'${con342 ? ", 'impresa_appaltatrice', 'percentuale', 30" : ''});
     insert into public.clienti (id, ragione_sociale, piva, rappresentante_id, stato, giorni_pagamento${con342 ? ', tipo_cliente' : ''})
     values (${q(ID.ente)}, 'PROVA sql/342 Comune', '80012345678', ${q(rap.id)}, 'attivo', 30${con342 ? ", 'ente_pubblico'" : ''});
-    insert into public.sedi_cliente (cliente_id, tipo, nome, via, citta) values (${q(ID.edile)}, 'operativa', 'Cantiere', 'Via Prova 1', 'Pisa'), (${q(ID.ente)}, 'operativa', 'Scuola', 'Via Roma 1', 'Pisa');
+    insert into public.clienti (id, ragione_sociale, codice_fiscale, rappresentante_id, stato, giorni_pagamento${con342 ? ', tipo_cliente' : ''})
+    values (${q(ID.privato)}, 'PROVA sql/342 Privato', 'RSSMRA80A01G702Z', ${q(rap.id)}, 'attivo', 30${con342 ? ", 'privato'" : ''});
+    insert into public.sedi_cliente (cliente_id, tipo, nome, via, citta) values (${q(ID.edile)}, 'operativa', 'Cantiere', 'Via Prova 1', 'Pisa'), (${q(ID.ente)}, 'operativa', 'Scuola', 'Via Roma 1', 'Pisa'), (${q(ID.privato)}, 'operativa', 'Casa', 'Via Verdi 3', 'Pisa');
     insert into public.preventivi (id, cliente_id, commerciale_id, rappresentante_id, stato, totale_imponibile, iva_perc, note, data_emissione)
     values (${q(ID.pEdile)}, ${q(ID.edile)}, ${q(com.id)}, ${q(rap.id)}, 'inviato_a_rappresentante', 1000, 22, 'PROVA sql/342', current_date),
-           (${q(ID.pEnte)}, ${q(ID.ente)}, ${q(com.id)}, ${q(rap.id)}, 'inviato_a_rappresentante', 800, 22, 'PROVA sql/342', current_date);
+           (${q(ID.pEnte)}, ${q(ID.ente)}, ${q(com.id)}, ${q(rap.id)}, 'inviato_a_rappresentante', 800, 22, 'PROVA sql/342', current_date),
+           (${q(ID.pPrivato)}, ${q(ID.privato)}, ${q(com.id)}, ${q(rap.id)}, 'inviato_a_rappresentante', 500, 22, 'PROVA sql/342', current_date);
     insert into public.schede_lavoro (id, tecnico_id, cliente_id, data_intervento, stato, lavori_eseguiti)
     values (${q(ID.scheda)}, ${q(tec.id)}, ${q(ID.edile)}, current_date - 1, 'approvata', 'Posa di 2 porte REI 60 in subappalto');`);
 
@@ -441,6 +445,21 @@ const q = x => "'" + String(x).replace(/'/g, "''") + "'";
       if (!/^accettato\|ZB12345678\|(t|true)$/.test(st2b)) KO('2. accettazione con CIG: ' + st2b + ' dialoghi ' + JSON.stringify(s1.stato.dialoghi));
       else righe.push('2. con il CIG scritto (e il resto ancora da fare, confermato): accettato, CIG ZB12345678 e DURC salvati');
 
+      // 2c. cliente privato senza SDI e PEC: riga gialla, nessuna domanda
+      await apriEsito(s1, ID.pPrivato);
+      const a2c = await statoAnticipo(s1);
+      await s1.page.evaluate(() => { const r = document.querySelector('input[name="mep-anticipo"][value="no"]'); r.checked = true; aggiornaAnticipoEsitoPreventivo(); });
+      await (await s1.page.$('#mep-allegato')).uploadFile(pdf);
+      await s1.page.evaluate(() => aggiornaBottoneEsitoPreventivo());
+      s1.stato.rifiutaConfirm = true; s1.stato.dialoghi = [];
+      await s1.page.evaluate(() => salvaEsitoPreventivo());
+      await attendiQuiete(s1.stato, 2500);
+      const st2c = psql(`select stato from public.preventivi where id = ${q(ID.pPrivato)}`);
+      if (!/mancano codice SDI e PEC/.test(a2c.box) || s1.stato.dialoghi.length || st2c !== 'accettato')
+        KO('2c. privato senza SDI/PEC: ' + st2c + ' dialoghi ' + JSON.stringify(s1.stato.dialoghi) + ' box ' + a2c.box.slice(0, 200));
+      else righe.push('2c. cliente privato senza SDI e PEC: riga gialla «mancano codice SDI e PEC», accettato senza nessuna domanda');
+      s1.stato.rifiutaConfirm = false;
+
       // 3. rappresentante: esenzione e reverse charge rifiutati
       const r3 = await s1.page.evaluate(async id => {
         const a = await db.from('clienti').update({ esente_anticipo: true }).eq('id', id).select('id');
@@ -475,8 +494,8 @@ const q = x => "'" + String(x).replace(/'/g, "''") + "'";
       await s4.page.evaluate(async id => { await apriEmissioneAnticipo(id); }, ID.pEdile);
       await s4.page.waitForFunction(() => ge('m-emetti-fattura').classList.contains('on'), { timeout: 15000 });
       await attendiQuiete(s4.stato, 800);
-      const e6 = await s4.page.evaluate(() => ({ tot: ge('mef-totale-calc').innerText, dati: ge('mef-dati').innerText }));
-      if (!/300,00/.test(e6.tot) || !/reverse charge N6\.7/.test(e6.dati)) KO('6. finestra di emissione: ' + JSON.stringify(e6));
+      const e6 = await s4.page.evaluate(() => ({ tot: ge('mef-totale-calc').innerText, dati: ge('mef-dati').innerText, somma: (ge('mef-somma') || {}).innerText || '' }));
+      if (!/300,00/.test(e6.tot) || !/reverse charge N6\.7/.test(e6.dati) || !/senza IVA: inversione contabile/.test(e6.somma) || /IVA compresa/.test(e6.somma)) KO('6. finestra di emissione: ' + JSON.stringify(e6));
       else righe.push('6. emissione dell\'anticipo: «reverse charge N6.7», totale ' + e6.tot.trim() + ' (senza IVA)');
       await s4.page.evaluate(() => { ge('mef-conferma').checked = true; ge('mef-conferma').dispatchEvent(new Event('change', { bubbles: true })); });
       await attendiQuiete(s4.stato, 300);

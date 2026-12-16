@@ -5927,7 +5927,8 @@ Guide: info-com-81, info-tit-136.
 Dopo sql/342 (F16.39 condizioni contrattuali del cliente; il piano riservava sql/117, numero cambiato da Erika: F16
 dal 340; decisione E5 di Toli sul reverse charge; DA ESEGUIRE: preparato e provato il 16/12 su una copia del
 database locale con sql/308 (PROVA «PROVA sql/342 OK», test/condizioni-cliente.spec.js con e senza il file,
-test fatturazione-segreteria con il file su una copia; ROLLBACK con schema identico); in produzione DOPO sql/308,
+test fatturazione-segreteria con il file su una copia; ROLLBACK con schema identico; rifatto il 16/12 dopo il
+controllo: vendita da DDT esclusa, domanda di conferma solo per le condizioni nuove); in produzione DOPO sql/308,
 24, 67, 71, 161 (si ferma da solo se mancano), dopo il backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI:
 sql/342"; il file NON ha drop né cancellazioni; CONTROLLO in fondo (atteso colonne_clienti 16, colonne_preventivi
 8, colonne_sedi 2, funzioni 4, trigger 3, per_login 2, interne_negate true, segni/preventivi/sedi usati 0; md5 dei
@@ -5947,9 +5948,11 @@ il cliente (RLS di oggi: titolare, segreteria, commerciale, rappresentante sui s
 2) Fatture: natura N6.x per riga, dicitura «inversione contabile» con la norma (art. 17 c. 6 lett. a e a-ter fino
 al 31/12/2026, poi D.Lgs. 10/2026 art. 64), divieto N6 + split nella bozza e nota di credito ferma per le N6 c'erano
 già (sql/308). Nuovo solo il trigger trg_fatture_righe_reverse_charge (before insert su fatture_righe, funzione
-fatture_righe_reverse_charge): con l'interruttore toli.fatture_rpc acceso (fattura d'anticipo e finale di sql/46,
-vendita da DDT di sql/133), fattura in bozza, non nota di credito, senza split e cliente in reverse charge → riga
-senza natura = natura del cliente (IVA 0, totale e rate senza IVA). Le righe di salva_bozza_fattura (interruttore
+fatture_righe_reverse_charge): con l'interruttore toli.fatture_rpc acceso (fattura d'anticipo e finale di sql/46),
+fattura in bozza, non nota di credito, senza split, origine diversa da 'vendita' e cliente in reverse charge → riga
+senza natura = natura del cliente (IVA 0, totale e rate senza IVA). La vendita semplice da DDT di sql/133 (origine
+'vendita', soli beni) resta con IVA: l'inversione dell'art. 17 c. 6 vale per le prestazioni edili (controllo del
+16/12). Le righe di salva_bozza_fattura (interruttore
 spento) restano come le sceglie chi fattura (il sito propone la natura del cliente nella bozza nuova). Riga N6.x in
 una fattura con lo split: 22023 sempre. NESSUNA FUNZIONE DELLE FATTURE RIDEFINITA (salva_bozza_fattura,
 emetti_nota_credito, emetti_nota_credito_parziale, emissione_fattura_interna restano di sql/308 e 59).
@@ -5970,10 +5973,12 @@ commerciale diretto», «🧾 Committente di fatturazione» sotto ogni sede (fin
 dal cliente» (js/18h): anticipo proposto dal cliente se Acquisti non l'ha indicato (ente pubblico, esente o nessuno
 = No; percentuale = Sì con la %), riquadro «📑 Condizioni del cliente» con CIG, CUP, determina/MePA, tracciabilità,
 DURC (ente pubblico o dati già scritti) e per l'impresa appaltatrice lavoro pubblico, subappalto autorizzato,
-ritenuta a garanzia; avvisi gialli (CIG dell'ente, P.IVA o C.F., SDI o PEC, DURC, tracciabilità, subappalto) e alla
-conferma «Accettare lo stesso?»; i dati con salva_condizioni_preventivo prima di accetta_preventivo. Fatture: bozza
+ritenuta a garanzia; avvisi gialli (CIG dell'ente, DURC, tracciabilità, subappalto) con alla conferma «Accettare
+lo stesso?» SOLO per ente pubblico e impresa appaltatrice; P.IVA o C.F. e SDI o PEC mancanti = riga gialla «Da
+completare» per tutti, senza domanda (cliente senza tipo: accettazione come oggi, controllo del 16/12); i dati con salva_condizioni_preventivo prima di accetta_preventivo. Fatture: bozza
 nuova del cliente in reverse charge con la natura già scelta in «IVA delle righe» (js/132), spunta split spenta con
-l'inversione; emissione d'anticipo e finale (js/44) con totale e rate senza IVA e avviso. PDF: dicitura di js/132
+l'inversione; emissione d'anticipo e finale (js/44) con totale e rate senza IVA, avviso e somma delle rate «(senza IVA:
+inversione contabile)» al posto di «(IVA compresa)» (aggancio su aggiornaEmissione). PDF: dicitura di js/132
 (sql/308), invariata. Senza sql/342: RPC condizioni_contrattuali_attive 404, nessun riquadro (provato).
 NON FATTO (da decidere con Toli/Erika): condizioni del cliente stampate da sole in condizioni_pagamento del PDF del
 preventivo (resta il testo di Acquisti) e proposta dell'anticipo nell'editor di Acquisti (flusso di Acquisti

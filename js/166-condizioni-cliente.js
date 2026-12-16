@@ -26,6 +26,7 @@
 //   SOLO AVVISI (decisione di Erika del 03/12): alla conferma una domanda
 //   «Accettare lo stesso?», nessun blocco. I dati li salva la RPC
 //   salva_condizioni_preventivo prima di accetta_preventivo (che non cambia).
+//   P.IVA o C.F. e SDI o PEC mancanti: solo riga gialla, senza domanda.
 // - Fatture (js/132, sql/308 già in produzione: natura N6.x, dicitura
 //   «inversione contabile» con la norma dell'art. 17 c. 6 nel PDF, divieto
 //   N6 + split): la bozza nuova di un cliente in reverse charge parte con la
@@ -38,7 +39,7 @@
 // Agganci (avvolte qui): mostraCampiBancaRiba, datiBancaRibaCliente (js/45 e
 // 132), openClienteDetail, preparaAnticipoEsitoPreventivo, salvaEsitoPreventivo
 // (js/18h), preparaFiscaliBozza, disegnaFattura (js/132), apriEmissione,
-// totaleEmissione, disegnaDatiEmissione (js/44).
+// totaleEmissione, disegnaDatiEmissione, aggiornaEmissione (js/44).
 // ════════════════════════════════════════════════════════════════════
 
 const CC = { attivo: null };
@@ -436,6 +437,11 @@ function disegnaCondizioniEsito() {
   aggiornaAvvisiCondizioniEsito();
 }
 
+// Avvisi del riquadro: { testo, conferma }. conferma = true solo per le
+// condizioni nuove (ente pubblico, impresa appaltatrice): solo quelle fanno
+// uscire «Accettare lo stesso?». P.IVA/C.F. e SDI/PEC valgono per tutti i
+// clienti: riga gialla e basta (controllo del 16/12: l'accettazione di un
+// cliente senza tipo resta come oggi, nessuna domanda in più).
 function avvisiCondizioniEsito() {
   const x = condizioniEsito;
   if (!x) return [];
@@ -443,15 +449,16 @@ function avvisiCondizioniEsito() {
   const vuoto = function(s) { return !String(s || '').trim(); };
   const avvisi = [];
   const ente = c.tipo_cliente === 'ente_pubblico';
-  if (vuoto(c.piva) && vuoto(c.codice_fiscale)) avvisi.push('mancano partita IVA e codice fiscale del cliente');
-  if (vuoto(c.codice_sdi) && vuoto(c.pec)) avvisi.push('mancano codice SDI e PEC del cliente');
+  const aggiungi = function(testo, conferma) { avvisi.push({ testo: testo, conferma: conferma }); };
+  if (vuoto(c.piva) && vuoto(c.codice_fiscale)) aggiungi('mancano partita IVA e codice fiscale del cliente', false);
+  if (vuoto(c.codice_sdi) && vuoto(c.pec)) aggiungi('mancano codice SDI e PEC del cliente', false);
   if (ente) {
-    if (vuoto(v('mep-cc-cig'))) avvisi.push('ente pubblico senza CIG');
-    if (ge('mep-cc-durc') && !ge('mep-cc-durc').checked) avvisi.push('DURC non ancora allegato');
-    if (ge('mep-cc-tracciabilita') && !ge('mep-cc-tracciabilita').checked) avvisi.push('dichiarazione di tracciabilità (L. 136/2010) non ancora fatta');
+    if (vuoto(v('mep-cc-cig'))) aggiungi('ente pubblico senza CIG', true);
+    if (ge('mep-cc-durc') && !ge('mep-cc-durc').checked) aggiungi('DURC non ancora allegato', true);
+    if (ge('mep-cc-tracciabilita') && !ge('mep-cc-tracciabilita').checked) aggiungi('dichiarazione di tracciabilità (L. 136/2010) non ancora fatta', true);
   }
   if (c.tipo_cliente === 'impresa_appaltatrice' && ge('mep-cc-pubblico') && ge('mep-cc-pubblico').checked &&
-      !(ge('mep-cc-subappalto') || {}).checked) avvisi.push('lavoro pubblico senza l\'autorizzazione del committente al subappalto');
+      !(ge('mep-cc-subappalto') || {}).checked) aggiungi('lavoro pubblico senza l\'autorizzazione del committente al subappalto', true);
   return avvisi;
 }
 
@@ -459,8 +466,10 @@ function aggiornaAvvisiCondizioniEsito() {
   const el = ge('mep-cc-avvisi');
   if (!el) return;
   const avvisi = avvisiCondizioniEsito();
+  const conConferma = avvisi.some(function(a) { return a.conferma; });
   el.innerHTML = avvisi.length
-    ? '<div class="al2 w" style="font-size:12px;margin-top:6px">⚠️ Prima di accettare: ' + esc(avvisi.join('; ')) + '. Puoi accettare lo stesso (ti chiede conferma).</div>'
+    ? '<div class="al2 w" style="font-size:12px;margin-top:6px">⚠️ ' + (conConferma ? 'Prima di accettare: ' : 'Da completare: ') +
+      esc(avvisi.map(function(a) { return a.testo; }).join('; ')) + '.' + (conConferma ? ' Puoi accettare lo stesso (ti chiede conferma).' : '') + '</div>'
     : '';
 }
 
@@ -504,7 +513,7 @@ salvaEsitoPreventivo = async function() {
   if (v('mep-esito') === 'accettato' && x && x.preventivoId === v('mep-preventivo-id') && CC.attivo) {
     const dati = datiCondizioniEsito();
     if (dati.errore) { toast(dati.errore, 'err'); return; }
-    const avvisi = avvisiCondizioniEsito();
+    const avvisi = avvisiCondizioniEsito().filter(function(a) { return a.conferma; }).map(function(a) { return a.testo; });
     if (avvisi.length && !confirm('Prima di accettare:\n- ' + avvisi.join('\n- ') + '\n\nAccettare lo stesso? (si possono completare dopo)')) return;
     if (condizioniEsitoCambiate(dati)) {
       const bottone = ge('mep-conferma');
@@ -599,5 +608,19 @@ disegnaDatiEmissione = function() {
     const calc = ge('mef-totale-calc');
     if (calc) calc.textContent = euroBuono(totaleEmissione());
   } catch (x) { console.warn('Reverse charge (emissione):', x); }
+  return r;
+};
+
+// Somma delle rate (js/44 aggiornaEmissione): «(IVA compresa)» non vale con
+// l'inversione contabile.
+const aggiornaEmissionePrimaCondizioni = aggiornaEmissione;
+aggiornaEmissione = function() {
+  const r = aggiornaEmissionePrimaCondizioni.apply(this, arguments);
+  try {
+    const e = emissione;
+    const el = ge('mef-somma');
+    const inv = e && (e.inversione || (e.modo === 'bozza' && fatBozza && fatBozza.inversione));
+    if (inv && el) el.innerHTML = el.innerHTML.replace('(IVA compresa)', '(senza IVA: inversione contabile)');
+  } catch (x) { console.warn('Reverse charge (somma delle rate):', x); }
   return r;
 };

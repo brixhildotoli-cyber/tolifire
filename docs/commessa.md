@@ -972,7 +972,8 @@ impresa appaltatrice, ente pubblico), anticipo di solito (50%, altra %, nessuno:
 dall'anticipo (solo titolare), cliente affidabile (proposto dalla segreteria, approvato dal titolare), codice IPA,
 ritenuta a garanzia, reverse charge N6.x (segreteria e titolare). Passaggio «esito del cliente»: la finestra
 «Accettato dal cliente» propone l'anticipo del cliente e raccoglie CIG, CUP, determina/MePA, tracciabilità L.
-136/2010, DURC, autorizzazione al subappalto; quello che manca è un avviso giallo con conferma, mai un blocco.
-Fatture del cliente in reverse charge: bozza nuova con la natura proposta, fattura d'anticipo e finale con righe
-N6.x e rate senza IVA. Sedi: committente di fatturazione e divieto di contatto diretto (contratti di
+136/2010, DURC, autorizzazione al subappalto; quello che manca per ente pubblico e impresa appaltatrice è un
+avviso giallo con conferma, mai un blocco (P.IVA/C.F. e SDI/PEC: solo riga gialla, senza domanda). Fatture del
+cliente in reverse charge: bozza nuova con la natura proposta, fattura d'anticipo e finale con righe N6.x e rate
+senza IVA (la vendita semplice da DDT, soli beni, resta con IVA). Sedi: committente di fatturazione e divieto di contatto diretto (contratti di
 manutenzione). Dettagli in docs/database.md, "Dopo sql/342".

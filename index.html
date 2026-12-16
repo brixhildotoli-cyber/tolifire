@@ -3833,7 +3833,8 @@
       <ul>
         <li><b>Ente pubblico</b>: l'anticipo proposto è «No, senza anticipo». Nel riquadro <b>📑 Condizioni del cliente</b> scrivi il <b>CIG</b> (10 caratteri), il <b>CUP</b> se c'è, gli estremi della <b>determina od ordine MePA</b> (il documento è l'allegato) e spunta <b>tracciabilità</b> (L. 136/2010) e <b>DURC</b> quando sono fatti.</li>
         <li><b>Impresa appaltatrice</b> (noi subappaltatori): spunta <b>lavoro pubblico</b> e <b>autorizzazione al subappalto</b> e scrivi la <b>ritenuta a garanzia</b>.</li>
-        <li>Se manca qualcosa (CIG dell'ente pubblico, P.IVA o codice fiscale, codice SDI o PEC, DURC, tracciabilità, autorizzazione al subappalto) compare un avviso giallo e alla conferma la domanda <b>Accettare lo stesso?</b>: puoi andare avanti e completare dopo.</li>
+        <li>Per l'ente pubblico e l'impresa appaltatrice, se manca qualcosa (CIG, DURC, tracciabilità, autorizzazione al subappalto) compare un avviso giallo e alla conferma la domanda <b>Accettare lo stesso?</b>: puoi andare avanti e completare dopo.</li>
+        <li>Per tutti i clienti, se mancano P.IVA e codice fiscale o codice SDI e PEC, c'è solo una riga gialla «Da completare»: l'accettazione va avanti come sempre, senza domande.</li>
         <li><b>Esente dall'anticipo</b> e <b>cliente affidabile</b> li decide il titolare; il <b>reverse charge</b> segreteria e titolare. Tu li vedi nella scheda del cliente.</li>
         <li>In rosso <b>🚫 Niente contatto commerciale diretto</b>: il contratto con chi paga vieta di proporre lavori direttamente a quella sede.</li>
       </ul>
@@ -8812,8 +8813,8 @@
         Nella finestra del cliente (<b>✏️ Modifica</b>, scheda <b>Fatturazione</b>), riquadro <b>📑 Condizioni contrattuali</b>: tipo di cliente, anticipo di solito, codice IPA, ritenuta a garanzia, e le spunte che puoi cambiare <b>solo tu</b>: <b>Esente dall'anticipo</b> e <b>✅ Cliente affidabile</b> (la segreteria lo propone con «Proposto come cliente affidabile»). Il database scrive chi e quando; gli altri ruoli sono rifiutati anche da console.
       </p>
       <ul>
-        <li><b>Reverse charge</b> (decisione E5): tu e la segreteria, con la natura N6.3 (subappalto edile) o N6.7 (comparto edile). Le bozze nuove partono con quella natura (IVA 0, dicitura dell'inversione contabile e art. 17 c. 6 nel PDF), le fatture d'anticipo e finale hanno righe N6 e rate senza IVA. Mai insieme allo split payment.</li>
-        <li>Nella finestra <b>✅ Accettato dal cliente</b> l'anticipo proposto viene dal cliente (ente pubblico o esente: senza anticipo) e ci sono CIG, CUP, determina/MePA, tracciabilità, DURC; per l'impresa appaltatrice lavoro pubblico, autorizzazione al subappalto e ritenuta a garanzia. Quello che manca è solo un avviso con conferma, mai un blocco.</li>
+        <li><b>Reverse charge</b> (decisione E5): tu e la segreteria, con la natura N6.3 (subappalto edile) o N6.7 (comparto edile). Le bozze nuove partono con quella natura (IVA 0, dicitura dell'inversione contabile e art. 17 c. 6 nel PDF), le fatture d'anticipo e finale hanno righe N6 e rate senza IVA (la vendita semplice da DDT, soli beni, resta con IVA). Mai insieme allo split payment.</li>
+        <li>Nella finestra <b>✅ Accettato dal cliente</b> l'anticipo proposto viene dal cliente (ente pubblico o esente: senza anticipo) e ci sono CIG, CUP, determina/MePA, tracciabilità, DURC; per l'impresa appaltatrice lavoro pubblico, autorizzazione al subappalto e ritenuta a garanzia. Quello che manca per ente pubblico e impresa appaltatrice è un avviso con conferma, mai un blocco; P.IVA/C.F. e SDI/PEC mancanti sono solo una riga gialla, senza domanda (l'accettazione degli altri clienti resta come prima).</li>
         <li>Sotto ogni sede del cliente: <b>🧾 Committente di fatturazione</b> e il divieto di contatto commerciale diretto.</li>
       </ul>
       <div class="info-esempio">
@@ -9726,7 +9727,7 @@
       <ul>
         <li><b>Proposto come cliente affidabile</b>: spuntalo quando il cliente ha almeno una commessa chiusa e pagata senza insoluti. Il titolare lo approva (<b>✅ Cliente affidabile</b>).</li>
         <li><b>Esente dall'anticipo</b>: lo mette solo il titolare; tu lo vedi spento.</li>
-        <li><b>Reverse charge</b> (inversione contabile): spunta e scegli la natura, per l'edilizia <b>N6.3</b> (subappalto nel settore edile) o <b>N6.7</b> (prestazioni del comparto edile). Le bozze nuove del cliente partono già con quella natura in <b>🧾 Dati fiscali › IVA delle righe</b>: IVA 0, nel PDF la dicitura dell'inversione contabile con l'art. 17 c. 6. Le fatture d'anticipo e finale hanno rate senza IVA.</li>
+        <li><b>Reverse charge</b> (inversione contabile): spunta e scegli la natura, per l'edilizia <b>N6.3</b> (subappalto nel settore edile) o <b>N6.7</b> (prestazioni del comparto edile). Le bozze nuove del cliente partono già con quella natura in <b>🧾 Dati fiscali › IVA delle righe</b>: IVA 0, nel PDF la dicitura dell'inversione contabile con l'art. 17 c. 6. Le fatture d'anticipo e finale hanno righe N6 e rate senza IVA. La <b>vendita semplice da DDT</b> (soli materiali, es. estintori) resta con l'IVA: l'inversione contabile vale per le prestazioni edili, non per la sola vendita di beni.</li>
         <li>Reverse charge e <b>split payment</b> non vanno insieme: con il reverse charge la spunta dello split si spegne.</li>
         <li>Nella scheda del cliente, sotto ogni sede, <b>🧾 Committente di fatturazione</b>: nei contratti di manutenzione chi paga (un altro cliente) e se il contratto vieta il contatto commerciale diretto con la sede servita (si vede in rosso).</li>
       </ul>
