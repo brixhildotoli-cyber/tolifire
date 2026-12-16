@@ -332,6 +332,7 @@ const rpcConsole = (s, nome, arg) => s.page.evaluate(async (n, a) => { const r =
 
   const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', protocolTimeout: 240000, args: ['--no-first-run', '--disable-features=Translate'] });
   const sessioni = [];
+  let storageCreato = false;
   const erroriJs = (s, chi) => { if (s.stato.erroriJs.length) KO('errori JavaScript (' + chi + '): ' + s.stato.erroriJs.join(' | ')); };
   const erroriRete = (s, chi, ammessi) => {
     const e = s.stato.rete.filter(x => !(x.status === 404 && /^\/rpc\/\w+_attiv[aeio]$/.test(x.dove)) &&
@@ -349,6 +350,7 @@ const rpcConsole = (s, nome, arg) => s.page.evaluate(async (n, a) => { const r =
         if (/Variante/.test(az)) KO(u.ruolo + ': «Variante» compare senza sql/344');
         if (await testo(s, '#cmd-varianti') || await testo(s, '#cmd-varianti-avviso') || await testo(s, '#cmd-varianti-compatto')) KO(u.ruolo + ': riquadri delle varianti senza sql/344');
         if (/Variante = nuova revisione/.test(await testo(s, '#cmd-lavori-extra'))) KO(u.ruolo + ': proposta della variante senza sql/344');
+        if (!/dalle voci del preventivo accettato\./.test(await cosaSiFa(s))) KO(u.ruolo + ': frase di «Cosa si fa» cambiata senza sql/344');
         erroriJs(s, u.ruolo); erroriRete(s, u.ruolo);
         righe.push(u.ruolo + ': commessa aperta senza sql/344, niente di nuovo, nessun errore');
         await chiudi(s);
@@ -403,8 +405,12 @@ const rpcConsole = (s, nome, arg) => s.page.evaluate(async (n, a) => { const r =
       await chiudi(st);
 
       // 3. Rappresentante: variante firmata con il PDF allegato
-      psqlAdmin(`do $s$ begin if to_regclass('storage.objects') is null then create table storage.objects (id uuid default gen_random_uuid(), bucket_id text, name text, created_at timestamptz default now()); grant all on storage.objects to public; end if; end $s$;
-        insert into storage.objects (bucket_id, name) values ('preventivi-documenti', '${r1}/accettazione/variante-firmata.pdf');`);
+      // storage.objects finta solo se manca (stesse colonne usate dagli altri test), tolta alla fine
+      if (psqlAdmin(`select to_regclass('storage.objects') is null`) === 't') {
+        psqlAdmin(`create schema if not exists storage; create table storage.objects (id uuid default gen_random_uuid(), bucket_id text, name text, owner_id text, metadata jsonb, created_at timestamptz default now()); grant all on storage.objects to public;`);
+        storageCreato = true;
+      }
+      psqlAdmin(`insert into storage.objects (bucket_id, name) values ('preventivi-documenti', '${r1}/accettazione/variante-firmata.pdf');`);
       const sr = await apriSito(browser, url); sessioni.push(sr);
       await login(sr, rap);
       const acc = await rpcConsole(sr, 'accetta_preventivo', { p_preventivo_id: r1, p_allegato_path: r1 + '/accettazione/variante-firmata.pdf', p_allegato_nome: 'variante-firmata.pdf' });
@@ -437,6 +443,13 @@ const rpcConsole = (s, nome, arg) => s.page.evaluate(async (n, a) => { const r =
       if (db1 !== 't') KO('commessa non sulla R1 v2 o R0 non superata');
       if (calc.errore || Number(calc.dati.totale_preventivo) !== tot1) KO('fattura finale senza l\'importo della R1: ' + JSON.stringify(calc).slice(0, 200));
       else righe.push('titolare: commessa sulla R1 (v2, importo ' + tot1 + '), R0 superata, fattura finale propone ' + calc.dati.totale_preventivo + ' meno anticipo ' + calc.dati.anticipo_preventivo);
+      // scheda della R0: «Superato dalla variante n. 1» (js/88 e riepilogo dell'esito, js/18i)
+      await stt.page.evaluate(async id => { await openPreventivoDetail(id); }, r0);
+      await attendiQuiete(stt.stato, 1500);
+      const schedaR0 = await testo(stt, '#pg-preventivo-detail');
+      if (!/Superato dalla variante n\. 1/.test(await testo(stt, '#pvd-revisione'))) KO('titolare: scheda della R0 senza «Superato dalla variante n. 1»: ' + (await testo(stt, '#pvd-revisione')));
+      else if (/Nessuna commessa collegata/.test(schedaR0)) KO('titolare: scheda della R0 con «Nessuna commessa collegata»');
+      else righe.push('titolare: scheda della R0 «Superato dalla variante n. 1 … commessa ' + codice + '», niente «Nessuna commessa collegata»');
       erroriJs(stt, 'titolare'); erroriRete(stt, 'titolare');
       await chiudi(stt);
 
@@ -456,6 +469,7 @@ const rpcConsole = (s, nome, arg) => s.page.evaluate(async (n, a) => { const r =
     for (const s of sessioni) await chiudi(s);
     await browser.close();
     srv.close();
+    if (storageCreato) { try { psqlAdmin('drop table if exists storage.objects'); } catch (e) { KO('storage.objects finta non tolta: ' + e.message); } }
   }
   righe.forEach(r => console.log('ok: ' + r));
   if (fallimenti.length) { fallimenti.forEach(f => console.log('KO: ' + f)); console.log('ESITO: ' + fallimenti.length + ' PROBLEMI'); process.exit(1); }

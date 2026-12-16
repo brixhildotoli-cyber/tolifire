@@ -185,7 +185,10 @@ preventivo di prima è superato (sostituito_da), la fattura finale propone
 l'importo della revisione con gli anticipi della catena. Si apre anche dalle
 differenze dal cantiere (F20.8) di tipo variante. Al posto di F18.6 (copia
 congelata) c'è commesse.versione: il cantiere legge sempre la commessa;
-F18.7 (impatto normativo) non fatta. Dettagli in docs/database.md «Dopo sql/344».
+F18.7 (impatto normativo) non fatta. L'anticipo resta sul preventivo di
+prima: annullarne l'accredito annulla la commessa della variante, un nuovo
+accredito la riattiva (nessuna seconda commessa); la scheda del preventivo di
+prima dice «Superato dalla variante n. N». Dettagli in docs/database.md «Dopo sql/344».
 F18.9 presa in carico (20/11, solo sito, js/108): in Stato e storico con
 "→ Presa in carico" i 7 punti (area 06): automatici schede di rilievo con
 foto, lavorazioni (scheda_cantiere_commessa), materiali con data (js/29),

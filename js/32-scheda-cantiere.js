@@ -337,7 +337,7 @@ function htmlCosaCantiere(x) {
   return `
     <div class="card cant-card">
       <div class="cant-titolo">🔧 Cosa si fa (${voci.length}) <span data-versione-commessa></span></div>
-      <div style="font-size:11px;color:var(--m);margin-bottom:6px">Lavorazioni e quantità dalle voci del preventivo accettato (con le varianti firmate dal cliente).</div>
+      <div style="font-size:11px;color:var(--m);margin-bottom:6px">Lavorazioni e quantità dalle voci del preventivo accettato${typeof VARIANTI !== 'undefined' && VARIANTI.attivo === true ? ' (con le varianti firmate dal cliente)' : ''}.</div>
       ${voci.length
         ? voci.map(function(voce) {
             return `

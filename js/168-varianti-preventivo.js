@@ -286,8 +286,9 @@ if (typeof openPreventivoDetail === 'function') {
     try {
       const vecchio = ge('pvd-variante');
       if (vecchio) vecchio.remove();
-      if (VARIANTI.attivo !== true) return esito;
-      const { data: p } = await db.from('preventivi').select('id, revisione, stato, variante_commessa_id, variante_motivo').eq('id', preventivoId).maybeSingle();
+      if (!(await verificaVariantiDisponibili())) return esito;
+      const { data: p } = await db.from('preventivi').select('id, revisione, stato, variante_commessa_id, variante_motivo, sostituito_da').eq('id', preventivoId).maybeSingle();
+      if (p && p.sostituito_da) await segnaSuperatoDaVariante(p);
       if (!p || !p.variante_commessa_id) return esito;
       let d = null;
       const r = await db.rpc('varianti_commessa', { p_commessa_id: p.variante_commessa_id });
@@ -304,5 +305,76 @@ if (typeof openPreventivoDetail === 'function') {
       if (dove) dove.insertAdjacentHTML('beforebegin', html);
     } catch (e) { console.warn('Variante del preventivo:', e); }
     return esito;
+  };
+}
+
+// ── Preventivo superato da una variante firmata ──────────────────────────
+// La commessa è passata alla revisione: sulla scheda del preventivo di prima
+// «Superato dalla variante n. N: commessa …» al posto di «l'esito si registra
+// sulla revisione» (js/88) e di «Nessuna commessa collegata» (js/18i).
+async function variantiCheSuperano(preventivi) {
+  const con = (preventivi || []).filter(function(p) { return p && p.sostituito_da; });
+  if (!con.length || !(await verificaVariantiDisponibili())) return {};
+  const { data: succ, error } = await db.from('preventivi').select('id, numero, revisione, variante_commessa_id')
+    .in('id', con.map(function(p) { return p.sostituito_da; })).not('variante_commessa_id', 'is', null);
+  if (error || !succ || !succ.length) return {};
+  const { data: comm } = await db.from('commesse').select('id, codice, stato')
+    .in('id', succ.map(function(x) { return x.variante_commessa_id; }));
+  const mappa = {};
+  con.forEach(function(p) {
+    const x = succ.find(function(y) { return y.id === p.sostituito_da; });
+    if (!x) return;
+    mappa[p.id] = { id: x.id, numero: x.numero, revisione: x.revisione,
+      commessa: (comm || []).find(function(c) { return c.id === x.variante_commessa_id; }) || null };
+  });
+  return mappa;
+}
+
+function htmlSuperatoDaVariante(v) {
+  return '🔁 <b>Superato dalla variante n. ' + esc(String(v.revisione)) + '</b> (preventivo n. ' + esc(String(v.numero)) + ')' +
+    (v.commessa ? ': commessa ' + esc(v.commessa.codice || '') + ' ora su questa revisione' : '') +
+    '. Questo preventivo resta com\'è (versione firmata prima della variante).' +
+    ' <button class="btn sm" data-id="' + esc(v.id) + '" onclick="openPreventivoDetail(this.dataset.id)">Apri la variante</button>' +
+    (v.commessa && canAccessPage('commessa-detail') ? ' <button class="btn sm" data-commessa="' + esc(v.commessa.id) + '" onclick="openCommessaDetail(this.dataset.commessa)">📁 Commessa</button>' : '');
+}
+
+async function segnaSuperatoDaVariante(p) {
+  const v = (await variantiCheSuperano([p]))[p.id];
+  if (!v) return;
+  const riquadro = ge('pvd-revisione');
+  const primo = riquadro ? riquadro.querySelector('.al2') : null;
+  if (primo && /Sostituito dalla revisione/.test(primo.innerText)) primo.innerHTML = htmlSuperatoDaVariante(v);
+}
+
+if (typeof aggiungiCommessaAiPreventivi === 'function') {
+  const aggiungiCommessaAiPreventiviSenzaVarianti = aggiungiCommessaAiPreventivi;
+  // eslint-disable-next-line no-global-assign
+  aggiungiCommessaAiPreventivi = async function(preventivi) {
+    const esito = await aggiungiCommessaAiPreventiviSenzaVarianti.apply(this, arguments);
+    try {
+      const senza = (preventivi || []).filter(function(p) { return p && p.stato === 'accettato' && ('_commessa' in p) && !p._commessa && !p._lavoroExtra; });
+      if (senza.length) {
+        let conSostituto = senza.filter(function(p) { return 'sostituito_da' in p; });
+        const daLeggere = senza.filter(function(p) { return !('sostituito_da' in p); });
+        if (daLeggere.length && (await verificaVariantiDisponibili())) {
+          const { data } = await db.from('preventivi').select('id, sostituito_da').in('id', daLeggere.map(function(p) { return p.id; })).not('sostituito_da', 'is', null);
+          (data || []).forEach(function(r) { conSostituto.push({ id: r.id, sostituito_da: r.sostituito_da }); });
+        }
+        const mappa = await variantiCheSuperano(conSostituto);
+        senza.forEach(function(p) { if (mappa[p.id]) p._superatoDaVariante = mappa[p.id]; });
+      }
+    } catch (e) { console.warn('Preventivi superati da una variante:', e); }
+    return esito;
+  };
+}
+
+if (typeof htmlCommessaPreventivo === 'function') {
+  const htmlCommessaPreventivoSenzaVarianti = htmlCommessaPreventivo;
+  // eslint-disable-next-line no-global-assign
+  htmlCommessaPreventivo = function(preventivo) {
+    if (preventivo && preventivo._superatoDaVariante && !preventivo._commessa) {
+      return '<div class="al2 i" style="margin-top:8px">' + htmlSuperatoDaVariante(preventivo._superatoDaVariante) + '</div>';
+    }
+    return htmlCommessaPreventivoSenzaVarianti.apply(this, arguments);
   };
 }

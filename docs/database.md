@@ -6042,11 +6042,12 @@ commessa (registro di legge: da confermare); domande sulla commessa lasciate ape
 
 Dopo sql/344 (F20.15 varianti in cantiere = nuova revisione del preventivo da far firmare; decisioni di Toli E6 e
 D14, scelte di Erika del 03/12; il piano riservava sql/228, numero cambiato da Erika; DA ESEGUIRE: preparato e
-provato il 16/12 su una copia del database locale (344-...-PROVA.sql come supabase_admin: «PROVA sql/344 OK», 55
-ok, due volte di fila; ROLLBACK con le 3 funzioni toccate identiche, md5 uguale; riesecuzione dopo il rollback
+provato il 16/12 su una copia del database locale (344-...-PROVA.sql come supabase_admin: «PROVA sql/344 OK», 56
+ok; correzione del 16/12 dopo il controllo: annullo dell'accredito sulla R0 superata, sezione 10b; ROLLBACK con
+lo schema identico a prima, pg_dump -s confrontato; riesecuzione dopo il rollback
 provata; il file si ferma da solo se già eseguito); in produzione dopo il backup (sql/BACKUP.md), l'ANTEPRIMA
-(pezzi 1, 1, 1, 1, 1) e "CONFERMATO DA TOLI: sql/344"; il file NON ha drop né cancellazioni; CONTROLLO in fondo
-(atteso colonne 5, versioni 1, varianti 0, trigger 2, agganci 3, attive true, anon false, fattura_uguale true);
+(pezzi 1, 1, 1, 1, 1 e pezzi_catena '1, 1, 1, 1, 1') e "CONFERMATO DA TOLI: sql/344"; il file NON ha drop né cancellazioni; CONTROLLO in fondo
+(atteso colonne 5, versioni 1, varianti 0, trigger 2, agganci 8, attive true, anon false, fattura_uguale true);
 richiede 07, 22, 26, 38, 39, 65, 67, 131 (176 facoltativo). Nessuna tabella nuova: matrice invariata, nessun
 -REGISTRO-CANCELLAZIONI. COLONNE NUOVE preventivi.variante_commessa_id (SENZA FK: una seconda relazione commesse-preventivi rende ambigue le
 letture del sito commesse?select=...,preventivi(...), PGRST201),
@@ -6076,7 +6077,14 @@ con il segno, Acquisti non autore con il segno, copia delle 3 colonne della vari
 variante prima della firma resta variante), preventivi_blocca_3k_rappresentante (D14: per una variante i 3.000 €
 sulla DIFFERENZA rispetto al preventivo della commessa), calcolo_fattura_finale_commessa (sql/39: importo della
 revisione accettata, anticipo = somma delle fatture d'anticipo della catena delle varianti; senza varianti
-identico, controllo fattura_uguale). NON cambiano: accetta_preventivo, rifiuta_preventivo, crea_commessa_per_preventivo,
+identico, controllo fattura_uguale); annullo dell'accredito lungo la catena (correzione del 16/12: firmata la
+variante, la commessa sta sulla revisione ma l'anticipo resta sulla R0): anteprima_annulla_accredito,
+annulla_accredito_anticipo (sql/150), preventivi_annulla_commessa e preventivi_riattiva_commessa (sql/26) cercano la
+commessa con preventivi_catena_variante (la commessa il cui preventivo ha nella catena quello dell'anticipo), così
+annullare l'accredito della R0 annulla la commessa della variante e un nuovo accredito la riattiva (sulla revisione,
+versione invariata); crea_commessa_per_preventivo non crea commesse per un preventivo superato da una variante (già
+nella catena di una commessa: nessuna seconda commessa). Senza varianti la catena è il preventivo stesso: identico
+a prima. NON cambiano: accetta_preventivo, rifiuta_preventivo,
 scheda_cantiere_commessa (legge la commessa: v1 fino alla firma, poi v2), lavori extra di sql/38/56. Margine F16.1
 ricontrollato come sempre al PDF e all'invio (controllo_margine della R0). Sito js/168-varianti-preventivo.js (dopo
 js/167): azione «🔁 Variante (nuova revisione del preventivo)» nel Cosa puoi fare della commessa (commerciale,
@@ -6086,7 +6094,12 @@ in #cmd-varianti-avviso (cima della scheda Cantiere), in breve in #cmd-varianti-
 bollino v2 sulle lavorazioni (js/32 data-versione-commessa), proposta «Variante = nuova revisione del preventivo» nel
 box Lavori extra e nella finestra m-lavoro-extra (js/36, «Registra lavoro extra» invariato: scelta di Erika),
 bottone «🔁 Variante» sulle differenze dal cantiere con decisione variante_cliente o extra da decidere (avvolge
-htmlDifferenza di js/127), riquadro pvd-variante nella scheda del preventivo (avvolge openPreventivoDetail). Tipi di
+htmlDifferenza di js/127), riquadro pvd-variante nella scheda del preventivo (avvolge openPreventivoDetail); sul preventivo superato da una
+variante firmata «Superato dalla variante n. N (preventivo n. X): commessa …» al posto di «l'esito si registra sulla
+revisione» di js/88 e di «Nessuna commessa collegata» di js/18i (avvolge aggiungiCommessaAiPreventivi e
+htmlCommessaPreventivo); js/32 «(con le varianti firmate dal cliente)» solo con sql/344. Test
+test/varianti-preventivo.spec.js (storage.objects finta solo se manca, con owner_id e metadata, tolta alla fine:
+dopo il test passano differenze-cantiere, fine-lavori, checklist-posa). Tipi di
 avviso variante_in_corso, variante_chiesta, variante_firmata, variante_rifiutata. Senza sql/344: RPC
 varianti_preventivo_attive 404, nulla di nuovo. NON FATTO: firma su schermo (F16.47 esclusa dal piano: solo PDF
 firmato), stato 'superato' (scelta di Erika in F18.2: sostituito_da), F18.6 copia congelata con tabelle e F18.7
