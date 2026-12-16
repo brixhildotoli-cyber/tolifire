@@ -85,6 +85,10 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
   ingegnere solo delle commesse di progettazione; scrittura solo dalle RPC; colonne nuove commesse.tipo (lavori |
   progettazione), incarico_il, ingegnere_id, progettazione_*; cartella nuova "elaborati" di commesse_documenti;
   vedi "Dopo sql/340")
+- firmatari_abilitati (dopo sql/345, F21.1, DA ESEGUIRE: chi firma ogni tipo di documento, verificato dal titolare
+  in visura: persona, tipo_documento dichiarazione_posa | dichiarazione_conformita | pos, abilitazione, scadenza,
+  principale o alternativo (D13); lettura titolare, segreteria, capo tecnico; scrittura solo dalle RPC del titolare;
+  vedi "Dopo sql/345")
 - progetti_tecnici, progetti_tecnici_allegati, progetti_tecnici_fornitori,
   progetti_tecnici_schede, progetti_tecnici_storico
 - fornitori, fornitore_tipologie, preventivi_fornitori (offerte/richieste
@@ -6108,6 +6112,42 @@ nel SAL; lo sconto del rappresentante sulle voci non passa alla revisione (come 
 info-com-82, info-rap-63, info-ct-66, info-tit-139.
 ROLLBACK: 344-...-ROLLBACK.sql (editor: drop). Le commesse con variante firmata restano sulla revisione; le varianti
 in corso vanno rifiutate o cancellate prima (query nel file).
+
+Dopo sql/345 (F21.1 firmatari abilitati; la scheda della task riservava sql/183, numero cambiato da Erika: la
+numerazione F è arrivata a 344; decisioni di Toli D13 ed E1, scelta di Erika: nessun blocco, solo avvisi; DA
+ESEGUIRE: preparato e provato il 16/12 su una copia del database locale (345-...-PROVA.sql come supabase_admin:
+«PROVA sql/345 OK», 37 ok; ROLLBACK con lo schema identico a prima, pg_dump -s confrontato; matrice dei permessi
+TUTTO OK sulla copia); in produzione dopo il backup (sql/BACKUP.md), l'ANTEPRIMA (gia_eseguito false, prerequisiti
+true) e "CONFERMATO DA TOLI: sql/345"; il file NON ha drop né cancellazioni; poi 345-...-REGISTRO-CANCELLAZIONI
+dall'editor; CONTROLLO in fondo (atteso rls true, policy 1, funzioni 3, registro 1, cancellazioni_registrate 1, anon
+false, scrittura_diretta false, attivo true, righe 0); richiede 07, 67 e nome_utente_corrente() (si ferma da solo).
+TABELLA NUOVA firmatari_abilitati: id, utente_id (FK utenti, on delete restrict), tipo_documento
+(dichiarazione_posa = corretta messa in opera di js/37, dichiarazione_conformita = DM 37/08, pos), abilitazione
+(3-300 caratteri, es. «Responsabile tecnico DM 37/08, lettere a, b, g»), scadenza (vuota = senza scadenza),
+principale (true = il nome che si propone; false = firmatario ALTERNATIVO, un secondo abilitato per lo stesso
+documento, NON un sostituto di ruolo: D13), nota (fino a 500), creato_il, aggiornato_il, aggiornato_da_nome. Una
+persona una volta per tipo (unique utente_id, tipo_documento), un solo principale per tipo (indice unico parziale).
+RLS: firmatari_abilitati_lettura (select: ruolo_corrente() titolare, segreteria, capo_tecnico; informatico =
+titolare; "Entra come" un altro ruolo = quel ruolo); nessun grant di insert, update, delete ad authenticated. RPC
+(security definer, verifica_ruolo('titolare'): gli altri ruoli 42501 anche da console):
+salva_firmatario_abilitato(id o null, utente, tipo, abilitazione, scadenza, principale, nota) → id (persona attiva,
+tipo valido, abilitazione di almeno 3 caratteri: 22023; doppione persona/tipo 23505; un nuovo principale fa
+diventare alternativo il precedente dello stesso tipo; la scadenza nel passato si può scrivere: il sito avvisa),
+togli_firmatario_abilitato(id) (P0002 se non c'è), firmatari_abilitati_attiva(). Registro delle azioni:
+trg_registro_azioni (escluso aggiornato_il), cancellazioni nel -REGISTRO-CANCELLAZIONI. Matrice: 10 righe
+(lettura si per titolare, informatico, segreteria, capo_tecnico; scrittura no per tutti: solo RPC). Sito
+js/169-firmatari-abilitati.js (dopo js/168): riquadro «✍️ Firmatari abilitati» in Impostazioni > Team
+(#si-firmatari-card, solo titolare, loadTeam di js/10 chiama mostraFirmatariAbilitati) con avvisi gialli per le
+abilitazioni scadute o in scadenza (30 giorni), finestra m-firmatario-abilitato; firmatarioPerDocumento(tipo) per
+chi prepara i documenti (titolare, segreteria, capo tecnico): nome del principale valido, altrimenti del primo
+alternativo valido, avvisi gialli (nessuno registrato, scaduto, disattivato, in scadenza). js/37: la dichiarazione
+di corretta messa in opera propone il responsabile tecnico (#dmo-responsabile, nota #dmo-responsabile-nota) e
+mette gli avvisi «✍️» in #dmo-avvisi; il nome si cambia sempre a mano, nessun blocco. POS (js/116) NON toccato: usa
+ancora il datore di lavoro di Impostazioni > Figure della sicurezza (da decidere). Senza sql/345: nessun riquadro,
+nome vuoto come prima (solo il 404 di rpc/firmatari_abilitati_attiva per titolare e per chi apre la dichiarazione).
+Test test/firmatari-abilitati.spec.js (titolare, informatico, segreteria, tecnico da console; con e senza sql/345).
+Guide info-tit-140 e info-seg-13. ROLLBACK: 345-...-ROLLBACK.sql (editor: drop; i firmatari registrati si perdono,
+anteprima nel file).
 
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database

@@ -21,6 +21,9 @@
 // come il PDF dell'ordine di js/27.
 // Box cmd-dichiarazione nella scheda della commessa (js/26), finestra
 // m-dichiarazione-posa. Nessun SQL nuovo. Le fonti assenti si ignorano.
+// F21.1 (js/169, con sql/345): il responsabile tecnico si propone dai
+// firmatari abilitati (tipo dichiarazione_posa); abilitazione scaduta o
+// nessuno registrato = campo vuoto e avviso giallo, il nome si scrive a mano.
 // =====================================================================
 
 // Chi genera la dichiarazione (passo 12). Capo tecnico: da decidere (Toli).
@@ -182,11 +185,14 @@ async function apriDichiarazionePosa() {
   const bottone = ge('cmd-dichiarazione-apri');
   if (bottone) bottone.disabled = true;
 
-  const [cantiereOk, faldoneOk, extraOk, ordiniOk] = await Promise.all([
+  const [cantiereOk, faldoneOk, extraOk, ordiniOk, firmatario] = await Promise.all([
     typeof verificaDatiCantiereDisponibili === 'function' ? verificaDatiCantiereDisponibili() : false,
     typeof verificaFaldoneDisponibile === 'function' ? verificaFaldoneDisponibile() : false,
     typeof verificaLavoriExtraDisponibili === 'function' ? verificaLavoriExtraDisponibili() : false,
-    typeof verificaOrdiniFornitoriDisponibili === 'function' ? verificaOrdiniFornitoriDisponibili() : false
+    typeof verificaOrdiniFornitoriDisponibili === 'function' ? verificaOrdiniFornitoriDisponibili() : false,
+    typeof firmatarioPerDocumento === 'function'
+      ? firmatarioPerDocumento('dichiarazione_posa').catch(function(e) { return { attivo: true, nome: '', avvisi: ['Firmatari abilitati non letti: ' + e.message + '. Scrivi il nome a mano.'] }; })
+      : { attivo: false }
   ]);
 
   const colonne = [faldoneOk ? 'data_inizio' : '', cantiereOk ? 'cantiere_piano_zona' : ''].filter(Boolean).join(', ');
@@ -289,7 +295,8 @@ async function apriDichiarazionePosa() {
     righe: righe,
     certificati: certificati,
     vociLeggibili: cantiereOk || !!(scheda && scheda.length),
-    avvisi: avvisi
+    avvisi: avvisi,
+    firmatario: firmatario && firmatario.attivo ? firmatario : null
   };
 
   ge('dmo-sottotitolo').textContent = 'Commessa ' + commessa.codice +
@@ -298,7 +305,13 @@ async function apriDichiarazionePosa() {
   ge('dmo-testo').value = TESTO_DICHIARAZIONE_POSA_PREDEFINITO;
   ge('dmo-normativa').value = NORMATIVA_DICHIARAZIONE_POSA_PREDEFINITA;
   ge('dmo-note').value = '';
-  ge('dmo-responsabile').value = '';
+  ge('dmo-responsabile').value = dichiarazionePosaAperta.firmatario ? dichiarazionePosaAperta.firmatario.nome : '';
+  const notaFirmatario = ge('dmo-responsabile-nota');
+  if (notaFirmatario) {
+    const f = dichiarazionePosaAperta.firmatario;
+    notaFirmatario.textContent = f && f.nome ? 'Proposto dai firmatari abilitati: ' + f.nome + (f.abilitazione ? ' (' + f.abilitazione + ')' : '') + '. Puoi cambiarlo.' : '';
+    notaFirmatario.style.display = f && f.nome ? '' : 'none';
+  }
   const salva = puoSalvareDichiarazionePosa(commessa);
   ge('dmo-salva').style.display = salva ? '' : 'none';
   ge('dmo-salva').disabled = false;
@@ -332,6 +345,7 @@ function disegnaDichiarazionePosa() {
   if (!c.sede_id) avvisi.push('La sede del cantiere non è indicata: nel PDF il luogo dei lavori resta vuoto. Indicala nella scheda della commessa.');
   if (!d.vociLeggibili) avvisi.push('Le voci del preventivo non sono disponibili: lavorazioni e prodotti restano vuoti.');
   if (d.avvisi.length) avvisi.push('Errore caricamento: ' + d.avvisi.join(' · '));
+  if (d.firmatario) (d.firmatario.avvisi || []).forEach(function(a) { avvisi.push('✍️ ' + a); });
 
   ge('dmo-avvisi').innerHTML = avvisi.map(function(a) { return '<div class="al2 w" style="margin:0 0 8px">' + esc(a) + '</div>'; }).join('');
 

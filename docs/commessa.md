@@ -909,7 +909,12 @@ preventivi_certificati (sql/34) + cartella "certificati" della commessa
 riferimenti normativi (predefiniti DA CONFERMARE DA TOLI: D.M. 3/8/2015,
 D.M. 7/8/2012, D.M. 16/2/2007, D.M. 21/6/2004, Reg. UE 305/2011, D.M.
 1/9/2021, D.M. 2/9/2021; "Ripristina i testi predefiniti"), note,
-nome del responsabile tecnico (vuoto = a mano). PDF jsPDF con
+nome del responsabile tecnico (vuoto = a mano; con sql/345, F21.1,
+js/169, lo propone il firmatario abilitato registrato dal titolare in
+Impostazioni > Team per la dichiarazione di corretta messa in opera:
+abilitazione scaduta, persona disattivata o nessuno registrato = campo
+vuoto e avviso giallo «✍️», il nome si scrive sempre a mano, nessun
+blocco; vedi docs/database.md "Dopo sql/345"). PDF jsPDF con
 intestazione TOLI FIRE come l'ordine (js/27): luogo, data, "Il
 responsabile tecnico", riquadro timbro e firma. "Genera e salva in
 Chiusura": bucket commesse-documenti `<id>/chiusura/`, RPC

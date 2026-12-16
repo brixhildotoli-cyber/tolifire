@@ -289,6 +289,8 @@ async function loadTeam(){
   await caricaPraticheAperteTeam();
   // F14.17: riquadro "👁️ Entra come" (js/01, solo titolare reale)
   if(typeof mostraSelettoreEntraCome==='function')mostraSelettoreEntraCome(data);
+  // F21.1: riquadro "✍️ Firmatari abilitati" (js/169, solo titolare, con sql/345)
+  if(typeof mostraFirmatariAbilitati==='function')mostraFirmatariAbilitati(data).catch(function(e){console.warn('Firmatari abilitati:',e);});
   const puoEntrareCome=u=>typeof utenteImpersonabile==='function'&&ROLE_REALE==='titolare'&&!ENTRA_COME&&utenteImpersonabile(ME_REALE,u);
   el.innerHTML=`<table><thead><tr><th>Nome</th><th>Ruolo</th><th>Stato</th><th>Azioni</th></tr></thead><tbody>${data.map(u=>`<tr>
     <td><strong>${esc(u.nome)} ${esc(u.cognome)}</strong><br><span style="font-size:11px;color:var(--m)">${esc(u.email)}</span></td>

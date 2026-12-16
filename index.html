@@ -2506,6 +2506,13 @@
         <div id="teamlist"><div class="load">Caricamento...</div></div>
         <div style="margin-top:14px"><button class="btn p sm" onclick="openM('m-user')">+ Aggiungi utente</button></div>
       </div>
+      <!-- F21.1 — FIRMATARI ABILITATI (js/169 mostraFirmatariAbilitati, sql/345): solo titolare, senza sql/345 nascosto -->
+      <div class="card" id="si-firmatari-card" style="margin-top:14px;display:none">
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px">✍️ Firmatari abilitati</div>
+        <div style="font-size:12px;color:var(--m);margin-bottom:6px">Chi firma ogni documento, come risulta dalla visura: abilitazione e scadenza. Il nome valido si propone nella dichiarazione di corretta messa in opera; con l'abilitazione scaduta non si propone e compare un avviso. «Alternativo» = un secondo abilitato per lo stesso documento.</div>
+        <div id="si-firmatari-elenco"><div class="load">Caricamento...</div></div>
+        <div style="margin-top:10px"><button class="btn p sm" id="si-firmatari-aggiungi" onclick="apriFirmatarioAbilitato()">+ Aggiungi firmatario</button></div>
+      </div>
       <!-- F14.17 — ENTRA COME (js/01 mostraSelettoreEntraCome): solo il titolare reale -->
       <div class="card" id="si-entra-come-card" style="margin-top:14px;display:none">
         <div style="font-size:13px;font-weight:600;margin-bottom:6px">👁️ Entra come</div>
@@ -8913,6 +8920,23 @@
       </div>
       <div class="al2 w">Da decidere con te: oggi la variante si firma solo con il PDF firmato (la firma su schermo non c'è); una variante alla volta per commessa. Senza l'aggiornamento del database non cambia nulla.</div>
 
+      <h4 id="info-tit-140">140. ✍️ Firmatari abilitati: chi firma i documenti</h4>
+      <p>
+        Quando serve: hai verificato in visura (o con il consulente) chi firma ogni documento e vuoi che il gestionale proponga il nome giusto. Vai in <b>Impostazioni</b> > Team, riquadro <b>✍️ Firmatari abilitati</b>.
+      </p>
+      <ul>
+        <li><b>+ Aggiungi firmatario</b>: scegli la persona, il documento (dichiarazione di corretta messa in opera, dichiarazione di conformità DM 37/08, POS), scrivi l'abilitazione e la scadenza (vuota = senza scadenza). <b>💾 Salva</b>.</li>
+        <li>Per ogni documento c'è un solo <b>Principale</b>; un <b>Alternativo</b> è un secondo abilitato per lo stesso documento, non un sostituto di ruolo (D13): si propone solo se il principale è scaduto o disattivato.</li>
+        <li>Nella <b>📄 Dichiarazione di corretta messa in opera</b> il campo Responsabile tecnico arriva già scritto con il nome valido; si può sempre cambiare a mano.</li>
+        <li>Abilitazione scaduta (o nessuno registrato): il nome <b>non</b> si propone e compare un avviso giallo, qui nel riquadro e nella finestra della dichiarazione (anche alla segreteria). Il documento si prepara comunque scrivendo il nome a mano: nessun blocco.</li>
+        <li>Li scrivi solo tu (e l'informatico); segreteria e capo tecnico li leggono. Il database rifiuta gli altri ruoli anche da console. <b>✏️ Modifica</b> per la nuova scadenza, <b>🗑️ Togli</b> per chi non firma più.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Registri Mario Rossi, «Responsabile tecnico DM 37/08, lettere a, b, g», scadenza 31/12/2027: la dichiarazione della commessa 2026-014 propone «Mario Rossi». Se la scadenza passa, il nome resta vuoto e l'avviso dice «l'abilitazione di Mario Rossi è scaduta il 31/12/2027».
+      </div>
+      <div class="al2 w">Da decidere con te: chi firma ogni documento secondo la visura. Il POS oggi usa ancora il datore di lavoro di Impostazioni > <b>🦺 Figure della sicurezza</b>. Senza l'aggiornamento del database il riquadro non c'è e il nome si scrive a mano come prima.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -9261,7 +9285,7 @@
       </p>
 
       <ul>
-        <li><b>📄 Dichiarazione di corretta messa in opera</b>: <b>📄 Prepara la dichiarazione</b>, controlla voci e certificati, poi <b>💾 Genera e salva in Chiusura</b>.</li>
+        <li><b>📄 Dichiarazione di corretta messa in opera</b>: <b>📄 Prepara la dichiarazione</b>, controlla voci e certificati, poi <b>💾 Genera e salva in Chiusura</b>. Il responsabile tecnico arriva già scritto se il titolare l'ha registrato tra i firmatari abilitati; se l'abilitazione è scaduta il nome resta vuoto e compare un avviso giallo: scrivilo a mano solo se sei sicura che la persona è abilitata, e avvisa il titolare.</li>
         <li><b>💶 Fattura finale</b>: <b>🧾 Emetti fattura finale</b> (preventivo + lavori extra accettati − anticipi già fatturati); se l’hai fatta fuori dal gestionale, <b>💶 Registra fattura finale</b>.</li>
         <li>Con dichiarazione e fattura finale premi <b>✅ Chiudi la commessa</b>.</li>
       </ul>
@@ -12648,6 +12672,7 @@
     <div class="f">
       <label>Responsabile tecnico (facoltativo: vuoto = da scrivere a mano)</label>
       <input type="text" id="dmo-responsabile" maxlength="120" placeholder="nome e cognome">
+      <div id="dmo-responsabile-nota" style="display:none;font-size:11px;color:var(--m);margin-top:4px"></div>
     </div>
     <div class="ma" style="flex-wrap:wrap">
       <button class="btn" onclick="closeM('m-dichiarazione-posa')">Annulla</button>
@@ -14960,6 +14985,35 @@
 </div>
 
 <!-- F15.22 — Agente esterno / venditore interno (js/10 apriVenditoreEsterno, sql/226): solo etichetta -->
+<!-- F21.1 — FIRMATARIO ABILITATO (js/169, solo titolare, con sql/345) -->
+<div class="mbg" id="m-firmatario-abilitato">
+  <div class="modal" style="max-width:480px">
+    <div class="mh">
+      <span id="mfa-titolo">✍️ Nuovo firmatario abilitato</span>
+      <button class="x" onclick="closeM('m-firmatario-abilitato')">×</button>
+    </div>
+    <input type="hidden" id="mfa-id">
+    <div class="f"><label>Persona</label><select id="mfa-utente"></select></div>
+    <div class="f"><label>Documento che firma</label><select id="mfa-tipo">
+      <option value="dichiarazione_posa">Dichiarazione di corretta messa in opera</option>
+      <option value="dichiarazione_conformita">Dichiarazione di conformità (DM 37/08)</option>
+      <option value="pos">POS (piano operativo di sicurezza)</option>
+    </select></div>
+    <div class="f"><label>Abilitazione</label><input type="text" id="mfa-abilitazione" maxlength="300" placeholder="es. Responsabile tecnico DM 37/08, lettere a, b, g"></div>
+    <div class="f"><label>Scadenza dell'abilitazione (vuota = senza scadenza)</label><input type="date" id="mfa-scadenza"></div>
+    <div class="f"><label>È</label><select id="mfa-principale">
+      <option value="si">Firmatario principale (il nome che si propone)</option>
+      <option value="no">Firmatario alternativo (secondo abilitato)</option>
+    </select></div>
+    <div class="f"><label>Nota (facoltativa)</label><input type="text" id="mfa-nota" maxlength="500" placeholder="es. da visura camerale del 01/12/2026"></div>
+    <div class="al2 i" style="margin:0 0 8px">Un nuovo principale fa diventare alternativo quello di prima. L'alternativo si propone solo se il principale è scaduto o disattivato.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <button class="btn" onclick="closeM('m-firmatario-abilitato')">Annulla</button>
+      <button class="btn p" id="mfa-salva" onclick="salvaFirmatarioAbilitato()">💾 Salva</button>
+    </div>
+  </div>
+</div>
+
 <div class="mbg" id="m-venditore-esterno">
   <div class="modal" style="max-width:460px">
     <div class="mh">
@@ -15373,6 +15427,7 @@
 <script defer src="js/166-condizioni-cliente.js?v=202612161513"></script>
 <script defer src="js/167-elimina-commessa.js?v=202612161513"></script>
 <script defer src="js/168-varianti-preventivo.js?v=202612161513"></script>
+<script defer src="js/169-firmatari-abilitati.js?v=202612161513"></script>
 <script defer src="js/19-init.js?v=202612161513"></script>
 
 
