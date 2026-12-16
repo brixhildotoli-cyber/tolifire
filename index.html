@@ -2145,6 +2145,8 @@
     <!-- F19.11: POS di commessa (js/116, attivo con sql/162) -->
     <div id="cmd-pos"></div>
     <div id="cmd-documenti"></div>
+    <!-- Elimina commessa: solo titolare e informatico, in fondo e staccato (js/167, attivo con sql/343) -->
+    <div id="cmd-elimina"></div>
   </div>
 </div>
 
@@ -8823,6 +8825,23 @@
       </div>
       <div class="al2 w">Da decidere con te: il testo delle condizioni nel PDF del preventivo resta quello scritto da Acquisti (non si compila dal cliente) e il cliente affidabile per ora non cambia nessun passaggio. Senza l'aggiornamento del database non cambia nulla.</div>
 
+      <h4 id="info-tit-138">138. 🗑️ Eliminare una commessa</h4>
+      <p>
+        Quando serve: una commessa nata per sbaglio (preventivo accettato due volte, cliente sbagliato, prova). In fondo alla scheda della commessa, staccato dagli altri, c'è il bottone rosso <b>🗑️ Elimina commessa</b>: lo vedete solo tu e l'informatico, e il database rifiuta tutti gli altri ruoli anche da console.
+      </p>
+      <ul>
+        <li>La finestra elenca prima <b>cosa verrà cancellato</b>: ordini ai fornitori e loro righe, DDT, documenti e foto della cartella, firme, giornale e ore, fasi, lavori extra, squadra, faldone, formulari dei rifiuti, ispezioni, POS, fatture <b>in bozza</b> collegate e il resto della commessa. Gli eventi di sicurezza restano (senza la commessa); avvisi e scadenze aperti si chiudono da soli.</li>
+        <li>Per confermare scrivi il <b>codice della commessa</b> (es. 2026-014): il bottone <b>🗑️ Elimina definitivamente</b> si accende solo se il codice coincide.</li>
+        <li>Il <b>preventivo</b> da cui era nata resta «Accettato», senza commessa.</li>
+        <li>Se ci sono <b>fatture emesse</b> collegate (si conservano per legge), ordini con fatture del fornitore o SAL dei subappaltatori, la commessa <b>non si elimina</b>: la finestra le elenca e ti propone <b>✕ Annulla commessa</b> (codice e storico restano).</li>
+        <li>L'eliminazione resta nel registro delle azioni: chi, quando, quale commessa e quante righe.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        La commessa 2026-015 è nata sul cliente sbagliato e non ha ancora fatture. Apri la 2026-015, scendi in fondo, premi <b>🗑️ Elimina commessa</b>, controlla l'elenco (un ordine al fornitore, due foto), scrivi <b>2026-015</b> e premi <b>🗑️ Elimina definitivamente</b>.
+      </div>
+      <div class="al2 w">Non si torna indietro: i dati si recuperano solo dal backup. Se la commessa va solo fermata usa «Annulla commessa». Il preventivo resta accettato, ma oggi il sito crea la commessa solo al momento dell'accettazione: per ricrearla dallo stesso preventivo serve l'informatico. Senza l'aggiornamento del database il bottone non compare.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -12925,6 +12944,17 @@
   </div>
 </div>
 
+<!-- ELIMINA COMMESSA (js/167, solo titolare e informatico, attiva con sql/343) -->
+<div class="mbg" id="m-elimina-commessa">
+  <div class="modal" style="max-width:560px">
+    <button class="x" onclick="closeM('m-elimina-commessa')">×</button>
+    <h3 id="elc-titolo">🗑️ Elimina la commessa</h3>
+    <div id="elc-sottotitolo" style="font-size:13px;color:var(--m);margin-bottom:10px"></div>
+    <div id="elc-corpo"></div>
+    <div class="ma" id="elc-azioni"></div>
+  </div>
+</div>
+
 <!-- F18.21 — RESO DI MATERIALE (js/84, solo con sql/147) -->
 <div class="mbg" id="m-reso">
   <div class="modal" style="max-width:560px">
@@ -15249,6 +15279,7 @@
 <script defer src="js/164-progettazione.js?v=202612161237"></script>
 <script defer src="js/165-casi-modelli.js?v=202612161237"></script>
 <script defer src="js/166-condizioni-cliente.js?v=202612161237"></script>
+<script defer src="js/167-elimina-commessa.js?v=202612161237"></script>
 <script defer src="js/19-init.js?v=202612161237"></script>
 
 

@@ -296,7 +296,12 @@ F5.1, deciso così: se il titolare riporta indietro un preventivo
 accettato la commessa diventa da sola 'annullata' (nota con il nuovo
 stato e l'eventuale motivo del rifiuto), non si cancella (codice e
 storico restano); se il preventivo torna accettato la stessa commessa
-si riattiva da sola nello stato di prima. Storico in `commesse_storico`
+si riattiva da sola nello stato di prima. Eliminare del tutto una commessa (16/12, sql/343 DA
+ESEGUIRE, js/167, info-tit-138): solo titolare e informatico, bottone rosso
+in fondo alla scheda; cancella anche ordini, DDT, documenti, firme e bozze;
+si ferma con fatture emesse (si usa «Annulla commessa»); il preventivo
+resta accettato senza commessa (rifarla: da decidere). Dettagli in
+docs/database.md «Dopo sql/343». Storico in `commesse_storico`
 (da/a stato, tipo nascita/avanti/indietro/annullamento/riattivazione,
 nota, chi con nome e ruolo copiati, quando), letto da chi legge la
 commessa. Nel sito (js/18): nel riepilogo della commessa "Prossimo
