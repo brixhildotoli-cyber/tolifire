@@ -172,6 +172,20 @@ mette data-annullata-id, js/107 guarda commesse_storico (mai in_corso,
 fine_lavori o chiusa). Guide info-ct-44, info-seg-41, info-rap-43,
 info-tit-73. Prova test/stati-commessa.spec.js. F18.6 e F18.7 rimandate a
 F20.15 (decisione di Erika del 19/11).
+F20.15 varianti in cantiere (sql/344 DA ESEGUIRE, js/168; decisioni E6 e D14,
+scelte di Erika del 03/12): la variante chiesta in cantiere è una NUOVA
+REVISIONE DELLO STESSO PREVENTIVO firmata dal cliente; i lavori extra (passo
+11) restano per i lavori in più. Acquisti o il titolare la creano dalla
+commessa (🔁 Variante: revisione in bozza con le voci copiate), capo tecnico e
+rappresentante la chiedono ad Acquisti (avviso); si invia e si firma come ogni
+preventivo (PDF firmato in «Accettato dal cliente»). Fino alla firma il
+cantiere lavora sulla v1 e vede «Variante n. X: NON eseguire»; firmata, la
+stessa commessa punta alla revisione (importo, lavorazioni, versione v2), il
+preventivo di prima è superato (sostituito_da), la fattura finale propone
+l'importo della revisione con gli anticipi della catena. Si apre anche dalle
+differenze dal cantiere (F20.8) di tipo variante. Al posto di F18.6 (copia
+congelata) c'è commesse.versione: il cantiere legge sempre la commessa;
+F18.7 (impatto normativo) non fatta. Dettagli in docs/database.md «Dopo sql/344».
 F18.9 presa in carico (20/11, solo sito, js/108): in Stato e storico con
 "→ Presa in carico" i 7 punti (area 06): automatici schede di rilievo con
 foto, lavorazioni (scheda_cantiere_commessa), materiali con data (js/29),

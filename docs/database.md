@@ -45,7 +45,9 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
   preventivi.caso_modello e maggiorazioni_modello: casi dell'offerta nella generazione dai modelli; vedi
   "Dopo sql/341") (dopo sql/342, F16.39, DA ESEGUIRE: preventivi.cig, cup, determina_estremi, tracciabilita_ok,
   durc_ok, lavoro_pubblico, subappalto_autorizzato, ritenuta_garanzia_pct, scritti con la RPC
-  salva_condizioni_preventivo; vedi "Dopo sql/342")
+  salva_condizioni_preventivo; vedi "Dopo sql/342") (dopo sql/344, F20.15, DA ESEGUIRE: preventivi.variante_commessa_id,
+  variante_motivo, variante_differenza_id: la variante in cantiere è una revisione del preventivo accettato,
+  scritte solo dal database; vedi "Dopo sql/344")
 - voci_obbligatorie, voci_obbligatorie_escluse (dopo sql/317, F16.16, DA ESEGUIRE: regole del titolare delle
   voci che non devono mancare nel preventivo e voci tolte dal titolare su un preventivo con il motivo; solo avvisi
   nel sito; vedi "Dopo sql/317")
@@ -134,7 +136,9 @@ utente legge, scrive o toglie righe di assenza direttamente, nemmeno le
 proprie; solo dalle RPC di sql/69). Le altre righe come prima.
 
 Usate dal frontend — commesse (F5.1, sql/26-commesse eseguito il 27/10):
-commesse (sola lettura dal sito; la crea il database, js/18)
+commesse (sola lettura dal sito; la crea il database, js/18) (dopo sql/344, F20.15, DA ESEGUIRE:
+commesse.versione e versione_il, v2 dopo una variante firmata; preventivo_id e versione cambiano solo con la
+variante firmata, trigger trg_commesse_variante; vedi "Dopo sql/344")
 Dopo sql/28 (F5.2, eseguito il 27/10): commesse_storico (sola lettura; lo
 scrive il database)
 Dopo sql/29 (F5.3, eseguito il 27/10): commesse_documenti (sola lettura; si
@@ -5984,6 +5988,7 @@ NON FATTO (da decidere con Toli/Erika): condizioni del cliente stampate da sole 
 preventivo (resta il testo di Acquisti) e proposta dell'anticipo nell'editor di Acquisti (flusso di Acquisti
 invariato); «cliente affidabile» senza effetti sui passaggi; SAL dell'appaltatore; export Aruba (F23.6/CA.10, la
 natura N6.x è già per riga). Guide: info-seg-63, info-rap-62, info-tit-137.
+
 Dopo sql/343 (Elimina commessa, solo titolare e informatico; richiesta di Erika del 16/12, lavoro [Interfaccia];
 DA ESEGUIRE: preparato e provato il 16/12 su una copia del database locale (343-...-PROVA.sql come supabase_admin:
 «PROVA sql/343 OK», 47 ok; ROLLBACK provato, riesecuzione dopo il rollback provata, regole dei file provate su
@@ -6029,6 +6034,62 @@ NON FATTO (da decidere con Toli/Erika): rifare la commessa dal preventivo rimast
 bottone: la commessa nasce solo al passaggio ad accettato; proposta: RPC con crea_commessa_per_preventivo e un
 bottone del titolare); SAL dei subappaltatori trattati come blocco; formulari dei rifiuti cancellati con la
 commessa (registro di legge: da confermare); domande sulla commessa lasciate aperte. Guida: info-tit-138.
+
+Dopo sql/344 (F20.15 varianti in cantiere = nuova revisione del preventivo da far firmare; decisioni di Toli E6 e
+D14, scelte di Erika del 03/12; il piano riservava sql/228, numero cambiato da Erika; DA ESEGUIRE: preparato e
+provato il 16/12 su una copia del database locale (344-...-PROVA.sql come supabase_admin: «PROVA sql/344 OK», 55
+ok, due volte di fila; ROLLBACK con le 3 funzioni toccate identiche, md5 uguale; riesecuzione dopo il rollback
+provata; il file si ferma da solo se già eseguito); in produzione dopo il backup (sql/BACKUP.md), l'ANTEPRIMA
+(pezzi 1, 1, 1, 1, 1) e "CONFERMATO DA TOLI: sql/344"; il file NON ha drop né cancellazioni; CONTROLLO in fondo
+(atteso colonne 5, versioni 1, varianti 0, trigger 2, agganci 3, attive true, anon false, fattura_uguale true);
+richiede 07, 22, 26, 38, 39, 65, 67, 131 (176 facoltativo). Nessuna tabella nuova: matrice invariata, nessun
+-REGISTRO-CANCELLAZIONI. COLONNE NUOVE preventivi.variante_commessa_id (SENZA FK: una seconda relazione commesse-preventivi rende ambigue le
+letture del sito commesse?select=...,preventivi(...), PGRST201),
+variante_motivo (fino a 1000, facoltativo), variante_differenza_id (differenza di sql/176, senza FK);
+commesse.versione (1-999, default 1) e versione_il. Le scrive solo il database: trigger NUOVI
+trg_preventivi_variante (BEFORE INSERT OR UPDATE, preventivi_variante: dati della variante 42501 per gli utenti del
+sito fuori dalle RPC; alla FIRMA della variante, dopo i controlli dell'esito di trg_preventivi_esito, la commessa
+resta la stessa e punta alla revisione, importo_imponibile = totale della revisione, versione + 1; il preventivo di
+prima è SUPERATO con sostituito_da come F18.2, nessuno stato nuovo; offerte dei fornitori spostate; l'AFTER
+trg_preventivi_crea_commessa trova la commessa già collegata e non ne crea; avvisi variante_firmata al capo tecnico
+e ad Acquisti; rifiutata o scaduta: variante_rifiutata al capo tecnico) e trg_commesse_variante (BEFORE INSERT OR
+UPDATE OF preventivo_id, versione, versione_il: 42501 fuori dalla variante, editor SQL libero). RPC
+nuova_variante_preventivo(commessa, motivo, differenza) (commerciale qualunque e titolare; commessa non chiusa né
+annullata, preventivo accettato, una variante in corso alla volta, 22023): chiama nuova_revisione_preventivo con il
+segno toli.variante_preventivo, revisione in BOZZA con voci e condizioni copiate, R = più alta della famiglia + 1,
+senza anticipo; il preventivo della commessa resta accettato e non superato, offerte ferme; avvisi
+variante_in_corso (capo tecnico «NON eseguire», rappresentante del preventivo). chiedi_variante_preventivo(commessa,
+motivo, differenza) (capo tecnico, rappresentante delle sue commesse, titolare: avviso variante_chiesta ad Acquisti
+del preventivo o al ruolo). varianti_commessa(commessa) (titolare, segreteria, capo tecnico, Acquisti, ingegnere,
+rappresentante delle sue commesse; tecnico 42501): versione, varianti con stato, motivo, in_attesa (= NON eseguire),
+voci nuove/cambiate e tolte SENZA prezzi (confronto descrizione, unità, quantità con il preventivo della commessa o,
+per le firmate, con quello che hanno superato), totale e differenza solo a titolare, Acquisti, rappresentante.
+varianti_preventivo_attive(). Interne senza permessi: preventivi_catena_variante, anticipo_catena_variante,
+variante_commessa_visibile, avviso_variante, variante_in_corso. AGGANCI SUL POSTO (il ROLLBACK toglie solo i pezzi
+«sql/344»): nuova_revisione_preventivo (sql/131; pezzi diversi da quelli di 311/316/341: stato 'accettato' solo
+con il segno, Acquisti non autore con il segno, copia delle 3 colonne della variante, così la revisione di una
+variante prima della firma resta variante), preventivi_blocca_3k_rappresentante (D14: per una variante i 3.000 €
+sulla DIFFERENZA rispetto al preventivo della commessa), calcolo_fattura_finale_commessa (sql/39: importo della
+revisione accettata, anticipo = somma delle fatture d'anticipo della catena delle varianti; senza varianti
+identico, controllo fattura_uguale). NON cambiano: accetta_preventivo, rifiuta_preventivo, crea_commessa_per_preventivo,
+scheda_cantiere_commessa (legge la commessa: v1 fino alla firma, poi v2), lavori extra di sql/38/56. Margine F16.1
+ricontrollato come sempre al PDF e all'invio (controllo_margine della R0). Sito js/168-varianti-preventivo.js (dopo
+js/167): azione «🔁 Variante (nuova revisione del preventivo)» nel Cosa puoi fare della commessa (commerciale,
+titolare: crea; capo tecnico, rappresentante: chiede), finestra m-variante (motivo facoltativo: conferma se vuoto),
+riquadro «🔁 Varianti» in #cmd-varianti (js/32, dopo le differenze) con avviso rosso «Variante n. X: NON eseguire»
+in #cmd-varianti-avviso (cima della scheda Cantiere), in breve in #cmd-varianti-compatto («Commessa e documenti»),
+bollino v2 sulle lavorazioni (js/32 data-versione-commessa), proposta «Variante = nuova revisione del preventivo» nel
+box Lavori extra e nella finestra m-lavoro-extra (js/36, «Registra lavoro extra» invariato: scelta di Erika),
+bottone «🔁 Variante» sulle differenze dal cantiere con decisione variante_cliente o extra da decidere (avvolge
+htmlDifferenza di js/127), riquadro pvd-variante nella scheda del preventivo (avvolge openPreventivoDetail). Tipi di
+avviso variante_in_corso, variante_chiesta, variante_firmata, variante_rifiutata. Senza sql/344: RPC
+varianti_preventivo_attive 404, nulla di nuovo. NON FATTO: firma su schermo (F16.47 esclusa dal piano: solo PDF
+firmato), stato 'superato' (scelta di Erika in F18.2: sostituito_da), F18.6 copia congelata con tabelle e F18.7
+lista d'impatto normativa (la versione è commesse.versione e il cantiere legge la commessa), voci della variante
+nel SAL; lo sconto del rappresentante sulle voci non passa alla revisione (come F18.2: si rimette). Guide
+info-com-82, info-rap-63, info-ct-66, info-tit-139.
+ROLLBACK: 344-...-ROLLBACK.sql (editor: drop). Le commesse con variante firmata restano sulla revisione; le varianti
+in corso vanno rifiutate o cancellate prima (query nel file).
 
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database

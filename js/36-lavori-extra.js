@@ -305,6 +305,7 @@ function disegnaLavoriExtraCommessa(erroreVoci) {
         <b>Si eseguono solo dopo che il cliente lo ha accettato.</b>
       </div>
       ${bottone}
+      ${typeof htmlPropostaVarianteLavoriExtra === 'function' ? htmlPropostaVarianteLavoriExtra(commessa) : ''}
       ${erroreVoci ? `<div class="al2 e" style="margin:6px 0">Voci dei preventivi integrativi non disponibili: ${esc(erroreVoci)}</div>` : ''}
       ${visibili.length
         ? visibili.map(function(r) { return htmlLavoroExtra(commessa, r, s.voci[r.id], false); }).join('')
@@ -460,6 +461,8 @@ function apriNuovoLavoroExtra() {
   ge('mle-dettagli').value = '';
   ge('mle-chiesto').value = '';
   ge('mle-conferma').disabled = false;
+  // F20.15 (js/168, con sql/344): per le modifiche ai lavori del preventivo la variante
+  if (ge('mle-proposta-variante')) ge('mle-proposta-variante').innerHTML = typeof htmlPropostaVarianteLavoriExtra === 'function' ? htmlPropostaVarianteLavoriExtra(commessa) : '';
   openM('m-lavoro-extra');
   setTimeout(function() { ge('mle-descrizione')?.focus(); }, 50);
 }

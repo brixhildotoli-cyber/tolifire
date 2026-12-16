@@ -2088,6 +2088,8 @@
   <div class="tc" id="cmd-tab-cantiere">
     <!-- F8.5: lavori extra da NON eseguire ancora (js/36, attivo con sql/38) -->
     <div id="cmd-lavori-extra-avviso"></div>
+    <!-- F20.15: varianti da NON eseguire finché il cliente non firma (js/168, con sql/344) -->
+    <div id="cmd-varianti-avviso"></div>
     <!-- F8.3: % di avanzamento in breve (js/34, attivo con sql/36) -->
     <div id="cmd-avanzamento-cantiere"></div>
     <div id="cmd-cantiere"></div>
@@ -2106,6 +2108,8 @@
   </div>
   <div class="tc on" id="cmd-tab-commessa">
     <div id="cmd-riepilogo"><div class="load">Caricamento...</div></div>
+    <!-- F20.15: varianti in breve, versione della commessa (js/168, con sql/344) -->
+    <div id="cmd-varianti-compatto"></div>
     <!-- F16.31: progettazione, elaborati R0/R1, consegne e approvazione (js/164, con sql/340) -->
     <div id="cmd-progettazione"></div>
     <!-- F14.15: domande sulla commessa (js/62, attive con sql/70) -->
@@ -3845,6 +3849,22 @@
         Cliente con «Anticipo di solito: 30%». Il preventivo n. 210 è accettato: in <b>Il cliente paga un anticipo prima dei lavori?</b> trovi già «Sì», 30%. Per il Comune di Pisa senza CIG compare «ente pubblico senza CIG»: premi <b>✅ Conferma accettazione</b>, rispondi OK alla domanda e il CIG lo aggiungi quando arriva.
       </div>
       <div class="al2 i">Fino all'aggiornamento del database la finestra resta com'era.</div>
+
+      <h4 id="info-rap-63">63. 🔁 Variante in cantiere da far firmare</h4>
+      <p>
+        Quando serve: la commessa è partita e il cliente chiede di cambiare i lavori. La variante è una <b>nuova revisione dello stesso preventivo</b>, preparata da Acquisti e <b>firmata dal cliente</b>.
+      </p>
+      <ul>
+        <li>Nella commessa premi <b>🔁 Variante</b> e scrivi cosa chiede il cliente: Acquisti riceve l'avviso e prepara la revisione.</li>
+        <li>La revisione arriva in <b>I miei preventivi</b> (etichetta R1, R2...): mandala al cliente e, firmata, registrala come sempre con <b>Accettato dal cliente</b> e il PDF firmato allegato.</li>
+        <li>Firmata, la commessa resta la stessa e passa alla revisione (importo e versione v2). Se il cliente non firma, <b>Rifiutato dal cliente</b>: la commessa resta com'era.</li>
+        <li>La soglia dei 3.000 € resta: per una variante conta la <b>differenza</b> rispetto al preventivo della commessa, non il totale.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Il cliente della commessa 2026-014 vuole 2 porte in più. Premi <b>🔁 Variante</b>, scrivi «2 porte in più al piano terra», <b>🔁 Chiedi ad Acquisti</b>. Il giorno dopo la R1 è in I miei preventivi: la fai firmare e la registri con <b>Accettato dal cliente</b>.
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database il bottone non compare e tutto funziona come prima.</div>
       </div>
 
       <h4>Regole pratiche</h4>
@@ -5175,6 +5195,23 @@
         P-01 Ufficio, 2 porte REI con maniglione, il cliente ha già comprato le porte: scegli <b>🏠 Posa con materiale del cliente</b>, <b>✅ Applica</b>, <b>💾 Salva preventivo</b>. Le porte e i maniglioni sono a 0 «(fornito dal cliente)», la posa delle 2 porte la scrivi come sempre. Con il subappalto e l'urgenza: scritto il costo dell'offerta del subappaltatore (1.000 €), rigenerando la maggiorazione propone «🔁 costo 0 → 500 €».
       </div>
       <div class="al2 w">Quale riga è materiale o posa lo dice il modello (si può segnare riga per riga in <b>🧮 Modelli di preventivo</b>, «Tipo per i casi»); se non è segnato si capisce dalle parole. Le voci scritte a mano non cambiano mai. Gli avvisi sulla DoP sono solo avvisi: il preventivo si salva e si invia lo stesso.</div>
+
+      <h4 id="info-com-82">82. 🔁 Variante in cantiere: nuova revisione del preventivo</h4>
+      <p>
+        Quando serve: la commessa è partita e il cliente chiede di <b>cambiare i lavori del preventivo</b> (porte in più o in meno, misure diverse, un altro materiale). La variante è una <b>nuova revisione dello stesso preventivo</b> (R1, R2...) che il cliente firma: non si apre una commessa nuova. I lavori extra restano come prima per i lavori in più slegati dal preventivo.
+      </p>
+      <ul>
+        <li>Nella commessa, in <b>Cosa puoi fare</b>, premi <b>🔁 Variante (nuova revisione del preventivo)</b> (o dal riquadro <b>🔁 Varianti</b> della scheda Cantiere, dal box Lavori extra o dal bottone <b>🔁 Variante</b> di una differenza dal cantiere). Scrivi cosa cambia e perché: se lo lasci vuoto il gestionale ti chiede solo conferma.</li>
+        <li>Nasce la revisione <b>in bozza</b> con le stesse voci e condizioni: cambia o aggiungi le voci, rifai il PDF e mandala al rappresentante come sempre. La scheda del preventivo dice «Variante n. 1 della commessa ...» e la differenza rispetto al preventivo della commessa.</li>
+        <li>Fino alla firma il cantiere lavora sul preventivo di prima (v1) e il capo tecnico vede in rosso <b>«Variante n. 1: NON eseguire»</b> con le voci nuove, senza prezzi. Le offerte dei fornitori restano sul preventivo della commessa.</li>
+        <li>Firmata dal cliente: la commessa resta la stessa, passa alla revisione (importo e voci) e diventa <b>v2</b>; il preventivo di prima risulta superato e le offerte passano alla revisione. Ti arriva l'avviso <b>✅ Variante firmata</b>: controlla materiali e ordini della variante.</li>
+        <li>Capo tecnico e rappresentante ti possono <b>chiedere</b> la variante: ti arriva l'avviso <b>🔁 Variante chiesta</b> con il motivo.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Commessa 2026-014 in corso, il cliente vuole 2 porte REI 120 in più. Premi <b>🔁 Variante</b>, scrivi «2 porte REI 120 in più al piano terra», <b>🔁 Crea la revisione R1</b>: si apre la R1 in bozza; aggiungi le 2 porte, rifai il PDF e mandala al rappresentante. Il cliente firma: la 2026-014 passa alla R1 (v2) e la fattura finale propone l'importo della R1.
+      </div>
+      <div class="al2 w">Una variante alla volta: finché quella in corso non è firmata o rifiutata non se ne apre un'altra. Il margine si ricontrolla come sempre al PDF e all'invio. Senza l'aggiornamento del database il bottone non compare e tutto funziona come prima.</div>
 
 <h4>Checklist prima dell’invio</h4>
 
@@ -6706,6 +6743,22 @@
       </div>
       <div class="al2 w">Oltre 300 km dalla base più vicina compare un avviso giallo: niente contratto di manutenzione ordinario, solo un preventivo dedicato con lo sblocco del titolare. È solo un avviso: puoi continuare.</div>
       <div class="al2 i">Fino all'aggiornamento del database il bottone 🚐 non compare e tutto funziona come prima.</div>
+
+      <h4 id="info-ct-66">66. 🔁 Varianti in cantiere: NON eseguire fino alla firma</h4>
+      <p>
+        Quando serve: il cliente chiede in cantiere di cambiare i lavori del preventivo. La variante è una <b>nuova revisione del preventivo</b> che il cliente firma; i lavori extra restano per i lavori in più slegati dal preventivo.
+      </p>
+      <ul>
+        <li>Nella commessa premi <b>🔁 Variante</b> (o il bottone <b>🔁 Chiedi la variante ad Acquisti</b> su una differenza dal cantiere) e scrivi cosa chiede il cliente: Acquisti prepara la revisione.</li>
+        <li>Finché il cliente non firma, in cima alla scheda Cantiere compare in rosso <b>«Variante n. 1: NON eseguire»</b> con le lavorazioni nuove, e nel riquadro <b>🔁 Varianti</b> lo stato (in preparazione, da far firmare). Le lavorazioni restano quelle di prima.</li>
+        <li>Firmata: ti arriva l'avviso <b>✅ Variante firmata</b>, le lavorazioni della scheda Cantiere diventano quelle della revisione con il bollino <b>v2</b> e si eseguono.</li>
+        <li>Non firmata: avviso <b>⛔ Variante non firmata</b>, le lavorazioni della variante non si eseguono.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        In cantiere il cliente chiede di spostare una porta REI. Premi <b>🔁 Variante</b>, scrivi «spostare la porta P-03 al corridoio», <b>🔁 Chiedi ad Acquisti</b>. In cima al Cantiere vedi «Variante n. 1: NON eseguire» finché il rappresentante non registra la firma.
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database il bottone non compare e tutto funziona come prima.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -8841,6 +8894,23 @@
         La commessa 2026-015 è nata sul cliente sbagliato e non ha ancora fatture. Apri la 2026-015, scendi in fondo, premi <b>🗑️ Elimina commessa</b>, controlla l'elenco (un ordine al fornitore, due foto), scrivi <b>2026-015</b> e premi <b>🗑️ Elimina definitivamente</b>.
       </div>
       <div class="al2 w">Non si torna indietro: i dati si recuperano solo dal backup. Se la commessa va solo fermata usa «Annulla commessa». Il preventivo resta accettato, ma oggi il sito crea la commessa solo al momento dell'accettazione: per ricrearla dallo stesso preventivo serve l'informatico. Senza l'aggiornamento del database il bottone non compare.</div>
+
+      <h4 id="info-tit-139">139. 🔁 Varianti in cantiere: revisione del preventivo firmata</h4>
+      <p>
+        Quando serve: il cliente cambia i lavori di una commessa già partita. La variante è una <b>nuova revisione dello stesso preventivo</b> (decisione E6) che il cliente firma; la commessa resta la stessa.
+      </p>
+      <ul>
+        <li>La creano Acquisti e tu (<b>🔁 Variante</b> nella commessa); capo tecnico e rappresentante la chiedono ad Acquisti con un avviso. Il database rifiuta gli altri ruoli anche da console.</li>
+        <li>Fino alla firma il cantiere vede «Variante n. X: NON eseguire» e lavora sulla v1. Firmata (PDF firmato in «Accettato dal cliente»): commessa sulla revisione, importo della revisione, versione <b>v2</b>, preventivo di prima superato, offerte dei fornitori spostate.</li>
+        <li>La soglia dei 3.000 € del rappresentante resta fissa nel database (D14): per le varianti conta la differenza.</li>
+        <li>La <b>fattura finale</b> propone l'importo della revisione firmata e scala gli anticipi di tutta la catena.</li>
+        <li>Il preventivo della commessa e la versione cambiano solo con una variante firmata: nessuno li cambia a mano.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Commessa 2026-014 da 1.901 € con anticipo di 950 €: variante R1 con 2 porte in più (+1.400 €) firmata. La commessa passa a 3.301 € (v2) e la fattura finale propone 3.301 − 950 = 2.351 €.
+      </div>
+      <div class="al2 w">Da decidere con te: oggi la variante si firma solo con il PDF firmato (la firma su schermo non c'è); una variante alla volta per commessa. Senza l'aggiornamento del database non cambia nulla.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -13422,6 +13492,8 @@
       Va ad Acquisti per il <b>preventivo integrativo</b> (e al rappresentante del cliente).
       <b>Non eseguirlo</b> finché il cliente non accetta il preventivo integrativo.
     </div>
+    <!-- F20.15: proposta della variante (js/168, con sql/344) -->
+    <div id="mle-proposta-variante"></div>
 
     <div class="f">
       <label>Cosa chiede il cliente *</label>
@@ -13439,6 +13511,25 @@
     <div class="ma">
       <button class="btn" onclick="closeM('m-lavoro-extra')">Annulla</button>
       <button class="btn p" id="mle-conferma" onclick="salvaNuovoLavoroExtra()">Invia ad Acquisti</button>
+    </div>
+  </div>
+</div>
+
+<!-- F20.15: variante = nuova revisione del preventivo da far firmare (js/168, con sql/344) -->
+<div class="mbg" id="m-variante">
+  <div class="modal" style="max-width:560px">
+    <button class="x" onclick="closeM('m-variante')">×</button>
+    <h3>🔁 Variante: nuova revisione del preventivo</h3>
+    <div id="mvar-sottotitolo" style="font-size:13px;color:var(--m);margin-bottom:10px"></div>
+    <div id="mvar-spiega" class="al2 i"></div>
+    <div class="f">
+      <label>Cosa cambia e perché</label>
+      <textarea id="mvar-motivo" rows="3" maxlength="1000" placeholder="es. il cliente vuole 2 porte REI 120 in più al piano terra"></textarea>
+    </div>
+    <div id="mvar-avviso"></div>
+    <div class="ma">
+      <button class="btn" onclick="closeM('m-variante')">Annulla</button>
+      <button class="btn p" id="mvar-conferma" onclick="confermaVariante()">🔁 Crea la revisione</button>
     </div>
   </div>
 </div>
@@ -15280,6 +15371,7 @@
 <script defer src="js/165-casi-modelli.js?v=202612161237"></script>
 <script defer src="js/166-condizioni-cliente.js?v=202612161237"></script>
 <script defer src="js/167-elimina-commessa.js?v=202612161237"></script>
+<script defer src="js/168-varianti-preventivo.js?v=202612161237"></script>
 <script defer src="js/19-init.js?v=202612161237"></script>
 
 

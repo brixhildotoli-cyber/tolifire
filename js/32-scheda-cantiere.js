@@ -183,6 +183,8 @@ async function caricaSchedaCantiere(commessa) {
   });
   // F20.1 (sql/171, js/122): posizioni P-xx senza prezzi
   if (typeof caricaPosizioniCantiere === 'function') caricaPosizioniCantiere(commessa).catch(function(e) { console.warn('Posizioni del cantiere:', e); });
+  // F20.15 (sql/344, js/168): ridisegna le varianti già lette (bollino v2 compreso)
+  if (typeof disegnaVariantiCommessa === 'function') disegnaVariantiCommessa();
 }
 
 // ── La schermata ────────────────────────────────────────────────────
@@ -209,6 +211,7 @@ function htmlSchedaCantiere(x) {
     htmlCosaCantiere(x) +
     '<div id="cmd-posizioni-cantiere"></div>' +   // F20.1 (sql/171, js/122)
     '<div id="cmd-differenze-cantiere"></div>' +  // F20.8 (sql/176, js/127): la riempie js/127 dopo le posizioni
+    '<div id="cmd-varianti"></div>' +             // F20.15 (sql/344, js/168): varianti del preventivo
     htmlMaterialiCantiere(x) +
     htmlAllegatiCantiere(x) +
     (x.dati.cantiere_aggiornato_il ? `
@@ -333,8 +336,8 @@ function htmlCosaCantiere(x) {
 
   return `
     <div class="card cant-card">
-      <div class="cant-titolo">🔧 Cosa si fa (${voci.length})</div>
-      <div style="font-size:11px;color:var(--m);margin-bottom:6px">Lavorazioni e quantità dalle voci del preventivo accettato.</div>
+      <div class="cant-titolo">🔧 Cosa si fa (${voci.length}) <span data-versione-commessa></span></div>
+      <div style="font-size:11px;color:var(--m);margin-bottom:6px">Lavorazioni e quantità dalle voci del preventivo accettato (con le varianti firmate dal cliente).</div>
       ${voci.length
         ? voci.map(function(voce) {
             return `

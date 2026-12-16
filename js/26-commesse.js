@@ -337,10 +337,14 @@ async function caricaSchedaCommessa(commessaId) {
   ['cmd-cronoprogramma', 'cmd-avanzamento', 'cmd-avanzamento-cantiere'].forEach(function(id) { if (ge(id)) ge(id).innerHTML = ''; });
   ['cmd-giornale', 'cmd-foto-subappaltatori', 'cmd-ore', 'cmd-ore-compatto'].forEach(function(id) { if (ge(id)) ge(id).innerHTML = ''; });
   ['cmd-lavori-extra', 'cmd-lavori-extra-avviso', 'cmd-lavori-extra-compatto', 'cmd-chiusura', 'cmd-dichiarazione', 'cmd-fattura-finale'].forEach(function(id) { if (ge(id)) ge(id).innerHTML = ''; });
+  // F20.15: varianti (js/168, con sql/344)
+  ['cmd-varianti', 'cmd-varianti-avviso', 'cmd-varianti-compatto'].forEach(function(id) { if (ge(id)) ge(id).innerHTML = ''; });
   // F8.1: scheda cantiere (js/32): sceglie la scheda da mostrare.
   if (typeof preparaSchedaCantiere === 'function') preparaSchedaCantiere(commessaId);
 
   await verificaStatiCommessaDisponibili();
+  // F20.15: «🔁 Variante» in Cosa puoi fare solo con sql/344 (js/168)
+  if (typeof verificaVariantiDisponibili === 'function') await verificaVariantiDisponibili();
 
   const { data: commessa, error } = await db
     .from('commesse')
@@ -408,6 +412,9 @@ async function caricaSchedaCommessa(commessaId) {
   // F8.5: lavori extra (js/36, attivi con sql/38) e, in fine lavori, il
   // riepilogo per la chiusura della segreteria (riusa i dati letti sopra).
   if (typeof caricaLavoriExtraCommessa === 'function') await caricaLavoriExtraCommessa(commessa);
+  // F20.15: varianti = revisioni del preventivo firmate dal cliente (js/168,
+  // con sql/344): «NON eseguire» finché non sono firmate, versione v2.
+  if (typeof caricaVariantiCommessa === 'function') await caricaVariantiCommessa(commessa);
   // F9.2: fattura finale e controllo della chiusura (js/38, attivi con
   // sql/39), prima del riepilogo per la chiusura che ne usa la checklist.
   if (typeof caricaFatturaFinaleCommessa === 'function') await caricaFatturaFinaleCommessa(commessa);
