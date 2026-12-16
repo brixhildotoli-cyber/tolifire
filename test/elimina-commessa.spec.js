@@ -329,14 +329,14 @@ const q = x => "'" + String(x).replace(/'/g, "''") + "'";
 
   const ID = { cli: crypto.randomUUID(), pA: crypto.randomUUID(), pB: crypto.randomUUID(), pC: crypto.randomUUID(),
     cA: crypto.randomUUID(), cB: crypto.randomUUID(), cC: crypto.randomUUID(), doc: crypto.randomUUID(), ord: crypto.randomUUID(),
-    ddt: crypto.randomUUID(), fb: crypto.randomUUID(), fe: crypto.randomUUID() };
+    ddt: crypto.randomUUID(), fb: crypto.randomUUID(), fe: crypto.randomUUID(), ddtY: crypto.randomUUID(), fbY: crypto.randomUUID() };
   const commesse = [ID.cA, ID.cB, ID.cC].map(q).join(',');
   const pulisci = () => psqlAdmin(`set session_replication_role = replica;
     delete from public.fatture_righe where fattura_id in (select id from public.fatture where cliente_id = ${q(ID.cli)});
     delete from public.fatture where cliente_id = ${q(ID.cli)};
     delete from public.documenti_firme where commessa_id in (${commesse});
-    delete from public.ddt_righe where ddt_id = ${q(ID.ddt)};
-    delete from public.ddt where id = ${q(ID.ddt)};
+    delete from public.ddt_righe where ddt_id in (${q(ID.ddt)}, ${q(ID.ddtY)});
+    delete from public.ddt where id in (${q(ID.ddt)}, ${q(ID.ddtY)});
     delete from public.ordini_fornitori_voci where ordine_id = ${q(ID.ord)};
     delete from public.ordini_fornitori where id = ${q(ID.ord)};
     delete from public.commesse_documenti where commessa_id in (${commesse});
@@ -363,13 +363,17 @@ const q = x => "'" + String(x).replace(/'/g, "''") + "'";
     insert into public.commesse_documenti (id, commessa_id, cartella, nome_file, storage_path) values (${q(ID.doc)}, ${q(ID.cA)}, 'altro', 'verbale.pdf', ${q(ID.cA + '/altro/verbale.pdf')});
     insert into storage.objects (bucket_id, name, owner_id) values ('commesse-documenti', ${q(ID.cA + '/altro/verbale.pdf')}, ${q(tit.id)});
     insert into public.documenti_firme (documento_id, commessa_id, tipo, stato, impronta_sha256, dimensione) values (${q(ID.doc)}, ${q(ID.cA)}, 'pos', 'approvato', repeat('a', 64), 1234);
-    insert into public.ordini_fornitori (id, commessa_id, numero, codice, fornitore_id, fornitore_ragione_sociale, data_ordine, arrivo_previsto, stato, origine)
-    values (${q(ID.ord)}, ${q(ID.cA)}, 1, '2099-911/PROVA1', ${q(forn)}, 'Fornitore', current_date, current_date + 7, 'ordinato', 'libero');
+    insert into public.ordini_fornitori (id, commessa_id, numero, codice, fornitore_id, fornitore_ragione_sociale, data_ordine, arrivo_previsto, stato, origine, allegato_path, allegato_nome)
+    values (${q(ID.ord)}, ${q(ID.cA)}, 1, '2099-911/PROVA1', ${q(forn)}, 'Fornitore', current_date, current_date + 7, 'ordinato', 'libero', 'ordini-vecchi/prova343.pdf', 'prova343.pdf');
     insert into public.ordini_fornitori_voci (ordine_id, posizione, descrizione, quantita, prezzo_unitario) values (${q(ID.ord)}, 1, 'Porta REI 60', 2, 450);
     insert into public.ddt (id, cliente_id, tecnico_id, commessa_id) values (${q(ID.ddt)}, ${q(ID.cli)}, ${q(tec.id)}, ${q(ID.cA)});
     insert into public.ddt_righe (ddt_id, descrizione, quantita) values (${q(ID.ddt)}, 'Porta REI 60', 2);
     insert into public.fatture (id, cliente_id, split_payment, stato, commessa_id, origine) values (${q(ID.fb)}, ${q(ID.cli)}, false, 'bozza', ${q(ID.cA)}, 'scheda');
     insert into public.fatture_righe (fattura_id, descrizione, quantita, prezzo_unitario) values (${q(ID.fb)}, 'Anticipo', 1, 100);
+    insert into public.ddt (id, cliente_id, tecnico_id, commessa_id) values (${q(ID.ddtY)}, ${q(ID.cli)}, ${q(tec.id)}, ${q(ID.cC)});
+    insert into public.fatture (id, cliente_id, split_payment, stato, commessa_id, origine, totale_imponibile) values (${q(ID.fbY)}, ${q(ID.cli)}, false, 'bozza', ${q(ID.cC)}, 'scheda', 490);
+    insert into public.fatture_righe (fattura_id, descrizione, quantita, prezzo_unitario, totale_riga, ddt_id)
+    values (${q(ID.fbY)}, 'Estintore 6 kg (DDT della 2099-913)', 1, 40, 40, ${q(ID.ddtY)}), (${q(ID.fbY)}, 'Porta REI 60 (DDT della 2099-911)', 1, 450, 450, ${q(ID.ddt)});
     insert into public.fatture (id, cliente_id, split_payment, stato, commessa_id, origine, numero, anno, progressivo, data_emissione, emessa_il)
     values (${q(ID.fe)}, ${q(ID.cli)}, false, 'emessa', ${q(ID.cB)}, 'finale', 'PROVA343/2099', 2099, 99343, current_date, now());`);
 
@@ -405,10 +409,12 @@ const q = x => "'" + String(x).replace(/'/g, "''") + "'";
       await s1.page.click('#cmd-btn-elimina');
       await attendiQuiete(s1.stato, 800);
       const f1 = await s1.page.evaluate(() => ({ aperta: ge('m-elimina-commessa').classList.contains('on') || getComputedStyle(ge('m-elimina-commessa')).display !== 'none',
-        elenco: (ge('elc-conteggi') || {}).innerText || '', corpo: (ge('elc-corpo') || {}).innerText || '', spento: !!ge('elc-btn-elimina') && ge('elc-btn-elimina').disabled }));
+        elenco: (ge('elc-conteggi') || {}).innerText || '', fuori: (ge('elc-file-fuori') || {}).innerText || '', corpo: (ge('elc-corpo') || {}).innerText || '', spento: !!ge('elc-btn-elimina') && ge('elc-btn-elimina').disabled }));
       if (!f1.aperta || !/Ordini ai fornitori: 1/.test(f1.elenco) || !/DDT: 1/.test(f1.elenco) || !/Fatture in bozza: 1/.test(f1.elenco) || !/Firme dei documenti: 1/.test(f1.elenco)
-          || !/File della cartella della commessa: 1/.test(f1.elenco) || !/Non si torna indietro/.test(f1.corpo) || !/resta «Accettato»/.test(f1.corpo) || !f1.spento) KO('1. finestra: ' + JSON.stringify(f1));
-      else righe.push('1. finestra: ordini, DDT, bozza, firme, file elencati; avviso «Non si torna indietro»; preventivo resta Accettato; conferma spenta');
+          || !/File della cartella della commessa: 1/.test(f1.elenco)
+          || !/Righe tolte da bozze di altre commesse: 1 \(bozza del cliente PROVA sql\/343 Cliente, commessa 2099-913/.test(f1.elenco)
+          || !/1 file fuori dalla cartella della commessa resta nello storage/.test(f1.fuori) || !/Non si torna indietro/.test(f1.corpo) || !/resta «Accettato»/.test(f1.corpo) || !f1.spento) KO('1. finestra: ' + JSON.stringify(f1));
+      else righe.push('1. finestra: ordini, DDT, bozza, firme, file, righe tolte dalla bozza della 2099-913 (riga a parte), file fuori cartella; avviso «Non si torna indietro»; preventivo resta Accettato; conferma spenta');
       try { await (await s1.page.$('#m-elimina-commessa .modal')).screenshot({ path: path.join(CARTELLA_OUT, 'finestra-elimina.png') }); } catch (e) { /* solo per guardarla */ }
       await s1.page.type('#elc-conferma', '2099-912');
       const sbagliato = await s1.page.evaluate(() => ge('elc-btn-elimina').disabled);
@@ -423,6 +429,9 @@ const q = x => "'" + String(x).replace(/'/g, "''") + "'";
         || '|' || (select count(*) from public.fatture where id = ${q(ID.fb)}) || '|' || (select count(*) from public.documenti_firme where documento_id = ${q(ID.doc)}) || '|' || (select stato from public.preventivi where id = ${q(ID.pA)})
         || '|' || (select count(*) from storage.objects where name like ${q(ID.cA + '/%')})`);
       const dopo1 = await s1.page.evaluate(() => ({ pagina: (document.querySelector('.page.on') || {}).id, aperta: getComputedStyle(ge('m-elimina-commessa')).display !== 'none' }));
+      const bozzaY = psql(`select (select count(*) from public.fatture_righe where fattura_id = ${q(ID.fbY)}) || '|' || (select count(*) from public.fatture_righe where fattura_id = ${q(ID.fbY)} and ddt_id = ${q(ID.ddtY)}) || '|' || (select totale_imponibile from public.fatture where id = ${q(ID.fbY)})`);
+      if (bozzaY !== '1|1|40.00') KO('1. bozza della 2099-913 dopo: ' + bozzaY);
+      else righe.push('1. bozza della 2099-913: resta con la sua riga (totale 40), tolta solo quella del DDT della 2099-911');
       if (db1 !== '0|0|0|0|0|accettato|0') KO('1. database dopo: ' + db1);
       else righe.push('1. eliminata: commessa, ordine, DDT, bozza e firma tolti, preventivo accettato senza commessa, file della cartella tolto (' + s1.stato.rimossi.length + ')');
       if (dopo1.pagina === 'pg-commessa-detail' || dopo1.aperta) KO('1. dopo: pagina ' + JSON.stringify(dopo1));

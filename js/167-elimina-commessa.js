@@ -105,13 +105,25 @@ function disegnaFinestraEliminaCommessa(a) {
 
   const conteggi = (Array.isArray(a.conteggi) ? a.conteggi : []).filter(function(x) { return Number(x.righe) > 0; });
   const file = Array.isArray(a.file) ? a.file.length : 0;
-  const righe = conteggi.map(function(x) { return '<li>' + esc(x.etichetta) + ': <b>' + esc(x.righe) + '</b></li>'; }).join('');
+  // bozze di altre commesse (o vendite con righe di più commesse): si tolgono solo le righe dei DDT di questa
+  const bozzeAltre = Array.isArray(a.bozze_altre_commesse) ? a.bozze_altre_commesse : [];
+  const dettaglioBozze = bozzeAltre.map(function(b) {
+    return 'bozza del cliente ' + esc(b.cliente || '—') + (b.commessa ? ', commessa ' + esc(b.commessa) : ', senza commessa') +
+      (b.creata ? ' del ' + esc(b.creata) : '') + ': ' + esc(b.righe) + (Number(b.righe) === 1 ? ' riga' : ' righe');
+  });
+  const righe = conteggi.map(function(x) {
+    const extra = (x.tabella === 'fatture_righe' && dettaglioBozze.length)
+      ? ' <span id="elc-bozze-altre" style="color:var(--m)">(' + dettaglioBozze.join('; ') + '; la bozza e le sue altre righe restano)</span>' : '';
+    return '<li>' + esc(x.etichetta) + ': <b>' + esc(x.righe) + '</b>' + extra + '</li>';
+  }).join('');
+  const fuori = Number(a.file_fuori_cartella) || 0;
   ge('elc-corpo').innerHTML =
     '<div style="font-size:13px;margin-bottom:6px"><b>Verrà cancellato:</b></div>' +
     '<ul id="elc-conteggi" style="margin:0 0 8px 18px;font-size:13px">' +
       '<li>La commessa <b>' + esc(c.codice || '') + '</b></li>' + righe +
       (file ? '<li>File della cartella della commessa: <b>' + file + '</b></li>' : '') +
     '</ul>' +
+    (fuori ? '<div id="elc-file-fuori" style="font-size:13px;margin-bottom:6px">' + fuori + (fuori === 1 ? ' file fuori dalla cartella della commessa resta' : ' file fuori dalla cartella della commessa restano') + ' nello storage.</div>' : '') +
     (p ? '<div style="font-size:13px;margin-bottom:6px">Il preventivo <b>n. ' + esc(p.numero || '') + '</b> resta ' + (p.stato === 'accettato' ? '«Accettato»' : '«' + esc(p.stato || '') + '»') + ' senza commessa.</div>' : '') +
     (Number(a.eventi_sicurezza) > 0 ? '<div style="font-size:13px;margin-bottom:6px">Gli eventi di sicurezza registrati (' + esc(a.eventi_sicurezza) + ') restano, senza il collegamento alla commessa.</div>' : '') +
     '<div style="font-size:13px;margin-bottom:6px">Gli avvisi e le scadenze ancora aperti della commessa si chiudono da soli («Commessa eliminata»).</div>' +

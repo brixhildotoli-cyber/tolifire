@@ -5991,7 +5991,7 @@ natura N6.x è già per riga). Guide: info-seg-63, info-rap-62, info-tit-137.
 
 Dopo sql/343 (Elimina commessa, solo titolare e informatico; richiesta di Erika del 16/12, lavoro [Interfaccia];
 DA ESEGUIRE: preparato e provato il 16/12 su una copia del database locale (343-...-PROVA.sql come supabase_admin:
-«PROVA sql/343 OK», 47 ok; ROLLBACK provato, riesecuzione dopo il rollback provata, regole dei file provate su
+«PROVA sql/343 OK», 52 ok; ROLLBACK provato, riesecuzione dopo il rollback provata, regole dei file provate su
 uno storage finto; test/elimina-commessa.spec.js con e senza il file; smoke TUTTO OK con e senza); in produzione
 DOPO 26, 28, 29, 30, 46, 67, 71 (si ferma da solo se mancano o se già eseguito), dopo il backup (sql/BACKUP.md),
 l'ANTEPRIMA in fondo al file e "CONFERMATO DA TOLI: sql/343". Il file crea funzioni e regole dello storage e non
@@ -6004,13 +6004,15 @@ NESSUNA TABELLA NUOVA: MATRICE INVARIATA, nessun -REGISTRO-CANCELLAZIONI.
 search_path public, verifica_ruolo('titolare') (titolare e informatico, «Entra come» compreso; altri 42501 anche
 da console; anon senza grant). La conferma è il codice della commessa (maiuscole e spazi ignorati, altrimenti
 22023). Si FERMA (55000, con l'elenco, niente cancellato) se: fatture non in bozza o con numero collegate alla
-commessa o ai suoi DDT; bozze con pagamenti, righe RiBa o solleciti; ordini ai fornitori con fatture passive
+commessa o ai suoi DDT; bozze toccate (anche di altre commesse) con pagamenti, righe RiBa o solleciti; ordini ai fornitori con fatture passive
 abbinate (solo se c'è fatture_ordini_abbinati() della Cassa, sql/334); SAL dei subappaltatori. Altrimenti, in una
 sola transazione: riga nel registro_azioni PRIMA di cancellare (tabella commesse, azione cancellazione,
 funzione elimina_commessa, prima = commessa + conteggi + numero di file; chi, nome, ruolo reale, «Entra come»),
-poi cancella in ordine figli → padri 43 tabelle (elenco in elimina_commessa_tabelle(): subappalto, link di
+poi cancella in ordine figli → padri 44 passi (elenco in elimina_commessa_tabelle(): subappalto, link di
 caricamento, firme, verbali, POS, posizioni, ispezioni, differenze, lavori extra, fine lavori, richieste di
-integrazione, fatture in bozza della commessa o con righe dei suoi DDT, DDT, resi, voci e ordini ai fornitori,
+integrazione, fatture in bozza della commessa e quelle senza commessa con righe SOLO dei suoi DDT (intere), righe
+dei suoi DDT dalle ALTRE bozze (di altre commesse o vendite con righe miste: la bozza e le altre righe restano,
+totali rifatti da trg_fatture_aggrega_totali; correzione del controllo del 16/12), DDT, resi, voci e ordini ai fornitori,
 elaborati, fermi, giornale e ore, lavorazioni, squadra, fasi, faldone, kit, materiale del cliente, sospensioni,
 formulari dei rifiuti, decisioni sull'anticipo, storico, documenti) e la commessa; tabelle che mancano saltate.
 Avvisi aperti della commessa e delle sue righe = 'annullato', scadenze aperte = 'chiusa' («Commessa X eliminata»);
@@ -6025,7 +6027,10 @@ file_commessa_eliminata). Le regole di sql/29 non bastano (vogliono la commessa 
 4) elimina_commessa_attiva() -> true. anon no.
 SITO: js/167-elimina-commessa.js (nuovo, dopo js/166). In fondo alla scheda della commessa (div cmd-elimina,
 staccato da una riga tratteggiata) bottone rosso «🗑️ Elimina commessa» solo per ROLE titolare (anche
-l'informatico). Finestra m-elimina-commessa: conteggi di cosa verrà cancellato, preventivo che resta «Accettato»,
+l'informatico). Finestra m-elimina-commessa: conteggi di cosa verrà cancellato («Fatture in bozza» = cancellate
+intere; riga a parte «Righe tolte da bozze di altre commesse: N (bozza del cliente …, commessa …)» da
+bozze_altre_commesse dell'anteprima), «N file fuori dalla cartella della commessa restano nello storage»
+(file_fuori_cartella: non si toccano, domanda per Toli), preventivo che resta «Accettato»,
 avviso «Non si torna indietro», campo del codice: «Elimina definitivamente» acceso solo con il codice giusto. Con
 fatture emesse: niente conferma, l'elenco delle fatture e «✕ Annulla commessa» (apre Stato e storico, F18.25).
 Dopo l'eliminazione il sito toglie i file della cartella (elenco della funzione + cartelle dello storage); file non
