@@ -966,8 +966,13 @@ che manca è un avviso giallo nella finestra o un «manca» nel PDF, MAI un bloc
    DiCo; le porte partono non spuntate). PDF: Impresa installatrice, Impianto con
    le caselle [X], DICHIARA, In particolare, Allegati obbligatori e facoltativi
    (certificati spuntati), DECLINA, nota SCIA, luogo e data, firme del
-   responsabile tecnico e del dichiarante, Allegato A; revisione del modello
-   (modelli_pdf) e del documento stampate. Salvataggio in Chiusura con
+   responsabile tecnico e del dichiarante, Allegato A; revisioni stampate e
+   distinte: «Modello rev. N» in testa (testi di modelli_pdf, etichettaRevisione
+   del motore) e «Documento rev. M» nel riquadro Impianto (DiCo già salvate in
+   Chiusura + 1). Uso dell'edificio non scelto = avviso giallo e «manca» nel
+   PDF. Norma tecnica e Allegato A NON filtrati per impianto: le voci del
+   preventivo (categoria, descrizione, quantità) non dicono a quale lavorazione
+   appartengono; le voci delle porte si tolgono a mano nella finestra. Salvataggio in Chiusura con
    PREFISSO_FILE_DICO «DiCo_37-08_<codice>_<cliente>.pdf» (lo riconosce js/89
    Documenti finali). Approvazione e firma di F19.13 NON per la DiCo
    (documenti_firme.tipo ammette solo pos e dichiarazione_posa: serve SQL).
@@ -977,7 +982,9 @@ che manca è un avviso giallo nella finestra o un «manca» nel PDF, MAI un bloc
    lettura dei dati (RPC dichiarazioni_dati_commessa, senza prezzi), solo
    «⬇️ Solo scarica»; foto elencate per nome.
 TESTI DA VERIFICARE (consulente o Toli; «in sospeso, Erika controlla»): TESTI_DICO
-e TESTO_NOTA_SCIA in testa a js/37 (uguali al modello di sql/346), elenco e
+e TESTO_NOTA_SCIA in testa a js/37 (uguali al modello di sql/346; ogni frase con
+valore legale della DiCo è lì, compresi «in qualità di», componenti e controllo
+dell'impianto; la nota sulla SCIA è una sola frase per i due documenti), elenco e
 nomi degli allegati obbligatori, caselle di «inteso come» e uso dell'edificio,
 riferimento al D.M. 22 gennaio 2008, n. 37 (nessun articolo citato), luogo
 accanto alla firma. Per la SCIA ai VV.F. la modulistica ufficiale (DICH.PROD,

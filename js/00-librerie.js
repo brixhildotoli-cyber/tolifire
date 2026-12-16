@@ -219,7 +219,9 @@ async function preparaPDF() {
 // leggiDati); { tipo: 'allegati', titolo, da } = elenco di nomi;
 // { tipo: 'firme', etichette: [...] } (F21.2: o { da } = etichette dai dati);
 // { tipo: 'foto', titolo, da } (F21.2) = griglia di foto [{ dataUrl,
-// larghezza, altezza, didascalia }]. I testi fissi arrivano dalla tabella
+// larghezza, altezza, didascalia }]. etichettaRevisione (facoltativa, F21.2)
+// = scritta prima del numero di revisione in testa (predefinita «Rev. »).
+// I testi fissi arrivano dalla tabella
 // modelli_pdf (js/72 leggiModelloPdf, con la revisione); senza sql/98 dai
 // testi predefiniti del modulo ("predefinito del sito").
 // ════════════════════════════════════════════════════════════════════════
@@ -392,7 +394,7 @@ function disegnaPdfDaModello(modello, dati) {
   const larghezzaTesto = larghezza - margine * 2;
   const fondo = altezza - 20;
   dati = dati || {};
-  let y = intestazionePdfToli(doc, { margine: margine, dicitura: modello.nome, revisione: modello.revisione ? 'Rev. ' + modello.revisione : '' });
+  let y = intestazionePdfToli(doc, { margine: margine, dicitura: modello.nome, revisione: modello.revisione ? ((modello.definizione && modello.definizione.etichettaRevisione) || 'Rev. ') + modello.revisione : '' });
 
   function spazio(serve) {
     if (y + serve > fondo) { doc.addPage(); y = 20; }

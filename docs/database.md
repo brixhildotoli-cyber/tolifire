@@ -6168,13 +6168,17 @@ differenze di sql/176, nomi dei documenti della commessa, firmatari abilitati di
 sito non propone nomi), documenti dell'impresa abilitazione_dm37 e visura_camerale di sql/159). L'ingegnere NON legge
 le commesse direttamente (RLS invariata) e non apre i file: le foto della checklist nel suo PDF sono elencate per
 nome. Modello 'dico_37_08' in modelli_pdf (sql/98), se non c'è: testi impresa_settore, impresa_registro (vuoto: lo
-scrive il titolare), impresa_albo, dichiara, declina, nota_scia = TESTI_DICO di js/37, DA VERIFICARE con il
+scrive il titolare), impresa_albo, dichiarante_qualita, dichiara, componenti, controllo, declina, nota_scia (la
+stessa frase della corretta posa, TESTO_NOTA_SCIA) = TESTI_DICO di js/37, 9 testi, DA VERIFICARE con il
 consulente o con Toli; dopo un ROLLBACK la riga resta non attiva e la riesecuzione la rimette attiva. Sito: js/37
 (caricaDichiarazioniIngegnere, apriDichiarazioneIngegnere: riquadro #ing-dichiarazioni nella pagina «📜
 Certificati», avvolge loadCertificatiIngegnere di js/18d), js/169 (propostaFirmatarioDaRighe). Senza sql/346:
 l'ingegnere non vede il riquadro (solo il 404 di rpc/dichiarazioni_ingegnere_attive), la DiCo usa i testi
 predefiniti del sito (iscrizione al registro «manca»), segreteria e titolare preparano i due PDF come con il file.
-Test test/dichiarazioni-pdf.spec.js. Guide info-tit-141, info-seg-64, info-ing-49. ROLLBACK:
+Test test/dichiarazioni-pdf.spec.js. ATTENZIONE: il traguardo «il PDF di 10 porte esce senza scrivere niente a
+mano» richiede ANCHE sql/345 (firmatari abilitati): senza 345 il responsabile tecnico non si propone e nel PDF della
+corretta posa resta «Nome e cognome» da scrivere a mano (il test lo scrive come NOTA). Guide info-tit-141,
+info-seg-64, info-ing-49. ROLLBACK:
 346-...-ROLLBACK.sql (editor: drop delle 3 funzioni, modello della DiCo non attivo; nessun dato perso).
 
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli

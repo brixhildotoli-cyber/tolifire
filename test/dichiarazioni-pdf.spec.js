@@ -5,6 +5,10 @@
 // SMOKE_REST_URL di un PostgREST sulla copia e SMOKE_DB_NAME=<copia>; il test
 // mette e toglie i propri dati di prova). Sulla copia servono sql/171, 174,
 // 176 (posizioni, checklist di posa, differenze); sql/345 e 346 facoltativi.
+// ATTENZIONE: il traguardo «il PDF di 10 porte esce senza scrivere niente a
+// mano» richiede sql/345 (firmatari abilitati): senza 345 il responsabile
+// tecnico non si propone e nel PDF della corretta posa resta «Nome e cognome»
+// da scrivere a mano (il test lo segnala come nota, non come errore).
 // Dati: commessa C1 in fine lavori con 10 porte REI (posizioni P-01…P-10 con
 // misure e classe, riga d'ordine per posizione con matricola e DoP, checklist
 // di posa completa con 2 foto per porta e due posatori, una differenza di
@@ -524,7 +528,8 @@ const uuid = () => crypto.randomUUID();
     if (!p1) KO('1. titolare: PDF della corretta posa non generato');
     else {
       const mancano = contiene(p1, attese1);
-      const aMano = /manca|Nome e cognome/.test(p1.testo);
+      const aMano = /manca/.test(p1.testo) || (con345 && /Nome e cognome/.test(p1.testo));
+      if (!con345 && /Nome e cognome/.test(p1.testo)) righe.push('NOTA: senza sql/345 il responsabile tecnico non si propone: nel PDF resta «Nome e cognome» da scrivere a mano');
       if (mancano.length || aMano || p1.immagini !== 20) KO('1. PDF corretta posa C1: mancano ' + JSON.stringify(mancano) + ', da scrivere a mano ' + aMano + ', immagini ' + p1.immagini);
       else righe.push('1. PDF corretta posa (' + p1.nome + ', ' + Math.round(p1.byte / 1024) + ' kB): 10 posizioni con misura, classe con fonte, matricola, DoP, posatore e data, 20 foto della checklist, revisione, luogo e data stampati, nessun «manca» né campo da scrivere a mano');
     }
@@ -533,11 +538,17 @@ const uuid = () => crypto.randomUUID();
     if (!d1.aperta || !/conformit/i.test(d1.titolo) || !/rilevazione/.test(d1.impianto) || !/UNI 9795/.test(d1.norme) || d1.allegati.some(a => /:no$/.test(a)) || d1.dichiarante !== 'PROVA Legale Rappresentante')
       KO('1. titolare, DiCo C1: ' + JSON.stringify(d1));
     else righe.push('1. titolare: DiCo con impianto «' + d1.impianto + '», norme «' + d1.norme + '», allegati trovati ' + d1.allegati.join(' '));
+    if (!d1.gialli.some(a => /Uso dell'edificio non scelto/.test(a))) KO('1. titolare, DiCo: manca l\'avviso giallo dell\'uso dell\'edificio non scelto: ' + JSON.stringify(d1.gialli));
+    else righe.push('1. titolare: uso dell\'edificio non scelto → avviso giallo «🏢 Uso dell\'edificio non scelto»');
     await s1.page.select('#dmo-dico-uso', 'commercio');
+    const gialliDopo = await s1.page.evaluate(() => Array.from(document.querySelectorAll('#dmo-avvisi .al2.w')).map(x => x.innerText));
+    if (gialliDopo.some(a => /Uso dell'edificio non scelto/.test(a))) KO('1. titolare, DiCo: avviso dell\'uso ancora visibile dopo la scelta');
+    else righe.push('1. titolare: scelto «commercio» → l\'avviso dell\'uso sparisce');
     await s1.page.$eval('#dmo-dico-progettista', e => { e.value = 'Ing. PROVA Progettista'; });
     const pd1 = await pdfFinestra(s1, 'titolare');
     const attese1d = ['DICHIARAZIONE DI CONFORMIT', 'Impresa installatrice', '[X] nuovo impianto', '[X] commercio', 'Progetto_impianto_rilevazione.pdf', 'Schema_impianto_as-built.pdf', 'Visura_abilitazione_DM37_PROVA.pdf', 'Allegato A', 'Centrale di rilevazione', 'PROVA Legale Rappresentante', 'DICH.PROD'];
-    if (con346 && conModelli) attese1d.push('n. REA PROVA-123', 'rev. 2');
+    attese1d.push('Documento rev. 1 del', 'titolare o legale rappresentante', 'verifiche di sicurezza e funzionalit');
+    if (con346 && conModelli) attese1d.push('n. REA PROVA-123', 'Modello rev. 2');
     if (!pd1) KO('1. titolare: DiCo non generata');
     else {
       const mancano = contiene(pd1, attese1d);

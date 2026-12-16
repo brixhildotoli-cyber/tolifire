@@ -76,16 +76,19 @@ const TESTO_LIMITI_DICHIARAZIONE_POSA =
   'prodotti o impianti preesistenti o di terzi, né eventuali manomissioni o modifiche successive alla posa.';
 
 // ── F21.2: testi in un punto solo (DA VERIFICARE con il consulente o Toli) ──
-// Nota stampata in fondo alla corretta posa (e testo 'nota_scia' della DiCo).
+// Nota sulla SCIA: UNA frase sola, stampata in fondo alla corretta posa e
+// usata come testo 'nota_scia' della DiCo (TESTI_DICO.nota_scia qui sotto).
 const TESTO_NOTA_SCIA =
   'Per la SCIA ai Vigili del Fuoco resta obbligatoria la modulistica ufficiale (es. DICH.PROD, PIN 2.3): ' +
   'questa dichiarazione dell\'impresa installatrice la accompagna, non la sostituisce.';
 // Testi fissi della DiCo: uguali a quelli che sql/346 mette in modelli_pdf
-// (lì il titolare li cambia da Impostazioni > 🧾 Modelli dei PDF).
+// (lì il titolare li cambia da Impostazioni > 🧾 Modelli dei PDF). Ogni frase
+// con valore legale stampata nella DiCo sta qui (leggiDati usa solo questi).
 const TESTI_DICO = {
   impresa_settore: { etichetta: 'Settore in cui opera l\'impresa', testo: 'impianti di protezione antincendio' },
   impresa_registro: { etichetta: 'Iscrizione nel registro delle imprese (Camera di commercio di ..., n. ...)', testo: '' },
   impresa_albo: { etichetta: 'Iscrizione all\'albo delle imprese artigiane (se c\'è)', testo: '' },
+  dichiarante_qualita: { etichetta: 'Il dichiarante firma in qualità di', testo: 'titolare o legale rappresentante' },
   dichiara: { etichetta: 'Dichiara', testo:
     'DICHIARA, sotto la propria personale responsabilità, che l\'impianto è stato realizzato in modo conforme alla regola dell\'arte, ' +
     'secondo quanto previsto dal D.M. 22 gennaio 2008, n. 37, tenuto conto delle condizioni di esercizio e degli usi a cui è destinato l\'edificio, avendo in particolare:\n' +
@@ -93,10 +96,11 @@ const TESTI_DICO = {
     '- seguito la norma tecnica applicabile all\'impiego indicata qui sotto;\n' +
     '- installato componenti e materiali costruiti a regola d\'arte e adatti al luogo di installazione (Allegato A);\n' +
     '- controllato l\'impianto ai fini della sicurezza e della funzionalità con esito positivo, avendo eseguito le verifiche richieste dalle norme e dalle disposizioni di legge.' },
+  componenti: { etichetta: 'In particolare: componenti e materiali', testo: 'vedi Allegato A (relazione con le tipologie dei materiali utilizzati)' },
+  controllo: { etichetta: 'In particolare: controllo dell\'impianto', testo: 'verifiche di sicurezza e funzionalità eseguite con esito positivo' },
   declina: { etichetta: 'Declina', testo:
     'DECLINA ogni responsabilità per sinistri a persone o a cose derivanti da manomissione dell\'impianto da parte di terzi ovvero da carenze di manutenzione o riparazione.' },
-  nota_scia: { etichetta: 'Nota', testo:
-    'Per la SCIA ai Vigili del Fuoco resta obbligatoria la modulistica ufficiale (es. DICH.PROD, PIN 2.3): questa dichiarazione dell\'impresa installatrice non la sostituisce.' }
+  nota_scia: { etichetta: 'Nota', testo: TESTO_NOTA_SCIA }
 };
 const TIPI_INTERVENTO_DICO = [['nuovo', 'nuovo impianto'], ['trasformazione', 'trasformazione'], ['ampliamento', 'ampliamento'],
   ['manutenzione_straordinaria', 'manutenzione straordinaria'], ['altro', 'altro']];
@@ -736,6 +740,7 @@ function disegnaAvvisiDichiarazione() {
     const t = x.modello.testi;
     if (!String((t.impresa_registro || {}).testo || '').trim()) avvisi.push('🏢 Manca l\'iscrizione al registro delle imprese (Camera di commercio e numero): la scrive il titolare in Impostazioni > 🧾 Modelli dei PDF > Dichiarazione di conformità. Nel PDF resta «manca».');
     if (!x.dichiarante) avvisi.push('✍️ Manca il dichiarante (titolare o legale rappresentante): scrivilo qui sotto o in Impostazioni > Figure della sicurezza (datore di lavoro). Nel PDF resta «manca».');
+    if (!v('dmo-dico-uso')) avvisi.push('🏢 Uso dell\'edificio non scelto (industriale, civile, commercio, altri usi): sceglilo qui sotto. Nel PDF resta «manca».');
     if (!x.impianto) avvisi.push('⚡ Nessuna lavorazione con la DiCo nel rilievo (rilevazione, spegnimento): descrivi l\'impianto qui sotto.');
     x.allegati.forEach(function(a) {
       if (!a.incluso && a.chiave !== 'precedenti') avvisi.push('📎 Allegato obbligatorio non trovato nel fascicolo: ' + a.testo + (a.chiave === 'requisiti' ? ' (Team e subappalti > 🏢 Documenti di TOLI Fire)' : '') + '. Nel PDF resta «manca».');
@@ -1216,7 +1221,7 @@ function datiFinestraDiCo() {
   });
   return {
     codice: c.codice,
-    revisione: 'rev. ' + d.revisione + ' del ' + new Date().toLocaleDateString('it-IT'),
+    revisione: 'Documento rev. ' + d.revisione + ' del ' + new Date().toLocaleDateString('it-IT'),
     impresa: x.impresa,
     responsabile: (v('dmo-responsabile') || '').trim(),
     dichiarante: (v('dmo-dico-dichiarante') || '').trim(),
@@ -1247,6 +1252,9 @@ if (typeof registraModelloPdf === 'function') {
     nome: 'Dichiarazione di conformità (D.M. 37/08)',
     titolo: 'DICHIARAZIONE DI CONFORMITÀ DELL\'IMPIANTO ALLA REGOLA DELL\'ARTE',
     testi: TESTI_DICO,
+    // in testa «Modello rev. N» (testi del modello), nel riquadro Impianto
+    // «Documento rev. M» (dichiarazioni già salvate in Chiusura + 1)
+    etichettaRevisione: 'Modello rev. ',
     sezioni: [
       { tipo: 'campi', titolo: 'Impresa installatrice', da: 'impresa' },
       { tipo: 'campi', titolo: 'Impianto', da: 'impianto' },
@@ -1265,7 +1273,7 @@ if (typeof registraModelloPdf === 'function') {
     // contesto.dico = datiFinestraDiCo(); senza (PDF di prova di Impostazioni) un esempio
     leggiDati: async function(contesto, modello) {
       const g = (contesto && contesto.dico) || {
-        codice: 'ESEMPIO', revisione: 'rev. 1 (esempio)', impresa: { ragione_sociale: TOLI_PDF_AZIENDA.nome, sede: TOLI_PDF_AZIENDA.indirizzo, piva: '', telefono: '' },
+        codice: 'ESEMPIO', revisione: 'Documento rev. 1 (esempio)', impresa: { ragione_sociale: TOLI_PDF_AZIENDA.nome, sede: TOLI_PDF_AZIENDA.indirizzo, piva: '', telefono: '' },
         responsabile: 'Nome del responsabile tecnico', dichiarante: 'Nome del legale rappresentante', impianto: 'impianto di rilevazione e segnalazione incendi',
         intervento: 'nuovo', uso: 'commercio', committente: 'Cliente di esempio', proprieta: 'Cliente di esempio', luogo: 'Via di esempio 1, Pisa',
         riferimenti: 'ESEMPIO', periodo: '', progettista: '', norme: 'UNI 9795', allegati: ALLEGATI_DICO.map(function(a) { return { testo: a.testo, file: '', incluso: false }; }),
@@ -1277,7 +1285,7 @@ if (typeof registraModelloPdf === 'function') {
       return {
         impresa: [
           ['Il sottoscritto', g.dichiarante || manca],
-          ['in qualità di', 'titolare o legale rappresentante'],
+          ['in qualità di', t('dichiarante_qualita') || manca],
           ['dell\'impresa', imp.ragione_sociale || TOLI_PDF_AZIENDA.nome],
           ['operante nel settore', t('impresa_settore') || manca],
           ['con sede in', imp.sede || manca],
@@ -1295,13 +1303,13 @@ if (typeof registraModelloPdf === 'function') {
           ['edificio adibito a uso', g.uso ? caselleDiCo(USI_EDIFICIO_DICO, g.uso) : manca],
           ['Commessa', g.riferimenti],
           ['Periodo dei lavori', g.periodo || '—'],
-          ['Revisione', g.revisione]
+          ['Revisione del documento', g.revisione]
         ],
         particolare: [
           ['Progetto redatto da', g.progettista || (g.allegati.some(function(a) { return /^Progetto/.test(a.testo) && a.incluso; }) ? manca : 'progetto non allegato')],
           ['Norma tecnica applicata', g.norme || manca],
-          ['Componenti e materiali', 'vedi Allegato A (relazione con le tipologie dei materiali utilizzati)'],
-          ['Controllo dell\'impianto', 'verifiche di sicurezza e funzionalità eseguite con esito positivo']
+          ['Componenti e materiali', t('componenti') || manca],
+          ['Controllo dell\'impianto', t('controllo') || manca]
         ],
         allegati: g.allegati.map(function(a) { return (a.incluso ? '[X] ' : '[  ] ') + a.testo + ': ' + (a.incluso ? (a.file || 'allegato') : manca); }),
         facoltativi: g.facoltativi,
