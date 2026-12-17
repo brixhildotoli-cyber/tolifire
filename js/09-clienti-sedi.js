@@ -491,8 +491,8 @@ function disegnaCartellePresidi(data) {
 
   const etichettaPeriodo = function(anno, ciclo) {
   const cicloLabel = {
-  gennaio_luglio: 'Gruppo gennaio/luglio',
-  febbraio_agosto: 'Gruppo febbraio/agosto'
+  gennaio_luglio: 'Periodo gennaio/luglio',
+  febbraio_agosto: 'Periodo febbraio/agosto'
 }[ciclo] || 'Periodo non assegnato';
 
     return anno ? `${cicloLabel} ${anno}` : cicloLabel;

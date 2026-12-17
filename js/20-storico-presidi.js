@@ -28,9 +28,9 @@ function riportaStoricoPresidi() {
 // il semestre lo dà la data: 1° = gennaio-giugno, 2° = luglio-dicembre.
 function nomeCicloScheda(ciclo) {
   return {
-    gennaio_luglio: 'Gruppo gennaio/luglio',
-    febbraio_agosto: 'Gruppo febbraio/agosto'
-  }[ciclo] || 'Gruppo non assegnato';
+    gennaio_luglio: 'Periodo gennaio/luglio',
+    febbraio_agosto: 'Periodo febbraio/agosto'
+  }[ciclo] || 'Periodo non assegnato';
 }
 
 function periodoScheda(s) {
@@ -134,7 +134,7 @@ function mostraStoricoPresidio() {
   ricordaPosizionePagina();
   const box = ge('storico-presidio');
   if (!box) return;
-  box.innerHTML = (storicoPresidi.anagrafica?.tipo === 'manichetta' ? '<h3>Storico interventi manichetta</h3><p>La scadenza della manichetta è distinta dalla data dell’intervento. Nessun riporto semestrale.</p>' : '<h3>Schede semestrali</h3><p>Il gruppo resta fisso. La data effettiva della verifica è indipendente dal semestre di riferimento.</p>') +
+  box.innerHTML = (storicoPresidi.anagrafica?.tipo === 'manichetta' ? '<h3>Storico interventi manichetta</h3><p>La scadenza della manichetta è distinta dalla data dell’intervento. Nessun riporto semestrale.</p>' : '<h3>Schede semestrali</h3><p>Il periodo resta fisso. La data effettiva della verifica è indipendente dal semestre di riferimento.</p>') +
     (gestisceStoricoPresidi() ? '<button class="btn sm" onclick="registraSchedaGiaCaricata()">Registra nello storico la scheda già caricata</button>' : '') +
     (storicoPresidi.schede.length ? '' : (ROLE === 'tecnico' ? '<p>Nessuna scheda nello storico di questo presidio. Se il cliente ne ha, chiedi al capo tecnico: lo storico per il tecnico si attiva con l’aggiornamento del database (sql/255).</p>' : '<p>Nessuna scheda storica: registra la scheda già caricata o importa il CSV.</p>')) +
     storicoPresidi.schede.map((s,i) => {
@@ -349,17 +349,17 @@ async function registraSchedaGiaCaricata() {
   const p = storicoPresidi.anagrafica;
   const gruppo = ['gennaio_luglio','febbraio_agosto'].includes(p.ciclo_manutenzione)
     ? p.ciclo_manutenzione : null;
-  if (!gruppo) { toast('La scheda non ha un gruppo assegnato: usa l’importazione CSV scegliendo il gruppo.','err'); return; }
+  if (!gruppo) { toast('La scheda non ha un periodo assegnato: usa l’importazione CSV scegliendo il periodo.','err'); return; }
   const annoTesto = prompt('Anno di riferimento della scheda già caricata (non dedotto dalla data della visita):',String(p.anno_manutenzione || new Date().getFullYear()));
   if (annoTesto === null) return;
   const anno = Number(annoTesto);
   if (!Number.isInteger(anno) || anno < 2020 || anno > 2100) { toast('Anno non valido.','err'); return; }
-  const risposta = prompt(`Gruppo ${nomeCicloScheda(gruppo)}: semestre di riferimento 1 oppure 2.`, '1');
+  const risposta = prompt(`${nomeCicloScheda(gruppo)}: semestre di riferimento 1 oppure 2.`, '1');
   if (risposta === null) return;
   const semestre = Number(risposta);
   if (![1,2].includes(semestre)) { toast('Semestre non valido.','err'); return; }
   const mese = (gruppo === 'gennaio_luglio' ? [1,7] : [2,8])[semestre-1];
-  if (!confirm(`Conservare i dati già caricati nello storico ${anno}, ${semestre}° semestre, gruppo ${nomeCicloScheda(gruppo)}? L’anagrafica resta intatta.`)) return;
+  if (!confirm(`Conservare i dati già caricati nello storico ${anno}, ${semestre}° semestre, ${nomeCicloScheda(gruppo).toLowerCase()}? L’anagrafica resta intatta.`)) return;
   const {error} = await db.from('schede_presidi').insert({
     impianto_id:p.id, anno, mese, ciclo:gruppo,
     dati:{...p,anno_manutenzione:anno,ciclo_manutenzione:gruppo}

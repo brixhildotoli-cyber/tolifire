@@ -11,12 +11,12 @@ function aggiungiMesiControllo(iso, mesi) {
 function chiediRiferimentoManichette() {
   const anno=prompt('Anno di riferimento dello storico:',String(new Date().getFullYear()));
   if(anno===null)return null;
-  const ciclo=prompt('Gruppo fisso: 1 = Gennaio–Giugno; 2 = Luglio–Dicembre','1');
+  const ciclo=prompt('Periodo fisso: 1 = gennaio/luglio; 2 = febbraio/agosto','1');
   if(ciclo===null)return null;
   const semestre=prompt('Semestre di riferimento: 1 oppure 2','1');
   if(semestre===null)return null;
   if(!/^\d{4}$/.test(anno)||Number(anno)<1900||Number(anno)>2200||!['1','2'].includes(ciclo)||!['1','2'].includes(semestre)) {
-    toast('Anno, gruppo o semestre non validi.','err');return null;
+    toast('Anno, periodo o semestre non validi.','err');return null;
   }
   return {riferimento_anno:Number(anno),riferimento_ciclo:ciclo==='1'?'gennaio_luglio':'febbraio_agosto',riferimento_semestre:Number(semestre)};
 }
@@ -69,7 +69,7 @@ function completaEditorSchedaPresidio(indice,riporta) {
   const next=riporta&&d.riferimento_anno?{anno:a+(sem===2?1:0),semestre:sem===1?2:1}:{anno:a,semestre:sem};
   ge('sp-data').closest('.f').insertAdjacentHTML('beforebegin',`<div class="fr">
     <div class="f"><label>Anno di riferimento${aiutoQ()}</label>${aiutoTesto('L’anno della manutenzione a cui appartiene questa scheda.')}<input id="sc-anno" type="number" min="1900" max="2200" value="${next.anno}"></div>
-    <div class="f"><label>Gruppo fisso${aiutoQ()}</label>${aiutoTesto('I mesi in cui la sede riceve la manutenzione ogni sei mesi: gennaio e luglio oppure febbraio e agosto.')}<select id="sc-ciclo">
+    <div class="f"><label>Periodo fisso${aiutoQ()}</label>${aiutoTesto('I mesi in cui la sede riceve la manutenzione ogni sei mesi: gennaio e luglio oppure febbraio e agosto.')}<select id="sc-ciclo">
    <option value="gennaio_luglio" ${c==='gennaio_luglio'?'selected':''}>${esc(nomeCicloScheda('gennaio_luglio'))}</option>
 <option value="febbraio_agosto" ${c==='febbraio_agosto'?'selected':''}>${esc(nomeCicloScheda('febbraio_agosto'))}</option>
     </select></div>

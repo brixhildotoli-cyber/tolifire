@@ -741,14 +741,14 @@ async function confermaImportPresidiNormale() {
   if (!['gennaio_luglio','febbraio_agosto'].includes(ciclo)) { toast('Ciclo non valido.','err'); return; }
   const mesi = ciclo === 'gennaio_luglio' ? [1,7] : [2,8];
   const suggerito = '1';
-  const risposta = prompt(`Gruppo ${nomeCicloScheda(ciclo)}. Semestre di riferimento delle schede: 1 oppure 2. La data della verifica resta quella del CSV.`,suggerito);
+  const risposta = prompt(`${nomeCicloScheda(ciclo)}. Semestre di riferimento delle schede: 1 oppure 2. La data della verifica resta quella del CSV.`,suggerito);
   if (risposta === null) return;
   const semestre = Number(risposta);
   if (![1,2].includes(semestre)) { toast('Scegli semestre 1 oppure 2.','err'); return; }
   const mese = mesi[semestre - 1];
   const clienteDest = ge('import-presidi-cliente')?.selectedOptions?.[0]?.textContent || '';
   const sedeDest = ge('import-presidi-sede')?.selectedOptions?.[0]?.textContent || '';
-  if (!confirm(`${clienteDest}${sedeDest ? ' → '+sedeDest : ''}\nImportare ${valide.length} schede nel ${semestre}° semestre, gruppo ${nomeCicloScheda(ciclo)}? I periodi già presenti verranno saltati, senza sovrascriverli.`)) return;
+  if (!confirm(`${clienteDest}${sedeDest ? ' → '+sedeDest : ''}\nImportare ${valide.length} schede nel ${semestre}° semestre, ${nomeCicloScheda(ciclo).toLowerCase()}? I periodi già presenti verranno saltati, senza sovrascriverli.`)) return;
   const bottone = ge('import-presidi-conferma');
   if (bottone.disabled) return;
   bottone.disabled = true;
@@ -1183,7 +1183,7 @@ async function mostraCaricamentiImportPresidi() {
         <button type="button" class="btn sm" onclick="apriCambioPeriodoCaricamento('${esc(c.id)}')">📅 Cambia anno/periodo</button>
         <button type="button" class="btn sm" onclick="avviaSostituzioneCaricamento('${esc(c.id)}')">🔁 Sostituisci con un nuovo file</button>${aiutoQ()}
       </div>
-      ${aiutoTesto('<b>📅 Cambia anno/periodo</b>: sposta tutte le schede di questo file in un altro anno, gruppo o semestre, se all’import avevi scelto quello sbagliato. I presidi restano dove sono.<br><b>🔁 Sostituisci con un nuovo file</b>: se il file aveva errori, carichi quello giusto; le schede di questo caricamento vengono tolte e si mettono quelle nuove. Prima di salvare vedi quante schede si tolgono e quante si mettono. I presidi non si cancellano mai.')}
+      ${aiutoTesto('<b>📅 Cambia anno/periodo</b>: sposta tutte le schede di questo file in un altro anno, periodo o semestre, se all’import avevi scelto quello sbagliato. I presidi restano dove sono.<br><b>🔁 Sostituisci con un nuovo file</b>: se il file aveva errori, carichi quello giusto; le schede di questo caricamento vengono tolte e si mettono quelle nuove. Prima di salvare vedi quante schede si tolgono e quante si mettono. I presidi non si cancellano mai.')}
       <div id="car-periodo-${esc(c.id)}"></div>
     </div>`);
   box.innerHTML = '<b>Caricamenti CSV della sede</b>' + listaCorta(righe, 5);
@@ -1197,7 +1197,7 @@ function apriCambioPeriodoCaricamento(id) {
   box.innerHTML = `
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:end;margin-top:6px">
       <div class="f"><label>Anno${aiutoQ()}</label>${aiutoTesto('L’anno giusto delle schede di questo caricamento.')}<input type="number" id="car-anno-${esc(id)}" value="${Number(c.anno)}" style="width:90px"></div>
-      <div class="f"><label>Gruppo${aiutoQ()}</label>${aiutoTesto('I mesi della manutenzione semestrale della sede: gennaio e luglio oppure febbraio e agosto.')}<select id="car-ciclo-${esc(id)}">
+      <div class="f"><label>Periodo${aiutoQ()}</label>${aiutoTesto('I mesi della manutenzione semestrale della sede: gennaio e luglio oppure febbraio e agosto.')}<select id="car-ciclo-${esc(id)}">
         <option value="gennaio_luglio"${c.ciclo === 'gennaio_luglio' ? ' selected' : ''}>${esc(nomeCicloScheda('gennaio_luglio'))}</option>
         <option value="febbraio_agosto"${c.ciclo === 'febbraio_agosto' ? ' selected' : ''}>${esc(nomeCicloScheda('febbraio_agosto'))}</option>
       </select></div>
@@ -1223,7 +1223,7 @@ async function salvaPeriodoCaricamento(id) {
   const usate = Number(c.usate) ? `\n\nAttenzione: ${Number(c.usate)} di queste schede sono già state usate dopo il caricamento (modificate o legate a un intervento): si spostano anche quelle.` : '';
   const presidi = c.tabella === 'schede_manichette'
     ? '\nLa data del controllo di ogni manichetta resta quella del file: cambia solo il periodo di riferimento.'
-    : '\nCambiano anche anno e gruppo dei presidi creati da questo caricamento; i presidi che c\'erano già restano come sono.';
+    : '\nCambiano anche anno e periodo dei presidi creati da questo caricamento; i presidi che c\'erano già restano come sono.';
   if (!confirm(`Spostare le ${Number(c.schede) || 0} schede del caricamento «${c.nome_file || 'file'}»\nda: ${periodoCaricamentoPresidi(c)}\na: ${periodoCaricamentoPresidi(nuovo)}?${presidi}${usate}`)) return;
   const { data, error } = await db.rpc('cambia_periodo_import_presidi', { p_import: id, p_anno: anno, p_ciclo: ciclo, p_semestre: semestre });
   if (error) { toast(error.message,'err'); return; }

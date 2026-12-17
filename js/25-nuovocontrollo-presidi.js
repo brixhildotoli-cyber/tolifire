@@ -24,9 +24,9 @@ async function eseguiNuovoControllo(id) {
     const ciclo=manichetta?(d.riferimento_ciclo||'gennaio_luglio'):origine.ciclo;
     ge('nc-contenuto').innerHTML=`<h2>Esegui nuovo controllo</h2><p><b>${esc(p.clienti?.ragione_sociale||'')}</b> · ${esc(p.sede_label||p.ubicazione||'')}<br>${tpl(p.tipo)} · ${esc(p.matricola||'')} · Progressivo ${esc(p.numero_progressivo||'—')}</p>
       <p>X e note provengono dall’ultima scheda. Confermale o modificale dopo il controllo.</p>
-      <div class="f"><label>Gruppo</label><select id="nc-ciclo" ${manichetta?'':'disabled'}>
-        <option value="gennaio_luglio" ${ciclo === 'gennaio_luglio' ? 'selected' : ''}>Gruppo gennaio/luglio</option>
-        <option value="febbraio_agosto" ${ciclo === 'febbraio_agosto' ? 'selected' : ''}>Gruppo febbraio/agosto</option>
+      <div class="f"><label>Periodo</label><select id="nc-ciclo" ${manichetta?'':'disabled'}>
+        <option value="gennaio_luglio" ${ciclo === 'gennaio_luglio' ? 'selected' : ''}>Periodo gennaio/luglio</option>
+        <option value="febbraio_agosto" ${ciclo === 'febbraio_agosto' ? 'selected' : ''}>Periodo febbraio/agosto</option>
       </select></div>
       <div class="f"><label>Data effettiva dell’intervento *</label><input id="nc-data" type="date" max="${dataLocaleISO()}" oninput="mostraPeriodoNuovoControllo()"></div>
       <div id="nc-periodo" class="al2 i" style="margin-bottom:10px">Inserisci la data: la scheda andrà nel semestre dell’intervento (1° = gennaio–giugno, 2° = luglio–dicembre).</div>
