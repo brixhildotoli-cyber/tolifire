@@ -756,7 +756,14 @@ async function confermaImportPresidiNormale() {
   const creati = new Map();
   let importId = null;
   try {
-    importId = await creaCaricamentoImportPresidi('schede_presidi', Number(valide[0].payload.anno_manutenzione), ciclo, semestre, valide.length);
+    const anno = Number(valide[0].payload.anno_manutenzione);
+    const tutteGiaPresenti = await righeGiaPresentiImportPresidi(valide, async ids => {
+      const { data, error } = await db.from('schede_presidi').select('impianto_id').in('impianto_id', ids).eq('anno', anno).eq('mese', mese);
+      if (error) throw error;
+      const presenti = new Set((data || []).map(x => x.impianto_id));
+      return ids.every(id => presenti.has(id));
+    });
+    if (!tutteGiaPresenti) importId = await creaCaricamentoImportPresidi('schede_presidi', anno, ciclo, semestre, valide.length);
   } catch (e) { bottone.disabled = false; toast('Errore nel registrare il caricamento: '+e.message,'err'); return; }
   try {
     for (const r of valide) {
@@ -772,7 +779,7 @@ async function confermaImportPresidiNormale() {
         ]);
         if (!id) id = creati.get(chiave);
         if (!id) {
-          const {data,error} = await db.from('impianti').insert(r.payload).select('id').single();
+          const {data,error} = await db.from('impianti').insert(importId ? {...r.payload, import_id:importId} : r.payload).select('id').single();
           if (error) throw error;
           id = data.id; creati.set(chiave,id);
           // Consente di riprovare questa anteprima senza ricreare il presidio.
@@ -862,14 +869,20 @@ async function confermaManichetteImportPresidi() {
   let inserite=0,saltate=0;const errori=[];
   let importId=null;
   try {
-    importId=await creaCaricamentoImportPresidi('schede_manichette',riferimento.riferimento_anno,riferimento.riferimento_ciclo,riferimento.riferimento_semestre,righe.length);
+    const tutteGiaPresenti=await righeGiaPresentiImportPresidi(righe,async ids=>{
+      const {data,error}=await db.from('schede_manichette').select('impianto_id,chiave_import').in('impianto_id',ids);
+      if (error) throw error;
+      const chiavi=new Set((data||[]).map(x=>x.impianto_id+'|'+x.chiave_import));
+      return righe.every(r=>chiavi.has(r.presidioEsistenteId+'|csv:'+JSON.stringify(r.datiSchedaManichetta)));
+    });
+    if (!tutteGiaPresenti) importId=await creaCaricamentoImportPresidi('schede_manichette',riferimento.riferimento_anno,riferimento.riferimento_ciclo,riferimento.riferimento_semestre,righe.length);
   } catch(e) {bottone.disabled=false;toast('Errore nel registrare il caricamento: '+e.message,'err');return;}
   try {
     for (const r of righe) {
       try {
         let id=r.presidioEsistenteId;
         if (!id) {
-          const {data,error}=await db.from('impianti').insert(r.payload).select('id').single();
+          const {data,error}=await db.from('impianti').insert(importId ? {...r.payload,import_id:importId} : r.payload).select('id').single();
           if (error) throw error;
           id=data.id;r.presidioEsistenteId=id;
         }
@@ -1101,13 +1114,33 @@ async function confermaImportPresidi() {
 // non c'è: l'import funziona come prima e l'elenco non compare.
 const CARICAMENTI_PRESIDI = { disponibile: null, elenco: [] };
 
+// Una sola domanda per sessione: i caricamenti ci sono (sql/349)? Senza il
+// file un solo 404 e poi nessuna chiamata in più.
+async function verificaCaricamentiPresidi() {
+  if (CARICAMENTI_PRESIDI.disponibile === null) {
+    try {
+      const { error } = await db.rpc('import_presidi_caricamenti_attivo');
+      CARICAMENTI_PRESIDI.disponibile = !error;
+    } catch (e) { CARICAMENTI_PRESIDI.disponibile = false; }
+  }
+  return CARICAMENTI_PRESIDI.disponibile;
+}
+
+// Vero se tutte le righe hanno già la loro scheda nel periodo (allora non si
+// crea un caricamento vuoto). In dubbio (errore di lettura) falso.
+async function righeGiaPresentiImportPresidi(righe, controllo) {
+  if (!righe.length || righe.some(r => !r.presidioEsistenteId)) return false;
+  try { return await controllo([...new Set(righe.map(r => r.presidioEsistenteId))]); }
+  catch (e) { return false; }
+}
+
 function caricamentiPresidiMancanti(error) {
   return !!error && (['PGRST202','PGRST205','42P01','42883'].includes(error.code) || error.status === 404);
 }
 
 // Registra il caricamento prima delle schede; null se sql/349 non c'è.
 async function creaCaricamentoImportPresidi(tabella, anno, ciclo, semestre, righe) {
-  if (CARICAMENTI_PRESIDI.disponibile === false) return null;
+  if (!(await verificaCaricamentiPresidi())) return null;
   const tipologia = v('import-presidi-tipo') || (tabella === 'schede_manichette' ? 'manichetta' : 'presidi');
   const { data, error } = await db.from('import_presidi').insert({
     cliente_id: v('import-presidi-cliente'), sede_id: v('import-presidi-sede'),
@@ -1130,7 +1163,7 @@ async function mostraCaricamentiImportPresidi() {
   const sede = v('import-presidi-sede');
   box.innerHTML = '';
   CARICAMENTI_PRESIDI.elenco = [];
-  if (!sede || CARICAMENTI_PRESIDI.disponibile === false) return;
+  if (!sede || !(await verificaCaricamentiPresidi())) return;
   const { data, error } = await db.rpc('caricamenti_import_presidi', { p_sede: sede });
   if (sede !== v('import-presidi-sede')) return;
   if (caricamentiPresidiMancanti(error)) { CARICAMENTI_PRESIDI.disponibile = false; return; }
@@ -1186,7 +1219,10 @@ async function salvaPeriodoCaricamento(id) {
   const nuovo = { anno, ciclo, semestre };
   if (anno === Number(c.anno) && ciclo === c.ciclo && semestre === Number(c.semestre)) { toast('Il periodo è già questo.','err'); return; }
   const usate = Number(c.usate) ? `\n\nAttenzione: ${Number(c.usate)} di queste schede sono già state usate dopo il caricamento (modificate o legate a un intervento): si spostano anche quelle.` : '';
-  if (!confirm(`Spostare le ${Number(c.schede) || 0} schede del caricamento «${c.nome_file || 'file'}»\nda: ${periodoCaricamentoPresidi(c)}\na: ${periodoCaricamentoPresidi(nuovo)}?${usate}`)) return;
+  const presidi = c.tabella === 'schede_manichette'
+    ? '\nLa data del controllo di ogni manichetta resta quella del file: cambia solo il periodo di riferimento.'
+    : '\nCambiano anche anno e gruppo dei presidi creati da questo caricamento; i presidi che c\'erano già restano come sono.';
+  if (!confirm(`Spostare le ${Number(c.schede) || 0} schede del caricamento «${c.nome_file || 'file'}»\nda: ${periodoCaricamentoPresidi(c)}\na: ${periodoCaricamentoPresidi(nuovo)}?${presidi}${usate}`)) return;
   const { data, error } = await db.rpc('cambia_periodo_import_presidi', { p_import: id, p_anno: anno, p_ciclo: ciclo, p_semestre: semestre });
   if (error) { toast(error.message,'err'); return; }
   toast(`Periodo cambiato: ${Number(data) || 0} schede spostate.`,'ok');
@@ -1276,7 +1312,9 @@ async function confermaSostituzioneImportPresidi() {
       ({ data, error } = await db.rpc('sostituisci_import_presidi', { p_import: id, p_righe: righe, p_nome_file: importSediPresidi.nomeFile || null, p_conferma_usate: true }));
     }
     if (error) { toast('Sostituzione non fatta: '+error.message,'err'); return; }
-    ge('import-presidi-riepilogo').textContent = `Caricamento sostituito. Schede tolte: ${data.tolte}. Schede messe: ${data.messe}. Presidi nuovi: ${data.presidi_creati}. Già presenti nel periodo (saltate): ${data.saltate}.`;
+    const senza = (data.presidi_senza_schede || []).map(p => [p.matricola, p.numero_progressivo ? 'n. '+p.numero_progressivo : '', p.ubicazione].filter(Boolean).join(' ') || 'senza matricola');
+    ge('import-presidi-riepilogo').textContent = `Caricamento sostituito. Schede tolte: ${data.tolte}. Schede messe: ${data.messe}. Presidi nuovi: ${data.presidi_creati}. Già presenti nel periodo (saltate): ${data.saltate}.` +
+      (senza.length ? ` Presidi del file vecchio rimasti senza scheda di questo caricamento (restano nell'elenco dei presidi): ${senza.join(', ')}.` : '');
     toast('Caricamento sostituito.','ok');
     bloccaDestinazioneImportPresidi(null);
     importSediPresidi.testo = '';

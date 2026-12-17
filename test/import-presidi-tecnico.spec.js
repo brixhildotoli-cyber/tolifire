@@ -377,6 +377,7 @@ const schedeCliente = cli => "select count(*) from public.schede_presidi s join 
       car = psql("select id from public.import_presidi where sede_id = " + q(sede) + " and creato_da = " + q(tec.id));
       if (!car) KO('1: nessun caricamento registrato');
       else if (conta("select count(*) from public.schede_presidi where import_id = " + q(car)) !== 2) KO('1: schede senza import_id');
+      else if (conta("select count(*) from public.impianti where import_id = " + q(car)) !== 2) KO('1: presidi creati senza import_id');
       const f = await apriFinestra(t, cli, sede, 2026);
       if (f.caricamenti.length !== 1 || !/prova-2026\.csv/.test(f.caricamenti[0].testo) || !/2 schede/.test(f.caricamenti[0].testo)) KO('1: elenco dei caricamenti: ' + JSON.stringify(f.caricamenti));
       await t.page.evaluate(() => closeM('m-import-presidi'));
@@ -400,6 +401,8 @@ const schedeCliente = cli => "select count(*) from public.schede_presidi s join 
         Object.assign(out, { cancellati: (del.data || []).length, schedeCancellate: (delS.data || []).length, matricola: (mat.data || []).length, schedaCambiata: (sch.data || []).length });
       }
       if (car) {
+        const altro = await db.from('schede_presidi').insert({ impianto_id: id, anno: 2031, mese: 1, ciclo: 'gennaio_luglio', dati: {} }).select('id');
+        out.schedaSenzaCaricamento = (altro.data || []).length;
         const delC = await db.from('import_presidi').delete().eq('id', car).select('id');
         const updC = await db.from('import_presidi').update({ anno: 2030 }).eq('id', car).select('id');
         Object.assign(out, { caricamentoCancellato: (delC.data || []).length, caricamentoCambiato: (updC.data || []).length });
@@ -407,9 +410,22 @@ const schedeCliente = cli => "select count(*) from public.schede_presidi s join 
       return out;
     }, cli, sede, imp1 || null, car);
     if (SENZA_SQL && con.inserito) KO('2: senza sql/349 il tecnico inserisce presidi da console');
+    if (con.schedaSenzaCaricamento) KO('2: il tecnico inserisce una scheda senza caricamento');
+    if (car) {
+      // presidio di un altro cliente e caricamento del tecnico di un'altra sede
+      const altroCli = psql("select i.id from public.impianti i where i.cliente_id <> " + q(cli) + " and i.eliminato_il is null limit 1");
+      if (altroCli) {
+        const finte = await t.page.evaluate(async (imp, car) => {
+          const a = await db.from('schede_presidi').insert({ impianto_id: imp, anno: 2031, mese: 1, ciclo: 'gennaio_luglio', dati: {} }).select('id');
+          const b = await db.from('schede_presidi').insert({ impianto_id: imp, anno: 2031, mese: 1, ciclo: 'gennaio_luglio', dati: {}, import_id: car }).select('id');
+          return (a.data || []).length + (b.data || []).length;
+        }, altroCli, car);
+        if (finte) KO('2: il tecnico inserisce schede finte su un altro cliente');
+      }
+    }
     if (con.cancellati || con.schedeCancellate || con.matricola || con.schedaCambiata || con.caricamentoCancellato || con.caricamentoCambiato) KO('2: il tecnico cancella o cambia da console: ' + JSON.stringify(con));
     psql("delete from public.impianti where matricola = 'IMP-CONSOLE' and cliente_id = " + q(cli));
-    righe.push('2. tecnico da console: niente cancellazioni né modifiche di presidi, schede e caricamenti' + (SENZA_SQL ? ', inserimento rifiutato' : ''));
+    righe.push('2. tecnico da console: niente cancellazioni né modifiche di presidi, schede e caricamenti' + (SENZA_SQL ? ', inserimento rifiutato' : ', schede senza caricamento o su un altro cliente rifiutate'));
 
     if (!SENZA_SQL && car) {
       // 3. Cambia anno/periodo: 1° → 2° semestre 2026 (mese 1 → 7)
@@ -417,18 +433,21 @@ const schedeCliente = cli => "select count(*) from public.schede_presidi s join 
       t.stato.dialoghi = [];
       await t.page.evaluate(async id => {
         apriCambioPeriodoCaricamento(id);
+        ge('car-anno-' + id).value = '2027';
         ge('car-semestre-' + id).value = '2';
         await salvaPeriodoCaricamento(id);
       }, car);
       await attendiQuiete(t.stato, 1000);
       const periodo = psql("select string_agg(distinct anno || '/' || mese || '/' || ciclo, ',') from public.schede_presidi where import_id = " + q(car));
-      if (periodo !== '2026/7/gennaio_luglio') KO('3: schede non spostate: ' + periodo);
+      if (periodo !== '2027/7/gennaio_luglio') KO('3: schede non spostate: ' + periodo);
+      if (conta("select count(*) from public.impianti where import_id = " + q(car) + " and anno_manutenzione = 2027") !== 2) KO('3: anno dei presidi creati dal caricamento non spostato');
+      if (conta("select count(*) from public.schede_presidi where import_id = " + q(car) + " and import_usata") !== 0) KO('3: dopo il cambio di periodo schede segnate usate');
       if (psql("select semestre from public.import_presidi where id = " + q(car)) !== '2') KO('3: semestre del caricamento non aggiornato');
-      if (!t.stato.dialoghi.some(x => /Spostare le 2 schede/.test(x) && /2° semestre 2026/.test(x))) KO('3: conferma del cambio: ' + JSON.stringify(t.stato.dialoghi));
+      if (!t.stato.dialoghi.some(x => /Spostare le 2 schede/.test(x) && /2° semestre 2027/.test(x) && /presidi creati da questo caricamento/.test(x))) KO('3: conferma del cambio: ' + JSON.stringify(t.stato.dialoghi));
       const lista3 = await elencoCaricamenti(t);
-      if (!lista3.length || !/2° semestre 2026/.test(lista3[0].testo)) KO('3: elenco non aggiornato: ' + JSON.stringify(lista3));
+      if (!lista3.length || !/2° semestre 2027/.test(lista3[0].testo) || /già usate/.test(lista3[0].testo)) KO('3: elenco non aggiornato o schede «usate»: ' + JSON.stringify(lista3));
       await t.page.evaluate(() => closeM('m-import-presidi'));
-      righe.push('3. tecnico: «📅 Cambia anno/periodo» sposta le 2 schede nel 2° semestre 2026 (conferma con i numeri, elenco aggiornato)');
+      righe.push('3. tecnico: «📅 Cambia anno/periodo» sposta le 2 schede nel 2° semestre 2027 e anno dei 2 presidi creati (conferma con i numeri, elenco aggiornato, 0 usate)');
 
       // 4. Sostituisci con un nuovo file (una scheda già usata: avviso in più)
       psql("update public.schede_presidi set tecnico_id = " + q(tec.id) + " where import_id = " + q(car) + " and impianto_id = " + q(imp1));
@@ -467,14 +486,15 @@ const schedeCliente = cli => "select count(*) from public.schede_presidi s join 
     if (botC === 'none') KO('5: il capo tecnico non vede il bottone di import');
     const schedePrima = conta(schedeCliente(cli));
     const d = await importa(c, cli, sede, csvEstintori([1, 2], '2025-03-10'), 2025);
+    await importa(c, cli, sede, csvEstintori([1, 2], '2025-03-10'), 2025);   // stesso file: tutto già presente
     if (conta(schedeCliente(cli)) !== schedePrima + 2) KO('5: il capo tecnico non ha importato 2 schede: ' + JSON.stringify(d));
     if (!SENZA_SQL) {
-      if (conta("select count(*) from public.import_presidi where sede_id = " + q(sede) + " and creato_da = " + q(capo.id) + " and anno = 2025") !== 1) KO('5: caricamento del capo tecnico non registrato');
+      if (conta("select count(*) from public.import_presidi where sede_id = " + q(sede) + " and creato_da = " + q(capo.id) + " and anno = 2025") !== 1) KO('5: caricamento del capo tecnico non registrato, o caricamento vuoto per il file già presente');
       const f = await apriFinestra(c, cli, sede, 2025);
       if (f.caricamenti.length !== 2) KO('5: il capo tecnico vede ' + f.caricamenti.length + ' caricamenti invece di 2');
       await c.page.evaluate(() => closeM('m-import-presidi'));
     }
-    righe.push('5. capo tecnico: bottone e import come prima' + (SENZA_SQL ? ' (senza elenco dei caricamenti)' : ', caricamento registrato, elenco con i 2 caricamenti della sede'));
+    righe.push('5. capo tecnico: bottone e import come prima' + (SENZA_SQL ? ' (senza elenco dei caricamenti)' : ', caricamento registrato (nessun caricamento vuoto reimportando lo stesso file), elenco con i 2 caricamenti della sede'));
     await chiudi(c);
 
     // 6. Altri ruoli: nessuna scrittura di presidi, nessun caricamento
@@ -497,7 +517,9 @@ const schedeCliente = cli => "select count(*) from public.schede_presidi s join 
     for (const s of sessioni) {
       if (s.stato.erroriJs.length) KO('errori JavaScript: ' + s.stato.erroriJs.join(' | '));
       const rete = s.stato.rete.filter(r => (r.status >= 500 || /does not exist|Could not find/i.test(r.msg)) &&
-        !/schede_migrate_motore/.test(r.msg) && !(SENZA_SQL && /import_presidi_tecnico_attivo|caricamenti_import_presidi/.test(r.dove + r.msg)));
+        !/schede_migrate_motore/.test(r.msg) &&
+        !/documenti_finali_attiva/.test(r.dove + r.msg) &&   // F21.5 (sql/350) senza il suo file: 404 ammesso
+        !(SENZA_SQL && /import_presidi_tecnico_attivo|import_presidi_caricamenti_attivo/.test(r.dove + r.msg)));
       if (rete.length) KO('errori del database: ' + rete.map(r => r.metodo + ' ' + r.dove + ' ' + r.status + ' ' + r.msg).join(' | '));
     }
   } catch (e) {

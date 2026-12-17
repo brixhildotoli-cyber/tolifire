@@ -5843,10 +5843,12 @@
       <ul>
         <li>Nella finestra scegli <b>cliente</b>, <b>sede</b>, <b>tipologia</b>, <b>anno</b> e <b>periodo</b>, poi carica il file: l'anteprima dice riga per riga cosa succede. Se cambi un dato il file resta caricato.</li>
         <li>Ogni import diventa un <b>caricamento</b> della sede: scelta la sede, sotto compare l'elenco <b>Caricamenti CSV della sede</b> con file, tipologia, periodo, numero di schede, chi e quando.</li>
-        <li><b>📅 Cambia anno/periodo</b>: scegli anno, gruppo e semestre e premi <b>Salva</b>; tutte le schede di quel caricamento passano al periodo nuovo. Se in quel periodo un presidio ha già una scheda, non cambia niente e un messaggio lo dice.</li>
-        <li><b>🔁 Sostituisci con un nuovo file</b>: carica il file corretto, guarda l'anteprima e premi conferma. La conferma dice quante schede si tolgono (solo quelle di quel caricamento) e quante si mettono. I presidi non si cancellano mai; le schede tolte restano nel registro delle azioni.</li>
-        <li>Se qualche scheda del caricamento è già stata usata dopo (modificata o legata a un intervento) compare un avviso in più: puoi annullare o procedere lo stesso.</li>
-        <li>Gli import fatti prima dell'aggiornamento del database non sono nell'elenco: per quelli chiedi al capo tecnico.</li>
+        <li>Se tutte le righe del file sono già presenti non si crea nessun caricamento.</li>
+        <li>Puoi usare i due bottoni su <b>tutti</b> i caricamenti, anche quelli fatti da altri.</li>
+        <li><b>📅 Cambia anno/periodo</b>: scegli anno, gruppo e semestre e premi <b>Salva</b>; tutte le schede di quel caricamento passano al periodo nuovo. Cambiano anche anno e gruppo di manutenzione dei <b>presidi creati da quel caricamento</b>; i presidi che c'erano già prima restano come sono. Per le manichette resta la data del controllo scritta nel file. Se in quel periodo un presidio ha già una scheda, non cambia niente e un messaggio lo dice.</li>
+        <li><b>🔁 Sostituisci con un nuovo file</b>: carica il file corretto, guarda l'anteprima e premi conferma. La conferma dice quante schede si tolgono (solo quelle di quel caricamento e di quella sede) e quante si mettono. Un file vuoto non si accetta. I presidi non si cancellano mai; le schede tolte restano nel registro delle azioni. Alla fine il riepilogo elenca i presidi del file vecchio rimasti senza scheda, da controllare.</li>
+        <li>Se qualche scheda del caricamento è già stata usata dopo (modificata o legata a un intervento) compare un avviso in più: puoi annullare o procedere lo stesso. Cambiare il periodo non conta come «usata».</li>
+        <li>Gli import fatti prima dell'aggiornamento del database non sono nell'elenco e non si possono sostituire: per quelli chiedi al capo tecnico.</li>
       </ul>
       <div class="info-esempio">
         <b>Esempio: file con il semestre sbagliato</b><br>
@@ -6812,10 +6814,11 @@
         Quando serve: un import di presidi da CSV è finito nel periodo sbagliato o il file aveva errori. Nella finestra <b>⇧ Importa presidi CSV</b>, scelti cliente e sede, compare l'elenco <b>Caricamenti CSV della sede</b>.
       </p>
       <ul>
-        <li><b>📅 Cambia anno/periodo</b>: anno, gruppo e semestre nuovi per tutte le schede di quel caricamento. Se il periodo è già occupato per un presidio non cambia niente.</li>
-        <li><b>🔁 Sostituisci con un nuovo file</b>: anteprima del file nuovo, poi la conferma con quante schede si tolgono (solo quelle del caricamento) e quante si mettono, tutto insieme. I presidi non si cancellano; le schede tolte restano nel registro delle azioni.</li>
-        <li>Schede già usate dopo l'import (modificate o legate a un intervento): avviso e seconda conferma, nessun blocco.</li>
-        <li>Per ora anche i tecnici importano e usano questi bottoni, per tutti i clienti (temporaneo, decisione del 17/12).</li>
+        <li><b>📅 Cambia anno/periodo</b>: anno, gruppo e semestre nuovi per tutte le schede di quel caricamento, e anno e gruppo di manutenzione dei presidi <b>creati</b> da quel caricamento (quelli che c'erano già restano come sono). Manichette: resta la data del controllo del file, cambia solo il periodo di riferimento. Se il periodo è già occupato per un presidio non cambia niente.</li>
+        <li><b>🔁 Sostituisci con un nuovo file</b>: anteprima del file nuovo, poi la conferma con quante schede si tolgono (solo quelle del caricamento, in quella sede) e quante si mettono, tutto insieme. File vuoto rifiutato. I presidi non si cancellano; le schede tolte restano nel registro delle azioni; il riepilogo elenca i presidi del file vecchio rimasti senza scheda.</li>
+        <li>Schede già usate dopo l'import (modificate o legate a un intervento): avviso e seconda conferma, nessun blocco. Il cambio di periodo non le fa contare come usate.</li>
+        <li>Reimportare un file già tutto presente non crea un caricamento vuoto.</li>
+        <li>Per ora anche i tecnici importano e usano questi bottoni, per tutti i clienti e su tutti i caricamenti, anche quelli fatti da altri (temporaneo, decisioni del 17/12). Il database accetta dal tecnico solo schede legate a un suo caricamento della stessa sede.</li>
         <li>Gli import fatti prima dell'aggiornamento del database non sono nell'elenco e non si possono sostituire.</li>
       </ul>
       <div class="al2 i">Fino all'aggiornamento del database l'elenco non compare e l'import funziona come prima.</div>
@@ -9055,10 +9058,11 @@
         Quando serve: un import di presidi da CSV è finito nel periodo sbagliato o il file aveva errori. Nella finestra <b>⇧ Importa presidi CSV</b>, scelti cliente e sede, compare l'elenco <b>Caricamenti CSV della sede</b>.
       </p>
       <ul>
-        <li><b>📅 Cambia anno/periodo</b>: anno, gruppo e semestre nuovi per tutte le schede di quel caricamento. Se il periodo è già occupato per un presidio non cambia niente.</li>
-        <li><b>🔁 Sostituisci con un nuovo file</b>: anteprima del file nuovo, poi la conferma con quante schede si tolgono (solo quelle del caricamento) e quante si mettono, tutto insieme. I presidi non si cancellano; le schede tolte restano nel registro delle azioni.</li>
-        <li>Schede già usate dopo l'import (modificate o legate a un intervento): avviso e seconda conferma, nessun blocco.</li>
-        <li>Per ora anche i tecnici importano e usano questi bottoni, per tutti i clienti (temporaneo, decisione del 17/12).</li>
+        <li><b>📅 Cambia anno/periodo</b>: anno, gruppo e semestre nuovi per tutte le schede di quel caricamento, e anno e gruppo di manutenzione dei presidi <b>creati</b> da quel caricamento (quelli che c'erano già restano come sono). Manichette: resta la data del controllo del file, cambia solo il periodo di riferimento. Se il periodo è già occupato per un presidio non cambia niente.</li>
+        <li><b>🔁 Sostituisci con un nuovo file</b>: anteprima del file nuovo, poi la conferma con quante schede si tolgono (solo quelle del caricamento, in quella sede) e quante si mettono, tutto insieme. File vuoto rifiutato. I presidi non si cancellano; le schede tolte restano nel registro delle azioni; il riepilogo elenca i presidi del file vecchio rimasti senza scheda.</li>
+        <li>Schede già usate dopo l'import (modificate o legate a un intervento): avviso e seconda conferma, nessun blocco. Il cambio di periodo non le fa contare come usate.</li>
+        <li>Reimportare un file già tutto presente non crea un caricamento vuoto.</li>
+        <li>Per ora anche i tecnici importano e usano questi bottoni, per tutti i clienti e su tutti i caricamenti, anche quelli fatti da altri (temporaneo, decisioni del 17/12). Il database accetta dal tecnico solo schede legate a un suo caricamento della stessa sede.</li>
         <li>Gli import fatti prima dell'aggiornamento del database non sono nell'elenco e non si possono sostituire.</li>
       </ul>
       <div class="al2 i">Fino all'aggiornamento del database l'elenco non compare e l'import funziona come prima.</div>

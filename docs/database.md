@@ -27,7 +27,8 @@ commessa_documento_id, pubblicato_il/_da/_da_nome (documento finale INVIATO al c
 dal sito, trigger trg_documenti_cliente_pubblicati); impianti con commessa_id e posizione_codice (porte posate entrate
 nel registro); vedi "Dopo sql/348")
 import_presidi (dopo sql/349, DA ESEGUIRE: un caricamento CSV dei presidi per sede, con tipologia, tabella delle
-schede, anno, gruppo, semestre, file, chi e quando; schede_presidi e schede_manichette con import_id; RPC
+schede, anno, gruppo, semestre, file, chi e quando; schede_presidi e schede_manichette con import_id e
+import_usata, impianti con import_id; RPC
 caricamenti_import_presidi, cambia_periodo_import_presidi, sostituisci_import_presidi; parte del tecnico TEMPORANEA,
 policy "..._import_tecnico_temporaneo"; vedi "Dopo sql/349")
 (clienti_periodicita: dopo sql/118, F16.40, DA ESEGUIRE, anche tipo_contratto, valore_annuo e
@@ -6252,52 +6253,80 @@ ingegnere, tecnico, capo tecnico e rappresentante da console; con e senza sql/34
 info-tit-142. ROLLBACK: 347-...-ROLLBACK.sql (editor: drop della tabella, delle funzioni e della regola dello
 Storage; si perde chi ha caricato e approvato, i file restano in Chiusura; anteprima nel file).
 
-Dopo sql/349 (caricamenti CSV dei presidi e import per i tecnici, richieste di Erika del 17/12; la parte del tecnico
-è TEMPORANEA: più avanti l'import torna solo al capo tecnico e al suo sostituto. NON ESEGUITO: preparato e provato il
-17/12 su una copia del database locale; prerequisiti 07, 67, 71, 255, 257, tutti in produzione (si ferma da solo se
-mancano; «già eseguito» se import_presidi c'è). Il file contiene «delete from» (dentro la RPC di sostituzione): lo
-esegue Erika dall'editor SQL dopo il backup (sql/BACKUP.md) e "CONFERMATO DA TOLI: sql/349", poi
-349-...-REGISTRO-CANCELLAZIONI.sql; Claude lancia il controllo controllo_349 in fondo al file, tutte le righe true).
+Dopo sql/349 (caricamenti CSV dei presidi e import per i tecnici, richieste di Erika del 17/12, rivisto lo stesso
+giorno dopo il controllo indipendente; la parte del tecnico è TEMPORANEA: più avanti l'import torna solo al capo
+tecnico e al suo sostituto. NON ESEGUITO: preparato e provato il 17/12 su una copia del database locale; prerequisiti
+07, 67, 71, 255, 257, tutti in produzione (si ferma da solo se mancano; «già eseguito» se import_presidi c'è). Il file
+contiene «delete from» (dentro la RPC di sostituzione): lo esegue Erika dall'editor SQL dopo il backup (sql/BACKUP.md)
+e "CONFERMATO DA TOLI: sql/349", poi 349-...-REGISTRO-CANCELLAZIONI.sql; Claude lancia il controllo controllo_349 in
+fondo al file: 12 righe, tutte true).
 TABELLA NUOVA import_presidi (un caricamento = un import CSV di una sede): cliente_id e sede_id (on delete cascade),
 tipologia (quella scelta nella finestra, 'manichetta' per le sole manichette), tabella ('schede_presidi' o
 'schede_manichette'), anno, ciclo (gennaio_luglio/febbraio_agosto), semestre, nome_file, righe, creato_da/_il,
 modificato_da/_il, sostituzioni. RLS: lettura e inserimento a titolare e capo tecnico (creato_da = chi inserisce,
 sede del cliente), nessuna modifica né cancellazione dal sito (le fanno solo le RPC). Registro delle azioni:
-trg_registro_azioni (inserimento e modifica; con -REGISTRO-CANCELLAZIONI anche cancellazione). COLONNE NUOVE
-schede_presidi.import_id e schede_manichette.import_id (FK import_presidi, on delete set null; indici parziali).
+trg_registro_azioni (inserimento e modifica; con -REGISTRO-CANCELLAZIONI anche cancellazione).
+COLONNE NUOVE: schede_presidi/schede_manichette.import_id (FK import_presidi, on delete set null) e import_usata
+(boolean, default false); impianti.import_id (il caricamento che ha CREATO il presidio; FK on delete set null); indici
+parziali. Non modificabili dal sito (nessun grant di colonna). TRIGGER trg_scheda_import_presidi (prima di inserimento
+e modifica, sulle due tabelle delle schede, per TUTTI i ruoli): all'inserimento un import_id deve essere un
+caricamento della stessa sede e dello stesso cliente del presidio e della tabella giusta (errore 22023 «Caricamento non
+valido per questo presidio»); alla modifica, fuori dalle RPC, import_id resta quello di prima e import_usata diventa
+true (la scheda è stata usata dopo l'import). trg_impianto_import_presidi fa lo stesso controllo su impianti.import_id.
+Le RPC si riconoscono con la variabile di transazione toli.import_presidi_rpc (set_config locale, non impostabile da
+PostgREST): così cambiare il periodo non segna le schede come usate.
+«Usata» (scheda_import_usata): import_usata, oppure tecnico_id, oppure (manichette) salvataggio_id, oppure precedente
+di un'altra scheda. Le schede di un caricamento sono solo quelle il cui presidio è nella sede e nel cliente del
+caricamento (schede_del_caricamento): una scheda di un'altra sede con quell'import_id non viene mai toccata.
 RPC (security definer, ruoli in import_presidi_ruolo_ammesso: titolare, capo tecnico; tecnico solo con la parte
-temporanea): caricamenti_import_presidi(sede) (elenco con schede presenti e quante «usate»: scheda con tecnico,
-modificata da un altro o più di un minuto dopo, o precedente di un'altra scheda); cambia_periodo_import_presidi(
-caricamento, anno, gruppo, semestre) sposta tutte le schede del caricamento (periodo già occupato: 23505, niente
-cambia); sostituisci_import_presidi(caricamento, righe, nome file, conferma usate) in UNA transazione toglie le schede
-del caricamento (ognuna nel registro delle azioni come «cancellazione» con la riga intera; le schede che la avevano
-come precedente restano, staccate e registrate) e mette quelle del file nuovo, crea solo i presidi mancanti (mai
-cancellati; un presidio di un'altra sede = errore); con schede usate e senza conferma risponde «USATE: n ...»: il
-sito avvisa e chiede di nuovo, nessun blocco. PARTE TEMPORANEA (ruolo_corrente() = 'tecnico'): RPC
-import_presidi_tecnico_attivo() (il sito la usa per sapere se il file c'è), clienti_import_presidi_tecnico() (id,
-ragione sociale, P.IVA; la riga clienti resta chiusa), sedi_import_presidi_tecnico(cliente); policy
-impianti_inserimento_, impianti_lettura_ (serve al returning id del primo presidio di un cliente senza presidi; non
-allarga la lettura di sql/257), schede_inserimento_, manichette_inserimento_ (solo chiave_import 'csv:...'),
+temporanea; il tecnico lavora su TUTTI i caricamenti, anche di altri, decisione di Erika del 17/12):
+import_presidi_caricamenti_attivo() (il sito la chiama una volta per sapere se il file c'è);
+caricamenti_import_presidi(sede) (elenco con schede presenti e quante usate); cambia_periodo_import_presidi(caricamento,
+anno, gruppo, semestre): blocca il caricamento e le sue schede (for update), sposta tutte le schede e, decisione di
+Erika «Sì, anche i presidi», anno_manutenzione e ciclo_manutenzione dei presidi CREATI da quel caricamento (impianti
+con quell'import_id; i presidi che c'erano già non si toccano; ogni campo cambiato nel registro delle azioni); periodo
+già occupato (anche per le manichette, controllo per presidio e periodo): 23505, niente cambia. Manichette: cambia
+solo il periodo di riferimento (dati e chiave_import), data_intervento resta quella del file perché è la data vera del
+controllo fatto dal tecnico. sostituisci_import_presidi(caricamento, righe, nome file, conferma usate): file vuoto
+rifiutato (22023, niente cambia); in UNA transazione blocca il caricamento, poi le sue schede (select ... for update),
+conta le usate SOLO dopo il blocco (senza conferma risponde «USATE: n ...»: il sito avvisa e chiede di nuovo, nessun
+blocco), registra e cancella solo quegli id (delete ... where id = any(...); ognuna nel registro come «cancellazione»
+con la riga intera; le schede che la avevano come precedente restano, staccate e registrate; se nel frattempo
+un'altra scheda ne riprende una: 23503 «niente è cambiato, riprova»), mette le schede del file nuovo e crea solo i
+presidi mancanti (con import_id del caricamento e, per le schede presidi, anno e gruppo del caricamento; mai cancellati;
+presidio di un'altra sede o tipo diverso dalla tabella = errore); risponde tolte, messe, saltate, presidi_creati,
+usate e presidi_senza_schede (presidi del file vecchio rimasti senza nessuna scheda, il sito li elenca). Prova di
+concorrenza sulla copia (due sessioni): sostituzione lenta + cambio di periodo insieme = il secondo aspetta e lavora
+sul risultato del primo; modifica di una scheda in corso + sostituzione senza conferma = «USATE: 1», la modifica resta.
+PARTE TEMPORANEA (ruolo_corrente() = 'tecnico'): RPC import_presidi_tecnico_attivo(), clienti_import_presidi_tecnico()
+(id, ragione sociale, P.IVA; la riga clienti resta chiusa), sedi_import_presidi_tecnico(cliente); policy
+impianti_inserimento_ (import_id vuoto o un suo caricamento dello stesso cliente e sede), impianti_lettura_ (serve al
+returning id del primo presidio di un cliente senza presidi; non allarga la lettura di sql/257), schede_inserimento_ e
+manichette_inserimento_ (import_id OBBLIGATORIO: un caricamento suo, creato_da = utente_effettivo(), della stessa sede
+del presidio e della tabella giusta; tecnico_id e precedente_id vuoti; manichette solo chiave_import 'csv:...'),
 import_presidi_lettura_ e import_presidi_inserimento_import_tecnico_temporaneo. Il tecnico NON modifica né cancella
-presidi o schede dal sito. Matrice: import_presidi (titolare, informatico, capo tecnico, tecnico: lettura e
-inserimento si; gli altri no), impianti/schede_presidi/schede_manichette del tecnico con inserimento si (nota «sql/349
-temporaneo»); con import_presidi vuota lo script segna DIVERSO sull'inserimento (limite noto della tabella vuota),
-con una riga TUTTO OK. Sito (js/21): RUOLI_IMPORT_PRESIDI e puoImportarePresidi() (UNICO punto dei ruoli),
-verificaImportPresidiTecnico, clienti e sedi dalle RPC per il tecnico; ogni import registra il caricamento
-(creaCaricamentoImportPresidi) e mette import_id nelle schede; scelta la sede compare «Caricamenti CSV della sede»
-con «📅 Cambia anno/periodo» e «🔁 Sostituisci con un nuovo file» (anteprima, poi conferma con schede tolte e messe,
-seconda conferma se ci sono schede usate); js/68 mostra «⇧ Importa presidi CSV» al tecnico solo con sql/349, il resto
-della pagina resta in sola lettura. Senza sql/349: tutto come prima (404 di rpc/import_presidi_tecnico_attivo per il
-tecnico e di rpc/caricamenti_import_presidi alla scelta della sede; l'elenco non compare). IMPORT FATTI PRIMA di
-sql/349: nessuna identità (le schede hanno solo creato_da/creato_il, le manichette una chiave_import per riga), non
-compaiono nell'elenco e non si sostituiscono; se servisse, si potrebbero raggruppare per sede, autore e minuto di
-creazione in righe di import_presidi (da decidere con Erika, non fatto). Guide info-tec-36, info-ct-67,
-info-tit-144. Prove: 349-...-PROVA.sql («PROVA sql/349 OK»), test/import-presidi-tecnico.spec.js con e senza
-sql/349 (IMPORT_TECNICO_SENZA_SQL=1), presidi-tecnico.spec.js, presidi-fotografia.spec.js. ROLLBACK:
-349-...-ROLLBACK.sql (editor: toglie tabella, colonne, funzioni e policy; schema identico a prima; si perdono i
-caricamenti, le schede restano). FINE DEL TEMPORANEO: 349-...-TOGLI-TEMPORANEO.sql (editor: toglie solo le 6 policy
-e le 3 RPC del tecnico) e togliere 'tecnico' da RUOLI_IMPORT_PRESIDI in js/21; nella matrice le righe del tecnico
-tornano come prima.
+presidi o schede dal sito; una scheda finta su un altro cliente o con il caricamento di un'altra sede è rifiutata.
+Matrice: import_presidi (titolare, informatico, capo tecnico, tecnico: lettura e inserimento si; gli altri no),
+impianti/schede_presidi/schede_manichette del tecnico con inserimento come risulta dallo script (nota «sql/349
+temporaneo»). Sito (js/21): RUOLI_IMPORT_PRESIDI e puoImportarePresidi() (UNICO punto dei ruoli),
+verificaImportPresidiTecnico e verificaCaricamentiPresidi (una chiamata a import_presidi_caricamenti_attivo, poi
+niente altre chiamate se il file manca), clienti e sedi dalle RPC per il tecnico; prima di registrare un caricamento
+controlla se le righe sono già tutte presenti (allora nessun caricamento vuoto); ogni import mette import_id nelle
+schede e nei presidi nuovi; scelta la sede compare «Caricamenti CSV della sede» con «📅 Cambia anno/periodo» e «🔁
+Sostituisci con un nuovo file» (anteprima, conferma con schede tolte e messe, seconda conferma se ci sono schede usate,
+riepilogo con i presidi rimasti senza scheda); js/68 mostra «⇧ Importa presidi CSV» al tecnico solo con sql/349, il
+resto della pagina resta in sola lettura. Senza sql/349: tutto come prima (404 di rpc/import_presidi_tecnico_attivo per
+il tecnico e di rpc/import_presidi_caricamenti_attivo, una volta; l'elenco non compare). IMPORT FATTI PRIMA di sql/349:
+nessuna identità (le schede hanno solo creato_da/creato_il, le manichette una chiave_import per riga), non compaiono
+nell'elenco e non si sostituiscono; se servisse, si potrebbero raggruppare per sede, autore e minuto di creazione in
+righe di import_presidi (da decidere con Erika, non fatto). Guide info-tec-36, info-ct-67, info-tit-144. Prove:
+349-...-PROVA.sql («PROVA sql/349 OK»: anche orari diversi = 0 usate dopo il cambio di periodo, scheda di un'altra
+sede non toccata, presidi creati spostati e preesistenti no), test/import-presidi-tecnico.spec.js con e senza sql/349
+(IMPORT_TECNICO_SENZA_SQL=1), presidi-tecnico.spec.js, presidi-fotografia.spec.js. ROLLBACK: 349-...-ROLLBACK.sql
+(editor: toglie tabella, colonne, trigger, funzioni e policy; schema identico a prima; si perdono i caricamenti, le
+schede e i presidi restano). FINE DEL TEMPORANEO: 349-...-TOGLI-TEMPORANEO.sql (editor: toglie solo le 6 policy e le 3
+RPC del tecnico) e togliere 'tecnico' da RUOLI_IMPORT_PRESIDI in js/21; nella matrice le righe del tecnico tornano
+come prima.
 
 Dopo sql/348 (F21.4 fascicolo della sede e registro presidi; la scheda della task riservava sql/185, numero cambiato
 da Erika: la numerazione F è arrivata a 347; decisione E1 di Toli, regola di Erika: nessun blocco, solo avviso giallo
