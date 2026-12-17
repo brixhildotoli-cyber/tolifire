@@ -9083,6 +9083,22 @@
       </div>
       <div class="al2 w">Nessun blocco: è la regola decisa per i documenti finali (avviso e conferma). Fino all'aggiornamento del database gli stati non compaiono.</div>
 
+      <h4 id="info-tit-146">146. 🚫 Dichiarazioni parziali sopra la soglia</h4>
+      <p>
+        Quando serve: la segreteria ha salvato una dichiarazione di corretta posa <b>parziale</b> (alcune posizioni escluse con il motivo, per esempio una porta senza certificato) su una commessa che supera la tua soglia. La vedi in <b>Cosa tocca a me</b> e nella pagina <b>⚖️ Decisioni</b>: <b>Dichiarazioni parziali sopra la soglia</b>.
+      </p>
+      <ul>
+        <li>La soglia è la regola <b>soglia_parziale_titolare</b> in Impostazioni &gt; Regole, gruppo Documenti finali (importo imponibile della commessa; valore iniziale 10.000 €, da confermare).</li>
+        <li>Apri la riga: vedi commessa, posizioni escluse con il motivo e il promemoria della segreteria. <b>👁 Visto</b> toglie la riga; se escludono una posizione in più ricompare.</li>
+        <li>È solo informativa: emissione, firma e consegna vanno avanti. Le escluse restano aperte e la segreteria le ritrova ogni mese finché una dichiarazione nuova non le comprende.</li>
+        <li>Puoi anche preparare tu la dichiarazione parziale come la segreteria (togli la spunta, scegli il motivo).</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Commessa 2026-040 da 48.000 €, soglia 10.000 €: «Dichiarazioni parziali sopra la soglia (1)». Apri: «P-12 · Piano terra: Non ancora posata». Chiami il capo tecnico per sapere quando si posa, poi premi <b>👁 Visto</b>.
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database la riga e la regola non compaiono e la dichiarazione funziona come prima.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -10062,6 +10078,23 @@
         La dichiarazione della commessa 2026-031 è firmata, la fattura finale ha ancora una rata da 1.000 €: premi <b>📤 Consegna al cliente</b>, PEC, «amministrazione@pec.cliente.it», oggi. Compare «In attesa del saldo: 1.000,00 €… Consegnare lo stesso?»: premi Annulla. Quando registri il pagamento, rifai <b>📤 Consegna al cliente</b>: passa senza domande.
       </div>
       <div class="al2 i">Fino all'aggiornamento del database gli stati non compaiono e tutto funziona come prima.</div>
+
+      <h4 id="info-seg-68">68. 🚫 Dichiarazione parziale: porte escluse e promemoria del mese</h4>
+      <p>
+        Quando serve: una o più posizioni non si possono ancora dichiarare (porta senza certificato, matricola mancante, posa non finita) ma il cliente aspetta la dichiarazione delle altre. Nella commessa premi <b>📄 Prepara la dichiarazione</b>: in <b>📍 Posizioni posate</b> togli la spunta alla posizione e scegli il <b>motivo</b> dalla lista (il gestionale lo propone da quello che manca), più una nota se serve.
+      </p>
+      <ul>
+        <li>Il PDF esce come <b>DICHIARAZIONE PARZIALE</b> con la tabella delle <b>POSIZIONI ESCLUSE</b> e il motivo stampato. Il nome del file contiene «PARZIALE».</li>
+        <li>Senza motivo compare un avviso giallo e la domanda «Creare lo stesso la dichiarazione parziale?»: nel PDF resta «motivo non indicato».</li>
+        <li><b>💾 Genera e salva in Chiusura</b>: le escluse restano aperte sul documento finale. Nel riquadro <b>📑 Documenti finali</b> vedi «🚫 Dichiarazione PARZIALE» con le posizioni e il motivo. Il giro di controllo, firma e consegna è quello di sempre.</li>
+        <li>Ogni mese <b>Cosa tocca a me</b> ti ricorda <b>Dichiarazioni parziali: posizioni ancora escluse</b>. <b>🔁 Ricordamelo tra un mese</b> sposta il promemoria.</li>
+        <li>Quando il motivo è risolto rigenera la dichiarazione con la posizione spuntata e salvala: l'esclusa si chiude da sola e resta in «Escluse poi dichiarate».</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Commessa 2026-031: la porta P-03 della scala B non ha il certificato. Togli la spunta a P-03, motivo «Manca il certificato o la DoP del prodotto», nota «certificato EI 60 in arrivo». Salvi: «Dichiarazione PARZIALE salvata… 1 posizione esclusa resta aperta». Un mese dopo la riga in Cosa tocca a me te lo ricorda; arrivato il certificato, rigeneri e salvi la dichiarazione completa.
+      </div>
+      <div class="al2 w">Le commesse sopra la soglia decisa dal titolare (Impostazioni &gt; Regole) le vede anche lui: non blocca niente, la consegna va avanti come sempre.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -11327,6 +11360,22 @@
         DiCo della commessa 2026-020: <b>📄 Apri il PDF</b>, lo firmi con la tua chiavetta e ottieni «DiCo_2026-020.pdf.p7m». <b>🖊 Carica il firmato</b>: il riquadro dice «Documento firmato ✓» e la riga passa in «Firmati negli ultimi 30 giorni».
       </div>
       <div class="al2 i">Il riquadro compare dopo l'aggiornamento del database; prima tutto funziona come oggi.</div>
+
+      <h4 id="info-ing-52">52. 🚫 Dichiarazione parziale: firmare solo le posizioni dichiarate</h4>
+      <p>
+        Quando serve: nel riquadro <b>✍️ Documenti finali da firmare</b> una riga dice <b>«🚫 Dichiarazione PARZIALE: escluse …»</b>. La segreteria ha tolto dalla dichiarazione di corretta posa una o più posizioni (per esempio una porta senza certificato) e ha scelto il motivo.
+      </p>
+      <ul>
+        <li>Nel PDF il titolo è <b>DICHIARAZIONE PARZIALE DI CORRETTA MESSA IN OPERA</b> e c'è la tabella <b>POSIZIONI ESCLUSE</b> con il motivo stampato: firmi solo le posizioni dichiarate.</li>
+        <li>Se il motivo non è giusto o manca, <b>↩️ Respingi</b> con «Dati sbagliati» e una nota: torna al capo tecnico.</li>
+        <li>Le escluse restano aperte: quando il motivo è risolto arriva una dichiarazione nuova che le comprende, da firmare come sempre.</li>
+        <li>Anche il PDF che prepari tu da <b>📜 Certificati</b> diventa parziale se togli la spunta a una posizione: scegli il motivo sotto la posizione.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Commessa 2026-031, 10 porte: la P-03 non ha ancora il certificato EI 60. La riga dice «escluse P-03 · Scala B: Manca il certificato o la DoP del prodotto». Apri il PDF, controlli la tabella delle escluse e firmi le altre 9.
+      </div>
+      <div class="al2 i">La riga compare dopo l'aggiornamento del database; prima tutto funziona come oggi.</div>
 
 <h4>Checklist veloce prima di chiudere la giornata</h4>
 
@@ -15720,6 +15769,7 @@
 <script defer src="js/170-dichiarazione-subappaltatore.js?v=202612171417"></script>
 <script defer src="js/171-fascicolo-sede.js?v=202612171417"></script>
 <script defer src="js/172-documenti-finali-stati.js?v=202612171417"></script>
+<script defer src="js/173-dichiarazione-parziale.js?v=202612171417"></script>
 <script defer src="js/19-init.js?v=202612171417"></script>
 
 

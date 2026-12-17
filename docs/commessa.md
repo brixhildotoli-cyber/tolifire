@@ -1045,6 +1045,25 @@ regole del motore doc_finali_controllo, _firma, _invio, _consegna (tempi in Rego
 chiudono a ogni passo. Cosa tocca a me: capo tecnico, ingegnere, segreteria. Guide info-ct-68, info-ing-51,
 info-seg-67, info-tit-145. Test test/documenti-finali-firma.spec.js.
 
+Dichiarazione parziale (F21.6, js/173 e js/37; sql/351 DA ESEGUIRE; vedi docs/database.md "Dopo sql/351"). Nella
+finestra della dichiarazione di corretta posa una posizione P-xx NON spuntata è ESCLUSA: sotto compare il motivo da
+una lista (manca il certificato o la DoP, manca la matricola o il lotto, posa non completata, non ancora posata,
+differenza dal cantiere da decidere, altro con nota), proposto da quello che manca nella posizione (porta senza DoP =
+«manca il certificato»), e una nota. Il PDF diventa «DICHIARAZIONE PARZIALE DI CORRETTA MESSA IN OPERA» con la tabella
+«POSIZIONI ESCLUSE DALLA PRESENTE DICHIARAZIONE» e il motivo stampato; il file si chiama
+Dichiarazione_messa_in_opera_PARZIALE_… (stesso prefisso: entra nel giro di F21.5). Senza motivo: avviso giallo e
+conferma, nel PDF «motivo non indicato» (mai un blocco). «Genera e salva in Chiusura» registra l'elenco sul
+documento finale della commessa (documenti_finali di F21.5: NIENTE tipo nuovo, la parziale è la stessa
+dichiarazione con l'elenco); controllo, firma e consegna come F21.5 (saldo E1 = avviso e conferma). Le escluse
+restano APERTE finché una dichiarazione successiva salvata le comprende (si chiudono da sole, «Escluse poi
+dichiarate»). Avviso mensile: un mese dopo l'uscita (e poi ogni mese) riga «Dichiarazioni parziali: posizioni
+ancora escluse» in Cosa tocca a me della segreteria, «🔁 Ricordamelo tra un mese». Soglia: regola
+soglia_parziale_titolare (Impostazioni > Regole, importo imponibile della commessa, 10.000 € valore iniziale DA
+CONFERMARE): sopra, riga «Dichiarazioni parziali sopra la soglia» al titolare in Cosa tocca a me e in ⚖️ Decisioni,
+solo informativa, «👁 Visto». L'ingegnere vede in «✍️ Da firmare» che firma una parziale e quali posizioni sono
+escluse; anche il PDF che prepara lui (solo da scaricare) diventa parziale. Solo la corretta posa: la DiCo resta
+com'era (NON FATTO, da decidere). Guide info-seg-68, info-ing-52, info-tit-146. Test test/dichiarazione-parziale.spec.js.
+
 Fattura finale e chiusura della commessa (F9.2, js/38-fattura-finale-
 commessa.js; sql/39-fattura-finale-chiusura eseguito il 28/10, richiede 25, 26,
 28 e 29, tutti in produzione; 38 facoltativo, letto con to_regclass +

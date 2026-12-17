@@ -107,6 +107,8 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
   firmato, da_consegnare, inviato; PDF controllato con impronta, firmato dell'ingegnere, consegna con canale,
   destinatario, data, senza saldo; storico dei passaggi; lettura titolare, segreteria, capo tecnico, ingegnere;
   scrittura solo dalle RPC; vedi "Dopo sql/350")
+  Dopo sql/351 (F21.6, DA ESEGUIRE) anche la dichiarazione parziale: parziale, esclusioni (jsonb), esclusioni_chiuse,
+  promemoria mensile e «Visto» del titolare; vedi "Dopo sql/351"
 - progetti_tecnici, progetti_tecnici_allegati, progetti_tecnici_fornitori,
   progetti_tecnici_schede, progetti_tecnici_storico
 - fornitori, fornitore_tipologie, preventivi_fornitori (offerte/richieste
@@ -6494,6 +6496,59 @@ riaperta, errore), il file copiato resta nello Storage senza riga: orfano, invis
 lo stesso percorso si riusa (file già presente = va bene). Non si toglie da solo.
 ROLLBACK: 348-...-ROLLBACK.sql (editor: drop; i documenti pubblicati restano ma tornano cancellabili e perdono sede,
 commessa e data di invio; le porte restano nel registro senza commessa; anteprima nel file).
+
+Dopo sql/351 (F21.6 dichiarazione parziale; la scheda della task riservava sql/235, già usato: numero cambiato da
+Erika; regola di Erika: NESSUN BLOCCO, solo avviso giallo e conferma; la soglia del titolare è una riga informativa;
+DA ESEGUIRE: preparato e provato il 17/12 su una copia del database locale con 311-329 (senza 313) e 340-350 con i
+loro -REGISTRO-CANCELLAZIONI (351-...-PROVA.sql come supabase_admin: «PROVA sql/351 OK», 65 ok, due volte di fila;
+ROLLBACK con lo schema identico a prima, pg_dump -s confrontato; riesecuzione provata; test/dichiarazione-parziale
+.spec.js, dichiarazioni-pdf, documenti-finali-firma, documenti-finali, presidi-fotografia e smoke con e senza
+sql/351); in produzione DOPO sql/350, con il backup (sql/BACKUP.md), l'ANTEPRIMA (gia_eseguito false, prerequisiti
+true) e "CONFERMATO DA TOLI: sql/351"; il file NON ha drop né cancellazioni (va bene il server MCP); CONTROLLO in
+fondo (atteso colonne 10, vincolo 1, funzioni 7, interne_chiuse true, anon false, regola 10000, attiva true,
+parziali 0); richiede 07, 29, 62, 350 e nome_utente_corrente() (si ferma da solo).
+NESSUNA TABELLA NUOVA (matrice dei permessi invariata, niente -REGISTRO-CANCELLAZIONI: il registro delle azioni di
+documenti_finali c'è già da sql/350). COLONNE NUOVE documenti_finali.parziale (default false), esclusioni (jsonb
+[{posizione P-xx, motivo, nota, ubicazione, lavorazione}], default []), esclusioni_documento_id (FK commesse_documenti,
+on delete set null: il PDF della parziale), esclusioni_dal (uscita della prima parziale), esclusioni_il,
+esclusioni_da_nome, esclusioni_chiuse (jsonb [{… chiusa_il, chiusa_da_nome, documento}]), esclusioni_promemoria_il
+(date: avviso mensile), esclusioni_vista_titolare_il, _da_nome; vincolo documenti_finali_esclusioni_check (array,
+parziale = elenco non vuoto, con la parziale data e promemoria obbligatori); indice documenti_finali_parziale_idx.
+Motivi (lista chiusa, controllata nella RPC): manca_certificato, manca_matricola, posa_incompleta, non_posata,
+differenza_aperta, altro; senza motivo accettato (il sito avvisa e chiede conferma). REGOLA NUOVA
+soglia_parziale_titolare (gruppo documenti_finali, euro, sopra, 10.000 valore iniziale DA CONFERMARE con Toli;
+confronto con commesse.importo_imponibile: è l'importo della commessa, NON quello delle posizioni escluse, che
+nel gestionale non ha un prezzo per posizione). Non è in REGOLE_PREDEFINITE di js/01 (senza sql/351 non deve
+comparire nelle Regole; la legge solo il database).
+RPC (security definer, search_path vuoto, verifica_ruolo, «Entra come» compreso, l'informatico vale come il titolare;
+gli altri ruoli 42501 anche da console; anon nessun permesso): dichiarazione_parziale_attiva();
+registra_dichiarazione_parziale(commessa, tipo, documento, esclusioni) (segreteria, titolare: dopo il salvataggio
+del PDF nella cartella Chiusura; il PDF deve essere la dichiarazione del tipo nella cartella Chiusura della commessa
+(documento_finale_file_valido di sql/350), commessa annullata 23514, codice P-xx, motivo fuori lista, posizione
+ripetuta 22023; crea la riga di documenti_finali «in raccolta» solo se c'è almeno un'esclusa; le escluse di prima
+non più nell'elenco vanno in esclusioni_chiuse con il PDF nuovo; prima parziale = promemoria tra un mese; una
+posizione esclusa in più toglie il «Visto» del titolare; NESSUN cambio di stato del giro di sql/350; restituisce
+parziale, aperte, nuove, chiuse_ora, soglia, sopra_soglia); dichiarazioni_parziali(commessa facoltativa) (titolare,
+segreteria, capo tecnico, ingegnere: senza commessa le parziali aperte delle commesse non annullate, con la
+commessa anche le escluse chiuse; importo e soglia solo a titolare e segreteria; promemoria_scaduto,
+sopra_soglia, vista_titolare); rinvia_promemoria_parziale(id) (segreteria, titolare: promemoria = oggi + un mese);
+segna_parziale_vista(id) (SOLO titolare). Interne (nessun permesso ai ruoli del sito): soglia_parziale_titolare(),
+esclusioni_parziale_pulite(jsonb).
+SITO js/173-dichiarazione-parziale.js (dopo js/172): verificaDichiarazioneParzialeDisponibile,
+registraEsclusioniDichiarazione (la chiama salvaDichiarazionePosa di js/37 con l'id di registra_documento_commessa;
+lista vuota = dichiarazione completa), riquadro «🚫 Dichiarazione PARZIALE» sotto la corretta posa nel riquadro
+«📑 Documenti finali» (avvolge disegnaStatiDocumentiFinali e caricaSchedaCommessa), riga nel «✍️ Da firmare»
+dell'ingegnere (avvolge caricaDaFirmareIngegnere), finestra m-dich-parziali, fonti di Cosa tocca a me
+dichiarazioni-parziali-mese (segreteria, promemoria del mese scaduto) e dichiarazioni-parziali-titolare (titolare,
+sopra la soglia e non vista; anche in ⚖️ Decisioni di js/60). js/37: MOTIVI_ESCLUSIONE_POSIZIONE, motivo e nota
+sotto la posizione non spuntata (htmlEsclusionePosizione), avvisi gialli, conferma senza motivo, PDF con titolo
+«DICHIARAZIONE PARZIALE» e tabella «POSIZIONI ESCLUSE», nome del file …_PARZIALE_…; tutto solo con sql/351 e solo
+per la corretta posa. js/46 NON toccato (fonti registrate da js/173). Senza sql/351: nulla di nuovo (solo il 404
+di rpc/dichiarazione_parziale_attiva). Guide info-seg-68, info-ing-52, info-tit-146. NON FATTO (da decidere): DiCo
+parziale (nella DiCo le posizioni non spuntate sono quelle di altri impianti); soglia sull'importo delle sole
+posizioni escluse (serve un prezzo per posizione).
+ROLLBACK: 351-...-ROLLBACK.sql (editor: drop delle 7 funzioni e delle colonne, regola tolta; si perdono gli elenchi
+delle escluse, i promemoria e i «Visto»; i PDF parziali restano nella cartella Chiusura; anteprima nel file).
 
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database

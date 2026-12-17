@@ -43,7 +43,49 @@
 //     senza sql/346 per lui non cambia niente.
 //   Testi della DiCo e note: TUTTI in TESTI_DICO e TESTO_NOTA_SCIA qui
 //   sotto, DA VERIFICARE con il consulente o con Toli (docs/commessa.md).
+// F21.6 (con sql/351, js/173): DICHIARAZIONE PARZIALE della corretta posa.
+//   Una posizione P-xx non spuntata è ESCLUSA: sotto compare il motivo da
+//   una lista (proposto da quello che manca: porta senza DoP = «manca il
+//   certificato») e una nota; il PDF diventa «DICHIARAZIONE PARZIALE» con la
+//   tabella delle posizioni escluse e il motivo stampato. Senza motivo:
+//   avviso giallo e conferma, mai blocco (nel PDF «motivo non indicato»).
+//   Salvando nella cartella Chiusura l'elenco si registra sul documento
+//   finale (registraEsclusioniDichiarazione di js/173). Senza sql/351 la
+//   finestra e il PDF sono quelli di prima.
 // =====================================================================
+
+// F21.6: motivi dell'esclusione di una posizione (stessa lista di sql/351)
+const MOTIVI_ESCLUSIONE_POSIZIONE = [
+  ['manca_certificato', 'Manca il certificato o la DoP del prodotto'],
+  ['manca_matricola', 'Manca la matricola o il lotto'],
+  ['posa_incompleta', 'Posa non completata (checklist incompleta)'],
+  ['non_posata', 'Non ancora posata'],
+  ['differenza_aperta', 'Differenza dal cantiere da decidere'],
+  ['altro', 'Altro (scrivi il motivo)']
+];
+const TESTO_ESCLUSE_DICHIARAZIONE =
+  'Le posizioni elencate sono escluse dalla presente dichiarazione per il motivo indicato e non sono oggetto delle dichiarazioni che precedono: ' +
+  'saranno dichiarate con un documento successivo, quando il motivo sarà risolto.';
+
+function nomeMotivoEsclusione(m) {
+  const x = MOTIVI_ESCLUSIONE_POSIZIONE.find(function(r) { return r[0] === m; });
+  return x ? x[1] : '';
+}
+// Motivo proposto da quello che manca nella posizione (si può cambiare)
+function motivoPropostoEsclusione(r) {
+  const m = (r && r.manca) || [];
+  const ha = function(re) { return m.some(function(x) { return re.test(x); }); };
+  if (ha(/^DoP$|prodotto collegato/)) return 'manca_certificato';
+  if (ha(/matricola o lotto/)) return 'manca_matricola';
+  if (ha(/^checklist incompleta/)) return 'posa_incompleta';
+  if (ha(/^checklist di posa$/)) return 'non_posata';
+  if (ha(/classe da ricontrollare/)) return 'differenza_aperta';
+  return '';
+}
+function posizioniEscluseDichiarazione(d) {
+  if (!d || !d.parzialeAttiva) return [];
+  return (d.posizioni || []).filter(function(r) { return !r.incluso; });
+}
 
 // Chi genera la dichiarazione (passo 12). Capo tecnico: da decidere (Toli).
 const RUOLI_DICHIARAZIONE_POSA = ['titolare', 'segreteria'];
@@ -453,7 +495,10 @@ async function apriFinestraDichiarazione(tipo, f) {
     fotoLeggibili: !f.soloScarica,
     revisione: dichiarazioniPosaSalvate(commessa, prefisso, f.documenti).length + 1,
     soloScarica: !!f.soloScarica,
-    dico: tipo === 'dico' ? await preparaDatiDiCo(f, righe, certificati) : null
+    dico: tipo === 'dico' ? await preparaDatiDiCo(f, righe, certificati) : null,
+    // F21.6: dichiarazione parziale (solo corretta posa, con sql/351)
+    parzialeAttiva: tipo === 'posa' && !!f.posizioni && typeof verificaDichiarazioneParzialeDisponibile === 'function'
+      ? (await verificaDichiarazioneParzialeDisponibile().catch(function() { return false; })) === true : false
   };
   const d = dichiarazionePosaAperta;
   // DiCo: spuntate solo le posizioni delle lavorazioni con la DiCo (rilevazione,
@@ -701,7 +746,55 @@ function spuntaAllegatoDiCo(indice, valore) {
 function spuntaPosizioneDichiarazione(indice, valore) {
   const r = dichiarazionePosaAperta?.posizioni[indice];
   if (r) r.incluso = !!valore;
+  // F21.6: posizione tolta = esclusa, con il motivo proposto
+  if (r && dichiarazionePosaAperta.parzialeAttiva) {
+    if (!r.incluso && r.motivoEsclusione === undefined) r.motivoEsclusione = motivoPropostoEsclusione(r);
+    const box = document.querySelector('#dmo-posizioni [data-dmo-esclusione="' + indice + '"]');
+    if (box) box.innerHTML = htmlEsclusionePosizione(r, indice);
+  }
   disegnaAvvisiDichiarazione();
+}
+
+// F21.6: motivo e nota sotto una posizione esclusa (solo con sql/351)
+function htmlEsclusionePosizione(r, i) {
+  const d = dichiarazionePosaAperta;
+  if (!d || !d.parzialeAttiva || r.incluso) return '';
+  const motivo = r.motivoEsclusione || '';
+  return '<div style="margin:4px 0 2px 26px;padding:6px 8px;border-radius:6px;background:var(--bg2, #f8fafc)">' +
+    '<div style="font-size:11px;font-weight:700;color:var(--a)">🚫 Esclusa dalla dichiarazione (parziale): motivo stampato nel PDF</div>' +
+    '<select style="width:100%;margin-top:4px;font-size:12px" data-dmo-motivo="' + i + '" onchange="scegliMotivoEsclusione(' + i + ', this.value)">' +
+      '<option value="">— scegli il motivo —</option>' +
+      MOTIVI_ESCLUSIONE_POSIZIONE.map(function(m) { return '<option value="' + m[0] + '"' + (m[0] === motivo ? ' selected' : '') + '>' + esc(m[1]) + '</option>'; }).join('') +
+    '</select>' +
+    '<input type="text" style="width:100%;margin-top:4px;font-size:12px" maxlength="300" data-dmo-nota-esclusione="' + i + '" placeholder="Nota (es. certificato EI 60 non ancora arrivato)" value="' + esc(r.notaEsclusione || '') + '" oninput="scriviNotaEsclusione(' + i + ', this.value)">' +
+    '</div>';
+}
+function scegliMotivoEsclusione(indice, valore) {
+  const r = dichiarazionePosaAperta?.posizioni[indice];
+  if (r) r.motivoEsclusione = valore || '';
+  disegnaAvvisiDichiarazione();
+}
+function scriviNotaEsclusione(indice, valore) {
+  const r = dichiarazionePosaAperta?.posizioni[indice];
+  if (r) r.notaEsclusione = String(valore || '').slice(0, 300);
+}
+// Escluse senza motivo (o «altro» senza nota): solo avviso e conferma
+function escluseSenzaMotivo(d) {
+  return posizioniEscluseDichiarazione(d).filter(function(r) {
+    return !r.motivoEsclusione || (r.motivoEsclusione === 'altro' && !String(r.notaEsclusione || '').trim());
+  });
+}
+function testoMotivoEsclusione(r) {
+  const nome = nomeMotivoEsclusione(r.motivoEsclusione);
+  const nota = String(r.notaEsclusione || '').trim();
+  if (r.motivoEsclusione === 'altro') return nota || 'motivo non indicato';
+  return [nome || 'motivo non indicato', nota].filter(Boolean).join(': ');
+}
+function esclusioniPerRegistro(d) {
+  return posizioniEscluseDichiarazione(d).map(function(r) {
+    return { posizione: r.codice, motivo: r.motivoEsclusione || null, nota: String(r.notaEsclusione || '').trim() || null,
+             ubicazione: r.ubicazione || null, lavorazione: r.lavorazione || null };
+  });
 }
 
 function testoPeriodoLavoriPosa(d) {
@@ -731,6 +824,15 @@ function disegnaAvvisiDichiarazione() {
   if (conManca.length) {
     avvisi.push('📍 ' + (conManca.length === 1 ? 'Una posizione ha' : conManca.length + ' posizioni hanno') + ' dati mancanti (nel PDF restano scritti come «manca»): ' +
       conManca.slice(0, 6).map(function(r) { return r.codice + ' ' + r.manca.join(', '); }).join(' · ') + (conManca.length > 6 ? ' · …' : ''));
+  }
+  // F21.6: dichiarazione parziale
+  const escluse = posizioniEscluseDichiarazione(d);
+  if (escluse.length) {
+    avvisi.push('🚫 Dichiarazione PARZIALE: ' + (escluse.length === 1 ? 'una posizione esclusa' : escluse.length + ' posizioni escluse') + ' (' +
+      escluse.slice(0, 8).map(function(r) { return r.codice; }).join(', ') + (escluse.length > 8 ? ', …' : '') +
+      '). Nel PDF sono elencate con il motivo; restano aperte (promemoria ogni mese) finché una dichiarazione successiva non le comprende.');
+    const senza = escluseSenzaMotivo(d);
+    if (senza.length) avvisi.push('✍️ Scegli il motivo dell\'esclusione per ' + senza.map(function(r) { return r.codice; }).slice(0, 8).join(', ') + ': altrimenti nel PDF resta «motivo non indicato».');
   }
   if (d.tipo === 'posa' && d.posizioniAttive && !d.posizioni.length) avvisi.push('📍 Nessuna posizione P-xx nel rilievo di questa commessa: il PDF riporta solo lavorazioni e prodotti.');
   if (d.tipo === 'posa' && !d.fotoLeggibili && d.posizioni.some(function(r) { return r.foto.length; })) avvisi.push('📷 Le foto della checklist le apre l\'ufficio: nel tuo PDF compare l\'elenco delle foto, non le immagini.');
@@ -823,9 +925,15 @@ function disegnaDichiarazionePosa() {
               ${r.manca.length ? `<span style="display:block;font-size:11px;color:var(--a)">⚠️ manca: ${esc(r.manca.join(', '))}</span>` : ''}
             </span>
           </label>
+          <div data-dmo-esclusione="${i}">${htmlEsclusionePosizione(r, i)}</div>
         `;
       }).join('')
     : '<div class="empty" style="padding:8px">Nessuna posizione P-xx nel rilievo di questa commessa.</div>';
+  // F21.6: come si fa una dichiarazione parziale
+  if (d.parzialeAttiva && d.posizioni.length) {
+    ge('dmo-posizioni').insertAdjacentHTML('afterbegin', '<div style="font-size:11px;color:var(--m);margin:0 0 4px" data-dmo-parziale-aiuto="1">' +
+      'Per una <b>dichiarazione parziale</b> togli la spunta alla posizione (es. porta senza certificato) e scegli il motivo: nel PDF resta l\'elenco delle escluse con il motivo.</div>');
+  }
 
   // F21.2: allegati obbligatori della DiCo
   if (d.tipo === 'dico' && d.dico) {
@@ -877,6 +985,13 @@ async function creaPdfDichiarazionePosa() {
     toast('Spunta almeno una lavorazione, un prodotto o una posizione', 'err');
     return null;
   }
+  // F21.6: posizioni escluse (dichiarazione parziale, con sql/351). Senza
+  // motivo: conferma, nessun blocco.
+  const escluse = posizioniEscluseDichiarazione(d);
+  const parziale = escluse.length > 0;
+  const senzaMotivo = escluseSenzaMotivo(d);
+  if (senzaMotivo.length && !confirm('⚠️ ' + (senzaMotivo.length === 1 ? 'Una posizione esclusa è' : senzaMotivo.length + ' posizioni escluse sono') + ' senza motivo: ' +
+      senzaMotivo.map(function(r) { return r.codice; }).join(', ') + '.\nNel PDF resta «motivo non indicato».\n\nCreare lo stesso la dichiarazione parziale?')) return null;
   if (!(await preparaPDF())) return null;
   // F21.2: foto della checklist di posa (ridotte), lette prima di disegnare
   const fotoDaCaricare = [];
@@ -910,7 +1025,7 @@ async function creaPdfDichiarazionePosa() {
   doc.text('Via Bellatalla 62, Ospedaletto — 56121 Pisa', margine, 23);
   doc.text('P.IVA: 02490980501 — amministrazione@toli-fire.com', margine, 28);
   doc.setFontSize(10);
-  doc.text('Dichiarazione di corretta messa in opera', destra, 16, { align: 'right' });
+  doc.text(parziale ? 'Dichiarazione PARZIALE di corretta messa in opera' : 'Dichiarazione di corretta messa in opera', destra, 16, { align: 'right' });
   doc.text('Commessa ' + c.codice, destra, 22, { align: 'right' });
   doc.setFontSize(8.5);
   doc.text('Rev. ' + d.revisione + ' del ' + emissione, destra, 28, { align: 'right' });
@@ -919,7 +1034,7 @@ async function creaPdfDichiarazionePosa() {
   doc.setTextColor(25, 25, 25);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
-  doc.text('DICHIARAZIONE DI CORRETTA MESSA IN OPERA', larghezza / 2, y, { align: 'center' });
+  doc.text(parziale ? 'DICHIARAZIONE PARZIALE DI CORRETTA MESSA IN OPERA' : 'DICHIARAZIONE DI CORRETTA MESSA IN OPERA', larghezza / 2, y, { align: 'center' });
   y += 6;
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
@@ -1031,6 +1146,23 @@ async function creaPdfDichiarazionePosa() {
     y = doc.lastAutoTable.finalY + 8;
   }
 
+  // F21.6: posizioni escluse con il motivo
+  if (parziale) {
+    titolo('POSIZIONI ESCLUSE DALLA PRESENTE DICHIARAZIONE (dichiarazione parziale)');
+    paragrafo(TESTO_ESCLUSE_DICHIARAZIONE, 8.5);
+    doc.autoTable({
+      startY: y,
+      margin: { top: 18, right: margine, bottom: 24, left: margine },
+      head: [['Pos. e ubicazione', 'Lavorazione', 'Motivo dell\'esclusione']],
+      body: escluse.map(function(r) { return [r.codice + (r.ubicazione ? '\n' + r.ubicazione : ''), r.lavorazione || '—', testoMotivoEsclusione(r)]; }),
+      theme: 'grid',
+      headStyles: { fillColor: [180, 83, 9], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 8 },
+      styles: { fontSize: 8, cellPadding: 2, valign: 'top' },
+      columnStyles: { 0: { cellWidth: 40 }, 1: { cellWidth: 40 }, 2: { cellWidth: utile - 80 } }
+    });
+    y = doc.lastAutoTable.finalY + 8;
+  }
+
   if (certificati.length) {
     titolo('DOCUMENTAZIONE DEI PRODOTTI (certificazioni, rapporti di classificazione, schede tecniche)');
     paragrafo('Documenti conservati nel fascicolo della commessa ' + c.codice + ', disponibili su richiesta:', 8.5);
@@ -1094,12 +1226,12 @@ async function creaPdfDichiarazionePosa() {
     doc.setPage(p);
     doc.setFontSize(8);
     doc.setTextColor(120, 120, 120);
-    doc.text('Dichiarazione di corretta messa in opera — Commessa ' + c.codice + ' — rev. ' + d.revisione + ' del ' + emissione + ' — pagina ' + p + ' di ' + pagine, destra, 290, { align: 'right' });
+    doc.text((parziale ? 'Dichiarazione parziale' : 'Dichiarazione') + ' di corretta messa in opera — Commessa ' + c.codice + ' — rev. ' + d.revisione + ' del ' + emissione + ' — pagina ' + p + ' di ' + pagine, destra, 290, { align: 'right' });
   }
 
-  const nomeFile = PREFISSO_FILE_DICHIARAZIONE_POSA + String(c.codice).replace(/[^0-9A-Za-z]+/g, '-') + '_' +
+  const nomeFile = PREFISSO_FILE_DICHIARAZIONE_POSA + (parziale ? 'PARZIALE_' : '') + String(c.codice).replace(/[^0-9A-Za-z]+/g, '-') + '_' +
     nomeFileSicuroCommessa(cli.ragione_sociale || 'cliente').slice(0, 40) + '.pdf';
-  return { doc: doc, nomeFile: nomeFile };
+  return { doc: doc, nomeFile: nomeFile, esclusioni: d.parzialeAttiva ? esclusioniPerRegistro(d) : null };
 }
 
 async function scaricaDichiarazionePosa() {
@@ -1135,7 +1267,7 @@ async function salvaDichiarazionePosa() {
     return;
   }
 
-  const { error } = await db.rpc('registra_documento_commessa', {
+  const { data: documentoId, error } = await db.rpc('registra_documento_commessa', {
     p_commessa_id: commessa.id,
     p_cartella: 'chiusura',
     p_storage_path: path,
@@ -1154,7 +1286,16 @@ async function salvaDichiarazionePosa() {
   if (pdf.doc) pdf.doc.save(pdf.nomeFile); else scaricaBlobPdf(blob, pdf.nomeFile);
   if (bottone) bottone.disabled = false;
   closeM('m-dichiarazione-posa');
-  toast((dico ? 'DiCo salvata' : 'Dichiarazione salvata') + ' nella cartella Chiusura della commessa', 'ok');
+  // F21.6: elenco delle posizioni escluse sul documento finale (sql/351):
+  // vuoto = dichiarazione completa, le escluse aperte si chiudono
+  let esitoParziale = null;
+  if (!dico && pdf.esclusioni && documentoId && typeof registraEsclusioniDichiarazione === 'function') {
+    esitoParziale = await registraEsclusioniDichiarazione(commessa.id, 'corretta_posa', documentoId, pdf.esclusioni);
+  }
+  if (esitoParziale && esitoParziale.errore) toast('Dichiarazione salvata, ma l\'elenco delle posizioni escluse non è registrato: ' + esitoParziale.errore, 'err');
+  else if (esitoParziale && esitoParziale.parziale) toast('Dichiarazione PARZIALE salvata nella cartella Chiusura: ' + esitoParziale.aperte + (esitoParziale.aperte === 1 ? ' posizione esclusa resta aperta' : ' posizioni escluse restano aperte'), 'ok');
+  else toast((dico ? 'DiCo salvata' : 'Dichiarazione salvata') + ' nella cartella Chiusura della commessa' +
+    (esitoParziale && esitoParziale.chiuse_ora && esitoParziale.chiuse_ora.length ? ': chiuse le escluse ' + esitoParziale.chiuse_ora.join(', ') : ''), 'ok');
   if (commessaApertaId === commessa.id) await caricaSchedaCommessa(commessa.id);
 }
 
