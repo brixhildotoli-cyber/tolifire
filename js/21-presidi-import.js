@@ -187,6 +187,8 @@ function apriImportPresidiFinestra() {
   }
 
   righeImportPresidi = [];
+  importSediPresidi.testo = '';
+  importSediPresidi.nomeFile = '';
 
   ge('import-presidi-file').value = '';
   ge('import-presidi-conferma').disabled = true;
@@ -254,14 +256,46 @@ function renderAnteprimaImportPresidi() {
 
 // ── Cliente, sede e tipologia (da js/21) ──────────────────────────────
 
-const importSediPresidi = {versione:0};
+const importSediPresidi = {versione:0, testo:'', nomeFile:''};
+// Cambiare cliente, sede, tipologia, anno o periodo NON toglie più il file
+// (richiesta di Erika del 17/12): l'anteprima si rifà con i dati nuovi.
 function invalidaImportPresidiSede() {
   importSediPresidi.versione++;
   righeImportPresidi = [];
-  ge('import-presidi-file').value = '';
   ge('import-presidi-conferma').disabled = true;
   ge('import-presidi-righe').innerHTML = '';
   ge('import-presidi-riepilogo').textContent = 'Seleziona cliente e sede, poi carica il CSV.';
+  riprovaImportPresidi();
+}
+
+// Rifà l'anteprima del file già caricato quando i dati della finestra sono
+// completi; altrimenti dice cosa manca, e il file resta.
+async function riprovaImportPresidi() {
+  const testo = importSediPresidi.testo;
+  if (!testo) return;
+  const versione = importSediPresidi.versione;
+  const csv = leggiCsvImportPresidi(testo);
+  const indiceTipo = (csv[0] || []).findIndex(x => String(x).replace(/^\uFEFF/,'').trim().toLowerCase() === 'tipo');
+  const righe = csv.slice(1).filter(r => r.some(x => String(x).trim()));
+  const soloManichette = indiceTipo >= 0 && righe.length && righe.every(r => tipoImportPresidio(r[indiceTipo]) === 'manichetta');
+  const mancano = [];
+  if (!v('import-presidi-cliente')) mancano.push('il cliente');
+  if (!v('import-presidi-sede')) mancano.push('la sede');
+  if (!soloManichette) {
+    if (!v('import-presidi-tipo')) mancano.push('la tipologia');
+    if (!v('import-presidi-ciclo')) mancano.push('il periodo');
+    const anno = Number(v('import-presidi-anno'));
+    if (!Number.isInteger(anno) || anno < 2020 || anno > 2100) mancano.push('un anno valido');
+  }
+  if (mancano.length) {
+    ge('import-presidi-riepilogo').textContent = '📄 File «' + importSediPresidi.nomeFile + '» caricato: scegli ' + mancano.join(', ') + ' e l’anteprima compare da sola.';
+    return;
+  }
+  try {
+    await preparaImportPresidi(testo);
+  } catch(e) {
+    if (versione === importSediPresidi.versione) toast('Errore CSV: '+e.message,'err');
+  }
 }
 async function apriImportPresidi() {
   if (!gestisceStoricoPresidi()) { toast('Importazione riservata a titolare e capo tecnico.','err'); return; }
@@ -291,16 +325,13 @@ async function apriImportPresidi() {
       </div>`);
     ge('import-presidi-cliente').addEventListener('change',caricaSediImportPresidi);
     ge('import-presidi-sede').addEventListener('change',invalidaImportPresidiSede);
-    ['import-presidi-anno','import-presidi-ciclo'].forEach(id => ge(id).addEventListener('change',invalidaImportPresidiSede));
+    // Una volta sola (prima il cambio di tipologia si agganciava a ogni apertura).
+    ['import-presidi-anno','import-presidi-ciclo','import-presidi-tipo'].forEach(id => ge(id).addEventListener('change',invalidaImportPresidiSede));
   }
   ge('import-presidi-cliente').innerHTML = '<option value="">Caricamento clienti...</option>';
   ge('import-presidi-cliente').disabled = true;
   ge('import-presidi-sede').innerHTML = '<option value="">Seleziona prima il cliente...</option>';
   ge('import-presidi-sede').disabled = true;
-  ge('import-presidi-tipo').addEventListener(
-  'change',
-  invalidaImportPresidiSede
-);
   invalidaImportPresidiSede();
   const versione = importSediPresidi.versione;
   const {data,error} = await db.from('clienti').select('id,ragione_sociale,piva').is('eliminato_il',null).order('ragione_sociale');
@@ -324,23 +355,6 @@ async function caricaSediImportPresidi() {
   select.disabled = false;
   if (!data?.length) toast('Il cliente non ha sedi registrate: aggiungile nella sua anagrafica.','err');
 }
-// Lettura del file per gli import con il semestre (tutti tranne le sole manichette).
-async function leggiFileImportPresidiSemestre(input) {
-  const file = input.files?.[0];
-  if (!file) return;
-  if (!v('import-presidi-cliente') || !v('import-presidi-sede') || !v('import-presidi-ciclo')) {
-    input.value = ''; toast('Seleziona cliente, sede e gruppo prima del CSV.','err'); return;
-  }
-  const anno = Number(v('import-presidi-anno'));
-  if (!Number.isInteger(anno) || anno < 2020 || anno > 2100) { input.value='';toast('Anno non valido.','err');return; }
-  const versione = importSediPresidi.versione;
-  try {
-    const testo = await file.text();
-    if (versione !== importSediPresidi.versione) return;
-    await preparaImportPresidi(testo);
-  } catch(e) {toast('Errore lettura CSV: '+e.message,'err');}
-}
-
 async function preparaImportPresidiPerSede(testo) {
 
     const annoManutenzione = Number.parseInt(
@@ -753,24 +767,20 @@ if (statoDocumento) {
   });
 }
 
-// Lettura del file: le sole manichette non chiedono il semestre.
+// Lettura del file: il testo resta in memoria (anche se poi si cambiano
+// cliente o sede); le sole manichette non chiedono il semestre.
 async function leggiFileImportPresidi(input) {
   const file = input.files?.[0];
   if (!file) return;
-  const versione = importSediPresidi.versione;
   try {
-    const testo = await file.text();
-    if (versione !== importSediPresidi.versione) return;
-    const csv = leggiCsvImportPresidi(testo);
-    const indiceTipo = (csv[0] || []).findIndex(v => String(v).replace(/^\uFEFF/,'').trim().toLowerCase() === 'tipo');
-    const righe = csv.slice(1).filter(r => r.some(v => String(v).trim()));
-    const soloManichette = indiceTipo >= 0 && righe.length && righe.every(r => tipoImportPresidio(r[indiceTipo]) === 'manichetta');
-    if (!soloManichette) return leggiFileImportPresidiSemestre(input);
-    if (!v('import-presidi-cliente') || !v('import-presidi-sede')) {
-      input.value='';toast('Seleziona cliente e sede. Per le manichette non serve il semestre.','err');return;
-    }
-    await preparaImportPresidi(testo);
-  } catch(e) {toast('Errore CSV: '+e.message,'err');}
+    importSediPresidi.testo = await file.text();
+    importSediPresidi.nomeFile = file.name;
+  } catch(e) { toast('Errore lettura CSV: '+e.message,'err'); return; }
+  importSediPresidi.versione++;
+  righeImportPresidi = [];
+  ge('import-presidi-conferma').disabled = true;
+  ge('import-presidi-righe').innerHTML = '';
+  await riprovaImportPresidi();
 }
 
 // Conferma delle manichette (schede_manichette, semestre di riferimento chiesto).
