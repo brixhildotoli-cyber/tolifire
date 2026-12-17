@@ -101,6 +101,11 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
   subappaltatore, una per commessa e subappaltatore con un ordine: file firmato nella cartella Chiusura (documento_id),
   stato caricata | approvata | da_rifare con chi e quando; lettura titolare, segreteria, ingegnere; scrittura solo
   dalle RPC; vedi "Dopo sql/347")
+- documenti_finali, documenti_finali_storico (dopo sql/350, F21.5, DA ESEGUIRE: stato dei documenti finali della
+  commessa, uno per commessa e tipo corretta_posa | dico_37_08: in_raccolta, da_controllare, da_firmare, respinto,
+  firmato, da_consegnare, inviato; PDF controllato con impronta, firmato dell'ingegnere, consegna con canale,
+  destinatario, data, senza saldo; storico dei passaggi; lettura titolare, segreteria, capo tecnico, ingegnere;
+  scrittura solo dalle RPC; vedi "Dopo sql/350")
 - progetti_tecnici, progetti_tecnici_allegati, progetti_tecnici_fornitori,
   progetti_tecnici_schede, progetti_tecnici_storico
 - fornitori, fornitore_tipologie, preventivi_fornitori (offerte/richieste
@@ -6358,6 +6363,83 @@ per posizione e documenti di sicurezza (solo la cartella Chiusura, vincolo della
 storico con la sede dalla scheda cliente (le colonne ci sono, il modulo di caricamento non chiede la sede);
 «uscita_emergenza» per le porte con maniglione antipanico (oggi tutte porta_rei); avviso in Cosa tocca a me della
 segreteria per le commesse chiuse non ancora pubblicate.
+
+Dopo sql/350 (F21.5 documenti finali: controllo, firma e consegna dopo il saldo; la scheda della task riservava
+sql/229, numero cambiato da Erika: 348 è della F21.4, 349 di un altro lavoro; decisioni E1 e T1 di Toli, regola di
+Erika del 17/12: NESSUN BLOCCO sul saldo, solo avviso giallo e conferma; DA ESEGUIRE: preparato e provato il 17/12
+su una copia del database locale con 311-329 e 340-348 (350-...-PROVA.sql come supabase_admin: «PROVA sql/350 OK»,
+76 ok, due volte di fila; ROLLBACK con lo schema identico a prima, pg_dump -s confrontato; riesecuzione provata);
+in produzione dopo il backup (sql/BACKUP.md), l'ANTEPRIMA (gia_eseguito false, prerequisiti true) e "CONFERMATO DA
+TOLI: sql/350"; il file NON ha drop né cancellazioni (va bene il server MCP); poi 350-...-REGISTRO-CANCELLAZIONI
+dall'editor; CONTROLLO in fondo (atteso tabelle 2, policy 2, colonne 5, trigger 2, registro 2,
+cancellazioni_registrate 2, funzioni 16, interne_chiuse true, anon false, storage 2, attiva true, righe 0);
+richiede 07, 26, 28, 29, 46, 64 (regole doc_finali_*), 65, 67, 348, nome_utente_corrente() e utente_effettivo() (si
+ferma da solo); 345 facoltativo (firmatario abilitato). Matrice: 20 righe.
+TABELLE NUOVE documenti_finali (commessa on delete cascade, tipo, stato, stato_dal, documento_id e
+impronta_sha256/dimensione del PDF controllato, controllato_da/_nome/_il, mancanze_al_controllo, respinto_motivo
+(documento_incompleto | dati_errati | manca_certificato | foto_insufficienti | non_conforme | altro), _nota, _da_nome,
+_il, firmato_documento_id/_formato (pades | cades)/_impronta_sha256/_da/_da_nome/_il, firmatario_abilitazione,
+firmato_senza_abilitazione, saldo_da_incassare, inviato_canale (pec | email | portale), _destinatario, _il (data),
+_da/_da_nome, inviato_registrato_il, inviato_senza_saldo, inviato_nota, ricevuta_documento_id, documento_cliente_id;
+uno per commessa e tipo) e documenti_finali_storico (da_stato, a_stato, passo avanti | indietro | respinto | firma |
+attesa_saldo | invio, motivo, nota, chi, ruolo, quando). RLS: lettura titolare, segreteria, capo tecnico, ingegnere
+(ruolo_corrente); nessun grant di scrittura; registro delle azioni (trg_registro_azioni, cancellazioni nel
+-REGISTRO-CANCELLAZIONI). COLONNE NUOVE commesse.accordo_diverso_consegna (default false), _nota (5-500 caratteri
+se vero), _da (SENZA FK: una seconda relazione verso utenti renderebbe ambigue le letture del sito), _da_nome, _il;
+trigger trg_commesse_accordo_consegna (BEFORE INSERT OR UPDATE, SECURITY INVOKER): per gli utenti del sito 42501 se
+si scrivono le colonne dell'accordo, titolare compreso (solo dalla RPC). Trigger trg_documenti_finali_da_fascicolo
+(AFTER INSERT su documenti_cliente con commessa_documento_id e pubblicato_il): il PDF FIRMATO di un documento
+firmato o da consegnare pubblicato nel fascicolo della sede (pubblica_documento_finale di sql/348, NON cambiata)
+diventa «inviato» con canale portale, chi, data e saldo: il portale passa SOLO dal fascicolo.
+RPC (security definer, search_path vuoto; ruolo con verifica_ruolo, «Entra come» compreso, l'informatico vale come
+il titolare; gli altri ruoli 42501 anche da console; anon nessun permesso): documenti_finali_attiva();
+documenti_finali_commessa(commessa) (titolare, segreteria, capo tecnico: righe con storico ed entro_il, saldo,
+accordo); documenti_finali_da_fare() (capo tecnico: da_controllare e respinto; segreteria: firmato e da_consegnare
+con il saldo; titolare: tutti i non inviati); documenti_da_firmare() (ingegnere, titolare: da_firmare con percorso del
+PDF, impronta, controllato da, mancanze, firmatario abilitato dell'utente (abilitazione, scadenza, valido) se c'è
+sql/345; più i firmati degli ultimi 30 giorni); cambia_stato_documento_finale(commessa, tipo, stato, documento,
+impronta, dimensione, motivo, nota, mancanze) (modello cambia_stato_commessa: in_raccolta → da_controllare
+segreteria, capo tecnico, titolare con un PDF della cartella Chiusura del tipo giusto; da_controllare o respinto →
+da_firmare capo tecnico, titolare con impronta e dimensione, mancanze nello storico; → in_raccolta e da_firmare →
+da_controllare capo tecnico, titolare con nota; da_firmare → respinto ingegnere, titolare con motivo dalla lista,
+nota obbligatoria con «altro», avviso documento_finale_respinto al capo tecnico; firmato → da_consegnare segreteria,
+titolare; firmato e inviato rifiutati 23514: solo dalle RPC dedicate); firma_documento_finale(id, percorso, nome,
+formato, impronta del firmato, impronta dell'originale, conferma) (ingegnere, titolare; solo da_firmare; impronta
+dell'originale = quella del PDF controllato; file in <commessa>/chiusura/<n>_FIRMATO_… già caricato dallo stesso
+utente; firmatario abilitato di sql/345: non registrato o scaduto = 22023 senza conferma, con la conferma
+firmato_senza_abilitazione; registra il file in commesse_documenti (cartella chiusura) e passa a firmato);
+registra_invio_documento_finale(id, canale pec | email, destinatario, data, ricevuta, nota, conferma_saldo)
+(segreteria, titolare; firmato o da_consegnare; portale rifiutato 22023: si usa il fascicolo; data non futura né
+prima della firma; ricevuta = file della commessa; saldo non pagato e niente accordo: senza conferma resta o passa
+a da_consegnare «In attesa del saldo: € X» e restituisce in_attesa_saldo true; con la conferma inviato e
+inviato_senza_saldo); imposta_accordo_consegna(commessa, attivo, nota) (SOLO titolare, nota di almeno 5 caratteri).
+Interne (nessun permesso ai ruoli del sito): saldo_documenti_finali(commessa) (fatture tipo fattura emesse non
+eliminate della commessa, anticipo, finale e integrative; pagato = c'è una finale e sono tutte 'pagata'; residuo
+dalle rate fatture_scadenze; stato incassato | da_incassare | senza_fattura_finale; accordo), documento_finale_passa
+(stato, storico, scadenze del motore: apri_scadenza / chiudi_scadenza delle regole doc_finali_controllo, _firma,
+_invio, _consegna con oggetto documento_finale), documento_finale_scadenza (entro_il dalle regole
+doc_finali_*_gg), documento_finale_file_valido, documento_finale_json, documenti_finali_da_fascicolo (trigger). Per
+le regole dello Storage (vero o falso): documento_finale_file_ingegnere(nome), documento_finale_firma_caricabile(nome).
+REGOLE NUOVE dello Storage (create solo se c'è storage.objects: il locale non lo ha, in produzione vanno provate):
+documenti_finali_lettura_ingegnere (select: l'ingegnere apre il PDF controllato e il firmato dei documenti da firmare
+in poi) e documenti_finali_firma_ingegnere (insert: <commessa>/chiusura/<n>_FIRMATO_… solo se la commessa ha un
+documento da firmare). LIMITE NOTO: se firma_documento_finale rifiuta dopo il caricamento, il file dell'ingegnere
+resta nello Storage senza riga (non ha la regola per cancellarlo).
+SITO js/172-documenti-finali-stati.js (dopo js/171): avvolge disegnaDocumentiFinali di js/89 (stato come bollino e
+bottoni sotto ogni documento, saldo e accordo in cima, storico), caricaSchedaCommessa, loadCertificatiIngegnere
+(riquadro #ing-da-firmare in index.html, pagina Certificati dell'ingegnere), testoSaldoFascicolo,
+caricaFascicoloSedeCommessa e pubblicaFascicoloSede di js/171 (saldo di tutte le fatture, niente avviso con
+l'accordo, la versione non firmata di un documento firmato parte senza spunta, stati ricaricati dopo la
+pubblicazione); finestre m-docfin-consegna, m-docfin-respingi, m-docfin-elenco; fonti di Cosa tocca a me
+documenti-finali-controllo (capo tecnico), documenti-da-firmare (ingegnere), documenti-finali-consegna
+(segreteria); tipo di avviso documento_finale_respinto. js/37 e js/26 NON toccati (js/89 e js/171 si agganciano da
+soli). Senza sql/350: nulla di nuovo (solo il 404 di rpc/documenti_finali_attiva). Test
+test/documenti-finali-firma.spec.js (segreteria, capo tecnico a 390 px, ingegnere, titolare; tecnico,
+rappresentante, Acquisti, contabile da console; con e senza sql/350). Guide info-ct-68, info-ing-51, info-seg-67,
+info-tit-145. NON FATTO (da decidere): firma con un servizio FEA collegato (oggi si carica il file firmato fuori dal
+gestionale); invio della PEC dal gestionale (si registra quella mandata); la DiCo senza file generato dal
+gestionale entra nel giro solo se il PDF è nella cartella Chiusura con «DiCo» o «37-08» nel nome; una nuova
+versione dopo «inviato» (oggi il giro finisce lì).
 CORREZIONI DEL CONTROLLO (17/12): saldo solo dalle fatture finali vere (tipo_documento 'fattura', stato 'emessa',
 come js/44: niente bozze, annullate, note di credito); matricola solo dalle righe d'ordine DELLA PORTA (funzione
 interna riga_ordine_porta: descrizione con porta/portone/serranda senza maniglione, chiudiporta, serratura, kit e

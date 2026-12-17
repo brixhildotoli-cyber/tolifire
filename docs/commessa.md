@@ -1023,6 +1023,28 @@ TESTI DA VERIFICARE (consulente o Toli): TESTI_DICH_SUBAPPALTATORE in testa a js
 (dichiara, materiali, differenze, limiti, restituzione con la frase sul saldo). Guide
 info-seg-65, info-ing-50, info-tit-142. Test test/dichiarazione-subappaltatore.spec.js.
 
+Documenti finali: controllo, firma e consegna dopo il saldo (F21.5, js/172; sql/350 DA ESEGUIRE; vedi
+docs/database.md "Dopo sql/350"). Ogni documento finale della commessa (corretta posa, DiCo) ha uno stato con lo
+storico: in raccolta → da controllare (capo tecnico) → da firmare (ingegnere) → firmato → (da consegnare = in
+attesa del saldo) → inviato (segreteria); «respinto» dall'ingegnere con un motivo dalla lista torna al capo tecnico.
+Nella commessa lo stato è il bollino di ogni documento del riquadro «📑 Documenti finali» (F18.16), con il bottone
+del passo: «📨 Manda al controllo» (segreteria, capo tecnico, titolare: il PDF più recente della cartella Chiusura),
+«✓ Controllato: manda alla firma» (capo tecnico: con mancanze aperte avviso e conferma, mai un blocco; si registra
+l'impronta SHA-256 del PDF), «↩️ Torna in raccolta», «↩️ Ritira dalla firma», «📤 Consegna al cliente»
+(segreteria). L'ingegnere firma dalla pagina «📜 Certificati», riquadro «✍️ Documenti finali da firmare» (RPC
+dedicata, non legge le commesse): PDF firmato o .p7m che deve contenere proprio il PDF controllato (stesso
+controllo di F19.13), anche prima della fattura finale; firmatario abilitato di F21.1: avviso e conferma se non
+registrato. Il titolare non deve toccare nulla perché il documento arrivi a «firmato». REGOLA DEL SALDO (E1 di
+Toli, regola di Erika del 17/12: NIENTE BLOCCO): se non tutte le fatture vere emesse della commessa (anticipo,
+finale, integrative) sono pagate o manca la fattura finale, la consegna mostra «In attesa del saldo: € X» e
+«Consegnare lo stesso?» (OK = inviato con «senza saldo» registrato; Annulla = da consegnare). «🤝 Accordo diverso
+sulla consegna» (commesse.accordo_diverso_consegna con nota, chi e quando) lo mette SOLO il titolare: niente avviso.
+Canali: PEC o email (destinatario, data, ricevuta scelta tra i file della cartella Chiusura) oppure portale = il
+fascicolo della sede di F21.4 (una sola strada: il PDF firmato pubblicato diventa «inviato» da solo). Scadenze: le
+regole del motore doc_finali_controllo, _firma, _invio, _consegna (tempi in Regole doc_finali_*_gg) si aprono e si
+chiudono a ogni passo. Cosa tocca a me: capo tecnico, ingegnere, segreteria. Guide info-ct-68, info-ing-51,
+info-seg-67, info-tit-145. Test test/documenti-finali-firma.spec.js.
+
 Fattura finale e chiusura della commessa (F9.2, js/38-fattura-finale-
 commessa.js; sql/39-fattura-finale-chiusura eseguito il 28/10, richiede 25, 26,
 28 e 29, tutti in produzione; 38 facoltativo, letto con to_regclass +

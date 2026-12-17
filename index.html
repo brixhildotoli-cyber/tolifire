@@ -1553,6 +1553,8 @@
     </div>
   </div>
 
+  <!-- F21.5: documenti finali da firmare (js/172, con sql/350) -->
+  <div id="ing-da-firmare"></div>
   <!-- F21.2: dichiarazioni di fine lavori dell'ingegnere (js/37, con sql/346) -->
   <div id="ing-dichiarazioni"></div>
   <div id="ing-dich-sub"></div>
@@ -6818,6 +6820,23 @@
       </ul>
       <div class="al2 i">Fino all'aggiornamento del database l'elenco non compare e l'import funziona come prima.</div>
 
+      <h4 id="info-ct-68">68. 📑 Documenti finali: controllo prima della firma</h4>
+      <p>
+        Quando serve: a fine lavori la segreteria prepara la dichiarazione di corretta posa o la DiCo e la manda al controllo. Te lo dice <b>Cosa tocca a me</b> con la riga <b>Documenti finali da controllare</b>; nella commessa, riquadro <b>📑 Documenti finali</b>, sotto ogni documento c'è lo <b>Stato</b>.
+      </p>
+      <ul>
+        <li>Guarda la barra: certificati, foto e PDF. Se è tutto a posto premi <b>✓ Controllato: manda alla firma</b>: il documento va all'ingegnere, che dovrà firmare proprio quel PDF.</li>
+        <li>Se c'è ancora una mancanza aperta il gestionale la elenca e chiede <b>«Mandare lo stesso alla firma?»</b>: puoi farlo, ma resta scritto nello storico con quante mancanze.</li>
+        <li><b>↩️ Torna in raccolta</b>: scrivi cosa manca, il documento torna a chi lo prepara.</li>
+        <li>Se l'ingegnere lo <b>respinge</b> ti arriva l'avviso con il motivo (es. «Dati sbagliati»): correggi (o fai rigenerare il PDF alla segreteria) e premi di nuovo <b>✓ Controllato: manda alla firma</b>. <b>↩️ Ritira dalla firma</b> lo riprende mentre è dall'ingegnere.</li>
+        <li>Accanto allo stato c'è <b>entro il …</b>: il tempo delle Regole del titolare (in rosso se è passato).</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Commessa 2026-031, porte REI: la segreteria ha mandato la dichiarazione al controllo. Manca la foto della P-04 ma il cliente ha fretta: premi <b>✓ Controllato: manda alla firma</b>, alla domanda «C'è ancora una mancanza aperta… Mandare lo stesso?» rispondi OK. Il giorno dopo l'ingegnere la respinge «Foto mancanti o non chiare»: carichi la foto e la rimandi alla firma.
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database lo stato non compare e il riquadro resta solo un promemoria come prima.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -9044,6 +9063,22 @@
       </ul>
       <div class="al2 i">Fino all'aggiornamento del database l'elenco non compare e l'import funziona come prima.</div>
 
+      <h4 id="info-tit-145">145. 📑 Documenti finali: giro di firma e accordo diverso sulla consegna</h4>
+      <p>
+        Quando serve: per seguire i documenti finali (corretta posa, DiCo) senza doverli toccare. Nella commessa, riquadro <b>📑 Documenti finali</b>: segreteria → <b>controllo</b> del capo tecnico → <b>firma digitale</b> dell'ingegnere → <b>consegna</b> della segreteria dopo il saldo. Ogni passo ha storico, nome, data ed <b>entro il …</b> dalle tue Regole (Impostazioni &gt; Regole: doc_finali_controllo_gg, doc_finali_firma_gg, doc_finali_invio_gg, doc_finali_consegna_gg; promemoria e risalite in «⏳ Scadenze»).
+      </p>
+      <ul>
+        <li>Il documento arriva a <b>Firmato</b> senza che tu faccia niente. Puoi comunque fare ogni passo al posto di chi manca.</li>
+        <li>Saldo non pagato: la segreteria vede «In attesa del saldo: € …» e può consegnare lo stesso confermando; nello storico resta «CONSEGNATO SENZA SALDO».</li>
+        <li><b>🤝 Accordo diverso sulla consegna</b>: lo metti solo tu (anche come informatico), con la nota dell'accordo preso con il cliente. Da quel momento la segreteria consegna senza avviso. <b>✖ Togli l'accordo diverso</b> per tornare alla regola del saldo. Nessun altro ruolo può metterlo, nemmeno dalla console.</li>
+        <li>L'ingegnere firma solo il PDF controllato (impronta): se non è registrato come firmatario abilitato (Impostazioni &gt; Team) firma confermando e resta scritto.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Il cliente della commessa 2026-031 paga a 60 giorni ma deve presentare la SCIA: nella commessa premi <b>🤝 Accordo diverso sulla consegna</b> e scrivi «Paga a 60 giorni, consegna subito: accordo del 10/12». La segreteria consegna la dichiarazione firmata il giorno stesso.
+      </div>
+      <div class="al2 w">Nessun blocco: è la regola decisa per i documenti finali (avviso e conferma). Fino all'aggiornamento del database gli stati non compaiono.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -10006,6 +10041,23 @@
         Commessa 2026-014 chiusa, saldo incassato. Nel riquadro ci sono la dichiarazione di corretta posa e il verbale di consegna, già spuntati: <b>📤 Pubblica nel fascicolo del cliente</b>. Compare «2 documenti pubblicati, 10 porte aggiunte al registro presidi». Il cliente apre il suo link e trova la dichiarazione.
       </div>
       <div class="al2 w">I documenti finali si consegnano dopo il saldo, salvo accordo diverso deciso dal titolare. Se il saldo non risulta incassato il riquadro lo dice in giallo e il bottone chiede «Pubblicare lo stesso?»: rispondi Annulla e aspetta il pagamento, se non c'è l'accordo.</div>
+
+      <h4 id="info-seg-67">67. 📑 Documenti finali: mandare al controllo e consegnare dopo il saldo</h4>
+      <p>
+        Quando serve: a fine lavori, dopo aver salvato la dichiarazione di corretta posa o la DiCo nella cartella Chiusura. Nella commessa, riquadro <b>📑 Documenti finali</b>, sotto ogni documento c'è lo <b>Stato</b>: in raccolta, da controllare (capo tecnico), da firmare (ingegnere), firmato, in attesa del saldo, consegnato.
+      </p>
+      <ul>
+        <li><b>📨 Manda al controllo</b>: il PDF va al capo tecnico, poi all'ingegnere per la firma digitale. Il titolare non deve fare niente.</li>
+        <li>Quando è <b>Firmato</b> te lo dice <b>Cosa tocca a me</b> (<b>Documenti finali da consegnare al cliente</b>). Premi <b>📤 Consegna al cliente</b>: scegli PEC, email o portale del cliente, scrivi destinatario e data, scegli la ricevuta della PEC (caricala prima nella cartella Chiusura).</li>
+        <li><b>Regola del saldo</b>: i documenti si consegnano dopo l'ultimo pagamento. Se le fatture della commessa non sono tutte pagate (anticipo, finale, integrative) vedi l'avviso giallo <b>«In attesa del saldo: € …»</b> e la domanda <b>«Consegnare lo stesso?»</b>. OK = consegnato (resta scritto che il saldo non era pagato); Annulla = resta <b>In attesa del saldo</b>.</li>
+        <li>Se il titolare ha messo l'<b>accordo diverso</b> sulla commessa (🤝 con la nota) l'avviso non compare: consegni subito.</li>
+        <li>Portale del cliente (commessa chiusa): è lo stesso <b>📤 Fascicolo della sede</b>. Pubblicando il PDF FIRMATO_ il documento risulta consegnato da solo; la versione non firmata parte senza spunta.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        La dichiarazione della commessa 2026-031 è firmata, la fattura finale ha ancora una rata da 1.000 €: premi <b>📤 Consegna al cliente</b>, PEC, «amministrazione@pec.cliente.it», oggi. Compare «In attesa del saldo: 1.000,00 €… Consegnare lo stesso?»: premi Annulla. Quando registri il pagamento, rifai <b>📤 Consegna al cliente</b>: passa senza domande.
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database gli stati non compaiono e tutto funziona come prima.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -11254,6 +11306,23 @@
         La dichiarazione dei posatori è firmata ma senza timbro: <b>↩️ Da rifare</b> «Manca il timbro dell'impresa». Quando torna giusta: <b>✓ Controllata</b>.
       </div>
       <div class="al2 i">Il saldo al subappaltatore senza la tua spunta non è bloccato: chi lo registra vede un avviso e conferma. La firma digitale dei documenti finali arriva più avanti.</div>
+
+      <h4 id="info-ing-51">51. ✍️ Documenti finali da firmare</h4>
+      <p>
+        Quando serve: il capo tecnico ha controllato una dichiarazione di corretta posa o una DiCo e te l'ha mandata alla firma. Te lo dice <b>Cosa tocca a me</b> (<b>Documenti finali da firmare</b>); in <b>📜 Certificati</b>, in cima, c'è il riquadro <b>✍️ Documenti finali da firmare</b>.
+      </p>
+      <ul>
+        <li><b>📄 Apri il PDF</b>: scarichi il documento controllato. Firmalo digitalmente con il tuo strumento (FEA, PDF firmato o file .p7m), senza modificarlo.</li>
+        <li><b>🖊 Carica il firmato</b>: scegli il file firmato. Il gestionale controlla che dentro ci sia proprio il PDF controllato; se è un'altra versione lo rifiuta. Il documento diventa <b>Firmato</b> e la segreteria lo consegna al cliente.</li>
+        <li>Puoi firmare anche prima della fattura finale: la consegna al cliente aspetta il saldo, non la tua firma.</li>
+        <li>Se non sei registrato come firmatario abilitato per quel documento (o l'abilitazione è scaduta) compare un avviso giallo e la firma chiede conferma: resta scritto «senza abilitazione registrata». Il titolare ti registra in Impostazioni &gt; Team.</li>
+        <li><b>↩️ Respingi</b>: scegli il motivo dalla lista (documento incompleto, dati sbagliati, manca un certificato, foto, lavoro non conforme, altro) e scrivi una nota. Torna al capo tecnico con un avviso.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        DiCo della commessa 2026-020: <b>📄 Apri il PDF</b>, lo firmi con la tua chiavetta e ottieni «DiCo_2026-020.pdf.p7m». <b>🖊 Carica il firmato</b>: il riquadro dice «Documento firmato ✓» e la riga passa in «Firmati negli ultimi 30 giorni».
+      </div>
+      <div class="al2 i">Il riquadro compare dopo l'aggiornamento del database; prima tutto funziona come oggi.</div>
 
 <h4>Checklist veloce prima di chiudere la giornata</h4>
 
@@ -15646,6 +15715,7 @@
 <script defer src="js/169-firmatari-abilitati.js?v=202612171026"></script>
 <script defer src="js/170-dichiarazione-subappaltatore.js?v=202612171026"></script>
 <script defer src="js/171-fascicolo-sede.js?v=202612171026"></script>
+<script defer src="js/172-documenti-finali-stati.js?v=202612171026"></script>
 <script defer src="js/19-init.js?v=202612171026"></script>
 
 
