@@ -6645,6 +6645,58 @@ posizioni escluse (serve un prezzo per posizione).
 ROLLBACK: 351-...-ROLLBACK.sql (editor: drop delle 7 funzioni e delle colonne, regola tolta; si perdono gli elenchi
 delle escluse, i promemoria e i «Visto»; i PDF parziali restano nella cartella Chiusura; anteprima nel file).
 
+Dopo sql/353 (F21.7 fattura finale, saldo e chiusura della commessa; la scheda della task riservava sql/236, già
+usato: numero cambiato da Erika; decisione E1 di Toli, regola di Erika del 17/12: NESSUN BLOCCO NUOVO, solo avviso e
+conferma; DA ESEGUIRE: preparato e provato il 17/12 su una copia del database locale con 311-329 (senza 313) e
+340-352 con i loro -REGISTRO-CANCELLAZIONI (353-...-PROVA.sql come supabase_admin: «PROVA sql/353 OK», 67 ok, due
+volte di fila; ROLLBACK con lo schema identico a prima, pg_dump -s confrontato; riesecuzione provata; provato anche
+senza la tabella documenti_finali (fallback); test/fattura-finale-saldo.spec.js con e senza sql/353); in produzione
+PRIMA si pubblica il sito (il sito vecchio chiama le vecchie firme: con sql/353 la fattura prima della firma e la
+chiusura con documenti non inviati darebbero l'errore «conferma» senza il bottone per confermare), poi il backup
+(sql/BACKUP.md), l'ANTEPRIMA (gia_eseguito false, prerequisiti true) e "CONFERMATO DA TOLI: sql/353"; il file NON ha
+drop né cancellazioni (va bene il server MCP); CONTROLLO in fondo (atteso funzioni_nuove 7, interne_chiuse true,
+anon false, sito true, solo_titolare true, aggancio_73 1, trigger 1, attiva true, forzate = numero di prima);
+richiede 07, 28, 39, 46, 71, 73 e nome_utente_corrente() (si ferma da solo); 350 e 351 facoltativi (senza 350 vale
+il nome del file). NESSUNA TABELLA NÉ COLONNA NUOVA (matrice dei permessi invariata, niente
+-REGISTRO-CANCELLAZIONI). Ordine E1: documenti finali firmati → fattura finale → saldo → invio → chiusura.
+RIDEFINITE (le versioni di prima, cioè sql/39 e sql/46 con utente_effettivo di sql/71 e l'aggancio delle deleghe di
+sql/73, sono nel ROLLBACK): registra_fattura_finale_commessa(6 argomenti) ed emetti_fattura_finale_commessa(7): con i
+documenti finali non almeno «firmato» (firmato, da_consegnare, inviato; una dichiarazione parziale di F21.6 conta
+per il suo stato) senza conferma 22023; con la conferma la fattura si fa e fattura_finale_dettaglio ->
+'prima_della_firma' tiene testo, stati dei documenti, chi e quando (la correzione di una fattura già registrata non
+chiede nulla e tiene la chiave); stato_chiusura_commessa: chiavi nuove documenti (modo documenti | file, righe,
+firmati, inviati, inviati_il, non_firmati_testo, non_inviati_testo, parziale_senza_motivo), incasso, fine_lavori_il,
+giorni_fine_lavori_invio, da_confermare, fattura.prima_della_firma; problema documenti_non_inviati (blocca false,
+conferma true) al posto della dichiarazione quando la commessa ha righe di documenti_finali; chiudi_commessa(2): con
+documenti non inviati e senza bloccanti senza conferma 22023, con la conferma chiude e scrive nello storico
+«Documenti finali NON ancora consegnati (chiusura confermata da …)»; la chiusura forzata del titolare (o delegato,
+sql/73) con il motivo resta per la fattura finale mancante; commesse_controllo_chiusa (trigger
+trg_commesse_controllo_chiusa, F26.9 ripartirà da QUESTA versione): documenti non inviati passano solo con la
+conferma della transazione (toli.conferma_documenti_finali = id della commessa, messa da chiudi_commessa) o con la
+chiusura forzata; cambia_stato_commessa diretto a «chiusa» = 23514 con il rimando al bottone. FALLBACK: senza
+documenti_finali o senza righe per la commessa vale la regola di sql/39 sul nome del file («Dichiarazione…messa in
+opera» in Chiusura; per la fattura il file vale come firmato, senza file avviso e conferma).
+RPC NUOVE (security definer, search_path vuoto, verifica_ruolo, «Entra come» compreso, l'informatico vale come il
+titolare; gli altri ruoli 42501 anche da console; anon nessun permesso): fattura_finale_saldo_attiva();
+registra_fattura_finale_commessa(…, p_conferma_documenti), emetti_fattura_finale_commessa(…, p_conferma_documenti),
+chiudi_commessa(commessa, nota, p_conferma_documenti) (segreteria, titolare: mettono la conferma per la sola
+transazione e chiamano le funzioni di sempre, così l'aggancio di sql/73 resta nel testo di chiudi_commessa(uuid,
+text)); giorni_fine_lavori_invio(dal, al) (SOLO titolare, metrica del venerdì di F24.2: commesse non annullate con
+tutti i documenti finali inviati e l'ultimo invio nel periodo, predefinito gli ultimi 7 giorni; giorni da fine lavori
+all'invio e media). Interne (nessun permesso ai ruoli del sito): documenti_finali_per_chiusura(commessa),
+incasso_commessa(commessa) («incassata» = tutte le fatture vere della commessa, tipo fattura emesse non eliminate,
+pagate e una finale vera; finale_fuori = finale registrata a mano senza la vera; accordo).
+SITO (funziona uguale senza sql/353: solo il 404 di rpc/fattura_finale_saldo_attiva): js/38
+verificaFatturaFinaleSaldoAttiva, riga dell'ordine E1 e «💰 Incassata / Da incassare» con i giorni nel box
+cmd-fattura-finale, avviso giallo e conferma prima della firma (registrazione a mano, e js/44 apriEmissioneFinale con
+confermaDocumentiPrimaDellaFattura), «Documenti finali non ancora consegnati» nella checklist della chiusura (Vai al
+riquadro cmd-documenti-finali), avviso e conferma in «Chiudi la commessa»; js/36 testo del passo 12 con l'ordine e
+«si attiva con la fattura finale» quando i documenti sono nel giro. index.html: solo le guide info-seg-69 e
+info-tit-147 (nessuna finestra nuova). NON FATTO (da decidere): la riga della metrica nel resoconto del venerdì (è
+F24.2: c'è la RPC); «incassata» nell'elenco delle commesse.
+ROLLBACK: 353-...-ROLLBACK.sql (editor: versioni di prima delle 5 funzioni e drop delle 7 nuove; nessun dato cambia,
+la chiave prima_della_firma resta nel dettaglio delle fatture già registrate; se c'è già F26.9 va annullato prima).
+
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
 locale con 94, 95, 96 e 118; in produzione DOPO sql/118 (quindi 94 e 96), la pubblicazione del sito, il backup

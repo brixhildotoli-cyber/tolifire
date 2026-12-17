@@ -635,13 +635,20 @@ async function caricaRiepilogoChiusuraCommessa(commessa) {
     ? htmlBottoneChiudiCommessa(commessa)
     : (puoChiudere ? `<button class="btn sm p" onclick="apriStatoCommessa('${esc(commessa.id)}', '${esc(commessa.preventivo_id || '')}')">✅ Chiudi la commessa</button>` : '');
   const bloccanti = puntiF92 && typeof bloccantiChiusuraCommessa === 'function' ? bloccantiChiusuraCommessa(commessa) : 0;
+  // F21.7 (js/38, sql/353): ordine di fine commessa (decisione E1) e, con i
+  // documenti finali nel giro, la chiusura bloccata solo dalla fattura finale.
+  const conOrdineE1 = puntiF92 && typeof fatturaFinaleSaldoAttiva !== 'undefined' && fatturaFinaleSaldoAttiva === true;
+  const sChiusura = conOrdineE1 && typeof statoChiusuraDi === 'function' ? statoChiusuraDi(commessa) : null;
+  const conDocumentiNelGiro = !!(sChiusura && sChiusura.documenti && sChiusura.documenti.modo === 'documenti');
+  const cosaServe = conDocumentiNelGiro ? 'la fattura finale' : 'la dichiarazione e la fattura finale';
+  const cosaServeSegreteria = conDocumentiNelGiro ? 'la fattura finale' : 'la dichiarazione di corretta messa in opera e la fattura finale';
 
   box.innerHTML = `
     <div class="card lex-card" style="border-left:4px solid var(--p)">
       <div style="font-size:14px;font-weight:700">🏁 Fine lavori: ora tocca alla segreteria</div>
       <div style="font-size:12px;color:var(--m);margin-top:2px">
         ${fine ? 'Segnata' + (fine.cambiato_da_nome ? ' da ' + esc(fine.cambiato_da_nome) + (fine.cambiato_da_ruolo ? ' (' + esc(etichettaRuolo(fine.cambiato_da_ruolo)) + ')' : '') : '') + ' il ' + esc(dataOraEsitoPreventivo(fine.cambiato_il)) : 'Lavori finiti in cantiere.'}
-        Passo 12: corretta messa in opera, fatture, chiusura della commessa.
+        ${conOrdineE1 ? 'Passo 12, in quest\'ordine: documenti finali firmati → fattura finale → saldo → invio dei documenti al cliente → chiusura.' : 'Passo 12: corretta messa in opera, fatture, chiusura della commessa.'}
       </div>
       ${fine && fine.nota ? `<div style="font-size:12px;white-space:pre-wrap;margin-top:4px">Nota: ${esc(fine.nota)}</div>` : ''}
       ${punti.length ? `
@@ -654,8 +661,8 @@ async function caricaRiepilogoChiusuraCommessa(commessa) {
         </div>
       ` : ''}
       ${puntiF92 && bloccanti ? `<div style="font-size:12px;color:var(--m);margin-top:4px">${ROLE === 'titolare' || (typeof haDelegaTitolare === 'function' && haDelegaTitolare('chiusura_forzata_commessa'))
-        ? 'La commessa si chiude con la dichiarazione e la fattura finale; senza, solo il titolare (o chi ha la sua delega) e scrivendo il motivo.'
-        : '"Chiudi la commessa" si attiva con la dichiarazione di corretta messa in opera e la fattura finale.'}</div>` : ''}
+        ? 'La commessa si chiude con ' + cosaServe + '; senza, solo il titolare (o chi ha la sua delega) e scrivendo il motivo.'
+        : '"Chiudi la commessa" si attiva con ' + cosaServeSegreteria + '.'}</div>` : ''}
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
         ${typeof vaiABoxCommessa === 'function' ? `<button class="btn sm" onclick="vaiABoxCommessa('cmd-documenti')">📂 Cartella documenti</button>` : ''}
         ${bottoneChiudi}

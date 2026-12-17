@@ -307,6 +307,9 @@ async function apriEmissioneFinale() {
     return;
   }
   if (!(await verificaFattureEmissione())) { toast('L\'emissione non è ancora attiva', 'err'); return; }
+  // F21.7 (js/38, sql/353): documenti finali non ancora firmati = avviso e conferma.
+  const sceltaDocumenti = typeof confermaDocumentiPrimaDellaFattura === 'function' ? confermaDocumentiPrimaDellaFattura(commessa, 'Emettere') : { conferma: false };
+  if (!sceltaDocumenti) return;
   const { data: cli } = await db.from('clienti')
     .select(COLONNE_CLIENTE_EMISSIONE).eq('id', commessa.cliente_id).maybeSingle();
   const calcolo = s.calcolo || {};
@@ -316,6 +319,7 @@ async function apriEmissioneFinale() {
   apriEmissione({
     modo: 'finale', commessaId: commessa.id, commessa: commessa, calcolo: calcolo, clienteId: commessa.cliente_id, cliente: cli || {}, split: split,
     conExtra: conExtra, proposto: proposto, importo: proposto, ivaPerc: Number(calcolo.iva_perc ?? 22),
+    confermaDocumenti: sceltaDocumenti.conferma,
     titolo: '🧾 Emetti fattura finale',
     sottotitolo: 'Commessa ' + commessa.codice + ' · ' + [commessa.clienti && commessa.clienti.ragione_sociale, commessa.titolo].filter(Boolean).join(' · ')
   });
@@ -621,10 +625,12 @@ async function confermaEmissione() {
       p_descrizione: (v('mef-descrizione') || '').trim() || null, p_modalita_pagamento: modalita, p_scadenze: scadenze
     });
   } else {
-    ris = await db.rpc('emetti_fattura_finale_commessa', {
+    const parametri = {
       p_commessa_id: e.commessaId, p_importo: e.importo, p_con_extra: e.conExtra,
       p_nota: (v('mef-nota') || '').trim() || null, p_data: data, p_modalita_pagamento: modalita, p_scadenze: scadenze
-    });
+    };
+    if (typeof fatturaFinaleSaldoAttiva !== 'undefined' && fatturaFinaleSaldoAttiva === true) parametri.p_conferma_documenti = !!e.confermaDocumenti;
+    ris = await db.rpc('emetti_fattura_finale_commessa', parametri);
   }
   e.inCorso = false;
   if (ris.error) {

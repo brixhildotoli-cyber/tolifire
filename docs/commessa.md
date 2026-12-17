@@ -1068,6 +1068,18 @@ solo informativa, «👁 Visto». L'ingegnere vede in «✍️ Da firmare» che 
 escluse (solo se il PDF in firma è quello della parziale, altrimenti «Parziale: rigenerata»); anche il PDF che prepara lui (solo da scaricare) diventa parziale. Solo la corretta posa: la DiCo resta
 com'era (NON FATTO, da decidere). Guide info-seg-68, info-ing-52, info-tit-146. Test test/dichiarazione-parziale.spec.js.
 
+Fattura finale, saldo e chiusura (F21.7, js/38, js/36, js/44; sql/353 DA ESEGUIRE; vedi docs/database.md "Dopo
+sql/353"). Ordine E1 di Toli: documenti finali firmati → fattura finale → saldo → invio dei documenti → chiusura.
+Regola di Erika: nessun blocco nuovo. Fattura finale (registrata a mano o emessa) con i documenti non ancora firmati:
+avviso giallo e conferma (segreteria e titolare), la conferma resta nel dettaglio della fattura. Chiusura con i
+documenti non ancora consegnati al cliente: avviso e conferma in «Chiudi la commessa», scritta nello storico. Fattura
+finale mancante: come prima (solo il titolare o il delegato, con il motivo). Il trigger trg_commesse_controllo_chiusa
+lascia passare i documenti non inviati solo dalla chiusura confermata. Commesse senza documenti nel giro (o senza
+sql/350): vale il nome del file della dichiarazione come prima. Nel box della fattura finale: riga dei 5 passi,
+«💰 Incassata» (tutte le fatture della commessa pagate, calcolo senza colonne) e i giorni da fine lavori all'invio
+(metrica per il resoconto del venerdì F24.2, RPC giorni_fine_lavori_invio del titolare). Guide info-seg-69,
+info-tit-147. Test test/fattura-finale-saldo.spec.js.
+
 Fattura finale e chiusura della commessa (F9.2, js/38-fattura-finale-
 commessa.js; sql/39-fattura-finale-chiusura eseguito il 28/10, richiede 25, 26,
 28 e 29, tutti in produzione; 38 facoltativo, letto con to_regclass +

@@ -21,6 +21,18 @@
 // finestre m-fattura-finale (id ffc-) e m-chiusura-commessa (id chc-).
 // In "Stato e storico" (js/18) il passaggio "→ Chiusa" rimanda alla
 // scheda. Senza sql/39 tutto resta come prima.
+// F21.7 (sql/353, decisione E1 di Toli, regola di Erika: nessun blocco
+// nuovo, solo avviso e conferma): l'ordine di fine commessa è
+//   documenti finali firmati → fattura finale → saldo → invio → chiusura.
+// Fattura finale (registrata qui o emessa da js/44) con i documenti finali
+// non ancora firmati: avviso giallo e conferma (resta nel dettaglio della
+// fattura). Chiusura con i documenti non ancora consegnati al cliente:
+// avviso e conferma (resta nello storico). Fattura finale mancante: come
+// prima (solo il titolare, con il motivo). Nel box: la riga dell'ordine,
+// «incassata» (tutte le fatture della commessa pagate) e i giorni da fine
+// lavori all'invio. Senza sql/353 (fattura_finale_saldo_attiva assente,
+// 404) tutto come prima. Commessa senza documenti nel giro (o senza
+// sql/350): vale il nome del file della dichiarazione, come prima.
 // =====================================================================
 
 const RUOLI_FATTURA_FINALE = ['titolare', 'segreteria'];
@@ -30,6 +42,19 @@ let fatturaFinaleDisponibile = true; // riordino 17/11: SQL già in produzione, 
 let statoChiusuraAperto = null;   // risposta di controllo_chiusura_commessa
 let commessaFatturaFinale = null; // commessa del box
 let fatturaFinaleCommessaLetta = null; // colonne fattura_finale_* lette per tutti i ruoli
+let fatturaFinaleSaldoAttiva = null;  // F21.7: sql/353 eseguito? (null = da verificare)
+
+// F21.7: true se sql/353 è stato eseguito (rpc fattura_finale_saldo_attiva).
+async function verificaFatturaFinaleSaldoAttiva() {
+  if (fatturaFinaleSaldoAttiva !== null) return fatturaFinaleSaldoAttiva;
+  try {
+    const { data, error } = await db.rpc('fattura_finale_saldo_attiva');
+    if (!error) fatturaFinaleSaldoAttiva = data === true;
+    else if (error.code === 'PGRST202' || error.code === '42883' || /fattura_finale_saldo_attiva/.test(error.message || '')) fatturaFinaleSaldoAttiva = false;   // sql/353 non c'è
+    else return false;
+  } catch (e) { return false; }
+  return fatturaFinaleSaldoAttiva;
+}
 
 // true se sql/39 è stato eseguito (colonne fattura_finale_* sulla commessa).
 async function verificaFatturaFinaleDisponibile() {
@@ -72,6 +97,64 @@ function statoChiusuraDi(commessa) {
 }
 
 // dataLocaleISO(): ora dataLocaleISO() di js/01 (riordino del 17/11).
+
+// ── F21.7: documenti finali, saldo e ordine di fine commessa ─────────
+// Testo dell'avviso se la fattura finale arriva prima della firma dei
+// documenti finali ('' = nessun avviso). Solo con sql/353.
+function testoDocumentiPrimaDellaFattura(s) {
+  if (fatturaFinaleSaldoAttiva !== true || !s || !s.documenti || s.fattura || s.documenti.firmati) return '';
+  if (s.documenti.modo === 'file') return 'Manca la dichiarazione di corretta messa in opera nella cartella Chiusura';
+  return 'Documenti finali non ancora firmati: ' + (s.documenti.non_firmati_testo || '');
+}
+
+// Avviso e conferma prima della fattura finale: null = annullato,
+// { conferma: true|false } = si va avanti (conferma da mandare al database).
+function confermaDocumentiPrimaDellaFattura(commessa, cosa) {
+  const testo = testoDocumentiPrimaDellaFattura(statoChiusuraDi(commessa));
+  if (!testo) return { conferma: false };
+  const ok = confirm(testo + '.\n\nL\'ordine è: documenti firmati → fattura finale → saldo → invio dei documenti → chiusura.\n\n' +
+    (cosa || 'Registrare') + ' la fattura finale lo stesso?\n(La conferma resta nel dettaglio della fattura.)');
+  return ok ? { conferma: true } : null;
+}
+
+function documentiNonInviatiChiusura(commessa) {
+  const s = statoChiusuraDi(commessa);
+  if (fatturaFinaleSaldoAttiva !== true || !s) return null;
+  return (s.problemi || []).find(function(p) { return p.codice === 'documenti_non_inviati'; }) || null;
+}
+
+// Riga «documenti firmati → fattura finale → saldo → invio → chiusura».
+function htmlOrdineFineCommessa(commessa, s) {
+  if (fatturaFinaleSaldoAttiva !== true || !s || !s.documenti) return '';
+  const d = s.documenti;
+  const inc = s.incasso || {};
+  const passi = [
+    ['✍️ Documenti firmati', !!d.firmati],
+    ['💶 Fattura finale', !!s.fattura],
+    ['💰 Saldo', !!inc.incassata || !!inc.accordo],
+    ['📤 Invio al cliente', !!d.inviati],
+    ['🏁 Chiusura', commessa.stato === 'chiusa']
+  ];
+  return '<div style="font-size:12px;margin-top:6px;line-height:1.7" data-ordine-fine-commessa>' +
+    passi.map(function(p) { return '<span style="white-space:nowrap' + (p[1] ? '' : ';color:var(--m)') + '">' + (p[1] ? '✅ ' : '⏳ ') + esc(p[0]) + '</span>'; }).join(' → ') +
+    (d.modo === 'file' ? '<div style="font-size:11px;color:var(--m)">Documenti finali non ancora nel giro di controllo e firma: vale la dichiarazione nella cartella Chiusura.</div>' : '') +
+    '</div>';
+}
+
+// «Incassata» = tutte le fatture della commessa pagate (calcolo del database).
+function htmlIncassoCommessa(s) {
+  if (fatturaFinaleSaldoAttiva !== true || !s || !s.incasso) return '';
+  const inc = s.incasso;
+  let riga;
+  if (inc.incassata) riga = '💰 <b>Incassata</b>: tutte le fatture della commessa sono pagate.';
+  else if (Number(inc.non_pagate) > 0) riga = '💰 Da incassare: <b>' + esc(euro(inc.da_incassare)) + '</b> (' + inc.non_pagate + (Number(inc.non_pagate) === 1 ? ' fattura non pagata' : ' fatture non pagate') + ').';
+  else if (inc.finale_fuori) riga = '💰 Fattura finale emessa fuori dal gestionale: l\'incasso della finale qui non si vede.';
+  else riga = '💰 Saldo: manca ancora la fattura finale.';
+  if (inc.accordo) riga += ' <span style="color:var(--m)">Accordo diverso del titolare: i documenti si consegnano anche prima del saldo.</span>';
+  const giorni = s.giorni_fine_lavori_invio;
+  return '<div style="font-size:12px;margin-top:6px" data-incasso-commessa>' + riga + '</div>' +
+    (giorni !== null && giorni !== undefined ? '<div style="font-size:11px;color:var(--m)">Da fine lavori all\'invio dei documenti: ' + esc(giorni) + (Number(giorni) === 1 ? ' giorno' : ' giorni') + '.</div>' : '');
+}
 
 function dataLeggibileFatturaFinale(d) {
   if (!d) return '';
@@ -166,6 +249,7 @@ async function caricaFatturaFinaleCommessa(commessa) {
 
   // Segreteria e titolare: calcolo e controllo dal database.
   if (RUOLI_FATTURA_FINALE.includes(ROLE)) {
+    await verificaFatturaFinaleSaldoAttiva();
     const { data, error } = await db.rpc('controllo_chiusura_commessa', { p_commessa_id: commessa.id });
     if (commessaApertaId && commessaApertaId !== commessa.id) return;
     if (error) {
@@ -203,6 +287,8 @@ function disegnaBoxFatturaFinale(commessa) {
   const conExtra = f ? f.con_extra !== false : true;
   const puo = puoRegistrareFatturaFinale(commessa);
   const cambiato = (s.problemi || []).find(function(p) { return p.codice === 'calcolo_cambiato'; });
+  const primaFirma = testoDocumentiPrimaDellaFattura(s);
+  const registrataPrima = f && f.prima_della_firma && fatturaFinaleSaldoAttiva === true ? f.prima_della_firma : null;
 
   box.innerHTML = `
     <div class="card" id="cmd-fattura-finale-card">
@@ -215,6 +301,10 @@ function disegnaBoxFatturaFinale(commessa) {
         <div style="font-size:13px;margin-top:6px;color:var(--a)">⚠️ Fattura finale non ancora registrata.</div>
       `}
       ${cambiato ? `<div class="al2 w" style="margin-top:6px">${esc(cambiato.testo)}</div>` : ''}
+      ${htmlOrdineFineCommessa(commessa, s)}
+      ${primaFirma && puo ? `<div class="al2 w" style="margin-top:6px" data-avviso-prima-firma>⚠️ ${esc(primaFirma)}. La fattura finale si fa dopo la firma: se serve prima, il gestionale chiede conferma.</div>` : ''}
+      ${registrataPrima ? `<div style="font-size:11px;color:var(--a);margin-top:4px">⚠️ Fattura registrata prima della firma dei documenti (${esc(registrataPrima.testo || '')})${registrataPrima.confermata_da_nome ? ', confermato da ' + esc(registrataPrima.confermata_da_nome) : ''}${registrataPrima.confermata_il ? ' il ' + esc(dataOraEsitoPreventivo(registrataPrima.confermata_il)) : ''}.</div>` : ''}
+      ${htmlIncassoCommessa(s)}
       ${commessa.stato === 'chiusa' && s.chiusura_forzata ? `<div class="al2 e" style="margin-top:6px">Commessa chiusa senza dichiarazione o fattura finale (titolare o suo delegato). Motivo: ${esc(s.chiusura_motivo_forzatura || '')}</div>` : ''}
       ${f ? '' : htmlAvvisiCalcoloFatturaFinale(calcolo)}
       ${!puo && commessa.stato === 'chiusa' ? '<div style="font-size:11px;color:var(--m);margin-top:4px">Commessa chiusa: la fattura finale la corregge solo il titolare.</div>' : ''}
@@ -248,7 +338,9 @@ function apriFatturaFinale() {
   ge('ffc-data').max = dataLocaleISO();
   ge('ffc-importo').value = f ? numeroPreventivo(f.importo).toFixed(2) : importoFatturaFinaleProposto(calcolo, conExtra).toFixed(2);
   ge('ffc-nota').value = f ? (f.nota || '') : '';
-  ge('ffc-avvisi').innerHTML = htmlAvvisiCalcoloFatturaFinale(calcolo);
+  const primaFirma = testoDocumentiPrimaDellaFattura(s);
+  ge('ffc-avvisi').innerHTML = (primaFirma ? `<div class="al2 w" style="margin-top:6px" data-avviso-prima-firma>⚠️ ${esc(primaFirma)}. La fattura finale si fa dopo la firma: salvando, il gestionale chiede conferma.</div>` : '') +
+    htmlAvvisiCalcoloFatturaFinale(calcolo);
   aggiornaFatturaFinale(false);
   openM('m-fattura-finale');
 }
@@ -294,19 +386,24 @@ async function salvaFatturaFinale() {
     toast('Indica numero, data e imponibile della fattura finale', 'err');
     return;
   }
-  if (!confirm('Confermi la fattura finale n. ' + numero + ' del ' + dataLeggibileFatturaFinale(data) +
+  // F21.7: documenti finali non ancora firmati = avviso e conferma.
+  const sceltaDocumenti = confermaDocumentiPrimaDellaFattura(commessa, 'Registrare');
+  if (!sceltaDocumenti) return;
+  if (!sceltaDocumenti.conferma && !confirm('Confermi la fattura finale n. ' + numero + ' del ' + dataLeggibileFatturaFinale(data) +
       ', imponibile ' + euroPreventivo(importo) + ' (IVA esclusa)?')) return;
 
   const bottone = ge('ffc-salva');
   bottone.disabled = true;
-  const { error } = await db.rpc('registra_fattura_finale_commessa', {
+  const parametri = {
     p_commessa_id: commessa.id,
     p_numero: numero,
     p_data: data,
     p_importo: importo,
     p_con_extra: conExtra,
     p_nota: nota || null
-  });
+  };
+  if (fatturaFinaleSaldoAttiva === true) parametri.p_conferma_documenti = sceltaDocumenti.conferma;
+  const { error } = await db.rpc('registra_fattura_finale_commessa', parametri);
   if (error) {
     bottone.disabled = false;
     toast('Fattura finale non registrata: ' + (error.message || 'errore sconosciuto'), 'err');
@@ -324,15 +421,32 @@ function puntiChiusuraCommessa(commessa) {
   if (!chiusuraCommessaAttiva() || !s) return null;
   const punti = [];
   const dich = s.dichiarazioni || [];
-  punti.push(dich.length
-    ? { ok: true, testo: 'Dichiarazione di corretta messa in opera nella cartella Chiusura (' + dich[0].nome_file + ')' }
-    : { ok: false, blocca: true, box: 'cmd-dichiarazione', testo: 'Manca la dichiarazione di corretta messa in opera nella cartella Chiusura' });
+  const docFin = fatturaFinaleSaldoAttiva === true && s.documenti && s.documenti.modo === 'documenti' ? s.documenti : null;
+  if (docFin) {
+    // F21.7: documenti finali nel giro di controllo, firma e consegna.
+    const nonInviati = documentiNonInviatiChiusura(commessa);
+    punti.push(nonInviati
+      ? { ok: false, box: 'cmd-documenti-finali', testo: nonInviati.testo + ' (si consegnano dopo il saldo; per chiudere prima serve la conferma)' }
+      : { ok: true, testo: 'Documenti finali consegnati al cliente' });
+  } else {
+    punti.push(dich.length
+      ? { ok: true, testo: 'Dichiarazione di corretta messa in opera nella cartella Chiusura (' + dich[0].nome_file + ')' }
+      : { ok: false, blocca: true, box: 'cmd-dichiarazione', testo: 'Manca la dichiarazione di corretta messa in opera nella cartella Chiusura' });
+  }
   punti.push(s.fattura
     ? { ok: true, testo: 'Fattura finale n. ' + s.fattura.numero + ' del ' + dataLeggibileFatturaFinale(s.fattura.data) + ', imponibile ' + euroPreventivo(s.fattura.importo) }
     : { ok: false, blocca: true, box: 'cmd-fattura-finale', testo: 'Manca la fattura finale' });
   (s.problemi || []).forEach(function(p) {
-    if (!p.blocca) punti.push({ ok: false, testo: p.testo, box: 'cmd-fattura-finale' });
+    if (!p.blocca && p.codice !== 'documenti_non_inviati') punti.push({ ok: false, testo: p.testo, box: 'cmd-fattura-finale' });
   });
+  // F21.7: incasso (solo informazione).
+  if (fatturaFinaleSaldoAttiva === true && s.incasso && s.fattura) {
+    punti.push(s.incasso.incassata
+      ? { ok: true, info: true, testo: 'Incassata: tutte le fatture della commessa sono pagate' }
+      : (Number(s.incasso.non_pagate) > 0
+        ? { ok: false, info: true, testo: 'Da incassare ' + euro(s.incasso.da_incassare) + ' (' + s.incasso.non_pagate + (Number(s.incasso.non_pagate) === 1 ? ' fattura non pagata' : ' fatture non pagate') + ')' }
+        : { ok: true, info: true, testo: 'Fattura finale emessa fuori dal gestionale: l\'incasso qui non si vede' }));
+  }
   // Ordini ai fornitori non arrivati (js/27, sql/30): solo avviso.
   if (typeof commessaOrdiniAperta !== 'undefined' && commessaOrdiniAperta && commessaOrdiniAperta.id === commessa.id &&
       typeof ordiniCommessaAperta !== 'undefined') {
@@ -381,9 +495,12 @@ function apriChiusuraCommessa() {
   const altri = typeof puntiRiepilogoChiusuraCommessa === 'function' ? puntiRiepilogoChiusuraCommessa(commessa) : [];
 
   ge('chc-sottotitolo').textContent = 'Commessa ' + commessa.codice + ' · ' + [commessa.clienti?.ragione_sociale, commessa.titolo].filter(Boolean).join(' · ');
+  const nonInviati = documentiNonInviatiChiusura(commessa);
   ge('chc-punti').innerHTML = punti.concat(altri).map(function(p) {
     return `<div style="font-size:13px;padding:3px 0;overflow-wrap:anywhere">${p.ok ? (p.info ? '💶' : '✅') : (p.blocca ? '❌' : '⚠️')} ${esc(p.testo)}</div>`;
-  }).join('');
+  }).join('') + (nonInviati && !bloccanti
+    ? '<div class="al2 w" style="margin-top:6px" data-avviso-non-inviati>⚠️ I documenti finali si consegnano al cliente dopo il saldo e la commessa si chiude dopo l\'invio. Chiudendo ora il gestionale chiede conferma e la scrive nello storico.</div>'
+    : '');
   ge('chc-forzata').style.display = bloccanti ? '' : 'none';
   ge('chc-nota-label').textContent = bloccanti ? 'Motivo della chiusura senza dichiarazione o fattura finale *' : 'Nota (facoltativa)';
   ge('chc-nota').value = '';
@@ -408,13 +525,19 @@ async function salvaChiusuraCommessa() {
     toast('Scrivi il motivo', 'err');
     return;
   }
+  // F21.7: documenti finali non ancora consegnati = avviso e conferma.
+  const nonInviati = documentiNonInviatiChiusura(commessa);
   if (!confirm(bloccanti
     ? 'Chiudi la commessa ' + commessa.codice + ' anche se mancano dichiarazione o fattura finale? Il motivo resta nello storico.'
-    : 'Confermi la chiusura della commessa ' + commessa.codice + '?')) return;
+    : (nonInviati
+      ? nonInviati.testo + '.\n\nLa commessa si chiude dopo l\'invio dei documenti al cliente (dopo il saldo o con l\'accordo diverso del titolare).\n\nChiudere la commessa ' + commessa.codice + ' lo stesso?\n(La conferma resta nello storico.)'
+      : 'Confermi la chiusura della commessa ' + commessa.codice + '?'))) return;
 
   const bottone = ge('chc-conferma');
   bottone.disabled = true;
-  const { error } = await db.rpc('chiudi_commessa', { p_commessa_id: commessa.id, p_nota: nota || null });
+  const parametri = { p_commessa_id: commessa.id, p_nota: nota || null };
+  if (fatturaFinaleSaldoAttiva === true) parametri.p_conferma_documenti = !!nonInviati || !!bloccanti;
+  const { error } = await db.rpc('chiudi_commessa', parametri);
   if (error) {
     bottone.disabled = false;
     toast('Commessa non chiusa: ' + (error.message || 'errore sconosciuto'), 'err');
