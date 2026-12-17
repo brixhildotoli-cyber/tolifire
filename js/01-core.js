@@ -649,6 +649,11 @@ const WFL={firmata:'🔴 Firmata dal tecnico',approvata:'🟡 Approvata da segre
 
 function ge(id){return document.getElementById(id);}
 function v(id){const el=ge(id);return el?el.value:'';}
+// «?» accanto a un campo: un tocco apre/chiude la spiegazione (.aiuto-testo) dello
+// stesso campo (.f) o del riquadro con data-aiuto. Uso: aiutoQ('testo') nel markup.
+function aiutoCampo(btn){const box=btn.closest('.f,[data-aiuto]');const t=box&&box.querySelector('.aiuto-testo');if(!t)return;t.hidden=!t.hidden;btn.setAttribute('aria-expanded',String(!t.hidden));}
+function aiutoQ(){return '<button type="button" class="aiuto-q" onclick="aiutoCampo(this)" aria-label="Cosa vuol dire?" aria-expanded="false">?</button>';}
+function aiutoTesto(html){return '<div class="aiuto-testo" hidden>'+html+'</div>';}
 function toast(msg,type='ok'){const t=ge('toast');t.textContent=msg;t.className='toast on '+type;setTimeout(()=>t.classList.remove('on'),4000);}
 // F2.3 — data AAAA-MM-GG nel fuso del dispositivo (ora italiana). Da usare
 // al posto di toISOString().split('T')[0], che usa l'ora UTC: tra mezzanotte

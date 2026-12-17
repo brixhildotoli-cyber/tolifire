@@ -350,10 +350,11 @@ async function apriImportPresidi() {
   if (!ge('import-presidi-destinazione')) {
     ge('import-presidi-file').parentElement.insertAdjacentHTML('beforebegin',`
       <div id="import-presidi-destinazione" class="card">
-        <div class="f"><label>Cliente destinatario di tutto il CSV</label><select id="import-presidi-cliente"><option value="">Seleziona cliente...</option></select></div>
-        <div class="f"><label>Sede destinataria di tutto il CSV</label><select id="import-presidi-sede" disabled><option value="">Seleziona prima il cliente...</option></select></div>
+        <div class="f"><label>Cliente destinatario di tutto il CSV${aiutoQ()}</label>${aiutoTesto('Il cliente a cui vanno <b>tutti</b> i presidi del file. Se il file contiene presidi di più clienti, dividilo prima in più file.')}<select id="import-presidi-cliente"><option value="">Seleziona cliente...</option></select></div>
+        <div class="f"><label>Sede destinataria di tutto il CSV${aiutoQ()}</label>${aiutoTesto('La sede del cliente dove si trovano i presidi del file. Scelta la sede, sotto compare l’elenco dei file già caricati per quella sede.')}<select id="import-presidi-sede" disabled><option value="">Seleziona prima il cliente...</option></select></div>
         <div class="f">
-  <label>Tipologia del CSV *</label>
+  <label>Tipologia del CSV *${aiutoQ()}</label>
+  ${aiutoTesto('Che presidi contiene il file. Le righe di un altro tipo vengono segnalate nell’anteprima e non si importano. «Porte REI e/o uscite di emergenza» accetta tutte e due.')}
   <select id="import-presidi-tipo">
     <option value="">Seleziona tipologia...</option>
     <option value="porte">Porte REI e/o uscite di emergenza</option>
@@ -1175,13 +1176,14 @@ async function mostraCaricamentiImportPresidi() {
     return;
   }
   const righe = CARICAMENTI_PRESIDI.elenco.map(c => `
-    <div class="card" data-caricamento="${esc(c.id)}" style="margin:6px 0;padding:8px">
+    <div class="card" data-caricamento="${esc(c.id)}" data-aiuto style="margin:6px 0;padding:8px">
       <div><b>${esc(c.nome_file || 'File senza nome')}</b> · ${esc(c.tipologia)} · ${esc(periodoCaricamentoPresidi(c))}</div>
       <div class="hint">${Number(c.schede) || 0} schede${Number(c.usate) ? ` (${Number(c.usate)} già usate dopo)` : ''} · caricato il ${esc(fd(String(c.creato_il || '').slice(0,10)))}${c.creato_da_nome ? ' da '+esc(c.creato_da_nome) : ''}${Number(c.sostituzioni) ? ` · sostituito ${Number(c.sostituzioni)} volte` : ''}</div>
       <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
         <button type="button" class="btn sm" onclick="apriCambioPeriodoCaricamento('${esc(c.id)}')">📅 Cambia anno/periodo</button>
-        <button type="button" class="btn sm" onclick="avviaSostituzioneCaricamento('${esc(c.id)}')">🔁 Sostituisci con un nuovo file</button>
+        <button type="button" class="btn sm" onclick="avviaSostituzioneCaricamento('${esc(c.id)}')">🔁 Sostituisci con un nuovo file</button>${aiutoQ()}
       </div>
+      ${aiutoTesto('<b>📅 Cambia anno/periodo</b>: sposta tutte le schede di questo file in un altro anno, gruppo o semestre, se all’import avevi scelto quello sbagliato. I presidi restano dove sono.<br><b>🔁 Sostituisci con un nuovo file</b>: se il file aveva errori, carichi quello giusto; le schede di questo caricamento vengono tolte e si mettono quelle nuove. Prima di salvare vedi quante schede si tolgono e quante si mettono. I presidi non si cancellano mai.')}
       <div id="car-periodo-${esc(c.id)}"></div>
     </div>`);
   box.innerHTML = '<b>Caricamenti CSV della sede</b>' + listaCorta(righe, 5);
@@ -1194,12 +1196,12 @@ function apriCambioPeriodoCaricamento(id) {
   if (box.innerHTML) { box.innerHTML = ''; return; }
   box.innerHTML = `
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:end;margin-top:6px">
-      <div class="f"><label>Anno</label><input type="number" id="car-anno-${esc(id)}" value="${Number(c.anno)}" style="width:90px"></div>
-      <div class="f"><label>Gruppo</label><select id="car-ciclo-${esc(id)}">
+      <div class="f"><label>Anno${aiutoQ()}</label>${aiutoTesto('L’anno giusto delle schede di questo caricamento.')}<input type="number" id="car-anno-${esc(id)}" value="${Number(c.anno)}" style="width:90px"></div>
+      <div class="f"><label>Gruppo${aiutoQ()}</label>${aiutoTesto('I mesi della manutenzione semestrale della sede: gennaio e luglio oppure febbraio e agosto.')}<select id="car-ciclo-${esc(id)}">
         <option value="gennaio_luglio"${c.ciclo === 'gennaio_luglio' ? ' selected' : ''}>${esc(nomeCicloScheda('gennaio_luglio'))}</option>
         <option value="febbraio_agosto"${c.ciclo === 'febbraio_agosto' ? ' selected' : ''}>${esc(nomeCicloScheda('febbraio_agosto'))}</option>
       </select></div>
-      <div class="f"><label>Semestre</label><select id="car-semestre-${esc(id)}">
+      <div class="f"><label>Semestre${aiutoQ()}</label>${aiutoTesto('1° semestre = gennaio–giugno, 2° semestre = luglio–dicembre.')}<select id="car-semestre-${esc(id)}">
         <option value="1"${Number(c.semestre) === 1 ? ' selected' : ''}>1° semestre</option>
         <option value="2"${Number(c.semestre) === 2 ? ' selected' : ''}>2° semestre</option>
       </select></div>

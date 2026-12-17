@@ -1585,3 +1585,8 @@ html.natale #com-greet-data::after, html.natale #ing-greet-data::after { content
 .vob-presenti{font-size:12px;color:var(--m);overflow-wrap:anywhere}
 .vob-presenti>div{margin-top:4px}
 .vob-segno{font-size:11px;font-weight:600;color:#633806;background:var(--al);border-radius:10px;padding:1px 7px;white-space:nowrap}
+
+/* «?» con la spiegazione del campo (aiutoCampo, js/01) */
+.aiuto-q{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-left:6px;padding:0;border-radius:50%;border:1px solid var(--b);background:var(--bl);color:var(--b);font-size:12px;font-weight:700;line-height:1;cursor:pointer;vertical-align:middle}
+.aiuto-q[aria-expanded="true"]{background:var(--b);color:var(--w)}
+.aiuto-testo{margin:4px 0 6px;padding:8px 10px;border-radius:var(--rs);background:var(--bl);color:var(--t);font-size:13px;line-height:1.4}
