@@ -2132,6 +2132,8 @@
     <div id="cmd-rifiuti"></div>
     <!-- F9.1: dichiarazione di corretta messa in opera (js/37, fine lavori e chiusa) -->
     <div id="cmd-dichiarazione"></div>
+    <!-- F21.4: fascicolo della sede del cliente e porte nel registro presidi (js/171, con sql/348) -->
+    <div id="cmd-fascicolo"></div>
     <!-- F9.2: fattura finale con l'anticipo scalato (js/38, attiva con sql/39) -->
     <div id="cmd-fattura-finale"></div>
     <!-- F8.3: % di avanzamento in breve (js/34, attivo con sql/36) -->
@@ -3876,6 +3878,21 @@
         Il cliente della commessa 2026-014 vuole 2 porte in più. Premi <b>🔁 Variante</b>, scrivi «2 porte in più al piano terra», <b>🔁 Chiedi ad Acquisti</b>. Il giorno dopo la R1 è in I miei preventivi: la fai firmare e la registri con <b>Accettato dal cliente</b>.
       </div>
       <div class="al2 i">Fino all'aggiornamento del database il bottone non compare e tutto funziona come prima.</div>
+
+      <h4 id="info-rap-64">64. 🚪 Proponi il contratto di manutenzione delle porte posate</h4>
+      <p>
+        Quando serve: una commessa di un tuo cliente è chiusa e le porte tagliafuoco posate sono entrate nel registro presidi della sede. In <b>Cosa tocca a me</b> compare «Proponi il contratto di manutenzione» (e l'avviso nella campanella 🔔) con il cliente, la sede e quante porte.
+      </p>
+      <ul>
+        <li>Premi la riga: si apre l'avviso. Con <b>Apri il cliente</b> vai alla sua scheda e vedi i presidi della sede.</li>
+        <li>Le porte tagliafuoco vanno controllate ogni 6 mesi: proponi il contratto di manutenzione (o di aggiungere le porte al contratto che il cliente ha già).</li>
+        <li>Fatto il passo, chiudi l'avviso con <b>✓ Fatto</b> e scrivi cosa ha risposto il cliente.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        «Proponi il contratto di manutenzione: 10 porte tagliafuoco posate da Condominio Aurora (sede Garage), commessa 2026-014». Chiami l'amministratore, mandi l'offerta del contratto e chiudi l'avviso con «Offerta mandata il 20/12».
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database la riga non compare e tutto funziona come prima.</div>
       </div>
 
       <h4>Regole pratiche</h4>
@@ -8973,6 +8990,17 @@
       </div>
       <div class="al2 w">Nessun blocco, solo avviso: la decisione resta a chi paga. Da verificare con il consulente: i testi del modello (anche la frase sul saldo).</div>
 
+      <h4 id="info-tit-143">143. 📤 Fascicolo della sede e porte nel registro presidi</h4>
+      <p>
+        Quando serve: commessa chiusa. La segreteria (o tu) nella commessa preme <b>📤 Pubblica nel fascicolo del cliente</b>: i file spuntati della cartella Chiusura vanno nei documenti del cliente con sede e data, il cliente li vede nel portale; le porte posate entrano nel registro presidi della sede e il rappresentante riceve «Proponi il contratto di manutenzione».
+      </p>
+      <ul>
+        <li>Un documento inviato non si cancella né si modifica dal gestionale, nemmeno da te: resta come archivio della sede. Per toglierlo serve l'informatico dall'editor del database.</li>
+        <li>Saldo non incassato: il riquadro avvisa in giallo e chiede «Pubblicare lo stesso?». Se hai un accordo diverso con il cliente, scrivilo nelle note del preventivo o dillo alla segreteria, così sa che può confermare.</li>
+        <li>Entrano nel registro solo le porte con la checklist di posa completa (se la checklist non è stata usata, tutte quelle del rilievo); una matricola già presente nella sede non si aggiunge due volte.</li>
+      </ul>
+      <div class="al2 w">Nessun blocco, solo avviso e conferma. Il giro di controllo e firma dei documenti finali arriva dopo.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -9918,6 +9946,23 @@
         Commessa in fine lavori, posatori in subappalto: <b>📄 Modello da mandare</b>, <b>✉️ Scrivi al subappaltatore</b> e alleghi il PDF. Due giorni dopo torna firmato: <b>📤 Carica la firmata</b>. Il giorno dopo la riga dice «✅ Controllata da … il …».
       </div>
       <div class="al2 w">Il saldo al subappaltatore senza la dichiarazione controllata non è bloccato: chi lo registra vede un avviso giallo e deve confermare «Pagare lo stesso?». Meglio raccoglierla prima. I testi del modello sono ancora da verificare con il consulente.</div>
+
+      <h4 id="info-seg-66">66. 📤 Fascicolo della sede del cliente e porte nel registro presidi</h4>
+      <p>
+        Quando serve: la commessa è <b>chiusa</b> e nella cartella Chiusura ci sono la dichiarazione e gli allegati. Nella commessa, sotto le dichiarazioni, trovi il riquadro <b>📤 Fascicolo della sede del cliente</b> con l'elenco dei file della cartella Chiusura.
+      </p>
+      <ul>
+        <li>Lascia la spunta sui documenti da mandare al cliente. Le dichiarazioni dei subappaltatori partono senza spunta: sono documenti interni.</li>
+        <li>Premi <b>📤 Pubblica nel fascicolo del cliente</b>: i file vanno nei documenti del cliente, con la sede e la data. Il cliente li vede subito nel suo portale (il link del cliente).</li>
+        <li>Nello stesso clic le <b>porte tagliafuoco posate</b> della commessa entrano nel registro presidi della sede, con matricola, data di posa e controllo ogni 6 mesi. Il rappresentante riceve l'avviso «Proponi il contratto di manutenzione».</li>
+        <li>Un documento pubblicato non si cancella più (nella scheda cliente &gt; Documenti ha il lucchetto 🔒 e la data di invio): resta nell'archivio della sede. Premere di nuovo il bottone non crea doppioni.</li>
+        <li>Porta senza matricola nell'ordine: entra con «codice commessa P-xx». Apri il presidio e scrivi la matricola vera quando la sai.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Commessa 2026-014 chiusa, saldo incassato. Nel riquadro ci sono la dichiarazione di corretta posa e il verbale di consegna, già spuntati: <b>📤 Pubblica nel fascicolo del cliente</b>. Compare «2 documenti pubblicati, 10 porte aggiunte al registro presidi». Il cliente apre il suo link e trova la dichiarazione.
+      </div>
+      <div class="al2 w">I documenti finali si consegnano dopo il saldo, salvo accordo diverso deciso dal titolare. Se il saldo non risulta incassato il riquadro lo dice in giallo e il bottone chiede «Pubblicare lo stesso?»: rispondi Annulla e aspetta il pagamento, se non c'è l'accordo.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -15557,6 +15602,7 @@
 <script defer src="js/168-varianti-preventivo.js?v=202612170952"></script>
 <script defer src="js/169-firmatari-abilitati.js?v=202612170952"></script>
 <script defer src="js/170-dichiarazione-subappaltatore.js?v=202612170952"></script>
+<script defer src="js/171-fascicolo-sede.js?v=202612170952"></script>
 <script defer src="js/19-init.js?v=202612170952"></script>
 
 

@@ -442,3 +442,10 @@ se 0; porta alla pagina sul tab Commesse. Guide Info: titolare
 righe di ore su 5 commesse) con titolare, informatico e capo tecnico a
 390 e 1280 px; segreteria, tecnico e rappresentante non hanno la pagina;
 totali uguali ai box della scheda commessa e a una somma SQL.
+
+Porte posate nel registro presidi (F21.4, js/171; sql/348 DA ESEGUIRE; vedi docs/database.md "Dopo sql/348"):
+a commessa chiusa la segreteria, pubblicando i documenti finali nel fascicolo della sede, mette nel registro presidi
+(impianti) della sede le porte tagliafuoco posate dalla commessa: tipo porta_rei, matricola dalla riga d'ordine con
+la posizione (altrimenti «<codice commessa> P-xx», da completare), data di installazione, periodicità 6 mesi
+(SCELTA da confermare con Toli), colonne impianti.commessa_id e posizione_codice (niente doppioni). Avviso
+'contratto_porte_posate' al rappresentante: «Proponi il contratto di manutenzione».

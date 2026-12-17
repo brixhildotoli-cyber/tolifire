@@ -168,11 +168,16 @@ async function loadDocumentiCliente(cliId) {
     }[d.tipo_documento] || '📎';
     var chi = d.utenti ? d.utenti.nome + ' ' + d.utenti.cognome : '—';
     var data = d.caricato_il ? new Date(d.caricato_il).toLocaleDateString('it-IT') : '—';
-    var canDel = ROLE === 'titolare' || ROLE === 'segreteria';
+    // F21.4 (sql/348): documento inviato al cliente dal fascicolo della sede
+    // (pubblicato_il): archivio, non si cancella (lo ferma anche il database).
+    var inviato = !!d.pubblicato_il;
+    var canDel = (ROLE === 'titolare' || ROLE === 'segreteria') && !inviato;
     return '<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:0.5px solid var(--bo);gap:10px">' +
       '<div style="flex:1">' +
         '<div style="font-size:13px;font-weight:600">' + icona + ' ' + esc(d.nome_file) + '</div>' +
         '<div style="font-size:11px;color:var(--m);margin-top:2px">' + d.tipo_documento + (esc(d.note) ? ' · ' + esc(d.note) : '') + ' · ' + chi + ' · ' + data + '</div>' +
+        (inviato ? '<div style="font-size:11px;color:var(--g);margin-top:2px">🔒 Inviato al cliente il ' + new Date(d.pubblicato_il).toLocaleDateString('it-IT') +
+          (d.pubblicato_da_nome ? ' da ' + esc(d.pubblicato_da_nome) : '') + ': resta nel fascicolo, non si cancella</div>' : '') +
       '</div>' +
       '<div style="display:flex;gap:6px">' +
         '<button class="btn sm p" data-id="'+d.id+'" data-path="'+esc(d.storage_path)+'" data-nome="'+esc(d.nome_file)+'" onclick="scaricaDocumento(this.dataset.id,this.dataset.path,this.dataset.nome)">⬇️ Scarica</button>' +
@@ -252,9 +257,11 @@ async function scaricaDocumento(id, path, nomeFile) {
 
 async function eliminaDocumentoCliente(id, path) {
   if(!confirm('Eliminare questo documento?')) return;
-  await db.storage.from('documenti-clienti').remove([path]);
+  // Prima la riga, poi il file (F21.4): se il database rifiuta (documento
+  // inviato al cliente, sql/348) il file resta.
   var r = await db.from('documenti_cliente').delete().eq('id', id);
   if(r.error) { toast('Errore: ' + r.error.message, 'err'); return; }
+  await db.storage.from('documenti-clienti').remove([path]);
   toast('Documento eliminato', 'ok');
   await loadDocumentiCliente(currentCliId);
 }

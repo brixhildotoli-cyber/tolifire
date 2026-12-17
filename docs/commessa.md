@@ -1008,6 +1008,17 @@ quando la commessa è in fine lavori o chiusa, o un ordine è saldato: allora ri
 segreteria. Saldo = SAL del 100% registrato da Acquisti o dal titolare: senza dichiarazione
 controllata avviso giallo e conferma «Pagare lo stesso?». La Cassa (fatture_fornitori,
 CA.7) non si tocca. Il giro completo controllo → firma dei documenti finali è F21.5.
+
+Fascicolo della sede e registro presidi (F21.4, js/171; sql/348 DA ESEGUIRE; vedi docs/database.md
+"Dopo sql/348"). Commessa CHIUSA: nella scheda, sotto le dichiarazioni, il riquadro «📤 Fascicolo della sede del
+cliente» (segreteria e titolare) elenca i file della cartella Chiusura con la spunta (dichiarazioni dei
+subappaltatori senza spunta). «📤 Pubblica nel fascicolo del cliente» li copia nei documenti del cliente con sede,
+commessa e data (portale del cliente, scheda cliente > Documenti con 🔒): un documento inviato non si cancella più,
+da nessun ruolo. Nello stesso clic le porte posate (posizioni porte_rei con checklist completa) entrano nel registro
+presidi della sede con matricola e controllo semestrale, e il rappresentante riceve «Proponi il contratto di
+manutenzione». Decisione E1 (consegna dopo il saldo, salvo accordo diverso): solo avviso giallo e conferma
+«Pubblicare lo stesso?». Scelta: un clic della segreteria e non in automatico alla chiusura, perché la copia dei
+file la fa il sito (il database non copia i file dello Storage) e perché la segreteria sceglie i file da mandare.
 TESTI DA VERIFICARE (consulente o Toli): TESTI_DICH_SUBAPPALTATORE in testa a js/170
 (dichiara, materiali, differenze, limiti, restituzione con la frase sul saldo). Guide
 info-seg-65, info-ing-50, info-tit-142. Test test/dichiarazione-subappaltatore.spec.js.

@@ -336,7 +336,7 @@ async function caricaSchedaCommessa(commessaId) {
   if (ge('cmd-squadra')) ge('cmd-squadra').innerHTML = '';
   ['cmd-cronoprogramma', 'cmd-avanzamento', 'cmd-avanzamento-cantiere'].forEach(function(id) { if (ge(id)) ge(id).innerHTML = ''; });
   ['cmd-giornale', 'cmd-foto-subappaltatori', 'cmd-ore', 'cmd-ore-compatto'].forEach(function(id) { if (ge(id)) ge(id).innerHTML = ''; });
-  ['cmd-lavori-extra', 'cmd-lavori-extra-avviso', 'cmd-lavori-extra-compatto', 'cmd-chiusura', 'cmd-dichiarazione', 'cmd-fattura-finale'].forEach(function(id) { if (ge(id)) ge(id).innerHTML = ''; });
+  ['cmd-lavori-extra', 'cmd-lavori-extra-avviso', 'cmd-lavori-extra-compatto', 'cmd-chiusura', 'cmd-dichiarazione', 'cmd-fascicolo', 'cmd-fattura-finale'].forEach(function(id) { if (ge(id)) ge(id).innerHTML = ''; });
   // F20.15: varianti (js/168, con sql/344)
   ['cmd-varianti', 'cmd-varianti-avviso', 'cmd-varianti-compatto'].forEach(function(id) { if (ge(id)) ge(id).innerHTML = ''; });
   // F8.1: scheda cantiere (js/32): sceglie la scheda da mostrare.
@@ -422,6 +422,9 @@ async function caricaSchedaCommessa(commessaId) {
   // F9.1: dichiarazione di corretta messa in opera (js/37), in fine
   // lavori e chiusa; riusa la cartella documenti letta sopra.
   if (typeof caricaDichiarazioneCommessa === 'function') await caricaDichiarazioneCommessa(commessa);
+  // F21.4: fascicolo della sede del cliente e porte nel registro presidi
+  // (js/171, con sql/348), a commessa chiusa.
+  if (typeof caricaFascicoloSedeCommessa === 'function') await caricaFascicoloSedeCommessa(commessa);
 }
 
 function htmlRiepilogoCommessa(c) {

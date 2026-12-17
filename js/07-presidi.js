@@ -252,6 +252,8 @@ function campiSchedaPresidio(p) {
   }
   campi.push(['Ubicazione', p.ubicazione], ['Piano', p.piano], ['Locale / area', p.locale],
     ['Periodicità', periodicita], ['Annata', p.annata], ['Data installazione', p.data_installazione ? fd(p.data_installazione) : '']);
+  // F21.4 (sql/348): porta posata da TOLI con una commessa (codice nelle note)
+  if (p.commessa_id) campi.push(['Posata con la commessa', p.posizione_codice ? 'posizione ' + p.posizione_codice : 'sì']);
   return { evidenza: ev, campi: campi };
 }
 

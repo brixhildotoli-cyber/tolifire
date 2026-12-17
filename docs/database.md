@@ -22,6 +22,10 @@ spese_accesso_euro calcolata; si scrivono solo con la RPC salva_dati_sede; RPC s
 valore, esente_anticipo (solo titolare), affidabile_proposto/affidabile (approva solo il titolare), codice_ipa,
 ritenuta_garanzia_pct, reverse_charge e natura_reverse_charge (segreteria e titolare, mai con lo split); sedi con
 committente_fatturazione_id e divieto_contatto_diretto; vedi "Dopo sql/342")
+(documenti_cliente, impianti: dopo sql/348, F21.4, DA ESEGUIRE, documenti_cliente con sede_id, commessa_id,
+commessa_documento_id, pubblicato_il/_da/_da_nome (documento finale INVIATO al cliente: mai cancellato né modificato
+dal sito, trigger trg_documenti_cliente_pubblicati); impianti con commessa_id e posizione_codice (porte posate entrate
+nel registro); vedi "Dopo sql/348")
 (clienti_periodicita: dopo sql/118, F16.40, DA ESEGUIRE, anche tipo_contratto, valore_annuo e
 documento_firmato_path; RPC fascia_cliente; vedi "Dopo sql/118")
 prezzi_contratto (dopo sql/119, F16.41, DA ESEGUIRE: prezzi bloccati del contratto, una riga per voce
@@ -6238,6 +6242,73 @@ titolare e il tipo è pos | dichiarazione_posa (cambiarlo = stravolgere sql/164)
 ingegnere, tecnico, capo tecnico e rappresentante da console; con e senza sql/347). Guide info-seg-65, info-ing-50,
 info-tit-142. ROLLBACK: 347-...-ROLLBACK.sql (editor: drop della tabella, delle funzioni e della regola dello
 Storage; si perde chi ha caricato e approvato, i file restano in Chiusura; anteprima nel file).
+
+Dopo sql/348 (F21.4 fascicolo della sede e registro presidi; la scheda della task riservava sql/185, numero cambiato
+da Erika: la numerazione F è arrivata a 347; decisione E1 di Toli, regola di Erika: nessun blocco, solo avviso giallo
+e conferma; DA ESEGUIRE: preparato e provato il 17/12 su una copia del database locale (348-...-PROVA.sql come
+supabase_admin: «PROVA sql/348 OK», 56 ok; ROLLBACK con lo schema identico a prima, pg_dump -s confrontato;
+riesecuzione provata; matrice dei permessi TUTTO OK sulla copia, matrice invariata); in produzione dopo il backup
+(sql/BACKUP.md), l'ANTEPRIMA (gia_eseguito false, prerequisiti true) e "CONFERMATO DA TOLI: sql/348"; il file ha un
+trigger «before ... delete» e una regola «for delete» dello Storage (non cancella niente): se il server MCP lo
+rifiuta lo esegue Erika dall'editor SQL; CONTROLLO in fondo (atteso colonne 8, indici 3, trigger 1, funzioni 7,
+interne_chiuse true, anon false, storage 2, attivo true, pubblicati 0); richiede 07, 13, 26, 29, 65, 171, 174,
+nome_utente_corrente() e utente_effettivo() (si ferma da solo). NESSUNA TABELLA NUOVA: matrice invariata, nessun
+-REGISTRO-CANCELLAZIONI.
+COLONNE NUOVE documenti_cliente.sede_id (FK sedi_cliente, on delete set null), commessa_id (FK commesse, on delete
+set null), commessa_documento_id (FK commesse_documenti, on delete set null, indice unico: un file della cartella
+Chiusura = una sola riga), pubblicato_il, pubblicato_da (SENZA FK: una seconda relazione verso utenti renderebbe
+ambigua la lettura «utenti(nome,cognome)» di js/15), pubblicato_da_nome; vincolo documenti_cliente_pubblicato_check.
+impianti.commessa_id (FK commesse, on delete set null), impianti.posizione_codice (P-xx o P-xx/N). Tutte facoltative:
+portale (sql/13) e sito di oggi invariati.
+TRIGGER trg_documenti_cliente_pubblicati (BEFORE INSERT OR UPDATE OR DELETE, funzione SECURITY INVOKER
+documenti_cliente_pubblicati_guardia): per gli utenti del sito (current_user authenticated o anon) 42501 se si
+cancella o si modifica un documento pubblicato (TUTTI i ruoli, titolare compreso: si toglie solo dall'editor SQL) e
+se si scrivono a mano le colonne della pubblicazione; funzioni security definer, cascate ed editor passano. I
+documenti NON pubblicati restano come oggi (policy documenti_cliente_eliminazione di titolare e segreteria NON
+toccata). REGOLE NUOVE dello Storage (restrittive, su storage.objects, create solo se esiste: il locale non lo ha,
+in produzione vanno provate): documenti_clienti_pubblicati_non_eliminabili (delete) e
+documenti_clienti_pubblicati_non_modificabili (update): nel bucket documenti-clienti negate sui file dei documenti
+pubblicati (documento_cliente_pubblicato(name), grant ad authenticated per le regole).
+RPC (security definer, search_path vuoto, verifica_ruolo('titolare', 'segreteria'): gli altri ruoli 42501 anche da
+console, «Entra come» compreso; anon nessun permesso): fascicolo_sede_attivo(); fascicolo_sede_commessa(commessa)
+(commessa con cliente e sede, si_pubblica = commessa chiusa con cliente, saldo incassato | da_incassare |
+senza_fattura_finale (fatture origine 'finale' della commessa: SOLO per l'avviso del sito, decisione E1), file della
+cartella chiusura con percorso_fascicolo e «pubblicato» (id, il, da_nome), conteggi delle porte, ultimo avviso del
+contratto); pubblica_documento_finale(commessa, documento) (commessa chiusa e file della sua cartella Chiusura,
+22023 altrimenti; con storage.objects il file deve essere già copiato in documenti-clienti, P0002 «riprova»;
+inserisce documenti_cliente visibile_cliente true, tipo Certificato (Verbale se il nome comincia per «verbale»),
+nota «Documento finale · commessa X · sede Y», cliente, sede, commessa, chi e quando; un secondo clic restituisce
+gia_pubblicato true); registra_porte_posate_presidi(commessa) (commessa chiusa: porte posate in impianti della sede
+come 'porta_rei', modello = classe REI del rilievo, matricola = matricola/lotto della riga d'ordine con la posizione
+(un lotto per più porte: LOTTO/1, LOTTO/2), altrimenti «<codice> P-xx» con nota «Matricola da completare», data di
+installazione = ultimo punto della checklist (o fine lavori, o oggi), periodicità 6 mesi e prossimo controllo, nota
+«Posata da TOLI FIRE con la commessa X, posizione P-xx»; niente doppioni: commessa + posizione già registrata (anche
+se poi tolta dal registro) o stessa matricola nella stessa sede; avviso 'contratto_porte_posate' «Proponi il
+contratto di manutenzione: N porte tagliafuoco posate …» con crea_avviso, rif_tabella clienti, al rappresentante del
+preventivo, poi del cliente, altrimenti al titolare; restituisce aggiunte, gia_nel_registro, doppioni, non_posate).
+Interne: fascicolo_percorso_documento (<cliente>/fascicolo/<commessa>/<documento>_<nome senza caratteri speciali>) e
+porte_posate_commessa (posizioni porte_rei del rilievo non tolte, una riga per porta fino a 50 per posizione; posata
+= checklist di posa completa (posa_dati di sql/174), oppure checklist mai usata nella commessa).
+SITO js/171-fascicolo-sede.js (dopo js/170; js/26 lo chiama dopo la dichiarazione, div #cmd-fascicolo): a commessa
+chiusa, per titolare e segreteria, riquadro «📤 Fascicolo della sede del cliente» (file della cartella Chiusura con la
+spunta; le dichiarazioni dei subappaltatori, F21.3, senza spunta: documento interno; avviso giallo se il saldo non è
+incassato; porte posate, nel registro, non posate, doppioni, matricole da completare; avviso del contratto) e
+«📤 Pubblica nel fascicolo del cliente»: conferma «Pubblicare lo stesso?» senza saldo (nessun blocco), conferma
+«non si potrà più cancellare», poi per ogni file download da commesse-documenti e upload in documenti-clienti
+(file già presente = va bene), pubblica_documento_finale, poi registra_porte_posate_presidi. js/15: documenti del
+cliente con «🔒 Inviato al cliente il …» e senza 🗑️ se pubblicati; eliminaDocumentoCliente cancella prima la riga e
+poi il file (se il database rifiuta il file resta). js/07: scheda del presidio con «Posata con la commessa»
+(posizione). Cosa tocca a me del rappresentante: «Proponi il contratto di manutenzione» (fonte
+'contratto-porte-posate': avvisi aperti del tipo, apre la finestra 🔔). Senza sql/348: nulla di nuovo (solo il 404
+di rpc/fascicolo_sede_attivo). Test test/fascicolo-sede.spec.js (segreteria, portale, rappresentante; tecnico, capo
+tecnico, rappresentante e Acquisti da console; con e senza sql/348). Guide info-seg-66, info-rap-64, info-tit-143.
+NON FATTO (da decidere con Toli/Erika): giro di controllo e firma (F21.5); copia nel fascicolo di POS, certificati
+per posizione e documenti di sicurezza (solo la cartella Chiusura, vincolo della task); caricamento dell'archivio
+storico con la sede dalla scheda cliente (le colonne ci sono, il modulo di caricamento non chiede la sede);
+«uscita_emergenza» per le porte con maniglione antipanico (oggi tutte porta_rei); avviso in Cosa tocca a me della
+segreteria per le commesse chiuse non ancora pubblicate.
+ROLLBACK: 348-...-ROLLBACK.sql (editor: drop; i documenti pubblicati restano ma tornano cancellabili e perdono sede,
+commessa e data di invio; le porte restano nel registro senza commessa; anteprima nel file).
 
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
