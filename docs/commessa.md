@@ -991,6 +991,27 @@ accanto alla firma. Per la SCIA ai VV.F. la modulistica ufficiale (DICH.PROD,
 PIN 2.3) NON si riproduce: lo dicono il PDF e le guide. Guide info-tit-141,
 info-seg-64, info-ing-49. Test test/dichiarazioni-pdf.spec.js.
 
+Dichiarazione del subappaltatore (F21.3, js/170 con js/00; sql/347 DA ESEGUIRE; vedi
+docs/database.md "Dopo sql/347"). Decisione E1 di Toli e regola di Erika: SAL o saldo al
+subappaltatore con la dichiarazione caricata e controllata, ma solo come AVVISO, mai un
+blocco. Giro: 1. segreteria (o titolare) nel riquadro degli ordini ai subappaltatori della
+commessa, sezione «📝 Dichiarazioni dei subappaltatori» (una riga per subappaltatore con
+ordini non annullati): «📄 Modello da mandare» (PDF con intestazione del subappaltatore,
+commessa, cliente, luogo, lavori degli ordini, materiali di TOLI, dichiarazione di corretta
+esecuzione e posa, periodo e differenze da scrivere a mano, firma del legale rappresentante)
+e «✉️ Scrivi al subappaltatore» (mail da allegare a mano); 2. il subappaltatore firma e
+rimanda; «📤 Carica la firmata» = file nella cartella Chiusura, «⏳ da controllare
+dall'ingegnere»; 3. ingegnere in «📜 Certificati» (o titolare dalla commessa): «✓
+Controllata» (nome e data) o «↩️ Da rifare» con il motivo (la segreteria ricarica). Serve
+quando la commessa è in fine lavori o chiusa, o un ordine è saldato: allora riga gialla
+«Dichiarazione del subappaltatore mancante» nella commessa e in Cosa tocca a me della
+segreteria. Saldo = SAL del 100% registrato da Acquisti o dal titolare: senza dichiarazione
+controllata avviso giallo e conferma «Pagare lo stesso?». La Cassa (fatture_fornitori,
+CA.7) non si tocca. Il giro completo controllo → firma dei documenti finali è F21.5.
+TESTI DA VERIFICARE (consulente o Toli): TESTI_DICH_SUBAPPALTATORE in testa a js/170
+(dichiara, materiali, differenze, limiti, restituzione con la frase sul saldo). Guide
+info-seg-65, info-ing-50, info-tit-142. Test test/dichiarazione-subappaltatore.spec.js.
+
 Fattura finale e chiusura della commessa (F9.2, js/38-fattura-finale-
 commessa.js; sql/39-fattura-finale-chiusura eseguito il 28/10, richiede 25, 26,
 28 e 29, tutti in produzione; 38 facoltativo, letto con to_regclass +

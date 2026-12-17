@@ -1555,6 +1555,7 @@
 
   <!-- F21.2: dichiarazioni di fine lavori dell'ingegnere (js/37, con sql/346) -->
   <div id="ing-dichiarazioni"></div>
+  <div id="ing-dich-sub"></div>
 
   <div id="certificati-ingegnere-lista">
     <div class="load">Caricamento certificati...</div>
@@ -8957,6 +8958,21 @@
       </div>
       <div class="al2 w">Da verificare con il consulente: testi della DiCo e note (sono nel modello «dico_37_08»). Per la SCIA ai Vigili del Fuoco serve comunque la modulistica ufficiale (es. DICH.PROD, PIN 2.3): il PDF lo ricorda. Scrivi una volta l'iscrizione al registro delle imprese, altrimenti nella DiCo resta «manca».</div>
 
+      <h4 id="info-tit-142">142. 📝 Dichiarazione del subappaltatore e saldo</h4>
+      <p>
+        Quando serve: prima del saldo a un subappaltatore. Nella commessa, in fondo a <b>🤝 Ordini ai subappaltatori</b>, la sezione <b>📝 Dichiarazioni dei subappaltatori</b> dice per ognuno se la dichiarazione manca, è caricata o è controllata.
+      </p>
+      <ul>
+        <li>La segreteria manda il modello (<b>📄 Modello da mandare</b>) e carica la firmata (<b>📤 Carica la firmata</b>); puoi farlo anche tu.</li>
+        <li>La controlla l'ingegnere; dalla commessa puoi farlo anche tu con <b>✓ Controllata</b> o <b>↩️ Da rifare</b> (nome e data restano registrati).</li>
+        <li>Al SAL del 100% (il saldo) senza dichiarazione controllata compare un avviso giallo e la domanda «Pagare lo stesso?»: rispondi Annulla per aspettare.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Acquisti registra il SAL al 100% dei sigillatori: compare «Dichiarazione del subappaltatore mancante… Pagare lo stesso?». Se non c'è un accordo diverso, si annulla e si aspetta la dichiarazione.
+      </div>
+      <div class="al2 w">Nessun blocco, solo avviso: la decisione resta a chi paga. Da verificare con il consulente: i testi del modello (anche la frase sul saldo).</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -9886,6 +9902,22 @@
         Commessa con 10 porte: la riga P-07 dice «manca: matricola o lotto». Chiedi ad Acquisti di registrare il lotto all'arrivo, riapri la dichiarazione e la riga è a posto; poi <b>💾 Genera e salva in Chiusura</b>.
       </div>
       <div class="al2 w">Per la SCIA ai Vigili del Fuoco serve comunque la modulistica ufficiale (es. DICH.PROD, PIN 2.3): queste dichiarazioni la accompagnano. I testi della DiCo sono ancora da verificare con il consulente.</div>
+
+      <h4 id="info-seg-65">65. 📝 Dichiarazione del subappaltatore</h4>
+      <p>
+        Quando serve: un subappaltatore ha lavorato nella commessa (ha un ordine) e la commessa è in fine lavori, oppure il suo ordine è stato saldato. Nella commessa, in fondo al riquadro <b>🤝 Ordini ai subappaltatori</b>, trovi <b>📝 Dichiarazioni dei subappaltatori</b>: una riga per subappaltatore. Ti avvisa anche <b>Cosa tocca a me</b> con «Dichiarazione del subappaltatore mancante».
+      </p>
+      <ul>
+        <li><b>📄 Modello da mandare</b>: scarica il PDF già compilato con i dati del subappaltatore, la commessa, il cliente e i lavori dei suoi ordini.</li>
+        <li><b>✉️ Scrivi al subappaltatore</b>: apre una mail al suo indirizzo con il testo pronto; allega tu il PDF scaricato.</li>
+        <li>Quando torna firmata (PDF con timbro e firma, oppure .p7m della firma digitale): <b>📤 Carica la firmata</b>. Il file va nella cartella Chiusura e la riga dice «⏳ da controllare dall'ingegnere».</li>
+        <li>Se l'ingegnere la rimanda (<b>↩️ Da rifare</b> con il motivo), chiedi al subappaltatore il file corretto e caricalo di nuovo.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Commessa in fine lavori, posatori in subappalto: <b>📄 Modello da mandare</b>, <b>✉️ Scrivi al subappaltatore</b> e alleghi il PDF. Due giorni dopo torna firmato: <b>📤 Carica la firmata</b>. Il giorno dopo la riga dice «✅ Controllata da … il …».
+      </div>
+      <div class="al2 w">Il saldo al subappaltatore senza la dichiarazione controllata non è bloccato: chi lo registra vede un avviso giallo e deve confermare «Pagare lo stesso?». Meglio raccoglierla prima. I testi del modello sono ancora da verificare con il consulente.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -11118,6 +11150,22 @@
         Commessa 2026-020 con la rilevazione incendi: <b>⚡ DiCo</b>, scegli l'uso dell'edificio, controlli norma (UNI 9795), progetto e schema trovati, scrivi chi ha redatto il progetto e scarichi il PDF da firmare.
       </div>
       <div class="al2 w">Il riquadro compare dopo l'aggiornamento del database. Per la SCIA ai Vigili del Fuoco serve comunque la modulistica ufficiale (es. DICH.PROD, PIN 2.3).</div>
+
+      <h4 id="info-ing-50">50. 📝 Dichiarazioni dei subappaltatori da controllare</h4>
+      <p>
+        Quando serve: la segreteria ha caricato la dichiarazione firmata da un subappaltatore (corretta esecuzione e posa dei suoi lavori). Te lo dice <b>Cosa tocca a me</b>; in <b>📜 Certificati</b> c'è il riquadro <b>📝 Dichiarazioni dei subappaltatori da controllare</b>.
+      </p>
+      <ul>
+        <li><b>📄 Apri</b>: guarda il file firmato.</li>
+        <li>Controlla firma e timbro del legale rappresentante, i lavori elencati, le differenze scritte.</li>
+        <li><b>✓ Controllata</b>: si registrano il tuo nome e la data (puoi aggiungere una nota).</li>
+        <li><b>↩️ Da rifare</b>: scrivi cosa va corretto; la segreteria chiede il file nuovo al subappaltatore e te lo ricarica.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        La dichiarazione dei posatori è firmata ma senza timbro: <b>↩️ Da rifare</b> «Manca il timbro dell'impresa». Quando torna giusta: <b>✓ Controllata</b>.
+      </div>
+      <div class="al2 i">Il saldo al subappaltatore senza la tua spunta non è bloccato: chi lo registra vede un avviso e conferma. La firma digitale dei documenti finali arriva più avanti.</div>
 
 <h4>Checklist veloce prima di chiudere la giornata</h4>
 
@@ -15508,6 +15556,7 @@
 <script defer src="js/167-elimina-commessa.js?v=202612161747"></script>
 <script defer src="js/168-varianti-preventivo.js?v=202612161747"></script>
 <script defer src="js/169-firmatari-abilitati.js?v=202612161747"></script>
+<script defer src="js/170-dichiarazione-subappaltatore.js?v=202612161747"></script>
 <script defer src="js/19-init.js?v=202612161747"></script>
 
 

@@ -239,20 +239,23 @@ function registraModelloPdf(codice, definizione) {
 
 // Fascia verde con nome, indirizzo e P.IVA (come l'ordine di js/27 e le
 // schede di js/71) e la dicitura a destra. Restituisce la y da cui scrivere.
+// F21.3: opz.azienda = { nome, indirizzo, fiscale } per un'altra intestazione
+// (dichiarazione del subappaltatore); senza, sempre TOLI FIRE come prima.
 function intestazionePdfToli(doc, opz) {
   opz = opz || {};
+  const azienda = opz.azienda || TOLI_PDF_AZIENDA;
   const larghezza = doc.internal.pageSize.getWidth();
   const margine = opz.margine || 16;
   doc.setFillColor(8, 80, 65);
   doc.rect(0, 0, larghezza, 34, 'F');
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(20);
+  doc.setFontSize(String(azienda.nome || '').length > 26 ? 14 : 20);
   doc.setTextColor(255, 255, 255);
-  doc.text(TOLI_PDF_AZIENDA.nome, margine, 16);
+  doc.text(doc.splitTextToSize(String(azienda.nome || ''), larghezza - margine * 2 - 60)[0] || '', margine, 16);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
-  doc.text(TOLI_PDF_AZIENDA.indirizzo, margine, 23);
-  doc.text(TOLI_PDF_AZIENDA.fiscale, margine, 28);
+  if (azienda.indirizzo) doc.text(String(azienda.indirizzo), margine, 23);
+  if (azienda.fiscale) doc.text(String(azienda.fiscale), margine, 28);
   if (opz.dicitura) {
     doc.setFontSize(10);
     doc.text(String(opz.dicitura), larghezza - margine, 16, { align: 'right' });
@@ -394,7 +397,8 @@ function disegnaPdfDaModello(modello, dati) {
   const larghezzaTesto = larghezza - margine * 2;
   const fondo = altezza - 20;
   dati = dati || {};
-  let y = intestazionePdfToli(doc, { margine: margine, dicitura: modello.nome, revisione: modello.revisione ? ((modello.definizione && modello.definizione.etichettaRevisione) || 'Rev. ') + modello.revisione : '' });
+  // F21.3: dati.intestazione (facoltativa) = intestazione di un'altra impresa
+  let y = intestazionePdfToli(doc, { margine: margine, azienda: dati.intestazione || null, dicitura: modello.nome, revisione: modello.revisione ? ((modello.definizione && modello.definizione.etichettaRevisione) || 'Rev. ') + modello.revisione : '' });
 
   function spazio(serve) {
     if (y + serve > fondo) { doc.addPage(); y = 20; }

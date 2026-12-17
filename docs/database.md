@@ -89,6 +89,10 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
   in visura: persona, tipo_documento dichiarazione_posa | dichiarazione_conformita | pos, abilitazione, scadenza,
   principale o alternativo (D13); lettura titolare, segreteria, capo tecnico; scrittura solo dalle RPC del titolare;
   vedi "Dopo sql/345")
+- dichiarazioni_subappaltatore (dopo sql/347, F21.3, DA ESEGUIRE: dichiarazione di corretta esecuzione e posa del
+  subappaltatore, una per commessa e subappaltatore con un ordine: file firmato nella cartella Chiusura (documento_id),
+  stato caricata | approvata | da_rifare con chi e quando; lettura titolare, segreteria, ingegnere; scrittura solo
+  dalle RPC; vedi "Dopo sql/347")
 - progetti_tecnici, progetti_tecnici_allegati, progetti_tecnici_fornitori,
   progetti_tecnici_schede, progetti_tecnici_storico
 - fornitori, fornitore_tipologie, preventivi_fornitori (offerte/richieste
@@ -6180,6 +6184,60 @@ mano» richiede ANCHE sql/345 (firmatari abilitati): senza 345 il responsabile t
 corretta posa resta «Nome e cognome» da scrivere a mano (il test lo scrive come NOTA). Guide info-tit-141,
 info-seg-64, info-ing-49. ROLLBACK:
 346-...-ROLLBACK.sql (editor: drop delle 3 funzioni, modello della DiCo non attivo; nessun dato perso).
+
+Dopo sql/347 (F21.3 dichiarazione del subappaltatore; la scheda della task riservava sql/184, numero cambiato da
+Erika: la numerazione F è arrivata a 346; decisione E1 di Toli, regola di Erika: nessun blocco, solo avviso giallo e
+conferma; DA ESEGUIRE: preparato e provato il 16/12 su una copia del database locale (347-...-PROVA.sql come
+supabase_admin: «PROVA sql/347 OK», 61 ok, due volte di fila; ROLLBACK con lo schema identico a prima, pg_dump -s
+confrontato; riesecuzione provata; matrice dei permessi TUTTO OK sulla copia); in produzione dopo il backup
+(sql/BACKUP.md), l'ANTEPRIMA (gia_eseguito false, prerequisiti true) e "CONFERMATO DA TOLI: sql/347"; il file NON ha
+drop né cancellazioni (va bene il server MCP); poi 347-...-REGISTRO-CANCELLAZIONI dall'editor; CONTROLLO in fondo
+(atteso rls true, policy 1, funzioni 8, registro 1, cancellazioni_registrate 1, anon false, scrittura_diretta false,
+interna_chiusa true, storage 1, attivo true, righe 0); richiede 07, 29, 67, 149, nome_utente_corrente() e
+utente_effettivo() (si ferma da solo).
+TABELLA NUOVA dichiarazioni_subappaltatore: id, commessa_id (FK commesse, on delete cascade), subappaltatore_id (FK
+subappaltatori, on delete restrict), subappaltatore_nome (copiato dall'ordine), documento_id (FK commesse_documenti
+della cartella chiusura, on delete set null: documento tolto = «mancante»), stato caricata | approvata | da_rifare,
+caricata_da/_nome/_il, approvata_da/_nome/_il, nota_approvazione, da_rifare_motivo/_da_nome/_il, creato_il,
+aggiornato_il; una per commessa e subappaltatore (unique). RLS: dichiarazioni_subappaltatore_lettura (select:
+ruolo_corrente() titolare, segreteria, ingegnere; informatico = titolare); nessun grant di insert, update, delete ad
+authenticated. Registro delle azioni: trg_registro_azioni (escluso aggiornato_il), cancellazioni nel
+-REGISTRO-CANCELLAZIONI. Matrice: 10 righe. RPC (security definer, search_path vuoto, verifica_ruolo: gli altri ruoli
+42501 anche da console; anon nessun permesso): dichiarazioni_subappaltatore_attiva(),
+dichiarazioni_subappaltatore_commessa(commessa) (titolare, segreteria, ingegnere e Acquisti = commerciale, che la
+legge per l'avviso del saldo, senza il percorso del file: per subappaltatore con ordini non annullati, ordini con %
+del SAL, serve = commessa in fine_lavori o chiusa oppure un ordine chiuso, stato mancante | caricata | approvata |
+da_rifare con chi e quando), dichiarazioni_subappaltatore_da_fare() (titolare, segreteria, ingegnere: quelle che
+servono e non sono approvate, con codice, titolo e cliente della commessa: l'ingegnere non legge le commesse),
+registra_dichiarazione_subappaltatore(commessa, subappaltatore, documento) (titolare, segreteria: file della cartella
+chiusura della stessa commessa, subappaltatore con un ordine, 22023 altrimenti; un file nuovo sostituisce il
+precedente e torna «caricata», approvazione tolta), approva_dichiarazione_subappaltatore(id, nota) (titolare,
+ingegnere: solo «caricata» con il file, 22023 altrimenti), dichiarazione_subappaltatore_da_rifare(id, motivo)
+(titolare, ingegnere: motivo di almeno 3 caratteri). Interne: dichiarazioni_subappaltatore_righe (nessun permesso al
+sito) e file_dichiarazione_subappaltatore(percorso) (vero/falso, per la regola dello Storage). REGOLA NUOVA dello
+Storage dichiarazioni_subappaltatore_lettura_ingegnere (select su storage.objects, bucket commesse-documenti, ruolo
+ingegnere, solo i file collegati a una dichiarazione: creata solo se storage.objects esiste, il locale non lo ha:
+in produzione va provata aprendo un file da ingegnere). NESSUN BLOCCO: registra_sal_subappalto (sql/149) NON cambia;
+fatture_fornitori e la Cassa (sql/306, CA.7) NON si toccano. Sito js/170-dichiarazione-subappaltatore.js (dopo
+js/169; avvolge caricaOrdiniSubappaltoCommessa, apriSalSubappalto, anteprimaSalSubappalto, salvaSalSubappalto di js/111
+(già avvolte da js/129) e loadCertificatiIngegnere; js/00: intestazionePdfToli accetta opz.azienda e il motore usa
+dati.intestazione, senza resta TOLI FIRE come prima): riquadro «📝 Dichiarazioni dei subappaltatori» in fondo al
+riquadro degli ordini ai subappaltatori della commessa (titolare, segreteria; Acquisti NON lo vede: lavora come oggi)
+con «📄 Modello da mandare» (motore dei PDF, modello 'dichiarazione_subappaltatore', intestazione del subappaltatore,
+testi TESTI_DICH_SUBAPPALTATORE DA VERIFICARE, nessuna riga in modelli_pdf), «✉️ Scrivi al subappaltatore» (mailto),
+«📤 Carica la firmata» (PDF o .p7m in <commessa>/chiusura/, registra_documento_commessa, poi
+registra_dichiarazione_subappaltatore), riga gialla «Dichiarazione del subappaltatore mancante»; ingegnere: riquadro
+#ing-dich-sub «📝 Dichiarazioni dei subappaltatori da controllare» in «📜 Certificati» con «📄 Apri», «✓ Controllata»,
+«↩️ Da rifare»; il titolare controlla dalla commessa. SALDO = SAL del 100% (js/111): senza dichiarazione approvata
+avviso giallo #msal-dich-sub e conferma «… Pagare lo stesso?» (no = SAL non registrato). Cosa tocca a me: segreteria
+'dichiarazioni-subappaltatore' («Dichiarazione del subappaltatore mancante», mancanti e da rifare, finestra
+m-dich-sub con «📁 Apri la commessa»), ingegnere 'dichiarazioni-subappaltatore-controllo'. Il link di caricamento di
+F20.14 NON si usa (solo foto per posizione). Approvazione di F19.13 (documenti_firme) NON usata: approva solo il
+titolare e il tipo è pos | dichiarazione_posa (cambiarlo = stravolgere sql/164). Senza sql/347: nulla di nuovo (solo il
+404 di rpc/dichiarazioni_subappaltatore_attiva). Test test/dichiarazione-subappaltatore.spec.js (Acquisti, segreteria,
+ingegnere, tecnico, capo tecnico e rappresentante da console; con e senza sql/347). Guide info-seg-65, info-ing-50,
+info-tit-142. ROLLBACK: 347-...-ROLLBACK.sql (editor: drop della tabella, delle funzioni e della regola dello
+Storage; si perde chi ha caricato e approvato, i file restano in Chiusura; anteprima nel file).
 
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
