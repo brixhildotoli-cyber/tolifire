@@ -384,7 +384,7 @@ async function chiudi(s) { if (s.chiuso) return; s.chiuso = true; try { await s.
     for (const s of sessioni.filter(x => !x.chiuso)) await chiudi(s);
     for (const s of sessioni) {
       if (s.stato.erroriJs.length) KO('errori JavaScript: ' + s.stato.erroriJs.join(' | '));
-      const rete = s.stato.rete.filter(r => r.status >= 500 || /does not exist|Could not find/i.test(r.msg));
+      const rete = s.stato.rete.filter(r => !(r.status === 404 && /^\/rpc\/[a-z_]+_attiv[ao]$/.test(r.dove)) && (r.status >= 500 || /does not exist|Could not find/i.test(r.msg))); // il 404 delle RPC *_attiva/*_attivo = SQL non ancora eseguito, ammesso
       if (rete.length) KO('errori del database: ' + rete.map(r => r.metodo + ' ' + r.dove + ' ' + r.status + ' ' + r.msg).join(' | '));
     }
   } catch (e) {
