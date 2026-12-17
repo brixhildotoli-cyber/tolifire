@@ -117,6 +117,7 @@ function htmlFascicoloSede(d) {
       ': i documenti finali si consegnano dopo il saldo, salvo accordo diverso deciso dal titolare.</div>' : '') +
     (documenti.length ? '<div style="margin-top:6px">' + righe.join('') + '</div>'
       : '<div style="font-size:12px;color:var(--a);margin-top:8px">⚠️ Nessun documento nella cartella Chiusura: carica prima la dichiarazione e gli allegati.</div>') +
+    (!c.sede_id && d.porte && Number(d.porte.totale) ? '<div class="al2 w" style="font-size:12px;margin:8px 0 0">⚠️ Commessa senza sede: le porte vanno nel registro del cliente senza sede.</div>' : '') +
     htmlPorteFascicolo(d.porte, d.avviso_contratto, c.codice) +
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' +
       (daPubblicare.length || porteDaFare

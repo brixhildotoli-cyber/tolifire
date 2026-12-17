@@ -6251,7 +6251,7 @@ riesecuzione provata; matrice dei permessi TUTTO OK sulla copia, matrice invaria
 (sql/BACKUP.md), l'ANTEPRIMA (gia_eseguito false, prerequisiti true) e "CONFERMATO DA TOLI: sql/348"; il file ha un
 trigger «before ... delete» e una regola «for delete» dello Storage (non cancella niente): se il server MCP lo
 rifiuta lo esegue Erika dall'editor SQL; CONTROLLO in fondo (atteso colonne 8, indici 3, trigger 1, funzioni 7,
-interne_chiuse true, anon false, storage 2, attivo true, pubblicati 0); richiede 07, 13, 26, 29, 65, 171, 174,
+interne_chiuse true, anon false, storage 2, attivo true, pubblicati 0; funzioni 8 dopo le correzioni del controllo); richiede 07, 13, 26, 29, 65, 171, 174,
 nome_utente_corrente() e utente_effettivo() (si ferma da solo). NESSUNA TABELLA NUOVA: matrice invariata, nessun
 -REGISTRO-CANCELLAZIONI.
 COLONNE NUOVE documenti_cliente.sede_id (FK sedi_cliente, on delete set null), commessa_id (FK commesse, on delete
@@ -6307,6 +6307,17 @@ per posizione e documenti di sicurezza (solo la cartella Chiusura, vincolo della
 storico con la sede dalla scheda cliente (le colonne ci sono, il modulo di caricamento non chiede la sede);
 «uscita_emergenza» per le porte con maniglione antipanico (oggi tutte porta_rei); avviso in Cosa tocca a me della
 segreteria per le commesse chiuse non ancora pubblicate.
+CORREZIONI DEL CONTROLLO (17/12): saldo solo dalle fatture finali vere (tipo_documento 'fattura', stato 'emessa',
+come js/44: niente bozze, annullate, note di credito); matricola solo dalle righe d'ordine DELLA PORTA (funzione
+interna riga_ordine_porta: descrizione con porta/portone/serranda senza maniglione, chiudiporta, serratura, kit e
+altri accessori; voce del preventivo di materiale se collegata), così il lotto di un maniglione non diventa la
+matricola; avviso 'contratto_porte_posate' UNO per cliente con tutte le commesse (porte create dall'ultimo avviso
+chiuso) e il totale delle porte; nel riquadro riga gialla «Commessa senza sede: le porte vanno nel registro del
+cliente senza sede»; test/presidi-fotografia.spec.js ignora commessa_id e posizione_codice vuoti (fotografia uguale
+con e senza il file). CONTROLLO: funzioni 8.
+LIMITE NOTO: se il sito copia il file in documenti-clienti e poi pubblica_documento_finale lo rifiuta (commessa
+riaperta, errore), il file copiato resta nello Storage senza riga: orfano, invisibile al cliente; al clic successivo
+lo stesso percorso si riusa (file già presente = va bene). Non si toglie da solo.
 ROLLBACK: 348-...-ROLLBACK.sql (editor: drop; i documenti pubblicati restano ma tornano cancellabili e perdono sede,
 commessa e data di invio; le porte restano nel registro senza commessa; anteprima nel file).
 

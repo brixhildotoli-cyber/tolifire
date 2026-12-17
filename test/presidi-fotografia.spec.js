@@ -287,9 +287,14 @@ function pulisci() {
   psql("delete from public.sedi_cliente where cliente_id in (" + lista + ")");
   psql("delete from public.clienti where id in (" + lista + ")");
 }
-// Toglie id, orari e numeri che cambiano a ogni giro
+// Toglie id, orari e numeri che cambiano a ogni giro. F21.4 (sql/348):
+// commessa_id e posizione_codice di impianti vuoti non contano (qui e in
+// n_dati delle schede, che copiano i campi del presidio): fotografia uguale
+// con e senza il file.
 function norm(x) {
   return JSON.parse(JSON.stringify(x, (k, v) => {
+    // F21.4 (sql/348): colonne nuove di impianti, vuote = come senza il file
+    if ((k === 'commessa_id' || k === 'posizione_codice') && v == null) return undefined;
     if (/^(id|impianto_id|cliente_id|sede_id|creato_da|aggiornato_da|eliminato_da|registrato_da|eseguito_da|tecnico_id|sostituito_da|odl_id|origine_id|token|chiave_import)$/.test(k)) return v == null ? v : '<id>';
     if (/(_il|_at)$/.test(k) && v) return '<ora>';
     if (typeof v === 'string') return v.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, '<id>').replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[.\d]*(Z|[+-]\d{2}:?\d{2})?/g, '<ora>').replace(/\s+/g, ' ').trim();
@@ -299,7 +304,7 @@ function norm(x) {
 function righeDb() {
   const cli = q(psql("select id from public.clienti where ragione_sociale = " + q(CLIENTE)));
   const imp = psql("select coalesce(json_agg(to_jsonb(i) order by i.tipo, i.matricola, i.numero_progressivo), '[]') from public.impianti i where i.cliente_id = " + cli);
-  const sp = psql("select coalesce(json_agg(to_jsonb(s) - 'dati' || jsonb_build_object('matricola', i.matricola, 'n_dati', (select count(*) from jsonb_object_keys(coalesce(s.dati, '{}'::jsonb)))) order by i.matricola, s.anno, s.mese), '[]') from public.schede_presidi s join public.impianti i on i.id = s.impianto_id where i.cliente_id = " + cli);
+  const sp = psql("select coalesce(json_agg(to_jsonb(s) - 'dati' || jsonb_build_object('matricola', i.matricola, 'n_dati', (select count(*) from jsonb_object_keys(coalesce(s.dati, '{}'::jsonb)) k where not (k in ('commessa_id', 'posizione_codice') and jsonb_typeof(s.dati -> k) = 'null'))) order by i.matricola, s.anno, s.mese), '[]') from public.schede_presidi s join public.impianti i on i.id = s.impianto_id where i.cliente_id = " + cli);
   const sm = psql("select coalesce(json_agg(to_jsonb(s) || jsonb_build_object('matricola', i.matricola) order by i.matricola, s.data_intervento), '[]') from public.schede_manichette s join public.impianti i on i.id = s.impianto_id where i.cliente_id = " + cli);
   return norm({ impianti: JSON.parse(imp), schede_presidi: JSON.parse(sp), schede_manichette: JSON.parse(sm) });
 }
