@@ -352,8 +352,8 @@ const sha = b => crypto.createHash('sha256').update(b).digest('hex');
   const ID = { cli: uuid(), prev: uuid(), prog: uuid(), sch: uuid(), p1: uuid(), c: uuid(), d1: uuid(), fa: uuid(), ff: uuid() };
   const pulisci = () => psqlAdmin(`set session_replication_role = replica;
     delete from public.avvisi where rif_id in (${q(ID.c)}, ${q(ID.cli)});
-    ${con350 ? `delete from public.scadenze where oggetto_tipo = 'documento_finale' and oggetto_id in (select id::text from public.documenti_finali where commessa_id = ${q(ID.c)});
-    delete from public.documenti_finali_storico where commessa_id = ${q(ID.c)}; delete from public.documenti_finali where commessa_id = ${q(ID.c)};` : ''}
+    delete from public.scadenze where oggetto_tipo = 'commessa' and oggetto_id = ${q(ID.c)} and regola_codice like 'doc\\_finali\\_%';
+    ${con350 ? `delete from public.documenti_finali_storico where commessa_id = ${q(ID.c)}; delete from public.documenti_finali where commessa_id = ${q(ID.c)};` : ''}
     delete from storage.objects where name like ${q(ID.c + '/%')};
     delete from public.commesse_documenti where commessa_id = ${q(ID.c)};
     delete from public.fatture_scadenze where fattura_id in (${q(ID.fa)}, ${q(ID.ff)});

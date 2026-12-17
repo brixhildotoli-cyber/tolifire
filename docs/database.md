@@ -6397,11 +6397,14 @@ Dopo sql/350 (F21.5 documenti finali: controllo, firma e consegna dopo il saldo;
 sql/229, numero cambiato da Erika: 348 è della F21.4, 349 di un altro lavoro; decisioni E1 e T1 di Toli, regola di
 Erika del 17/12: NESSUN BLOCCO sul saldo, solo avviso giallo e conferma; DA ESEGUIRE: preparato e provato il 17/12
 su una copia del database locale con 311-329 e 340-348 (350-...-PROVA.sql come supabase_admin: «PROVA sql/350 OK»,
-76 ok, due volte di fila; ROLLBACK con lo schema identico a prima, pg_dump -s confrontato; riesecuzione provata);
+90 ok dopo le correzioni del controllo (commessa annullata, eliminata con elimina_commessa e con la sola
+cascata, rilettura del file caricato), due volte di fila; ROLLBACK con lo schema identico a prima, pg_dump -s
+confrontato; riesecuzione provata; test anche test/elimina-commessa.spec.js e smoke, con e senza sql/350);
 in produzione dopo il backup (sql/BACKUP.md), l'ANTEPRIMA (gia_eseguito false, prerequisiti true) e "CONFERMATO DA
 TOLI: sql/350"; il file NON ha drop né cancellazioni (va bene il server MCP); poi 350-...-REGISTRO-CANCELLAZIONI
-dall'editor; CONTROLLO in fondo (atteso tabelle 2, policy 2, colonne 5, trigger 2, registro 2,
-cancellazioni_registrate 2, funzioni 16, interne_chiuse true, anon false, storage 2, attiva true, righe 0);
+dall'editor; CONTROLLO in fondo (atteso tabelle 2, policy 2, colonne 5, trigger 4, registro 2,
+cancellazioni_registrate 2, funzioni 19, interne_chiuse true, anon false, storage 2, attiva true, righe 0; nel
+file, sopra il CONTROLLO, come provare in produzione il caricamento del firmato con lo Storage vero);
 richiede 07, 26, 28, 29, 46, 64 (regole doc_finali_*), 65, 67, 348, nome_utente_corrente() e utente_effettivo() (si
 ferma da solo); 345 facoltativo (firmatario abilitato). Matrice: 20 righe.
 TABELLE NUOVE documenti_finali (commessa on delete cascade, tipo, stato, stato_dal, documento_id e
@@ -6445,13 +6448,21 @@ inviato_senza_saldo); imposta_accordo_consegna(commessa, attivo, nota) (SOLO tit
 Interne (nessun permesso ai ruoli del sito): saldo_documenti_finali(commessa) (fatture tipo fattura emesse non
 eliminate della commessa, anticipo, finale e integrative; pagato = c'è una finale e sono tutte 'pagata'; residuo
 dalle rate fatture_scadenze; stato incassato | da_incassare | senza_fattura_finale; accordo), documento_finale_passa
-(stato, storico, scadenze del motore: apri_scadenza / chiudi_scadenza delle regole doc_finali_controllo, _firma,
-_invio, _consegna con oggetto documento_finale), documento_finale_scadenza (entro_il dalle regole
-doc_finali_*_gg), documento_finale_file_valido, documento_finale_json, documenti_finali_da_fascicolo (trigger). Per
+(stato, storico, poi documenti_finali_scadenze_commessa), documenti_finali_scadenze_commessa(commessa) (scadenze del
+motore: apri_scadenza / chiudi_scadenza delle regole doc_finali_controllo, _firma, _invio, _consegna con oggetto
+COMMESSA come scritto nelle regole di sql/64, una per passo, aperta finché almeno un documento della commessa è in
+quel passo; così gli avvisi del motore aprono la commessa, js/58 non toccato; commessa annullata o eliminata:
+tutte chiuse «Commessa annullata» / «Commessa eliminata»), documento_finale_scadenza (entro_il dalle regole
+doc_finali_*_gg), documento_finale_file_valido, documento_finale_json, documenti_finali_da_fascicolo (trigger),
+documenti_finali_commessa_stato (trigger trg_commesse_documenti_finali_scadenze, after update of stato su commesse
+quando entra o esce da annullata) e documenti_finali_scadenze_tolte (trigger trg_documenti_finali_scadenze_tolte,
+after delete su documenti_finali: la cascata di elimina_commessa di sql/343 o un delete della commessa). Commessa
+annullata: cambio di stato, firma e consegna rifiutati 23514, fuori da documenti_da_firmare e
+documenti_finali_da_fare. Lock della commessa nel cambio di stato con FOR NO KEY UPDATE. Per
 le regole dello Storage (vero o falso): documento_finale_file_ingegnere(nome), documento_finale_firma_caricabile(nome).
 REGOLE NUOVE dello Storage (create solo se c'è storage.objects: il locale non lo ha, in produzione vanno provate):
 documenti_finali_lettura_ingegnere (select: l'ingegnere apre il PDF controllato e il firmato dei documenti da firmare
-in poi) e documenti_finali_firma_ingegnere (insert: <commessa>/chiusura/<n>_FIRMATO_… solo se la commessa ha un
+in poi, e il nome <n>_FIRMATO_… che sta caricando, se lo Storage rilegge la riga dopo l'inserimento) e documenti_finali_firma_ingegnere (insert: <commessa>/chiusura/<n>_FIRMATO_… solo se la commessa ha un
 documento da firmare). LIMITE NOTO: se firma_documento_finale rifiuta dopo il caricamento, il file dell'ingegnere
 resta nello Storage senza riga (non ha la regola per cancellarlo).
 SITO js/172-documenti-finali-stati.js (dopo js/171): avvolge disegnaDocumentiFinali di js/89 (stato come bollino e
