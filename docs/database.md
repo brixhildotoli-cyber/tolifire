@@ -848,6 +848,69 @@ Provato: SQL e rollback sul backup pre65; Edge Function in Deno con
 Supabase, Brevo e servizio push simulati; catena completa con FCM vero
 (Chrome headless: notifica mostrata ~1 s dopo l'avviso). File senza parole
 di cancellazione; il rollback contiene drop.
+Dopo sql/352 (avvisi URGENTI per gli eventi, richiesta di Erika del 17/12, lavoro [Interfaccia]; DA ESEGUIRE:
+preparato e provato il 17/12 su una copia del database locale con 311-329 (senza 313) e 340-350 con i loro
+-REGISTRO-CANCELLAZIONI: 352-...-PROVA.sql «PROVA sql/352 OK» (31 controlli, due volte di fila), ROLLBACK con lo schema identico
+(pg_dump -s), riesecuzione, smoke TUTTO OK con sql/352; in produzione dopo il backup (sql/BACKUP.md), l'ANTEPRIMA
+(richiesti true, gia_eseguito false) e "CONFERMATO DA TOLI: sql/352"; il file NON ha drop né cancellazioni (server
+MCP); CONTROLLO in fondo (atteso funzioni 7, trigger 5, interne_chiuse true, anon_chiuso true, avvisi_nuovi 0,
+decisioni_aperte_urgenti_prima 0, email_urgenti false); richiede 65, 66, 73 (si ferma da solo); nessuna tabella,
+colonna o RPC del sito, matrice invariata). PERCHÉ: con push_attivo e i telefoni iscritti non arrivava niente,
+perché nessun evento creava avvisi con urgente = true. Ora questi eventi creano UN avviso urgente (crea_avviso di
+sql/65 con p_urgente) e trg_avvisi_invio_urgente di sql/66 lo manda subito; scadenze del motore e passi della
+commessa restano NON urgenti. Evento → tabella/stato → destinatario (tipo dell'avviso):
+1) lead nuova: lead_sito nuova in da_qualificare → rappresentante assegnato o, senza, ruolo titolare (lead_nuovo,
+record lead_sito, una volta sola; si chiude da sola quando la lead è assegnata o non è più da qualificare);
+pipeline_crm nuova in primo_contatto creata da un ALTRO (titolare che assegna la lead del sito, capo dei
+rappresentanti) → rappresentante_id (lead_nuovo, record = cliente; chi crea la lead per sé niente; si chiude
+quando la trattativa esce da primo_contatto). 2) decisione: ogni avviso NUOVO con esito obbligatorio, non di
+prova, che è una decisione (avviso_e_decisione di sql/73, più penale_subappalto e trattenuta_subappalto) nasce
+urgente (trigger BEFORE INSERT trg_avvisi_urgenza_decisione; vale anche per la decisione passata al delegato;
+le decisioni già aperte restano come sono). 3) progetto all'ingegnere: progetti_tecnici entra in
+in_verifica_tecnica → ruolo ingegnere (progetto_da_verificare; sui progetti non c'è un ingegnere assegnato;
+chiuso quando esce dalla verifica). 4) preventivo da preparare: progetto in inviato_a_commerciale o
+pronto_per_preventivo da uno stato che non era già da preventivare o in_preventivazione (anche i lavori extra
+inseriti così) → ruolo commerciale (preventivo_da_preparare, chiuso quando esce da quei due stati, es. Avvia
+preventivo); da approvare: preventivi entra in in_attesa_approvazione → ruolo titolare (preventivo_da_approvare);
+da far approvare al cliente: preventivi entra in inviato_a_rappresentante → rappresentante del preventivo (se
+no del cliente; non se è lui a farlo) (preventivo_da_far_approvare); chiusi al cambio di stato o con la
+revisione (sostituito_da). 5) preventivo accettato: preventivi passa ad accettato o in_attesa_anticipo da un
+altro stato (solo UPDATE: un preventivo inserito già accettato è un import) → rappresentante (non se l'esito
+lo registra lui) e ruolo segreteria (preventivo_accettato, una volta sola; segreteria con il record della
+commessa appena nata, se no del cliente; testo "Emetti la fattura dell'anticipo" o "È nata la commessa ...";
+si chiude con ✓ Fatto). Il trigger dei preventivi si chiama trg_preventivi_zz_avvisi_urgenti per girare DOPO
+trg_preventivi_crea_commessa. Funzioni interne (nessun permesso al sito): crea_avviso_urgente_evento (persona
+non più attiva = ruolo titolare; p_una_volta = mai due volte per tipo, record e destinatario),
+chiudi_avvisi_evento (stato fatto con l'esito, come trg_commesse_avvisi_passo), trg_avvisi_urgenza_decisione,
+trg_lead_sito_avvisi_urgenti, trg_pipeline_crm_avvisi_urgenti, trg_progetti_tecnici_avvisi_urgenti,
+trg_preventivi_zz_avvisi_urgenti. NIENTE DOPPIONI: solo i passaggi di stato (update ripetuti non fanno nulla) e
+un solo avviso aperto per tipo, record e destinatario. NESSUN AVVISO PER IL PASSATO. MAI BLOCCANTI: exception →
+raise warning (provato con la creazione dell'avviso rotta: progetto e lead si salvano). Gli urgenti arrivano
+anche al titolare se in ⚙️ Impostazioni degli invii è accesa "Urgenti anche al titolare" (predefinita sì: da
+decidere con Toli se tenerla). Nel sito (funziona uguale senza sql/352): js/58 nomi e icone dei 6 tipi nuovi in
+TIPI_AVVISO e, per il titolare, "📥 Lead dal sito" sull'avviso della lead (apre Trattative > Lead dal sito). Guide
+info-tit-14 (eventi, iPhone, email), seg-18, com-15, rap-20, ing-13. ROLLBACK: 352-...-ROLLBACK.sql (editor:
+drop dei 5 trigger e delle 7 funzioni; gli avvisi ancora aperti dei 6 tipi diventano "annullato" con il motivo,
+le decisioni già urgenti restano urgenti, l'email resta come era).
+EMAIL DEGLI URGENTI (decisione di Erika del 05/11 = solo notifiche; dal 17/12 si possono accendere). La Edge
+Function avvisi-urgenti manda già l'email così com'è (controllato il 17/12 in supabase/functions/avvisi-
+urgenti/index.ts: email se email_urgenti_attiva, BREVO_API_KEY ed EMAIL_MITTENTE nei segreti e l'email in
+utenti.email; oggetto "[URGENTE] <testo>", bottone "Apri l'avviso nel gestionale" con SITO_URL#/avviso/<id>;
+senza chiave registra "saltato" in avvisi_invii): NON serve ripubblicarla. Passi per Erika:
+  1. Brevo (app.brevo.com): Impostazioni > SMTP e API > Chiavi API > "Genera una nuova chiave API" (nome es.
+     gestionale-avvisi): copiarla SUBITO, non va scritta in nessun file del repository. Mittente: Mittenti,
+     domini e IP dedicati > Mittenti: usare un indirizzo GIÀ VERIFICATO (o verificarlo lì) del dominio
+     aziendale.
+  2. Terminale, nella cartella GESTIONALE (CLI di Supabase collegata):
+       supabase secrets set BREVO_API_KEY=<chiave Brevo> EMAIL_MITTENTE=<mittente verificato> --project-ref <ref del progetto>
+     (facoltativo EMAIL_MITTENTE_NOME="TOLI Fire – Gestionale"; <ref> = la parte prima di .supabase.co
+     nell'indirizzo SU di js/01). I segreti valgono subito, senza deploy.
+  3. Accendere l'email: il titolare nel sito 🔔 > ⚙️ Impostazioni degli invii > "Email degli urgenti" > 💾 Salva,
+     oppure dall'editor SQL l'update commentato in fondo a sql/352 (imposta_invio_avvisi dall'editor non va:
+     controlla il ruolo titolare).
+  4. Prova: titolare nel sito 🔔 > ⚙️ > "🚨 Avviso urgente di prova a me" (crea_avviso_prova_urgente): entro un
+     minuto notifica ed email "[PROVA] ...". Esito in avvisi_invii (canale email: inviato / errore con il codice
+     di Brevo / saltato con il motivo). Le persone senza email in anagrafica ricevono solo la notifica.
 Dopo sql/67 (F14.11 funzioni ruolo e registro azioni, ESEGUITO il 05/11, backup pre67, richiede
 07 e 58; provato sul backup pre66 + sql/66): nessuna RPC chiamata dal sito.
 Funzioni nuove (execute per authenticated, pronte per "Entra come" di

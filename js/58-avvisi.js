@@ -42,7 +42,14 @@ const TIPI_AVVISO = {
   scadenza_risalita: { icona: '⬆️', nome: 'Risalita di una scadenza' },
   commessa_passo: { icona: '📁', nome: 'Passo della commessa' },
   progetto_doppione: { icona: '⚠️', nome: 'Progetto doppio' }, // F15.17, sql/87
-  prova: { icona: '🧪', nome: 'Avviso di prova' }
+  prova: { icona: '🧪', nome: 'Avviso di prova' },
+  // sql/352: eventi che arrivano subito come notifica (avvisi urgenti)
+  lead_nuovo: { icona: '🎯', nome: 'Lead nuova' },
+  progetto_da_verificare: { icona: '📐', nome: 'Progetto da verificare' },
+  preventivo_da_preparare: { icona: '🧾', nome: 'Preventivo da preparare' },
+  preventivo_da_approvare: { icona: '🧾', nome: 'Preventivo da approvare' },
+  preventivo_da_far_approvare: { icona: '📨', nome: 'Preventivo da far approvare al cliente' },
+  preventivo_accettato: { icona: '✅', nome: 'Preventivo accettato dal cliente' }
 };
 
 // Azioni rapide per tipo: stessa funzione della scheda (e stessa RPC).
@@ -58,6 +65,22 @@ function registraAzioneRapidaAvviso(tipo, azione) {
   if (!tipo || !azione || typeof azione.fai !== 'function') return;
   (AZIONI_RAPIDE_AVVISO[tipo] = AZIONI_RAPIDE_AVVISO[tipo] || []).push(azione);
 }
+
+// sql/352: la lead dal sito (non ha una scheda con indirizzo) si apre nella
+// scheda "📥 Lead dal sito" di Trattative (js/18g), solo per il titolare.
+registraAzioneRapidaAvviso('lead_nuovo', {
+  etichetta: '📥 Lead dal sito',
+  puo: function(a) { return a.rif_tabella === 'lead_sito' && ROLE === 'titolare' && canAccessPage('trattative'); },
+  fai: async function() {
+    closeM('m-avvisi');
+    gotoPage('trattative');
+    for (let t = 0; t < 20; t++) {
+      const tab = ge('tab-lead-sito');
+      if (tab) { stab(tab, 'tr-sito'); if (typeof loadLeadSito === 'function') loadLeadSito(); return; }
+      await new Promise(function(ok) { setTimeout(ok, 150); });
+    }
+  }
+});
 
 // ── Disponibilità e lettura ─────────────────────────────────────────
 function erroreAvvisiMancanti(error) {
