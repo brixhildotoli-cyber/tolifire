@@ -464,7 +464,10 @@ async function apriStatoCommessa(commessaId, preventivoId) {
     : '';
   const avvisoChiusura = (commessa.stato === 'fine_lavori' && typeof chiusuraCommessaAttiva === 'function' &&
       chiusuraCommessaAttiva() && (ROLE === 'titolare' || RUOLO_PASSO_COMMESSA.chiusa === ROLE))
-    ? '<div class="al2 i">"Chiusa" si segna con <b>Chiudi la commessa</b> nella scheda della commessa (box "Fine lavori"): servono la dichiarazione di corretta messa in opera nella cartella Chiusura e la fattura finale.' +
+    ? '<div class="al2 i">"Chiusa" si segna con <b>Chiudi la commessa</b> nella scheda della commessa (box "Fine lavori"): ' +
+      (typeof fatturaFinaleSaldoAttiva !== 'undefined' && fatturaFinaleSaldoAttiva === true
+        ? 'servono i documenti finali consegnati al cliente (o la conferma per chiudere prima) e la fattura finale.'
+        : 'servono la dichiarazione di corretta messa in opera nella cartella Chiusura e la fattura finale.') +
       (canAccessPage('commessa-detail') ? ` <button class="btn sm" onclick="closeM('m-stato-commessa');openCommessaDetail('${esc(commessa.id)}')">Apri la commessa</button>` : '') + '</div>'
     : '';
   // F8.5: lavori extra ancora da decidere prima di "Fine lavori" o
