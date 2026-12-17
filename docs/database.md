@@ -905,8 +905,10 @@ trg_avvisi_urgente_nuovo_destinatario. NIENTE DOPPIONI: solo i passaggi di stato
 nulla) e un solo avviso aperto per tipo, record e destinatario. NESSUN AVVISO PER IL PASSATO. MAI BLOCCANTI:
 exception → raise warning (provato con la creazione dell'avviso rotta: progetto e lead si salvano). Gli urgenti
 arrivano anche al titolare se in ⚙️ Impostazioni degli invii è accesa "Urgenti anche al titolare" (predefinita
-sì): Erika la spegne dal sito, se no a Toli arrivano anche tutti gli urgenti degli altri. Lasciato com'è dopo il
-controllo del 17/12 (punto B6, nessuna modifica). Nel sito (funziona uguale senza sql/352): js/58 nomi e icone
+sì): Erika la spegne dal sito (decisione del 17/12: Toli riceve solo i suoi), se no a Toli arrivano anche tutti
+gli urgenti degli altri. LIMITE noto (controllo del 17/12, B6, lasciato com'è perché raro): se si annulla una
+revisione e il preventivo vecchio torna attivo, l'avviso "da far approvare" al rappresentante già chiuso non si
+riapre. Nel sito (funziona uguale senza sql/352): js/58 nomi e icone
 dei 7 tipi nuovi in TIPI_AVVISO e, per il titolare, "📥 Lead dal sito" sull'avviso della lead (apre Trattative >
 Lead dal sito). Guide info-tit-14 (eventi, iPhone, email), seg-18, com-15, rap-20, ing-13. ROLLBACK:
 352-...-ROLLBACK.sql (editor: drop dei 6 trigger e delle 8 funzioni; gli avvisi ancora aperti dei 7 tipi
