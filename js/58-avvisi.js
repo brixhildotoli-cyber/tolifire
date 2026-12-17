@@ -49,7 +49,8 @@ const TIPI_AVVISO = {
   preventivo_da_preparare: { icona: '🧾', nome: 'Preventivo da preparare' },
   preventivo_da_approvare: { icona: '🧾', nome: 'Preventivo da approvare' },
   preventivo_da_far_approvare: { icona: '📨', nome: 'Preventivo da far approvare al cliente' },
-  preventivo_accettato: { icona: '✅', nome: 'Preventivo accettato dal cliente' }
+  preventivo_accettato: { icona: '✅', nome: 'Preventivo accettato dal cliente' },
+  variante_accettata: { icona: '🔁', nome: 'Variante accettata dal cliente' }
 };
 
 // Azioni rapide per tipo: stessa funzione della scheda (e stessa RPC).

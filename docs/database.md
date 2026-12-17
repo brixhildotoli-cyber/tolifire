@@ -849,49 +849,68 @@ Supabase, Brevo e servizio push simulati; catena completa con FCM vero
 (Chrome headless: notifica mostrata ~1 s dopo l'avviso). File senza parole
 di cancellazione; il rollback contiene drop.
 Dopo sql/352 (avvisi URGENTI per gli eventi, richiesta di Erika del 17/12, lavoro [Interfaccia]; DA ESEGUIRE:
-preparato e provato il 17/12 su una copia del database locale con 311-329 (senza 313) e 340-350 con i loro
--REGISTRO-CANCELLAZIONI: 352-...-PROVA.sql «PROVA sql/352 OK» (31 controlli, due volte di fila), ROLLBACK con lo schema identico
-(pg_dump -s), riesecuzione, smoke TUTTO OK con sql/352; in produzione dopo il backup (sql/BACKUP.md), l'ANTEPRIMA
-(richiesti true, gia_eseguito false) e "CONFERMATO DA TOLI: sql/352"; il file NON ha drop né cancellazioni (server
-MCP); CONTROLLO in fondo (atteso funzioni 7, trigger 5, interne_chiuse true, anon_chiuso true, avvisi_nuovi 0,
-decisioni_aperte_urgenti_prima 0, email_urgenti false); richiede 65, 66, 73 (si ferma da solo); nessuna tabella,
-colonna o RPC del sito, matrice invariata). PERCHÉ: con push_attivo e i telefoni iscritti non arrivava niente,
-perché nessun evento creava avvisi con urgente = true. Ora questi eventi creano UN avviso urgente (crea_avviso di
-sql/65 con p_urgente) e trg_avvisi_invio_urgente di sql/66 lo manda subito; scadenze del motore e passi della
-commessa restano NON urgenti. Evento → tabella/stato → destinatario (tipo dell'avviso):
+preparato il 17/12 e corretto lo stesso giorno dopo il controllo indipendente (A1, A2, B1-B5 qui sotto); provato su
+una copia del database locale con 311-329 (senza 313), 340-350 con i loro -REGISTRO-CANCELLAZIONI e 351:
+352-...-PROVA.sql «PROVA sql/352 OK» (46 controlli, due volte di fila), ROLLBACK con lo schema identico (pg_dump -s),
+riesecuzione, smoke, assegnazione-lead e deleghe-titolare TUTTO OK con e senza sql/352; in produzione dopo il backup
+(sql/BACKUP.md), l'ANTEPRIMA (richiesti true, gia_eseguito false) e "CONFERMATO DA TOLI: sql/352"; il file NON ha
+drop né cancellazioni (server MCP); CONTROLLO in fondo (atteso funzioni 8, trigger 6, interne_chiuse true,
+anon_chiuso true, avvisi_nuovi 0, decisioni_aperte_urgenti_prima 0, email_urgenti false); richiede 65, 66, 73 e
+progetti_tecnici.nota_integrazione di sql/57 (si ferma da solo); nessuna tabella, colonna o RPC del sito, matrice
+invariata). PERCHÉ: con push_attivo e i telefoni iscritti non arrivava niente, perché nessun evento creava avvisi
+con urgente = true. Ora questi eventi creano UN avviso urgente (crea_avviso di sql/65 con p_urgente) e
+trg_avvisi_invio_urgente di sql/66 lo manda subito; scadenze del motore e passi della commessa restano NON
+urgenti. Evento → tabella/stato → destinatario (tipo dell'avviso):
 1) lead nuova: lead_sito nuova in da_qualificare → rappresentante assegnato o, senza, ruolo titolare (lead_nuovo,
-record lead_sito, una volta sola; si chiude da sola quando la lead è assegnata o non è più da qualificare);
-pipeline_crm nuova in primo_contatto creata da un ALTRO (titolare che assegna la lead del sito, capo dei
+record lead_sito, una volta sola; si chiude da sola quando la lead è assegnata o non è più da qualificare).
+LIMITE (il modulo del sito è anonimo, ricevi_lead_sito): oltre 5 lead urgenti dal sito negli ultimi 10 minuti le
+altre nascono NON urgenti (solo nella campanella, niente notifica né email; provato con 25 chiamate anonime: 5
+urgenti). pipeline_crm nuova in primo_contatto creata da un ALTRO (titolare che assegna la lead del sito, capo dei
 rappresentanti) → rappresentante_id (lead_nuovo, record = cliente; chi crea la lead per sé niente; si chiude
-quando la trattativa esce da primo_contatto). 2) decisione: ogni avviso NUOVO con esito obbligatorio, non di
-prova, che è una decisione (avviso_e_decisione di sql/73, più penale_subappalto e trattenuta_subappalto) nasce
-urgente (trigger BEFORE INSERT trg_avvisi_urgenza_decisione; vale anche per la decisione passata al delegato;
-le decisioni già aperte restano come sono). 3) progetto all'ingegnere: progetti_tecnici entra in
-in_verifica_tecnica → ruolo ingegnere (progetto_da_verificare; sui progetti non c'è un ingegnere assegnato;
-chiuso quando esce dalla verifica). 4) preventivo da preparare: progetto in inviato_a_commerciale o
-pronto_per_preventivo da uno stato che non era già da preventivare o in_preventivazione (anche i lavori extra
-inseriti così) → ruolo commerciale (preventivo_da_preparare, chiuso quando esce da quei due stati, es. Avvia
-preventivo); da approvare: preventivi entra in in_attesa_approvazione → ruolo titolare (preventivo_da_approvare);
-da far approvare al cliente: preventivi entra in inviato_a_rappresentante → rappresentante del preventivo (se
-no del cliente; non se è lui a farlo) (preventivo_da_far_approvare); chiusi al cambio di stato o con la
-revisione (sostituito_da). 5) preventivo accettato: preventivi passa ad accettato o in_attesa_anticipo da un
-altro stato (solo UPDATE: un preventivo inserito già accettato è un import) → rappresentante (non se l'esito
-lo registra lui) e ruolo segreteria (preventivo_accettato, una volta sola; segreteria con il record della
-commessa appena nata, se no del cliente; testo "Emetti la fattura dell'anticipo" o "È nata la commessa ...";
-si chiude con ✓ Fatto). Il trigger dei preventivi si chiama trg_preventivi_zz_avvisi_urgenti per girare DOPO
-trg_preventivi_crea_commessa. Funzioni interne (nessun permesso al sito): crea_avviso_urgente_evento (persona
-non più attiva = ruolo titolare; p_una_volta = mai due volte per tipo, record e destinatario),
-chiudi_avvisi_evento (stato fatto con l'esito, come trg_commesse_avvisi_passo), trg_avvisi_urgenza_decisione,
-trg_lead_sito_avvisi_urgenti, trg_pipeline_crm_avvisi_urgenti, trg_progetti_tecnici_avvisi_urgenti,
-trg_preventivi_zz_avvisi_urgenti. NIENTE DOPPIONI: solo i passaggi di stato (update ripetuti non fanno nulla) e
-un solo avviso aperto per tipo, record e destinatario. NESSUN AVVISO PER IL PASSATO. MAI BLOCCANTI: exception →
-raise warning (provato con la creazione dell'avviso rotta: progetto e lead si salvano). Gli urgenti arrivano
-anche al titolare se in ⚙️ Impostazioni degli invii è accesa "Urgenti anche al titolare" (predefinita sì: da
-decidere con Toli se tenerla). Nel sito (funziona uguale senza sql/352): js/58 nomi e icone dei 6 tipi nuovi in
-TIPI_AVVISO e, per il titolare, "📥 Lead dal sito" sull'avviso della lead (apre Trattative > Lead dal sito). Guide
-info-tit-14 (eventi, iPhone, email), seg-18, com-15, rap-20, ing-13. ROLLBACK: 352-...-ROLLBACK.sql (editor:
-drop dei 5 trigger e delle 7 funzioni; gli avvisi ancora aperti dei 6 tipi diventano "annullato" con il motivo,
-le decisioni già urgenti restano urgenti, l'email resta come era).
+quando la trattativa esce da primo_contatto, anche quello del rappresentante di prima se cambia insieme; con la
+riassegnazione a un altro rappresentante, sql/74, si chiude quello del rappresentante di prima e al nuovo non
+nasce un urgente: la riassegnazione sposta molte trattative insieme). 2) decisione: ogni avviso NUOVO con esito
+obbligatorio, non di prova, che è una decisione (avviso_e_decisione di sql/73, più penale_subappalto e
+trattenuta_subappalto) nasce urgente (trigger BEFORE INSERT trg_avvisi_urgenza_decisione; le decisioni già
+aperte restano come sono). Decisione passata DOPO al delegato (passa_decisioni_al_delegato di sql/73 cambia il
+destinatario di un avviso già urgente): trg_avvisi_urgente_nuovo_destinatario (AFTER UPDATE OF destinatario_id,
+destinatario_ruolo) rifà la stessa richiesta di sql/66 (chiama_funzione_avvisi, nessuna funzione di sql/66
+ridefinita), così la notifica arriva al delegato; vale per ogni avviso urgente aperto che cambia destinatario.
+3) progetto all'ingegnere: progetti_tecnici entra in in_verifica_tecnica → ruolo ingegnere
+(progetto_da_verificare; sui progetti non c'è un ingegnere assegnato; chiuso quando esce dalla verifica).
+4) preventivo da preparare: progetto in inviato_a_commerciale o pronto_per_preventivo da uno stato che non era
+già da preventivare o in_preventivazione (anche i lavori extra inseriti così) → ruolo commerciale
+(preventivo_da_preparare, chiuso quando esce da quei due stati, es. Avvia preventivo); da in_preventivazione di
+nuovo a inviato_a_commerciale solo se lo rimanda il rappresentante ("Rinvia al commerciale" di sql/57:
+ruolo_corrente() = rappresentante o nota_integrazione cambiata; testo "Preventivo da rifare ... (nota)"), non
+quando Acquisti annulla la propria bozza. Da approvare: preventivi entra in in_attesa_approvazione → ruolo
+titolare (preventivo_da_approvare): oggi nessun bottone del sito porta lì (D5 aperta), il trigger resta pronto e
+la guida non lo nomina. Da far approvare al cliente: preventivi entra in inviato_a_rappresentante →
+rappresentante del preventivo (se no del cliente; non se è lui a farlo) (preventivo_da_far_approvare); chiusi al
+cambio di stato o con la revisione (sostituito_da). 5) preventivo accettato: preventivi passa ad accettato o
+in_attesa_anticipo da un altro stato (solo UPDATE: un preventivo inserito già accettato è un import) →
+rappresentante (non se l'esito lo registra lui) e ruolo segreteria (preventivo_accettato, una volta sola per
+preventivo; segreteria con il record della commessa appena nata, se no del PREVENTIVO, così ogni preventivo dello
+stesso cliente arriva; testo "Emetti la fattura dell'anticipo" o "È nata la commessa ..."; si chiude con ✓
+Fatto). Variante accettata (sql/344, variante_commessa_id letto con to_jsonb: senza sql/344 non scatta) → alla
+segreteria variante_accettata "Variante accettata sulla commessa X (Preventivo n. ...): controlla importo e
+fatturazione", record il preventivo, una volta sola (niente preventivo_accettato generico alla segreteria; al
+rappresentante il solito preventivo_accettato). Il trigger dei preventivi si chiama
+trg_preventivi_zz_avvisi_urgenti per girare DOPO trg_preventivi_crea_commessa. Funzioni interne (nessun permesso
+al sito): crea_avviso_urgente_evento (persona non più attiva = ruolo titolare; p_una_volta = mai due volte per
+tipo, record e destinatario; p_urgente = false per il limite delle lead), chiudi_avvisi_evento (stato fatto con
+l'esito, come trg_commesse_avvisi_passo), trg_avvisi_urgenza_decisione, trg_lead_sito_avvisi_urgenti,
+trg_pipeline_crm_avvisi_urgenti, trg_progetti_tecnici_avvisi_urgenti, trg_preventivi_zz_avvisi_urgenti,
+trg_avvisi_urgente_nuovo_destinatario. NIENTE DOPPIONI: solo i passaggi di stato (update ripetuti non fanno
+nulla) e un solo avviso aperto per tipo, record e destinatario. NESSUN AVVISO PER IL PASSATO. MAI BLOCCANTI:
+exception → raise warning (provato con la creazione dell'avviso rotta: progetto e lead si salvano). Gli urgenti
+arrivano anche al titolare se in ⚙️ Impostazioni degli invii è accesa "Urgenti anche al titolare" (predefinita
+sì): Erika la spegne dal sito, se no a Toli arrivano anche tutti gli urgenti degli altri. Lasciato com'è dopo il
+controllo del 17/12 (punto B6, nessuna modifica). Nel sito (funziona uguale senza sql/352): js/58 nomi e icone
+dei 7 tipi nuovi in TIPI_AVVISO e, per il titolare, "📥 Lead dal sito" sull'avviso della lead (apre Trattative >
+Lead dal sito). Guide info-tit-14 (eventi, iPhone, email), seg-18, com-15, rap-20, ing-13. ROLLBACK:
+352-...-ROLLBACK.sql (editor: drop dei 6 trigger e delle 8 funzioni; gli avvisi ancora aperti dei 7 tipi
+diventano "annullato" con il motivo, le decisioni già urgenti restano urgenti, l'email resta come era).
 EMAIL DEGLI URGENTI (decisione di Erika del 05/11 = solo notifiche; dal 17/12 si possono accendere). La Edge
 Function avvisi-urgenti manda già l'email così com'è (controllato il 17/12 in supabase/functions/avvisi-
 urgenti/index.ts: email se email_urgenti_attiva, BREVO_API_KEY ed EMAIL_MITTENTE nei segreti e l'email in
