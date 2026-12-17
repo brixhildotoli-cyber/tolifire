@@ -26,7 +26,7 @@ committente_fatturazione_id e divieto_contatto_diretto; vedi "Dopo sql/342")
 commessa_documento_id, pubblicato_il/_da/_da_nome (documento finale INVIATO al cliente: mai cancellato né modificato
 dal sito, trigger trg_documenti_cliente_pubblicati); impianti con commessa_id e posizione_codice (porte posate entrate
 nel registro); vedi "Dopo sql/348")
-import_presidi (dopo sql/349, DA ESEGUIRE: un caricamento CSV dei presidi per sede, con tipologia, tabella delle
+import_presidi (dopo sql/349, ESEGUITO il 17/12: un caricamento CSV dei presidi per sede, con tipologia, tabella delle
 schede, anno, gruppo, semestre, file, chi e quando; schede_presidi e schede_manichette con import_id e
 import_usata, impianti con import_id; RPC
 caricamenti_import_presidi, cambia_periodo_import_presidi, sostituisci_import_presidi; parte del tecnico TEMPORANEA,
@@ -6341,7 +6341,7 @@ Storage; si perde chi ha caricato e approvato, i file restano in Chiusura; antep
 
 Dopo sql/349 (caricamenti CSV dei presidi e import per i tecnici, richieste di Erika del 17/12, rivisto lo stesso
 giorno dopo il controllo indipendente; la parte del tecnico è TEMPORANEA: più avanti l'import torna solo al capo
-tecnico e al suo sostituto. NON ESEGUITO: preparato e provato il 17/12 su una copia del database locale; prerequisiti
+tecnico e al suo sostituto. ESEGUITO in produzione il 17/12/2026 (backup pre349, file principale e -REGISTRO-CANCELLAZIONI dall editor, controllo 12 righe true); preparato e provato il 17/12 su una copia del database locale; prerequisiti
 07, 67, 71, 255, 257, tutti in produzione (si ferma da solo se mancano; «già eseguito» se import_presidi c'è). Il file
 contiene «delete from» (dentro la RPC di sostituzione): lo esegue Erika dall'editor SQL dopo il backup (sql/BACKUP.md)
 e "CONFERMATO DA TOLI: sql/349", poi 349-...-REGISTRO-CANCELLAZIONI.sql; Claude lancia il controllo controllo_349 in
