@@ -6462,7 +6462,8 @@ documenti_finali_da_fare. Lock della commessa nel cambio di stato con FOR NO KEY
 le regole dello Storage (vero o falso): documento_finale_file_ingegnere(nome), documento_finale_firma_caricabile(nome).
 REGOLE NUOVE dello Storage (create solo se c'è storage.objects: il locale non lo ha, in produzione vanno provate):
 documenti_finali_lettura_ingegnere (select: l'ingegnere apre il PDF controllato e il firmato dei documenti da firmare
-in poi, e il nome <n>_FIRMATO_… che sta caricando, se lo Storage rilegge la riga dopo l'inserimento) e documenti_finali_firma_ingegnere (insert: <commessa>/chiusura/<n>_FIRMATO_… solo se la commessa ha un
+in poi, e il <n>_FIRMATO_… che sta caricando SOLO se è suo, owner_id = auth.uid(): i FIRMATO_ caricati da altri,
+per esempio quelli di F19.13, restano invisibili) e documenti_finali_firma_ingegnere (insert: <commessa>/chiusura/<n>_FIRMATO_… solo se la commessa ha un
 documento da firmare). LIMITE NOTO: se firma_documento_finale rifiuta dopo il caricamento, il file dell'ingegnere
 resta nello Storage senza riga (non ha la regola per cancellarlo).
 SITO js/172-documenti-finali-stati.js (dopo js/171): avvolge disegnaDocumentiFinali di js/89 (stato come bollino e
