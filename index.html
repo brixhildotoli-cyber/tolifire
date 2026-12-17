@@ -5750,7 +5750,7 @@
       <ul>
         <li>In alto <b>Cerca matricola, cliente, ubicazione...</b> e il menu <b>Tutti i clienti</b>: scegli il cliente e la sede che ti servono. Le schede sono divise per periodo, cliente, tipo e sede, come in ufficio.</li>
         <li><b>Visualizza scheda</b> apre la scheda del presidio con i controlli voce per voce e, sotto, le <b>schede semestrali</b> dello storico (<b>👁 Apri</b> per leggerle).</li>
-        <li>La pagina è <b>in consultazione</b>: niente <b>+ Nuovo presidio</b>, <b>Importa</b>, <b>Modifica</b>, <b>Elimina</b> o <b>🔁 Sostituito</b>. Del cliente vedi solo nome e indirizzo: niente contatti, dati fiscali, contratti, documenti o interventi dei colleghi.</li>
+        <li>La pagina è <b>in consultazione</b>: niente <b>+ Nuovo presidio</b>, <b>Modifica</b>, <b>Elimina</b> o <b>🔁 Sostituito</b> (l'import da file CSV, per ora, sì: vedi il punto 36). Del cliente vedi solo nome e indirizzo: niente contatti, dati fiscali, contratti, documenti o interventi dei colleghi.</li>
         <li><b>Riporta in una nuova verifica</b> ed <b>Esegui nuovo controllo</b> ci sono solo per i clienti dei tuoi interventi. Per gli altri il controllo si registra da <b>📝 Esegui intervento</b>, quando l'intervento è assegnato a te.</li>
       </ul>
 
@@ -5832,6 +5832,23 @@
       <div class="info-esempio">
         <b>Esempio: vano più stretto</b><br>
         Il vano di P-03 è largo 85 cm invece di 90: «📏 Misura diversa dal rilievo», larghezza 85, altezza 210, perché «Misura data dal cliente», motivo «Vano più stretto del rilievo», foto. Compare «⚠️ Fuori tolleranza (5 cm): avviso ad Acquisti»: invii e passi alla P-04.
+      </div>
+
+      <h4 id="info-tec-36">36. ⇧ Presidi: importare da file CSV (per ora)</h4>
+      <p>
+        Per ora anche tu puoi importare i presidi da file CSV, per <b>qualsiasi cliente</b>, come il capo tecnico. È una possibilità <b>temporanea</b>: più avanti l'import tornerà solo al capo tecnico e al suo sostituto. Il bottone <b>⇧ Importa presidi CSV</b> compare in alto nella pagina <b>🧯 Presidi</b> quando il database è aggiornato; il resto della pagina resta in consultazione (niente nuovo presidio, modifica, elimina).
+      </p>
+      <ul>
+        <li>Nella finestra scegli <b>cliente</b>, <b>sede</b>, <b>tipologia</b>, <b>anno</b> e <b>periodo</b>, poi carica il file: l'anteprima dice riga per riga cosa succede. Se cambi un dato il file resta caricato.</li>
+        <li>Ogni import diventa un <b>caricamento</b> della sede: scelta la sede, sotto compare l'elenco <b>Caricamenti CSV della sede</b> con file, tipologia, periodo, numero di schede, chi e quando.</li>
+        <li><b>📅 Cambia anno/periodo</b>: scegli anno, gruppo e semestre e premi <b>Salva</b>; tutte le schede di quel caricamento passano al periodo nuovo. Se in quel periodo un presidio ha già una scheda, non cambia niente e un messaggio lo dice.</li>
+        <li><b>🔁 Sostituisci con un nuovo file</b>: carica il file corretto, guarda l'anteprima e premi conferma. La conferma dice quante schede si tolgono (solo quelle di quel caricamento) e quante si mettono. I presidi non si cancellano mai; le schede tolte restano nel registro delle azioni.</li>
+        <li>Se qualche scheda del caricamento è già stata usata dopo (modificata o legata a un intervento) compare un avviso in più: puoi annullare o procedere lo stesso.</li>
+        <li>Gli import fatti prima dell'aggiornamento del database non sono nell'elenco: per quelli chiedi al capo tecnico.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio: file con il semestre sbagliato</b><br>
+        Hai importato gli estintori della Rossi Srl, sede di Pisa, nel 1° semestre 2026 invece del 2°. Riapri <b>⇧ Importa presidi CSV</b>, scegli Rossi Srl e la sede: nell'elenco premi <b>📅 Cambia anno/periodo</b>, scegli «2° semestre» e <b>Salva</b>. Se invece il file aveva errori, premi <b>🔁 Sostituisci con un nuovo file</b>, carica quello giusto e conferma «Si tolgono 12 schede … si mettono 12 schede».
       </div>
 
 
@@ -6787,6 +6804,19 @@
         In cantiere il cliente chiede di spostare una porta REI. Premi <b>🔁 Variante</b>, scrivi «spostare la porta P-03 al corridoio», <b>🔁 Chiedi ad Acquisti</b>. In cima al Cantiere vedi «Variante n. 1: NON eseguire» finché il rappresentante non registra la firma.
       </div>
       <div class="al2 i">Fino all'aggiornamento del database il bottone non compare e tutto funziona come prima.</div>
+
+      <h4 id="info-ct-67">67. ⇧ Caricamenti CSV dei presidi: cambiare periodo o sostituire il file</h4>
+      <p>
+        Quando serve: un import di presidi da CSV è finito nel periodo sbagliato o il file aveva errori. Nella finestra <b>⇧ Importa presidi CSV</b>, scelti cliente e sede, compare l'elenco <b>Caricamenti CSV della sede</b>.
+      </p>
+      <ul>
+        <li><b>📅 Cambia anno/periodo</b>: anno, gruppo e semestre nuovi per tutte le schede di quel caricamento. Se il periodo è già occupato per un presidio non cambia niente.</li>
+        <li><b>🔁 Sostituisci con un nuovo file</b>: anteprima del file nuovo, poi la conferma con quante schede si tolgono (solo quelle del caricamento) e quante si mettono, tutto insieme. I presidi non si cancellano; le schede tolte restano nel registro delle azioni.</li>
+        <li>Schede già usate dopo l'import (modificate o legate a un intervento): avviso e seconda conferma, nessun blocco.</li>
+        <li>Per ora anche i tecnici importano e usano questi bottoni, per tutti i clienti (temporaneo, decisione del 17/12).</li>
+        <li>Gli import fatti prima dell'aggiornamento del database non sono nell'elenco e non si possono sostituire.</li>
+      </ul>
+      <div class="al2 i">Fino all'aggiornamento del database l'elenco non compare e l'import funziona come prima.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -9000,6 +9030,19 @@
         <li>Entrano nel registro solo le porte con la checklist di posa completa (se la checklist non è stata usata, tutte quelle del rilievo); una matricola già presente nella sede non si aggiunge due volte.</li>
       </ul>
       <div class="al2 w">Nessun blocco, solo avviso e conferma. Il giro di controllo e firma dei documenti finali arriva dopo.</div>
+
+      <h4 id="info-tit-144">144. ⇧ Caricamenti CSV dei presidi: cambiare periodo o sostituire il file</h4>
+      <p>
+        Quando serve: un import di presidi da CSV è finito nel periodo sbagliato o il file aveva errori. Nella finestra <b>⇧ Importa presidi CSV</b>, scelti cliente e sede, compare l'elenco <b>Caricamenti CSV della sede</b>.
+      </p>
+      <ul>
+        <li><b>📅 Cambia anno/periodo</b>: anno, gruppo e semestre nuovi per tutte le schede di quel caricamento. Se il periodo è già occupato per un presidio non cambia niente.</li>
+        <li><b>🔁 Sostituisci con un nuovo file</b>: anteprima del file nuovo, poi la conferma con quante schede si tolgono (solo quelle del caricamento) e quante si mettono, tutto insieme. I presidi non si cancellano; le schede tolte restano nel registro delle azioni.</li>
+        <li>Schede già usate dopo l'import (modificate o legate a un intervento): avviso e seconda conferma, nessun blocco.</li>
+        <li>Per ora anche i tecnici importano e usano questi bottoni, per tutti i clienti (temporaneo, decisione del 17/12).</li>
+        <li>Gli import fatti prima dell'aggiornamento del database non sono nell'elenco e non si possono sostituire.</li>
+      </ul>
+      <div class="al2 i">Fino all'aggiornamento del database l'elenco non compare e l'import funziona come prima.</div>
 
 <h4>Regole pratiche</h4>
 

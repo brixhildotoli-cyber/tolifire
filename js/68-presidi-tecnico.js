@@ -9,6 +9,10 @@
 // i clienti che il tecnico legge (quelli dei suoi interventi: cliente_visibile,
 // la regola di salva_riporto_presidio di sql/255). Senza sql/257 la pagina
 // mostra i clienti visibili come prima, con una nota.
+// Import da CSV per il tecnico: temporaneo (Erika 17/12): poi solo capo
+// tecnico e sostituto. Con sql/349 il bottone «⇧ Importa presidi CSV» compare al
+// tecnico (ruoli in RUOLI_IMPORT_PRESIDI di js/21, unico punto); il resto
+// della pagina resta in sola lettura. Senza sql/349 tutto come prima.
 
 const PRESIDI_TECNICO = { nomi: null, visibili: null, attivo: null };
 
@@ -31,7 +35,8 @@ function nomeClientePresidioTecnico(clienteId) {
 async function caricaClientiPresidiTecnico() {
   const [rpc, vis] = await Promise.all([
     db.rpc('elenco_clienti_presidi_tecnico'),
-    db.from('clienti').select('id')
+    db.from('clienti').select('id'),
+    typeof verificaImportPresidiTecnico === 'function' ? verificaImportPresidiTecnico() : null
   ]);
   PRESIDI_TECNICO.attivo = !rpc.error;
   PRESIDI_TECNICO.nomi = new Map((rpc.error ? [] : (rpc.data || [])).map(function(c) { return [c.id, c]; }));
@@ -43,7 +48,9 @@ function aggiornaTestataPresidi() {
   const sola = presidiSolaLettura();
   ['btn-import-presidi', 'btn-nuovo-presidio'].forEach(function(id) {
     const b = ge(id);
-    if (b) b.style.display = sola ? 'none' : '';
+    // Import del tecnico: temporaneo (Erika 17/12), solo con sql/349
+    const importAperto = id === 'btn-import-presidi' && typeof puoImportarePresidi === 'function' && puoImportarePresidi();
+    if (b) b.style.display = sola && !importAperto ? 'none' : '';
   });
   const nota = ge('presidi-tec-nota');
   if (!nota) return;
@@ -143,7 +150,9 @@ if (typeof eseguiNuovoControllo === 'function') {
   const prima = window[nome];
   if (typeof prima !== 'function') return;
   window[nome] = function() {
-    if (presidiSolaLettura() && ge('pg-presidi') && ge('pg-presidi').classList.contains('on')) {
+    // L'import resta aperto al tecnico con sql/349: temporaneo (Erika 17/12)
+    const importAperto = nome === 'apriImportPresidi' && typeof puoImportarePresidi === 'function' && puoImportarePresidi();
+    if (presidiSolaLettura() && !importAperto && ge('pg-presidi') && ge('pg-presidi').classList.contains('on')) {
       toast('Pagina Presidi in consultazione per il tuo ruolo.', 'err');
       return;
     }

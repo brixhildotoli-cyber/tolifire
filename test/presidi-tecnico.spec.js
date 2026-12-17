@@ -276,6 +276,8 @@ const q = s => "'" + String(s).replace(/'/g, "''") + "'";
   const fallimenti = [], righe = [];
   const KO = m => fallimenti.push(m);
   const con257 = psql("select to_regprocedure('public.elenco_clienti_presidi_tecnico()') is not null") === 't';
+  // sql/349 (import del tecnico, temporaneo, Erika 17/12): il bottone Importa compare
+  const con349 = psql("select to_regprocedure('public.import_presidi_tecnico_attivo()') is not null") === 't';
   if (SENZA_SQL && con257) fermati('PRESIDI_TECNICO_SENZA_SQL=1 ma sql/257 è nel database locale');
   if (!SENZA_SQL && !con257) fermati('sql/257 non eseguito nel database locale');
   const srv = await avviaSito();
@@ -316,7 +318,10 @@ const q = s => "'" + String(s).replace(/'/g, "''") + "'";
     }));
     await t.page.screenshot({ path: path.join(CARTELLA_OUT, (SENZA_SQL ? 'senza-sql-' : '') + '1-presidi-tecnico.png'), fullPage: false });
     if (!pag.on) KO('1: la pagina Presidi non si apre per il tecnico');
-    if (pag.nuovo !== 'none' || pag.importa !== 'none') KO('1: "+ Nuovo presidio" o "Importa" visibili al tecnico');
+    if (pag.nuovo !== 'none') KO('1: "+ Nuovo presidio" visibile al tecnico');
+    if (con349 && pag.importa === 'none') KO('1: con sql/349 il bottone "Importa" non compare al tecnico');
+    if (!con349 && pag.importa !== 'none') KO('1: senza sql/349 il bottone "Importa" è visibile al tecnico');
+    righe.push('1. bottone Importa ' + (con349 ? 'visibile (sql/349, temporaneo)' : 'nascosto (senza sql/349)'));
     if (!pag.notaVisibile) KO('1: nota di consultazione assente');
     if (pag.modifica) KO('1: ' + pag.modifica + ' bottoni Modifica/Elimina/Sostituito/Aggiungi nelle schede');
     if (pag.larghezza > LARGHEZZA + 2) KO('1: pagina più larga dello schermo (' + pag.larghezza + ' px)');
@@ -386,7 +391,8 @@ const q = s => "'" + String(s).replace(/'/g, "''") + "'";
     for (const s of sessioni) {
       if (s.stato.erroriJs.length) KO('errori JavaScript: ' + s.stato.erroriJs.join(' | '));
       const rete = s.stato.rete.filter(r => (r.status >= 500 || /does not exist|Could not find/i.test(r.msg)) &&
-        !/schede_migrate_motore/.test(r.msg) && !(SENZA_SQL && /elenco_clienti_presidi_tecnico/.test(r.dove + r.msg)));
+        !/schede_migrate_motore/.test(r.msg) && !(SENZA_SQL && /elenco_clienti_presidi_tecnico/.test(r.dove + r.msg)) &&
+        !(!con349 && /import_presidi_tecnico_attivo/.test(r.dove + r.msg)));
       if (rete.length) KO('errori del database: ' + rete.map(r => r.metodo + ' ' + r.dove + ' ' + r.status + ' ' + r.msg).join(' | '));
     }
   } catch (e) {

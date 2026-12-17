@@ -295,6 +295,9 @@ function norm(x) {
   return JSON.parse(JSON.stringify(x, (k, v) => {
     // F21.4 (sql/348): colonne nuove di impianti, vuote = come senza il file
     if ((k === 'commessa_id' || k === 'posizione_codice') && v == null) return undefined;
+    // sql/349: caricamento CSV delle schede (colonna nuova), non conta: lo
+    // controlla test/import-presidi-tecnico.spec.js
+    if (k === 'import_id') return undefined;
     if (/^(id|impianto_id|cliente_id|sede_id|creato_da|aggiornato_da|eliminato_da|registrato_da|eseguito_da|tecnico_id|sostituito_da|odl_id|origine_id|token|chiave_import)$/.test(k)) return v == null ? v : '<id>';
     if (/(_il|_at)$/.test(k) && v) return '<ora>';
     if (typeof v === 'string') return v.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, '<id>').replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[.\d]*(Z|[+-]\d{2}:?\d{2})?/g, '<ora>').replace(/\s+/g, ' ').trim();

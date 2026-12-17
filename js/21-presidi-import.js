@@ -12,6 +12,52 @@
 
 let righeImportPresidi = [];
 
+// ── Chi può importare: UN SOLO PUNTO con i ruoli ammessi ──────────────
+// 'tecnico' è temporaneo (Erika 17/12): poi solo capo tecnico e sostituto.
+// Per toglierlo: levare 'tecnico' da RUOLI_IMPORT_PRESIDI ed eseguire
+// sql/349-import-presidi-tecnico-TOGLI-TEMPORANEO.sql. Il tecnico importa
+// solo con sql/349 eseguito (RPC import_presidi_tecnico_attivo; senza, 404,
+// la pagina Presidi resta in sola lettura come prima) e legge clienti e sedi
+// dalle RPC di sql/349 (la riga clienti resta chiusa per lui).
+const RUOLI_IMPORT_PRESIDI = ['titolare', 'capo_tecnico', 'tecnico'];
+const IMPORT_PRESIDI_TECNICO = { attivo: null };
+
+function puoImportarePresidi() {
+  if (!RUOLI_IMPORT_PRESIDI.includes(ROLE)) return false;
+  return ROLE !== 'tecnico' || IMPORT_PRESIDI_TECNICO.attivo === true;
+}
+
+// Una chiamata per sessione: vero se sql/349 c'è (tecnico temporaneo).
+async function verificaImportPresidiTecnico() {
+  if (ROLE !== 'tecnico' || !RUOLI_IMPORT_PRESIDI.includes('tecnico')) return false;
+  if (IMPORT_PRESIDI_TECNICO.attivo === null) {
+    try {
+      const { error } = await db.rpc('import_presidi_tecnico_attivo');
+      IMPORT_PRESIDI_TECNICO.attivo = !error;
+    } catch (e) { IMPORT_PRESIDI_TECNICO.attivo = false; }
+  }
+  return IMPORT_PRESIDI_TECNICO.attivo;
+}
+
+// Clienti e sedi della finestra: per il tecnico dalle RPC di sql/349
+// (temporaneo), per gli altri ruoli le letture di sempre.
+function leggiClientiImportPresidi() {
+  if (ROLE === 'tecnico') return db.rpc('clienti_import_presidi_tecnico');
+  return db.from('clienti').select('id,ragione_sociale,piva').is('eliminato_il',null).order('ragione_sociale');
+}
+function leggiSediImportPresidi(cliente) {
+  if (ROLE === 'tecnico') return db.rpc('sedi_import_presidi_tecnico', { p_cliente: cliente });
+  return db.from('sedi_cliente').select('id,nome,tipo,via,civico,citta').eq('cliente_id',cliente).order('nome');
+}
+async function controllaSedeImportPresidi(sedeScelta, clienteScelto) {
+  if (ROLE === 'tecnico') {
+    const { data, error } = await leggiSediImportPresidi(clienteScelto);
+    const sede = (data || []).find(s => s.id === sedeScelta);
+    return { data: sede || null, error: error || (sede ? null : { message: 'sede non trovata' }) };
+  }
+  return db.from('sedi_cliente').select('id,cliente_id').eq('id',sedeScelta).eq('cliente_id',clienteScelto).single();
+}
+
 function pulisciImportPresidi(valore) {
   return String(valore || '')
     .trim()
@@ -181,7 +227,7 @@ function statoDaEsitoCsv(esito) {
 // Finestra vuota (prima era apriImportPresidi di js/07; la completa apriImportPresidi qui sotto).
 function apriImportPresidiFinestra() {
   ricordaPosizionePagina();
-  if (!['titolare', 'capo_tecnico', 'tecnico'].includes(ROLE)) {
+  if (!RUOLI_IMPORT_PRESIDI.includes(ROLE)) {
     toast('Solo titolare e capo tecnico possono importare presidi', 'err');
     return;
   }
@@ -298,7 +344,8 @@ async function riprovaImportPresidi() {
   }
 }
 async function apriImportPresidi() {
-  if (!gestisceStoricoPresidi()) { toast('Importazione riservata a titolare e capo tecnico.','err'); return; }
+  if (ROLE === 'tecnico') await verificaImportPresidiTecnico();
+  if (!puoImportarePresidi()) { toast('Importazione riservata a titolare e capo tecnico.','err'); return; }
   apriImportPresidiFinestra();
   if (!ge('import-presidi-destinazione')) {
     ge('import-presidi-file').parentElement.insertAdjacentHTML('beforebegin',`
@@ -322,19 +369,23 @@ async function apriImportPresidi() {
   </div>
 </div>
         <div>Per i file di Pisa: GT Auto SRL → Ospedaletto. I presidi di Livorno rimangono separati.</div>
+        <div id="import-presidi-caricamenti" style="margin-top:10px"></div>
       </div>`);
     ge('import-presidi-cliente').addEventListener('change',caricaSediImportPresidi);
     ge('import-presidi-sede').addEventListener('change',invalidaImportPresidiSede);
+    ge('import-presidi-sede').addEventListener('change',mostraCaricamentiImportPresidi);
     // Una volta sola (prima il cambio di tipologia si agganciava a ogni apertura).
     ['import-presidi-anno','import-presidi-ciclo','import-presidi-tipo'].forEach(id => ge(id).addEventListener('change',invalidaImportPresidiSede));
   }
+  bloccaDestinazioneImportPresidi(null);
+  ge('import-presidi-caricamenti').innerHTML = '';
   ge('import-presidi-cliente').innerHTML = '<option value="">Caricamento clienti...</option>';
   ge('import-presidi-cliente').disabled = true;
   ge('import-presidi-sede').innerHTML = '<option value="">Seleziona prima il cliente...</option>';
   ge('import-presidi-sede').disabled = true;
   invalidaImportPresidiSede();
   const versione = importSediPresidi.versione;
-  const {data,error} = await db.from('clienti').select('id,ragione_sociale,piva').is('eliminato_il',null).order('ragione_sociale');
+  const {data,error} = await leggiClientiImportPresidi();
   if (versione !== importSediPresidi.versione) return;
   if (error) { toast('Errore clienti: '+error.message,'err'); return; }
   ge('import-presidi-cliente').innerHTML = '<option value="">Seleziona cliente...</option>'+(data || []).map(c => `<option value="${esc(c.id)}">${esc(c.ragione_sociale)}${c.piva ? ' · '+esc(c.piva) : ''}</option>`).join('');
@@ -342,13 +393,14 @@ async function apriImportPresidi() {
 }
 async function caricaSediImportPresidi() {
   invalidaImportPresidiSede();
+  if (ge('import-presidi-caricamenti')) ge('import-presidi-caricamenti').innerHTML = '';
   const versione = importSediPresidi.versione;
   const cliente = v('import-presidi-cliente');
   const select = ge('import-presidi-sede');
   select.disabled = true;
   select.innerHTML = '<option value="">Seleziona sede...</option>';
   if (!cliente) return;
-  const {data,error} = await db.from('sedi_cliente').select('id,nome,tipo,via,civico,citta').eq('cliente_id',cliente).order('nome');
+  const {data,error} = await leggiSediImportPresidi(cliente);
   if (versione !== importSediPresidi.versione) return;
   if (error) { toast('Errore sedi: '+error.message,'err'); return; }
   select.innerHTML += (data || []).map(s => `<option value="${esc(s.id)}">${esc([s.nome || s.tipo,[s.via,s.civico].filter(Boolean).join(' '),s.citta].filter(Boolean).join(' · '))}</option>`).join('');
@@ -386,7 +438,7 @@ if (!tipiAmmessi) {
   const sedeScelta = v('import-presidi-sede');
   const versione = importSediPresidi.versione;
   if (!clienteScelto || !sedeScelta) { toast('Seleziona cliente e sede prima del CSV.','err'); return; }
-  const {data:sede,error:erroreSede} = await db.from('sedi_cliente').select('id,cliente_id').eq('id',sedeScelta).eq('cliente_id',clienteScelto).single();
+  const {data:sede,error:erroreSede} = await controllaSedeImportPresidi(sedeScelta,clienteScelto);
   if (versione !== importSediPresidi.versione) return;
   if (erroreSede || !sede) { toast('La sede non appartiene al cliente selezionato.','err'); return; }
   const righeCsv = leggiCsvImportPresidi(testo);
@@ -431,10 +483,7 @@ if (!tipiAmmessi) {
   ge('import-presidi-riepilogo').textContent =
     'Controllo ' + datiCsv.length + ' righe...';
 
-  const { data: clienti, error: erroreClienti } = await db
-    .from('clienti')
-    .select('id,ragione_sociale,piva')
-    .is('eliminato_il', null);
+  const { data: clienti, error: erroreClienti } = await leggiClientiImportPresidi();
 
   if (erroreClienti) {
     toast('Errore caricamento clienti: ' + erroreClienti.message, 'err');
@@ -684,7 +733,7 @@ const paginaPdf = Number.parseInt(riga.pagina_pdf, 10);
 
 // Sostituisce la conferma CSV: gli impianti esistenti NON vengono aggiornati.
 async function confermaImportPresidiNormale() {
-  if (!gestisceStoricoPresidi()) { toast('Importazione riservata a titolare e capo tecnico.','err'); return; }
+  if (!puoImportarePresidi()) { toast('Importazione riservata a titolare e capo tecnico.','err'); return; }
   const valide = righeImportPresidi.filter(r => r.valido);
   if (!valide.length) { toast('Nessuna riga valida.','err'); return; }
   const ciclo = valide[0].payload.ciclo_manutenzione;
@@ -705,6 +754,10 @@ async function confermaImportPresidiNormale() {
   let inserite = 0, saltate = 0;
   const errori = [];
   const creati = new Map();
+  let importId = null;
+  try {
+    importId = await creaCaricamentoImportPresidi('schede_presidi', Number(valide[0].payload.anno_manutenzione), ciclo, semestre, valide.length);
+  } catch (e) { bottone.disabled = false; toast('Errore nel registrare il caricamento: '+e.message,'err'); return; }
   try {
     for (const r of valide) {
       try {
@@ -727,7 +780,8 @@ async function confermaImportPresidiNormale() {
         }
         const {error} = await db.from('schede_presidi').insert({
           impianto_id:id, anno:Number(r.payload.anno_manutenzione), mese,
-          ciclo:r.payload.ciclo_manutenzione, dati:r.payload
+          ciclo:r.payload.ciclo_manutenzione, dati:r.payload,
+          ...(importId ? {import_id:importId} : {})
         });
         if (error?.code === '23505') { saltate++; continue; }
         if (error) throw error;
@@ -736,6 +790,7 @@ async function confermaImportPresidiNormale() {
     }
     ge('import-presidi-riepilogo').textContent = `Schede inserite: ${inserite}. Periodi già presenti: ${saltate}. ${errori.join(' · ')}`;
     toast(errori.length ? 'Importazione con errori: leggi il riepilogo.' : 'Importazione completata.',errori.length ? 'err' : 'ok');
+    mostraCaricamentiImportPresidi();
     await loadPresidi();
   } finally { bottone.disabled = false; }
 }
@@ -789,7 +844,7 @@ async function confermaManichetteImportPresidi() {
   if (!righe.length) {toast('Nessuna riga valida.','err');return;}
   if (!righe.some(r => r.payload.tipo === 'manichetta')) return confermaImportPresidiNormale();
   if (!righe.every(r => r.payload.tipo === 'manichetta')) {toast('Importa le manichette in un CSV separato dagli altri presidi.','err');return;}
-  if (!gestisceStoricoPresidi()) {toast('Importazione riservata a capo tecnico e titolare.','err');return;}
+  if (!puoImportarePresidi()) {toast('Importazione riservata a capo tecnico e titolare.','err');return;}
   const cliente = ge('import-presidi-cliente')?.selectedOptions?.[0]?.textContent || '';
   const sede = ge('import-presidi-sede')?.selectedOptions?.[0]?.textContent || '';
   const riferimento = chiediRiferimentoManichette();
@@ -805,6 +860,10 @@ async function confermaManichetteImportPresidi() {
   if (bottone.disabled) return;
   bottone.disabled=true;
   let inserite=0,saltate=0;const errori=[];
+  let importId=null;
+  try {
+    importId=await creaCaricamentoImportPresidi('schede_manichette',riferimento.riferimento_anno,riferimento.riferimento_ciclo,riferimento.riferimento_semestre,righe.length);
+  } catch(e) {bottone.disabled=false;toast('Errore nel registrare il caricamento: '+e.message,'err');return;}
   try {
     for (const r of righe) {
       try {
@@ -818,7 +877,8 @@ async function confermaManichetteImportPresidi() {
         impianto_id: id,
 data_intervento: r.datiSchedaManichetta.data_ultimo_controllo || null,
 chiave_import: 'csv:' + JSON.stringify(r.datiSchedaManichetta),
-dati: r.datiSchedaManichetta
+dati: r.datiSchedaManichetta,
+...(importId ? {import_id: importId} : {})
         });
         if (error?.code==='23505') {saltate++;continue;}
         if (error) throw error;
@@ -827,6 +887,7 @@ dati: r.datiSchedaManichetta
     }
     ge('import-presidi-riepilogo').textContent=`Schede inserite: ${inserite}; già presenti: ${saltate}. ${errori.join(' · ')}`;
     toast(errori.length ? 'Importazione con errori: leggi il riepilogo.' : 'Manichette importate nel semestre scelto.',errori.length ? 'err':'ok');
+    mostraCaricamentiImportPresidi();
     await loadPresidi();
   } finally {bottone.disabled=false;}
 }
@@ -884,7 +945,7 @@ async function confermaNaspiNonAssegnatiImportPresidi() {
     return confermaManichetteImportPresidi();
   }
 
-  if (!gestisceStoricoPresidi()) {
+  if (!puoImportarePresidi()) {
     toast('Importazione riservata a titolare e capo tecnico.', 'err');
     return;
   }
@@ -1026,5 +1087,202 @@ async function preparaImportPresidi(testo) {
 // confermaImportPresidiNormale (schede semestrali, impianti esistenti non
 // aggiornati).
 async function confermaImportPresidi() {
+  if (importSediPresidi.sostituisci) return confermaSostituzioneImportPresidi();
   return confermaNaspiNonAssegnatiImportPresidi();
+}
+
+// ── Caricamenti CSV della sede (sql/349) ──────────────────────────────
+// Ogni import registra un «caricamento» (import_presidi) e le sue schede
+// hanno import_id: dalla finestra si può cambiare anno/periodo di tutte le
+// schede di un caricamento o sostituirle con un file nuovo (RPC in una sola
+// transazione; le schede tolte restano nel registro delle azioni, i presidi
+// non si cancellano mai). Titolare e capo tecnico; il tecnico è temporaneo
+// (Erika 17/12): poi solo capo tecnico e sostituto. Senza sql/349 la tabella
+// non c'è: l'import funziona come prima e l'elenco non compare.
+const CARICAMENTI_PRESIDI = { disponibile: null, elenco: [] };
+
+function caricamentiPresidiMancanti(error) {
+  return !!error && (['PGRST202','PGRST205','42P01','42883'].includes(error.code) || error.status === 404);
+}
+
+// Registra il caricamento prima delle schede; null se sql/349 non c'è.
+async function creaCaricamentoImportPresidi(tabella, anno, ciclo, semestre, righe) {
+  if (CARICAMENTI_PRESIDI.disponibile === false) return null;
+  const tipologia = v('import-presidi-tipo') || (tabella === 'schede_manichette' ? 'manichetta' : 'presidi');
+  const { data, error } = await db.from('import_presidi').insert({
+    cliente_id: v('import-presidi-cliente'), sede_id: v('import-presidi-sede'),
+    tipologia, tabella, anno, ciclo, semestre,
+    nome_file: importSediPresidi.nomeFile || null, righe
+  }).select('id').single();
+  if (caricamentiPresidiMancanti(error)) { CARICAMENTI_PRESIDI.disponibile = false; return null; }
+  if (error) throw error;
+  CARICAMENTI_PRESIDI.disponibile = true;
+  return data.id;
+}
+
+function periodoCaricamentoPresidi(c) {
+  return `${nomeCicloScheda(c.ciclo)} · ${c.semestre}° semestre ${c.anno}`;
+}
+
+async function mostraCaricamentiImportPresidi() {
+  const box = ge('import-presidi-caricamenti');
+  if (!box) return;
+  const sede = v('import-presidi-sede');
+  box.innerHTML = '';
+  CARICAMENTI_PRESIDI.elenco = [];
+  if (!sede || CARICAMENTI_PRESIDI.disponibile === false) return;
+  const { data, error } = await db.rpc('caricamenti_import_presidi', { p_sede: sede });
+  if (sede !== v('import-presidi-sede')) return;
+  if (caricamentiPresidiMancanti(error)) { CARICAMENTI_PRESIDI.disponibile = false; return; }
+  if (error) { box.innerHTML = `<div class="hint">Caricamenti CSV non letti: ${esc(error.message)}</div>`; return; }
+  CARICAMENTI_PRESIDI.disponibile = true;
+  CARICAMENTI_PRESIDI.elenco = data || [];
+  if (!CARICAMENTI_PRESIDI.elenco.length) {
+    box.innerHTML = '<b>Caricamenti CSV della sede</b><div class="hint">Nessun caricamento registrato per questa sede (quelli fatti prima di oggi non sono nell’elenco).</div>';
+    return;
+  }
+  const righe = CARICAMENTI_PRESIDI.elenco.map(c => `
+    <div class="card" data-caricamento="${esc(c.id)}" style="margin:6px 0;padding:8px">
+      <div><b>${esc(c.nome_file || 'File senza nome')}</b> · ${esc(c.tipologia)} · ${esc(periodoCaricamentoPresidi(c))}</div>
+      <div class="hint">${Number(c.schede) || 0} schede${Number(c.usate) ? ` (${Number(c.usate)} già usate dopo)` : ''} · caricato il ${esc(fd(String(c.creato_il || '').slice(0,10)))}${c.creato_da_nome ? ' da '+esc(c.creato_da_nome) : ''}${Number(c.sostituzioni) ? ` · sostituito ${Number(c.sostituzioni)} volte` : ''}</div>
+      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="btn sm" onclick="apriCambioPeriodoCaricamento('${esc(c.id)}')">📅 Cambia anno/periodo</button>
+        <button type="button" class="btn sm" onclick="avviaSostituzioneCaricamento('${esc(c.id)}')">🔁 Sostituisci con un nuovo file</button>
+      </div>
+      <div id="car-periodo-${esc(c.id)}"></div>
+    </div>`);
+  box.innerHTML = '<b>Caricamenti CSV della sede</b>' + listaCorta(righe, 5);
+}
+
+function apriCambioPeriodoCaricamento(id) {
+  const c = CARICAMENTI_PRESIDI.elenco.find(x => x.id === id);
+  const box = ge('car-periodo-' + id);
+  if (!c || !box) return;
+  if (box.innerHTML) { box.innerHTML = ''; return; }
+  box.innerHTML = `
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:end;margin-top:6px">
+      <div class="f"><label>Anno</label><input type="number" id="car-anno-${esc(id)}" value="${Number(c.anno)}" style="width:90px"></div>
+      <div class="f"><label>Gruppo</label><select id="car-ciclo-${esc(id)}">
+        <option value="gennaio_luglio"${c.ciclo === 'gennaio_luglio' ? ' selected' : ''}>${esc(nomeCicloScheda('gennaio_luglio'))}</option>
+        <option value="febbraio_agosto"${c.ciclo === 'febbraio_agosto' ? ' selected' : ''}>${esc(nomeCicloScheda('febbraio_agosto'))}</option>
+      </select></div>
+      <div class="f"><label>Semestre</label><select id="car-semestre-${esc(id)}">
+        <option value="1"${Number(c.semestre) === 1 ? ' selected' : ''}>1° semestre</option>
+        <option value="2"${Number(c.semestre) === 2 ? ' selected' : ''}>2° semestre</option>
+      </select></div>
+      <button type="button" class="btn sm" onclick="salvaPeriodoCaricamento('${esc(id)}')">Salva</button>
+    </div>`;
+}
+
+async function salvaPeriodoCaricamento(id) {
+  const c = CARICAMENTI_PRESIDI.elenco.find(x => x.id === id);
+  if (!c) return;
+  const anno = Number(v('car-anno-' + id));
+  const ciclo = v('car-ciclo-' + id);
+  const semestre = Number(v('car-semestre-' + id));
+  const minimo = c.tabella === 'schede_manichette' ? 1900 : 2020;
+  const massimo = c.tabella === 'schede_manichette' ? 2200 : 2100;
+  if (!Number.isInteger(anno) || anno < minimo || anno > massimo) { toast(`Anno non valido (${minimo}-${massimo}).`,'err'); return; }
+  const nuovo = { anno, ciclo, semestre };
+  if (anno === Number(c.anno) && ciclo === c.ciclo && semestre === Number(c.semestre)) { toast('Il periodo è già questo.','err'); return; }
+  const usate = Number(c.usate) ? `\n\nAttenzione: ${Number(c.usate)} di queste schede sono già state usate dopo il caricamento (modificate o legate a un intervento): si spostano anche quelle.` : '';
+  if (!confirm(`Spostare le ${Number(c.schede) || 0} schede del caricamento «${c.nome_file || 'file'}»\nda: ${periodoCaricamentoPresidi(c)}\na: ${periodoCaricamentoPresidi(nuovo)}?${usate}`)) return;
+  const { data, error } = await db.rpc('cambia_periodo_import_presidi', { p_import: id, p_anno: anno, p_ciclo: ciclo, p_semestre: semestre });
+  if (error) { toast(error.message,'err'); return; }
+  toast(`Periodo cambiato: ${Number(data) || 0} schede spostate.`,'ok');
+  await mostraCaricamentiImportPresidi();
+  await loadPresidi();
+}
+
+// Modalità «sostituisci»: cliente, sede, tipologia e periodo restano quelli
+// del caricamento; si carica il file nuovo e si vede l'anteprima.
+function bloccaDestinazioneImportPresidi(c) {
+  importSediPresidi.sostituisci = c ? c.id : null;
+  ['import-presidi-tipo','import-presidi-anno','import-presidi-ciclo'].forEach(idCampo => { if (ge(idCampo)) ge(idCampo).disabled = !!c; });
+  if (ge('import-presidi-sede') && c) ge('import-presidi-sede').disabled = true;
+  if (ge('import-presidi-cliente') && c) ge('import-presidi-cliente').disabled = true;
+  if (!c) {
+    if (ge('import-presidi-cliente') && ge('import-presidi-cliente').options.length > 1) ge('import-presidi-cliente').disabled = false;
+    if (ge('import-presidi-sede') && ge('import-presidi-sede').options.length > 1) ge('import-presidi-sede').disabled = false;
+  }
+}
+
+function avviaSostituzioneCaricamento(id) {
+  const c = CARICAMENTI_PRESIDI.elenco.find(x => x.id === id);
+  if (!c) return;
+  if (ge('import-presidi-tipo') && [...ge('import-presidi-tipo').options].some(o => o.value === c.tipologia)) ge('import-presidi-tipo').value = c.tipologia;
+  if (c.tabella !== 'schede_manichette') {
+    ge('import-presidi-anno').value = c.anno;
+    ge('import-presidi-ciclo').value = c.ciclo;
+  }
+  bloccaDestinazioneImportPresidi(c);
+  importSediPresidi.versione++;
+  importSediPresidi.testo = '';
+  importSediPresidi.nomeFile = '';
+  righeImportPresidi = [];
+  ge('import-presidi-file').value = '';
+  ge('import-presidi-conferma').disabled = true;
+  ge('import-presidi-righe').innerHTML = '';
+  ge('import-presidi-riepilogo').innerHTML = `🔁 Sostituzione del caricamento «${esc(c.nome_file || 'file')}» (${Number(c.schede) || 0} schede, ${esc(periodoCaricamentoPresidi(c))}): carica il file nuovo, vedrai l’anteprima e poi una conferma. <button type="button" class="btn sm" onclick="annullaSostituzioneCaricamento()">Annulla</button>`;
+}
+
+function annullaSostituzioneCaricamento() {
+  bloccaDestinazioneImportPresidi(null);
+  invalidaImportPresidiSede();
+}
+
+async function confermaSostituzioneImportPresidi() {
+  if (!puoImportarePresidi()) { toast('Importazione riservata a titolare e capo tecnico.','err'); return; }
+  const id = importSediPresidi.sostituisci;
+  const c = CARICAMENTI_PRESIDI.elenco.find(x => x.id === id);
+  if (!c) { toast('Caricamento non trovato: riapri la finestra.','err'); return; }
+  const manichette = c.tabella === 'schede_manichette';
+  const tutte = righeImportPresidi.filter(r => r.valido);
+  const senzaPeriodo = tutte.filter(r => !manichette && r.payload?.ciclo_manutenzione === 'non_assegnato').length;
+  const valide = tutte.filter(r => manichette || r.payload?.ciclo_manutenzione !== 'non_assegnato');
+  if (!valide.length) { toast('Nessuna riga valida nel file nuovo.','err'); return; }
+  if (valide.some(r => (r.payload?.tipo === 'manichetta') !== manichette)) {
+    toast(manichette ? 'Il caricamento è di manichette: il file nuovo deve avere solo manichette.' : 'Il caricamento non è di manichette: togli le manichette dal file nuovo.','err');
+    return;
+  }
+  const riferimento = { riferimento_anno: Number(c.anno), riferimento_ciclo: c.ciclo, riferimento_semestre: Number(c.semestre) };
+  const righe = valide.map(r => {
+    const dati = manichette ? { ...r.payload, ...riferimento } : r.payload;
+    return {
+      impianto_id: r.presidioEsistenteId || null,
+      impianto: r.payload,
+      dati,
+      ...(manichette ? { data_intervento: r.payload.data_ultimo_controllo || null, chiave_import: 'csv:' + JSON.stringify(dati) } : {})
+    };
+  });
+  // Numeri aggiornati prima della conferma
+  await mostraCaricamentiImportPresidi();
+  const attuale = CARICAMENTI_PRESIDI.elenco.find(x => x.id === id) || c;
+  const nuoviPresidi = righe.filter(r => !r.impianto_id).length;
+  if (!confirm(`Sostituire il caricamento «${attuale.nome_file || 'file'}» (${periodoCaricamentoPresidi(attuale)}) con «${importSediPresidi.nomeFile}»?\n\nSi tolgono ${Number(attuale.schede) || 0} schede di quel caricamento (restano nel registro delle azioni) e si mettono ${righe.length} schede del file nuovo${nuoviPresidi ? ` (${nuoviPresidi} presidi nuovi)` : ''}.${senzaPeriodo ? `\n${senzaPeriodo} naspi senza controllo non entrano nel caricamento.` : ''}\nI presidi non si cancellano.`)) return;
+  let conferma = false;
+  if (Number(attuale.usate)) {
+    if (!confirm(`ATTENZIONE: ${Number(attuale.usate)} schede di questo caricamento sono già state usate dopo (modificate o legate a un intervento).\nSostituendo si tolgono anche quelle (restano nel registro delle azioni).\n\nProcedere lo stesso?`)) return;
+    conferma = true;
+  }
+  const bottone = ge('import-presidi-conferma');
+  if (bottone.disabled) return;
+  bottone.disabled = true;
+  try {
+    let { data, error } = await db.rpc('sostituisci_import_presidi', { p_import: id, p_righe: righe, p_nome_file: importSediPresidi.nomeFile || null, p_conferma_usate: conferma });
+    if (error && /^USATE:/.test(error.message || '')) {
+      // Usate nel frattempo: si chiede ancora, mai un blocco.
+      if (!confirm(error.message.replace(/^USATE:\s*/,'Attenzione: ') + ' (modificate o legate a un intervento).\nSostituendo si tolgono anche quelle (restano nel registro delle azioni).\n\nProcedere lo stesso?')) return;
+      ({ data, error } = await db.rpc('sostituisci_import_presidi', { p_import: id, p_righe: righe, p_nome_file: importSediPresidi.nomeFile || null, p_conferma_usate: true }));
+    }
+    if (error) { toast('Sostituzione non fatta: '+error.message,'err'); return; }
+    ge('import-presidi-riepilogo').textContent = `Caricamento sostituito. Schede tolte: ${data.tolte}. Schede messe: ${data.messe}. Presidi nuovi: ${data.presidi_creati}. Già presenti nel periodo (saltate): ${data.saltate}.`;
+    toast('Caricamento sostituito.','ok');
+    bloccaDestinazioneImportPresidi(null);
+    importSediPresidi.testo = '';
+    righeImportPresidi = [];
+    ge('import-presidi-file').value = '';
+    await mostraCaricamentiImportPresidi();
+    await loadPresidi();
+  } finally { bottone.disabled = !righeImportPresidi.some(r => r.valido); }
 }
