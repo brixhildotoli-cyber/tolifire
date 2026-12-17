@@ -25,7 +25,7 @@
 // sotto, DA VERIFICARE con il consulente o con Toli.
 // =====================================================================
 
-const DICH_SUB = { attiva: null, perCommessa: {} };
+const DICH_SUB = { attiva: null, inVerifica: null, perCommessa: {} };
 const RUOLI_DICH_SUB_UFFICIO = ['titolare', 'segreteria'];
 const PREFISSO_FILE_DICH_SUB = 'Dichiarazione_subappaltatore_';
 
@@ -55,6 +55,12 @@ const TESTI_DICH_SUBAPPALTATORE = {
 
 async function verificaDichiarazioniSubappaltatoreDisponibili() {
   if (DICH_SUB.attiva !== null) return DICH_SUB.attiva;
+  // Una sola chiamata anche se più parti della pagina chiedono insieme.
+  if (!DICH_SUB.inVerifica) DICH_SUB.inVerifica = verificaDichSubUnaVolta().finally(() => { DICH_SUB.inVerifica = null; });
+  return DICH_SUB.inVerifica;
+}
+
+async function verificaDichSubUnaVolta() {
   try {
     const { data, error } = await db.rpc('dichiarazioni_subappaltatore_attiva');
     if (!error) DICH_SUB.attiva = data === true;

@@ -284,7 +284,16 @@ function piedePdfToli(doc, opz) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(110, 110, 110);
-    if (opz.sinistra) doc.text(String(opz.sinistra), margine, altezza - 9);
+    if (opz.sinistra) {
+      // Testo a sinistra troppo lungo: accorciato per non coprire la data al centro.
+      let sinistra = String(opz.sinistra);
+      const spazio = larghezza / 2 - doc.getTextWidth(generato) / 2 - 4 - margine;
+      if (doc.getTextWidth(sinistra) > spazio) {
+        while (sinistra.length > 1 && doc.getTextWidth(sinistra + '...') > spazio) sinistra = sinistra.slice(0, -1);
+        sinistra = sinistra.trimEnd() + '...';
+      }
+      doc.text(sinistra, margine, altezza - 9);
+    }
     doc.text(generato, larghezza / 2, altezza - 9, { align: 'center' });
     doc.text('Pagina ' + i + ' di ' + pagine, larghezza - margine, altezza - 9, { align: 'right' });
   }
