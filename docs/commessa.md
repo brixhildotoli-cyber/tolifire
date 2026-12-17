@@ -1048,8 +1048,12 @@ info-seg-67, info-tit-145. Test test/documenti-finali-firma.spec.js.
 Dichiarazione parziale (F21.6, js/173 e js/37; sql/351 DA ESEGUIRE; vedi docs/database.md "Dopo sql/351"). Nella
 finestra della dichiarazione di corretta posa una posizione P-xx NON spuntata è ESCLUSA: sotto compare il motivo da
 una lista (manca il certificato o la DoP, manca la matricola o il lotto, posa non completata, non ancora posata,
-differenza dal cantiere da decidere, altro con nota), proposto da quello che manca nella posizione (porta senza DoP =
-«manca il certificato»), e una nota. Il PDF diventa «DICHIARAZIONE PARZIALE DI CORRETTA MESSA IN OPERA» con la tabella
+differenza dal cantiere da decidere, coperta da altra dichiarazione (es. DiCo dell'impianto), altro con nota),
+proposto da quello che manca nella posizione (porta senza DoP = «manca il certificato»; rivelatore o impianto di
+spegnimento = «coperta da altra dichiarazione»), e una nota. Commesse miste: un'esclusa «coperta da altra
+dichiarazione» è stampata nel PDF tra le escluse ma NON resta aperta (niente promemoria, non conta per la soglia).
+Nel PDF parziale le quantità di «LAVORAZIONI ESEGUITE» e «PRODOTTI E MATERIALI POSATI» sono senza le escluse
+(es. 2 pz su 3); la dichiarazione completa resta com'era. Il PDF diventa «DICHIARAZIONE PARZIALE DI CORRETTA MESSA IN OPERA» con la tabella
 «POSIZIONI ESCLUSE DALLA PRESENTE DICHIARAZIONE» e il motivo stampato; il file si chiama
 Dichiarazione_messa_in_opera_PARZIALE_… (stesso prefisso: entra nel giro di F21.5). Senza motivo: avviso giallo e
 conferma, nel PDF «motivo non indicato» (mai un blocco). «Genera e salva in Chiusura» registra l'elenco sul
@@ -1061,7 +1065,7 @@ ancora escluse» in Cosa tocca a me della segreteria, «🔁 Ricordamelo tra un 
 soglia_parziale_titolare (Impostazioni > Regole, importo imponibile della commessa, 10.000 € valore iniziale DA
 CONFERMARE): sopra, riga «Dichiarazioni parziali sopra la soglia» al titolare in Cosa tocca a me e in ⚖️ Decisioni,
 solo informativa, «👁 Visto». L'ingegnere vede in «✍️ Da firmare» che firma una parziale e quali posizioni sono
-escluse; anche il PDF che prepara lui (solo da scaricare) diventa parziale. Solo la corretta posa: la DiCo resta
+escluse (solo se il PDF in firma è quello della parziale, altrimenti «Parziale: rigenerata»); anche il PDF che prepara lui (solo da scaricare) diventa parziale. Solo la corretta posa: la DiCo resta
 com'era (NON FATTO, da decidere). Guide info-seg-68, info-ing-52, info-tit-146. Test test/dichiarazione-parziale.spec.js.
 
 Fattura finale e chiusura della commessa (F9.2, js/38-fattura-finale-

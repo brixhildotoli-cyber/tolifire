@@ -50,6 +50,7 @@ function testoEsclusaParziale(x) {
   return x.posizione + (x.ubicazione ? ' · ' + x.ubicazione : '') + ': ' +
     (x.motivo === 'altro' ? (x.nota || 'motivo non indicato') : [nome || 'motivo non indicato', x.nota || ''].filter(Boolean).join(' — '));
 }
+function eCopertaParziale(x) { return !!x && x.motivo === (typeof MOTIVO_ESCLUSIONE_COPERTA !== 'undefined' ? MOTIVO_ESCLUSIONE_COPERTA : 'coperta_altra_dichiarazione'); }
 function nomeTipoParziale(tipo) {
   return typeof nomeTipoDocFin === 'function' ? nomeTipoDocFin(tipo) : (tipo === 'dico_37_08' ? 'DiCo' : 'Dichiarazione di corretta posa in opera');
 }
@@ -76,7 +77,9 @@ async function leggiDichiarazioniParziali(commessaId) {
 
 // ── Commessa: riquadro «📑 Documenti finali» (js/172) ───────────────────
 function htmlParzialeCommessa(r) {
-  const aperte = r.esclusioni || [];
+  // aperte = non coperte da un'altra dichiarazione (le coperte non restano aperte)
+  const aperte = (r.esclusioni || []).filter(function(x) { return !eCopertaParziale(x); });
+  const coperte = (r.esclusioni || []).filter(eCopertaParziale);
   const chiuse = r.esclusioni_chiuse || [];
   let h = '';
   if (r.parziale && aperte.length) {
@@ -91,7 +94,12 @@ function htmlParzialeCommessa(r) {
         (r.promemoria_il ? 'Prossimo promemoria alla segreteria: ' + esc(fd(r.promemoria_il)) + '.' : '') +
         (r.sopra_soglia ? ' Commessa sopra la soglia del titolare' + (r.soglia !== null && r.soglia !== undefined ? ' (' + esc(euro(r.soglia)) + ')' : '') +
           (r.vista_titolare_il ? ': vista da ' + esc(r.vista_titolare_da_nome || 'titolare') + ' il ' + esc(dataDichParziale(r.vista_titolare_il)) + '.' : ': la vede il titolare.') : '') + '</div>' +
+      (coperte.length ? '<div style="margin-top:4px;color:var(--m)">Coperte da un\'altra dichiarazione (non restano aperte): ' + esc(coperte.map(function(x) { return x.posizione + (x.nota ? ' (' + x.nota + ')' : ''); }).join(', ')) + '</div>' : '') +
       (bottoni.length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + bottoni.join('') + '</div>' : '') + '</div>';
+  } else if (coperte.length) {
+    h += '<div style="font-size:12px;margin:6px 0 0;color:var(--m)" data-dich-parziale="' + esc(r.tipo) + '">ℹ️ Dichiarazione PARZIALE: ' +
+      (coperte.length === 1 ? 'una posizione esclusa coperta' : coperte.length + ' posizioni escluse coperte') + ' da un\'altra dichiarazione (es. DiCo dell\'impianto), nessuna resta aperta: ' +
+      esc(coperte.map(function(x) { return x.posizione + (x.nota ? ' (' + x.nota + ')' : ''); }).join(', ')) + '.</div>';
   }
   if (chiuse.length) {
     h += '<details style="margin-top:4px;font-size:11px" data-dich-parziale-chiuse="' + esc(r.tipo) + '"><summary style="cursor:pointer;color:var(--m)">Escluse poi dichiarate (' + chiuse.length + ')</summary>' +
@@ -184,11 +192,11 @@ async function apriElencoDichiarazioniParziali() {
     el.id = 'm-dich-parziali';
     document.body.appendChild(el);
   }
-  const righe = elenco.slice().sort(function(a, b) {
+  const righe = elenco.filter(function(r) { return r.parziale; }).sort(function(a, b) {
     if (ROLE === 'titolare') return (b.sopra_soglia && !b.vista_titolare_il ? 1 : 0) - (a.sopra_soglia && !a.vista_titolare_il ? 1 : 0);
     return (b.promemoria_scaduto ? 1 : 0) - (a.promemoria_scaduto ? 1 : 0);
   }).map(function(r) {
-    const aperte = r.esclusioni || [];
+    const aperte = (r.esclusioni || []).filter(function(x) { return !eCopertaParziale(x); });
     const bottoni = ['<button type="button" class="btn sm" data-id="' + esc(r.commessa_id) + '" onclick="closeM(\'m-dich-parziali\');openCommessaDetail(this.dataset.id)">📁 Apri la commessa</button>'];
     if (['titolare', 'segreteria'].includes(ROLE)) bottoni.push('<button type="button" class="btn sm" data-id="' + esc(r.id) + '" onclick="rinviaPromemoriaParziale(this.dataset.id)">🔁 Ricordamelo tra un mese</button>');
     if (ROLE === 'titolare' && r.sopra_soglia && !r.vista_titolare_il) bottoni.push('<button type="button" class="btn sm p" data-id="' + esc(r.id) + '" onclick="segnaParzialeVista(this.dataset.id)">👁 Visto</button>');
@@ -221,10 +229,21 @@ if (typeof caricaDaFirmareIngegnere === 'function') {
       (elenco || []).forEach(function(r) {
         const riga = box.querySelector('[data-da-firmare="' + r.id + '"]');
         if (!riga || riga.querySelector('[data-dich-parziale]')) return;
+        // le escluse valgono solo se il PDF in firma è proprio quello della parziale
+        const inFirma = (typeof DOCFIN !== 'undefined' && DOCFIN.daFirmare || []).find(function(x) { return x.id === r.id; });
+        const stessoPdf = !!(inFirma && inFirma.documento && r.documento && inFirma.documento.id === r.documento.id);
+        const aperte = (r.esclusioni || []).filter(function(x) { return !eCopertaParziale(x); });
+        const coperte = (r.esclusioni || []).filter(eCopertaParziale);
         const div = document.createElement('div');
         div.setAttribute('data-dich-parziale', r.tipo);
-        div.style.cssText = 'font-size:11px;color:var(--a);margin-top:2px';
-        div.textContent = '🚫 Dichiarazione PARZIALE: escluse ' + (r.esclusioni || []).map(testoEsclusaParziale).join(' · ') + '. Firmi solo le posizioni dichiarate.';
+        div.style.cssText = 'font-size:11px;margin-top:2px;color:' + (stessoPdf && aperte.length ? 'var(--a)' : 'var(--m)');
+        // coperte da un'altra dichiarazione (es. DiCo): stampate nel PDF, non aperte
+        const testoCoperte = coperte.length ? 'coperte da altra dichiarazione: ' + coperte.map(function(x) { return x.posizione; }).join(', ') : '';
+        div.textContent = !stessoPdf
+          ? 'ℹ️ Parziale: rigenerata. L\'elenco delle escluse registrato è di un altro PDF: guarda il PDF che firmi.'
+          : aperte.length
+            ? '🚫 Dichiarazione PARZIALE: escluse ' + aperte.map(testoEsclusaParziale).join(' · ') + (testoCoperte ? '; ' + testoCoperte : '') + '. Firmi solo le posizioni dichiarate.'
+            : 'ℹ️ Posizioni ' + testoCoperte + '. Firmi solo le posizioni dichiarate.';
         const azioni = riga.querySelector('div[style*="flex"]');
         riga.insertBefore(div, azioni || null);
       });

@@ -61,8 +61,12 @@ const MOTIVI_ESCLUSIONE_POSIZIONE = [
   ['posa_incompleta', 'Posa non completata (checklist incompleta)'],
   ['non_posata', 'Non ancora posata'],
   ['differenza_aperta', 'Differenza dal cantiere da decidere'],
+  ['coperta_altra_dichiarazione', 'Coperta da altra dichiarazione (es. DiCo dell\'impianto)'],
   ['altro', 'Altro (scrivi il motivo)']
 ];
+// Esclusa «coperta da altra dichiarazione» (commesse miste): nel PDF tra le
+// escluse, ma NON resta aperta (niente promemoria, niente soglia del titolare)
+const MOTIVO_ESCLUSIONE_COPERTA = 'coperta_altra_dichiarazione';
 const TESTO_ESCLUSE_DICHIARAZIONE =
   'Le posizioni elencate sono escluse dalla presente dichiarazione per il motivo indicato e non sono oggetto delle dichiarazioni che precedono: ' +
   'saranno dichiarate con un documento successivo, quando il motivo sarà risolto.';
@@ -71,8 +75,11 @@ function nomeMotivoEsclusione(m) {
   const x = MOTIVI_ESCLUSIONE_POSIZIONE.find(function(r) { return r[0] === m; });
   return x ? x[1] : '';
 }
-// Motivo proposto da quello che manca nella posizione (si può cambiare)
+// Motivo proposto da quello che manca nella posizione (si può cambiare);
+// impianto con la DiCo (rilevazione, spegnimento) = coperta dalla DiCo
 function motivoPropostoEsclusione(r) {
+  const d = dichiarazionePosaAperta;
+  if (r && d && (d.famiglieDico || []).includes(r.famiglia)) return MOTIVO_ESCLUSIONE_COPERTA;
   const m = (r && r.manca) || [];
   const ha = function(re) { return m.some(function(x) { return re.test(x); }); };
   if (ha(/^DoP$|prodotto collegato/)) return 'manca_certificato';
@@ -85,6 +92,55 @@ function motivoPropostoEsclusione(r) {
 function posizioniEscluseDichiarazione(d) {
   if (!d || !d.parzialeAttiva) return [];
   return (d.posizioni || []).filter(function(r) { return !r.incluso; });
+}
+
+// Quantità di una voce (lavorazioni, prodotti) nella dichiarazione PARZIALE:
+// senza le posizioni escluse. Voce d'ordine collegata a una posizione
+// esclusa = tolta. Voce del preventivo: se la quantità è il totale delle
+// posizioni di una lavorazione (es. 3 pz = 3 porte del rilievo) si tolgono
+// le escluse di quella lavorazione; con più lavorazioni dello stesso totale
+// decide il nome (porte, rilevazione...). Le altre voci restano come sono.
+// La dichiarazione completa non passa di qui.
+function famigliaDiVoceParziale(r, totali) {
+  const q = Number(r.quantitaNumero);
+  if (!(q > 0)) return null;
+  let cand = Object.keys(totali).filter(function(f) { return Math.abs(totali[f].totale - q) < 1e-9; });
+  if (cand.length > 1) {
+    const testo = String(r.descrizione || '').toLowerCase();
+    cand = cand.filter(function(f) {
+      return [f, totali[f].nome].some(function(n) {
+        const radice = String(n || '').toLowerCase().split(/[^a-zà-ÿ]+/).filter(function(x) { return x.length >= 4; })[0];
+        return radice && testo.indexOf(radice.slice(0, 4)) >= 0;
+      });
+    });
+  }
+  return cand.length === 1 ? cand[0] : null;
+}
+function righeVociParziale(righe, d) {
+  const escluse = posizioniEscluseDichiarazione(d);
+  if (!escluse.length) return righe;
+  const codiciEsclusi = escluse.map(function(r) { return r.codice; });
+  const totali = {};
+  (d.posizioni || []).forEach(function(p) {
+    const t = totali[p.famiglia] = totali[p.famiglia] || { totale: 0, escluse: 0, nome: p.lavorazione };
+    const n = Number(p.quantita) > 0 ? Number(p.quantita) : 1;
+    t.totale += n;
+    if (!p.incluso) t.escluse += n;
+  });
+  const out = [];
+  righe.forEach(function(r) {
+    if (r.posizioneCodice) {
+      if (codiciEsclusi.includes(r.posizioneCodice)) return;
+      out.push(r);
+      return;
+    }
+    const f = famigliaDiVoceParziale(r, totali);
+    if (!f || !totali[f].escluse) { out.push(r); return; }
+    const resto = Math.round((Number(r.quantitaNumero) - totali[f].escluse) * 1000) / 1000;
+    if (resto <= 0) return;
+    out.push(Object.assign({}, r, { quantita: quantitaDichiarazionePosa(resto) }));
+  });
+  return out;
 }
 
 // Chi genera la dichiarazione (passo 12). Capo tecnico: da decidere (Toli).
@@ -289,6 +345,7 @@ function rigaVoceDichiarazionePosa(voce, origine) {
     gruppo: prodotto ? 'prodotti' : 'lavorazioni',
     descrizione: descrizione,
     quantita: quantitaDichiarazionePosa(voce.quantita),
+    quantitaNumero: Number(voce.quantita),
     unita: voce.unita_misura || '',
     categoria: categoria,
     origine: origine,
@@ -344,7 +401,7 @@ async function apriDichiarazioneCommessa(tipo) {
     extraOk ? db.rpc('voci_lavori_extra_commessa', { p_commessa_id: commessa.id }) : null,
     ordiniOk
       ? db.from('ordini_fornitori')
-        .select('codice, numero, stato, fornitore_ragione_sociale, ordini_fornitori_voci(posizione, descrizione, unita_misura, quantita)')
+        .select('codice, numero, stato, fornitore_ragione_sociale, ordini_fornitori_voci(posizione, descrizione, unita_misura, quantita' + (posizioniOk ? ', posizione_codice' : '') + ')')
         .eq('commessa_id', commessa.id)
         .order('numero', { ascending: true })
       : null,
@@ -450,6 +507,8 @@ async function apriFinestraDichiarazione(tipo, f) {
         origine: 'ordine',
         fornitore: o.fornitore_ragione_sociale || '',
         riferimento: 'ordine ' + o.codice,
+        quantitaNumero: Number(voce.quantita),
+        posizioneCodice: voce.posizione_codice || '',
         classi: classificazioniDaDescrizione(descrizione),
         incluso: false
       });
@@ -501,11 +560,13 @@ async function apriFinestraDichiarazione(tipo, f) {
       ? (await verificaDichiarazioneParzialeDisponibile().catch(function() { return false; })) === true : false
   };
   const d = dichiarazionePosaAperta;
+  // Lavorazioni con la DiCo (rilevazione, spegnimento + schede con la DiCo)
+  const famiglieDico = Object.keys(IMPIANTI_DICO);
+  (f.schedeRilievo || []).forEach(function(s) { if (s.documento_finale === 'dico_37_08' && !famiglieDico.includes(s.famiglia)) famiglieDico.push(s.famiglia); });
+  d.famiglieDico = famiglieDico;
   // DiCo: spuntate solo le posizioni delle lavorazioni con la DiCo (rilevazione,
   // spegnimento); le altre (es. porte) restano nell'elenco da spuntare a mano
   if (tipo === 'dico') {
-    const famiglieDico = Object.keys(IMPIANTI_DICO);
-    (f.schedeRilievo || []).forEach(function(s) { if (s.documento_finale === 'dico_37_08' && !famiglieDico.includes(s.famiglia)) famiglieDico.push(s.famiglia); });
     d.posizioni.forEach(function(r) { r.incluso = famiglieDico.includes(r.famiglia); });
   }
 
@@ -830,7 +891,8 @@ function disegnaAvvisiDichiarazione() {
   if (escluse.length) {
     avvisi.push('🚫 Dichiarazione PARZIALE: ' + (escluse.length === 1 ? 'una posizione esclusa' : escluse.length + ' posizioni escluse') + ' (' +
       escluse.slice(0, 8).map(function(r) { return r.codice; }).join(', ') + (escluse.length > 8 ? ', …' : '') +
-      '). Nel PDF sono elencate con il motivo; restano aperte (promemoria ogni mese) finché una dichiarazione successiva non le comprende.');
+      '). Nel PDF sono elencate con il motivo e le quantità di lavorazioni e prodotti sono senza le escluse; restano aperte (promemoria ogni mese) finché una dichiarazione successiva non le comprende' +
+      (escluse.some(function(r) { return r.motivoEsclusione === MOTIVO_ESCLUSIONE_COPERTA; }) ? ', tranne quelle «coperte da altra dichiarazione» (es. DiCo dell\'impianto)' : '') + '.');
     const senza = escluseSenzaMotivo(d);
     if (senza.length) avvisi.push('✍️ Scegli il motivo dell\'esclusione per ' + senza.map(function(r) { return r.codice; }).slice(0, 8).join(', ') + ': altrimenti nel PDF resta «motivo non indicato».');
   }
@@ -978,8 +1040,10 @@ async function creaPdfDichiarazionePosa() {
     toast('Il testo della dichiarazione non può essere vuoto (usa "Ripristina i testi predefiniti")', 'err');
     return null;
   }
-  const lavorazioni = d.righe.filter(function(r) { return r.incluso && r.gruppo === 'lavorazioni'; });
-  const prodotti = d.righe.filter(function(r) { return r.incluso && r.gruppo === 'prodotti'; });
+  // F21.6: nella parziale le quantità sono senza le posizioni escluse
+  const righeDichiarate = righeVociParziale(d.righe.filter(function(r) { return r.incluso; }), d);
+  const lavorazioni = righeDichiarate.filter(function(r) { return r.gruppo === 'lavorazioni'; });
+  const prodotti = righeDichiarate.filter(function(r) { return r.gruppo === 'prodotti'; });
   const posizioni = (d.posizioni || []).filter(function(r) { return r.incluso; });
   if (!lavorazioni.length && !prodotti.length && !posizioni.length) {
     toast('Spunta almeno una lavorazione, un prodotto o una posizione', 'err');
@@ -1293,6 +1357,7 @@ async function salvaDichiarazionePosa() {
     esitoParziale = await registraEsclusioniDichiarazione(commessa.id, 'corretta_posa', documentoId, pdf.esclusioni);
   }
   if (esitoParziale && esitoParziale.errore) toast('Dichiarazione salvata, ma l\'elenco delle posizioni escluse non è registrato: ' + esitoParziale.errore, 'err');
+  else if (esitoParziale && !esitoParziale.parziale && Number(esitoParziale.escluse) > 0) toast('Dichiarazione PARZIALE salvata nella cartella Chiusura: le posizioni escluse sono coperte da un\'altra dichiarazione, non restano aperte', 'ok');
   else if (esitoParziale && esitoParziale.parziale) toast('Dichiarazione PARZIALE salvata nella cartella Chiusura: ' + esitoParziale.aperte + (esitoParziale.aperte === 1 ? ' posizione esclusa resta aperta' : ' posizioni escluse restano aperte'), 'ok');
   else toast((dico ? 'DiCo salvata' : 'Dichiarazione salvata') + ' nella cartella Chiusura della commessa' +
     (esitoParziale && esitoParziale.chiuse_ora && esitoParziale.chiuse_ora.length ? ': chiuse le escluse ' + esitoParziale.chiuse_ora.join(', ') : ''), 'ok');

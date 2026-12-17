@@ -6582,7 +6582,7 @@ commessa e data di invio; le porte restano nel registro senza commessa; anteprim
 Dopo sql/351 (F21.6 dichiarazione parziale; la scheda della task riservava sql/235, già usato: numero cambiato da
 Erika; regola di Erika: NESSUN BLOCCO, solo avviso giallo e conferma; la soglia del titolare è una riga informativa;
 DA ESEGUIRE: preparato e provato il 17/12 su una copia del database locale con 311-329 (senza 313) e 340-350 con i
-loro -REGISTRO-CANCELLAZIONI (351-...-PROVA.sql come supabase_admin: «PROVA sql/351 OK», 65 ok, due volte di fila;
+loro -REGISTRO-CANCELLAZIONI (351-...-PROVA.sql come supabase_admin: «PROVA sql/351 OK», 72 ok, due volte di fila;
 ROLLBACK con lo schema identico a prima, pg_dump -s confrontato; riesecuzione provata; test/dichiarazione-parziale
 .spec.js, dichiarazioni-pdf, documenti-finali-firma, documenti-finali, presidi-fotografia e smoke con e senza
 sql/351); in produzione DOPO sql/350, con il backup (sql/BACKUP.md), l'ANTEPRIMA (gia_eseguito false, prerequisiti
@@ -6597,7 +6597,18 @@ esclusioni_da_nome, esclusioni_chiuse (jsonb [{… chiusa_il, chiusa_da_nome, do
 (date: avviso mensile), esclusioni_vista_titolare_il, _da_nome; vincolo documenti_finali_esclusioni_check (array,
 parziale = elenco non vuoto, con la parziale data e promemoria obbligatori); indice documenti_finali_parziale_idx.
 Motivi (lista chiusa, controllata nella RPC): manca_certificato, manca_matricola, posa_incompleta, non_posata,
-differenza_aperta, altro; senza motivo accettato (il sito avvisa e chiede conferma). REGOLA NUOVA
+differenza_aperta, coperta_altra_dichiarazione, altro; senza motivo accettato (il sito avvisa e chiede conferma).
+Correzioni del controllo (17/12): COMMESSE MISTE: motivo coperta_altra_dichiarazione («Coperta da altra
+dichiarazione (es. DiCo dell'impianto)», proposto da js/37 per le posizioni delle lavorazioni con la DiCo:
+rilevazione, spegnimento e schede con documento finale dico_37_08): l'esclusa è stampata nel PDF tra le escluse
+con il motivo ma NON resta aperta (parziale = almeno un'esclusa non coperta; niente promemoria, non conta per la
+soglia, non va mai tra le «escluse poi dichiarate»; una riga con sole coperte ha parziale false ed è nell'elenco
+generale delle dichiarazioni_parziali con aperte 0). QUANTITÀ: nel PDF parziale le tabelle «LAVORAZIONI ESEGUITE» e
+«PRODOTTI E MATERIALI POSATI» sono ricalcolate senza le escluse (voce d'ordine collegata alla posizione esclusa
+tolta; voce del preventivo con la quantità uguale al totale delle posizioni di una lavorazione: meno le escluse di
+quella lavorazione; le altre voci invariate); la dichiarazione completa è identica a prima. DA FIRMARE: l'elenco
+delle escluse si mostra all'ingegnere solo se esclusioni_documento_id = documento_id del documento in giro di
+firma, altrimenti «ℹ️ Parziale: rigenerata»; le coperte a parte («coperte da altra dichiarazione: P-xx»). REGOLA NUOVA
 soglia_parziale_titolare (gruppo documenti_finali, euro, sopra, 10.000 valore iniziale DA CONFERMARE con Toli;
 confronto con commesse.importo_imponibile: è l'importo della commessa, NON quello delle posizioni escluse, che
 nel gestionale non ha un prezzo per posizione). Non è in REGOLE_PREDEFINITE di js/01 (senza sql/351 non deve
@@ -6609,8 +6620,8 @@ del PDF nella cartella Chiusura; il PDF deve essere la dichiarazione del tipo ne
 (documento_finale_file_valido di sql/350), commessa annullata 23514, codice P-xx, motivo fuori lista, posizione
 ripetuta 22023; crea la riga di documenti_finali «in raccolta» solo se c'è almeno un'esclusa; le escluse di prima
 non più nell'elenco vanno in esclusioni_chiuse con il PDF nuovo; prima parziale = promemoria tra un mese; una
-posizione esclusa in più toglie il «Visto» del titolare; NESSUN cambio di stato del giro di sql/350; restituisce
-parziale, aperte, nuove, chiuse_ora, soglia, sopra_soglia); dichiarazioni_parziali(commessa facoltativa) (titolare,
+posizione esclusa (aperta) in più toglie il «Visto» del titolare; NESSUN cambio di stato del giro di sql/350;
+restituisce parziale, aperte, escluse, nuove, chiuse_ora, soglia, sopra_soglia); dichiarazioni_parziali(commessa facoltativa) (titolare,
 segreteria, capo tecnico, ingegnere: senza commessa le parziali aperte delle commesse non annullate, con la
 commessa anche le escluse chiuse; importo e soglia solo a titolare e segreteria; promemoria_scaduto,
 sopra_soglia, vista_titolare); rinvia_promemoria_parziale(id) (segreteria, titolare: promemoria = oggi + un mese);

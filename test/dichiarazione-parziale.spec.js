@@ -360,14 +360,18 @@ const sha = b => crypto.createHash('sha256').update(b).digest('hex');
   const fornitore = psql('select id from public.fornitori order by id limit 1');
   if (!fornitore) fermati('serve almeno un fornitore');
 
-  // ── Dati di prova: 3 porte, P-03 senza certificato (DoP)
-  const ID = { cli: uuid(), sede: uuid(), pt: uuid(), sp: uuid(), prev: uuid(), c: uuid(), ord: uuid(), dop: uuid() };
+  // ── Dati di prova: 3 porte, P-03 senza certificato (DoP); P-04 rivelatore
+  // di fumo (impianto di rilevazione: coperto dalla DiCo)
+  const ID = { cli: uuid(), sede: uuid(), pt: uuid(), sp: uuid(), spr: uuid(), prev: uuid(), c: uuid(), ord: uuid(), dop: uuid() };
   const sqlDati = [`set session_replication_role = replica;
     insert into public.clienti (id, ragione_sociale, piva, indirizzo, cap, citta, provincia, stato) values (${q(ID.cli)}, 'PROVA F21.6 Condominio Arno', '01234567892', 'Via Arno 1', '56100', 'Pisa', 'PI', 'attivo');
     insert into public.sedi_cliente (id, cliente_id, tipo, nome, via, civico, cap, citta, provincia) values (${q(ID.sede)}, ${q(ID.cli)}, 'operativa', 'Palazzina B', 'Via Arno', '1', '56100', 'Pisa', 'PI');
     insert into public.progetti_tecnici (id, cliente_id, rappresentante_id, titolo, tipologia, descrizione_tecnica, stato) values
       (${q(ID.pt)}, ${q(ID.cli)}, ${q(rapp.id)}, 'PROVA F21.6 tre porte REI', 'porte_rei', 'Prova F21.6', 'approvato');
-    insert into public.progetti_tecnici_schede (id, progetto_tecnico_id, famiglia, numero, dati) values (${q(ID.sp)}, ${q(ID.pt)}, 'porte_rei', 1, '{"rei":"rei_60"}');
+    insert into public.progetti_tecnici_schede (id, progetto_tecnico_id, famiglia, numero, dati) values (${q(ID.sp)}, ${q(ID.pt)}, 'porte_rei', 1, '{"rei":"rei_60"}'),
+      (${q(ID.spr)}, ${q(ID.pt)}, 'rilevazione_incendi', 1, '{}');
+    insert into public.progetti_tecnici_posizioni (id, progetto_tecnico_id, scheda_id, numero, ubicazione, quantita, dati) values
+      (${q(uuid())}, ${q(ID.pt)}, ${q(ID.spr)}, 4, 'Scala B, piano 1, corridoio', 1, '{}');
     insert into public.preventivi (id, cliente_id, stato, totale_imponibile, iva_perc, note, data_emissione, anticipo_richiesto) values
       (${q(ID.prev)}, ${q(ID.cli)}, 'accettato', 3000, 22, 'PROVA F21.6', current_date - 60, false);
     insert into public.preventivi_voci (preventivo_id, categoria, descrizione, unita_misura, quantita, prezzo_unitario) values
@@ -453,6 +457,10 @@ const sha = b => crypto.createHash('sha256').update(b).digest('hex');
     return { nome: r.nome, testo: stringhe.join('\n'), esclusioni: r.esclusioni };
   };
   const contiene = (pdf, cosa) => cosa.filter(c => !pdf.testo.includes(c));
+  // quantità delle voci nelle tabelle LAVORAZIONI ESEGUITE e PRODOTTI E MATERIALI POSATI
+  const quantita = pdf => ['Posa in opera di porte tagliafuoco', 'Porta tagliafuoco EI 60 a un battente, marcatura CE'].map(v => {
+    const t = pdf.testo.split('\n'); const i = t.indexOf(v); return i >= 0 ? t[i + 1] + ' ' + t[i + 2] : 'manca';
+  }).join(' / ');
 
   try {
     // 1. Segreteria: dichiarazione con P-03 esclusa
@@ -461,7 +469,7 @@ const sha = b => crypto.createHash('sha256').update(b).digest('hex');
     await clic(s1, '#cmd-dichiarazione-apri');
     await attendiQuiete(s1.stato, 1500);
     const f1 = await finestra(s1);
-    if (!f1.aperta || f1.posizioni !== 3) KO('1. finestra della dichiarazione: ' + JSON.stringify(f1));
+    if (!f1.aperta || f1.posizioni !== 4) KO('1. finestra della dichiarazione: ' + JSON.stringify(f1));
     await togliP03(s1);
     const f1b = await finestra(s1);
     if (con351) {
@@ -479,19 +487,27 @@ const sha = b => crypto.createHash('sha256').update(b).digest('hex');
       else righe.push('1. segreteria: senza motivo avviso giallo e conferma «Creare lo stesso la dichiarazione parziale?» (Annulla = nessun PDF, nessun blocco)');
       await s1.page.evaluate(() => { const x = document.querySelector('#dmo-posizioni [data-dmo-motivo]'); x.value = 'manca_certificato'; x.dispatchEvent(new Event('change')); });
       await s1.page.type('#dmo-posizioni [data-dmo-nota-esclusione]', 'certificato EI 60 in arrivo');
+      // P-04 (rivelatore, impianto con la DiCo): motivo proposto «Coperta da altra dichiarazione»
+      await s1.page.evaluate(() => { document.querySelector('#dmo-posizioni [data-dmo-posizione="P-04"] input').click(); });
+      const m4 = await s1.page.evaluate(() => { const x = document.querySelector('#dmo-posizioni [data-dmo-posizione="P-04"] [data-dmo-motivo]') ||
+        document.querySelectorAll('#dmo-posizioni [data-dmo-motivo]')[1]; return x ? x.value : null; });
+      if (m4 !== 'coperta_altra_dichiarazione') KO('1. P-04 (rilevazione) tolta: motivo proposto ' + m4);
+      else righe.push('1. segreteria: P-04 (rivelatore, impianto con la DiCo) tolta → motivo proposto «Coperta da altra dichiarazione (es. DiCo dell\'impianto)»');
       const p1 = await pdfFinestra(s1, 'con351');
-      const attese = ['DICHIARAZIONE PARZIALE DI CORRETTA MESSA IN OPERA', 'POSIZIONI ESCLUSE DALLA PRESENTE DICHIARAZIONE', 'Motivo dell\'esclusione', 'P-03', 'Manca il certificato o la DoP', 'P-01', 'MATR-F216-001'];
+      const attese = ['DICHIARAZIONE PARZIALE DI CORRETTA MESSA IN OPERA', 'POSIZIONI ESCLUSE DALLA PRESENTE DICHIARAZIONE', 'Motivo dell\'esclusione', 'P-03', 'Manca il certificato o la DoP', 'P-01', 'MATR-F216-001',
+        'P-04', 'Coperta da altra dichiarazione (es. DiCo dell\'impianto)'];
       if (!p1 || contiene(p1, attese).length || !/^Dichiarazione_messa_in_opera_PARZIALE_/.test(p1.nome) || /MATR-F216-003/.test(p1.testo)
-          || !p1.esclusioni || p1.esclusioni.length !== 1 || p1.esclusioni[0].nota !== 'certificato EI 60 in arrivo')
-        KO('1. PDF parziale: ' + JSON.stringify(p1 ? { nome: p1.nome, mancano: contiene(p1, attese), esclusioni: p1.esclusioni } : null));
-      else righe.push('1. PDF «' + p1.nome + '»: titolo DICHIARAZIONE PARZIALE, tabella delle POSIZIONI ESCLUSE con P-03 e il motivo stampato; P-03 non è tra le posizioni dichiarate');
+          || !p1.esclusioni || p1.esclusioni.length !== 2 || p1.esclusioni[0].nota !== 'certificato EI 60 in arrivo' || quantita(p1) !== '2 pz / 2 pz')
+        KO('1. PDF parziale: ' + JSON.stringify(p1 ? { nome: p1.nome, mancano: contiene(p1, attese), esclusioni: p1.esclusioni, quantita: quantita(p1) } : null));
+      else righe.push('1. PDF «' + p1.nome + '»: titolo DICHIARAZIONE PARZIALE, tabella delle POSIZIONI ESCLUSE con P-03 (Manca il certificato) e P-04 (Coperta da altra dichiarazione) e il motivo stampato; lavorazioni e prodotti 2 pz su 3 (senza P-03)');
       s1.stato.dialoghi = [];
       await clic(s1, '#dmo-salva');
       await attendiQuiete(s1.stato, 3000);
       const r1 = riga();
       const nomeSalvato = psql(`select nome_file from public.commesse_documenti where commessa_id = ${q(ID.c)} and cartella = 'chiusura' order by caricato_il desc limit 1`);
-      if (r1 !== 'true|P-03|manca_certificato|certificato EI 60 in arrivo|0|in_raccolta' || !/PARZIALE/.test(nomeSalvato)) KO('1. salvataggio: ' + r1 + ' ' + nomeSalvato);
-      else righe.push('1. segreteria: «Genera e salva in Chiusura» → ' + nomeSalvato + ', P-03 esclusa e aperta sul documento finale (in raccolta, giro di F21.5 invariato)');
+      const n1 = psql(`select jsonb_array_length(esclusioni) from public.documenti_finali where commessa_id = ${q(ID.c)} and tipo = 'corretta_posa'`);
+      if (r1 !== 'true|P-03|manca_certificato|certificato EI 60 in arrivo|0|in_raccolta' || n1 !== '2' || !/PARZIALE/.test(nomeSalvato)) KO('1. salvataggio: ' + r1 + ' ' + n1 + ' ' + nomeSalvato);
+      else righe.push('1. segreteria: «Genera e salva in Chiusura» → ' + nomeSalvato + ', P-03 esclusa e aperta, P-04 coperta registrata (in raccolta, giro di F21.5 invariato)');
       const b1 = await box(s1);
       if (!/Dichiarazione PARZIALE/.test(b1) || !/P-03 · Scala B, piano 3: Manca il certificato o la DoP del prodotto — certificato EI 60 in arrivo/.test(b1)) KO('1. riquadro della commessa: ' + b1.slice(0, 700));
       else righe.push('1. riquadro «📑 Documenti finali»: «🚫 Dichiarazione PARZIALE» con P-03, motivo e nota, prossimo promemoria');
@@ -517,8 +533,8 @@ const sha = b => crypto.createHash('sha256').update(b).digest('hex');
       if (f1.aiuto || f1b.motivo !== null || f1b.gialli.some(a => /PARZIALE/.test(a)) || /data-dmo-motivo/.test(html)) KO('1. senza sql/351: finestra diversa ' + JSON.stringify(f1b));
       else righe.push('1. senza sql/351: P-03 tolta come prima (nessun motivo, nessun avviso nuovo)');
       const p1 = await pdfFinestra(s1, 'senza351');
-      if (!p1 || /PARZIALE|POSIZIONI ESCLUSE/.test(p1.testo) || !/DICHIARAZIONE DI CORRETTA MESSA IN OPERA/.test(p1.testo) || /PARZIALE/.test(p1.nome) || p1.esclusioni) KO('1. senza sql/351: PDF ' + (p1 && p1.nome));
-      else righe.push('1. senza sql/351: PDF come prima (' + p1.nome + ')');
+      if (!p1 || /PARZIALE|POSIZIONI ESCLUSE/.test(p1.testo) || !/DICHIARAZIONE DI CORRETTA MESSA IN OPERA/.test(p1.testo) || /PARZIALE/.test(p1.nome) || p1.esclusioni || quantita(p1) !== '3 pz / 3 pz') KO('1. senza sql/351: PDF ' + (p1 && p1.nome) + ' ' + (p1 && quantita(p1)));
+      else righe.push('1. senza sql/351: PDF come prima (' + p1.nome + ', quantità 3 pz come prima)');
       await clic(s1, '#dmo-salva');
       await attendiQuiete(s1.stato, 3000);
       const n = psql(`select count(*) from public.commesse_documenti where commessa_id = ${q(ID.c)} and cartella = 'chiusura'`);
@@ -543,6 +559,16 @@ const sha = b => crypto.createHash('sha256').update(b).digest('hex');
       const b2 = await s2.page.evaluate(() => ge('ing-da-firmare') ? ge('ing-da-firmare').innerText : '');
       if (!/Dichiarazione PARZIALE: escluse P-03 · Scala B, piano 3: Manca il certificato o la DoP del prodotto/.test(b2)) KO('2. ingegnere, da firmare: ' + b2.slice(0, 500));
       else righe.push('2. ingegnere: in «✍️ Da firmare» «🚫 Dichiarazione PARZIALE: escluse P-03 … Manca il certificato»');
+      if (/P-04 ·/.test(b2) || !/coperte da altra dichiarazione: P-04/.test(b2)) KO('2. ingegnere, da firmare: P-04 coperta ' + b2.slice(0, 500));
+      else righe.push('2. ingegnere: P-04 a parte, «coperte da altra dichiarazione: P-04» (non tra le escluse aperte)');
+      // un altro PDF in giro di firma: niente riga PARZIALE, «Parziale: rigenerata»
+      psqlAdmin(`set session_replication_role = replica; update public.documenti_finali set documento_id = ${q(ID.dop)} where commessa_id = ${q(ID.c)};`);
+      await s2.page.evaluate(async () => { await caricaDaFirmareIngegnere(); });
+      await attendiQuiete(s2.stato, 2500);
+      const b2b = await s2.page.evaluate(() => ge('ing-da-firmare') ? ge('ing-da-firmare').innerText : '');
+      psqlAdmin(`set session_replication_role = replica; update public.documenti_finali set documento_id = ${q(doc)} where commessa_id = ${q(ID.c)};`);
+      if (/Dichiarazione PARZIALE: escluse/.test(b2b) || !/Parziale: rigenerata/.test(b2b)) KO('2. ingegnere, altro PDF in firma: ' + b2b.slice(0, 500));
+      else righe.push('2. ingegnere: con un altro PDF in giro di firma niente elenco delle escluse, solo «ℹ️ Parziale: rigenerata»');
       const r2 = await s2.page.evaluate(async (c, d) => {
         const a = await db.rpc('registra_dichiarazione_parziale', { p_commessa_id: c, p_tipo: 'corretta_posa', p_documento_id: d, p_esclusioni: [] });
         const b = await db.rpc('segna_parziale_vista', { p_id: '00000000-0000-0000-0000-000000000000' });
@@ -582,6 +608,9 @@ const sha = b => crypto.createHash('sha256').update(b).digest('hex');
       await apriCommessa(s4);
       await clic(s4, '#cmd-dichiarazione-apri');
       await attendiQuiete(s4.stato, 1500);
+      const p4 = await pdfFinestra(s4, 'con351_completa');
+      if (!p4 || /PARZIALE|POSIZIONI ESCLUSE/.test(p4.testo) || quantita(p4) !== '3 pz / 3 pz') KO('4. PDF completo: ' + (p4 && p4.nome) + ' ' + (p4 && quantita(p4)));
+      else righe.push('4. PDF completo «' + p4.nome + '»: nessuna esclusa, quantità 3 pz come prima');
       await clic(s4, '#dmo-salva');
       await attendiQuiete(s4.stato, 3000);
       const r4 = riga();

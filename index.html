@@ -9104,6 +9104,7 @@
         <li>La soglia è la regola <b>soglia_parziale_titolare</b> in Impostazioni &gt; Regole, gruppo Documenti finali (importo imponibile della commessa; valore iniziale 10.000 €, da confermare).</li>
         <li>Apri la riga: vedi commessa, posizioni escluse con il motivo e il promemoria della segreteria. <b>👁 Visto</b> toglie la riga; se escludono una posizione in più ricompare.</li>
         <li>È solo informativa: emissione, firma e consegna vanno avanti. Le escluse restano aperte e la segreteria le ritrova ogni mese finché una dichiarazione nuova non le comprende.</li>
+        <li>Le posizioni escluse con il motivo «Coperta da altra dichiarazione (es. DiCo dell'impianto)» non contano: una dichiarazione con sole coperte non ti arriva.</li>
         <li>Puoi anche preparare tu la dichiarazione parziale come la segreteria (togli la spunta, scegli il motivo).</li>
       </ul>
       <div class="info-esempio">
@@ -10101,7 +10102,8 @@
         Quando serve: una o più posizioni non si possono ancora dichiarare (porta senza certificato, matricola mancante, posa non finita) ma il cliente aspetta la dichiarazione delle altre. Nella commessa premi <b>📄 Prepara la dichiarazione</b>: in <b>📍 Posizioni posate</b> togli la spunta alla posizione e scegli il <b>motivo</b> dalla lista (il gestionale lo propone da quello che manca), più una nota se serve.
       </p>
       <ul>
-        <li>Il PDF esce come <b>DICHIARAZIONE PARZIALE</b> con la tabella delle <b>POSIZIONI ESCLUSE</b> e il motivo stampato. Il nome del file contiene «PARZIALE».</li>
+        <li>Il PDF esce come <b>DICHIARAZIONE PARZIALE</b> con la tabella delle <b>POSIZIONI ESCLUSE</b> e il motivo stampato. Il nome del file contiene «PARZIALE». Nelle tabelle delle lavorazioni e dei prodotti le quantità sono senza le escluse (3 porte, una esclusa: 2 pz).</li>
+        <li>Commessa mista (porte più impianto di rilevazione con la sua DiCo): per i rivelatori il motivo proposto è <b>«Coperta da altra dichiarazione (es. DiCo dell'impianto)»</b>. Sono stampati tra le escluse ma non restano aperti: niente promemoria del mese.</li>
         <li>Senza motivo compare un avviso giallo e la domanda «Creare lo stesso la dichiarazione parziale?»: nel PDF resta «motivo non indicato».</li>
         <li><b>💾 Genera e salva in Chiusura</b>: le escluse restano aperte sul documento finale. Nel riquadro <b>📑 Documenti finali</b> vedi «🚫 Dichiarazione PARZIALE» con le posizioni e il motivo. Il giro di controllo, firma e consegna è quello di sempre.</li>
         <li>Ogni mese <b>Cosa tocca a me</b> ti ricorda <b>Dichiarazioni parziali: posizioni ancora escluse</b>. <b>🔁 Ricordamelo tra un mese</b> sposta il promemoria.</li>
@@ -11387,7 +11389,9 @@
         Quando serve: nel riquadro <b>✍️ Documenti finali da firmare</b> una riga dice <b>«🚫 Dichiarazione PARZIALE: escluse …»</b>. La segreteria ha tolto dalla dichiarazione di corretta posa una o più posizioni (per esempio una porta senza certificato) e ha scelto il motivo.
       </p>
       <ul>
-        <li>Nel PDF il titolo è <b>DICHIARAZIONE PARZIALE DI CORRETTA MESSA IN OPERA</b> e c'è la tabella <b>POSIZIONI ESCLUSE</b> con il motivo stampato: firmi solo le posizioni dichiarate.</li>
+        <li>Nel PDF il titolo è <b>DICHIARAZIONE PARZIALE DI CORRETTA MESSA IN OPERA</b> e c'è la tabella <b>POSIZIONI ESCLUSE</b> con il motivo stampato: firmi solo le posizioni dichiarate. Le quantità delle lavorazioni e dei prodotti sono già senza le escluse.</li>
+        <li>«coperte da altra dichiarazione: P-xx» = posizioni di un impianto con la sua DiCo (es. rivelatori): escluse dalla corretta posa ma non aperte.</li>
+        <li>Se la riga dice <b>«ℹ️ Parziale: rigenerata»</b>, il PDF in firma non è quello della parziale registrata: guarda il PDF che firmi.</li>
         <li>Se il motivo non è giusto o manca, <b>↩️ Respingi</b> con «Dati sbagliati» e una nota: torna al capo tecnico.</li>
         <li>Le escluse restano aperte: quando il motivo è risolto arriva una dichiarazione nuova che le comprende, da firmare come sempre.</li>
         <li>Anche il PDF che prepari tu da <b>📜 Certificati</b> diventa parziale se togli la spunta a una posizione: scegli il motivo sotto la posizione.</li>
