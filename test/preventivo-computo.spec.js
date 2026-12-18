@@ -555,7 +555,7 @@ const computoDb = id => psql("select coalesce(computo_path, '<null>') || '|' || 
       }
     }
     if (s.stato.erroriJs.length) KO('errori JavaScript (Acquisti): ' + s.stato.erroriJs.join(' | '));
-    const reteA = s.stato.rete.filter(r => !/sconto_rappresentante_attivo/.test(r.dove)
+    const reteA = s.stato.rete.filter(r => !/sconto_rappresentante_attivo|preventivo_pdf_esterno_attiva/.test(r.dove) // sql/355 (js/174): 404 senza sql/355
       && (r.status >= 500 || /does not exist|Could not find|computo/i.test(r.msg) || (r.status >= 400 && /^\/preventivi\b/.test(r.dove))));
     if (reteA.length) KO('errori del database (Acquisti): ' + reteA.map(r => r.metodo + ' ' + r.dove + ' ' + r.status + ' ' + r.msg).join(' | '));
     await chiudi(s);
@@ -585,7 +585,7 @@ const computoDb = id => psql("select coalesce(computo_path, '<null>') || '|' || 
       else righe.push('rappresentante (' + rap.email + ', 390 px): "Rifai il PDF" con lo sconto del 5% → immagine del computo PDF tra Oggetto e la prima voce, nessuna pagina a sé');
       if (!r.stato.scaricati.some(x => x.endsWith(percorso))) KO('il rappresentante non ha scaricato il computo');
       if (r.stato.erroriJs.length) KO('errori JavaScript (rappresentante): ' + r.stato.erroriJs.join(' | '));
-      const reteR = r.stato.rete.filter(x => x.status >= 500 || /does not exist|Could not find|computo/i.test(x.msg));
+      const reteR = r.stato.rete.filter(x => !/preventivo_pdf_esterno_attiva/.test(x.dove) && (x.status >= 500 || /does not exist|Could not find|computo/i.test(x.msg)));
       if (reteR.length) KO('errori del database (rappresentante): ' + reteR.map(x => x.metodo + ' ' + x.dove + ' ' + x.status + ' ' + x.msg).join(' | '));
       await chiudi(r);
     } else if (conSql) righe.push('sql/258 non presente: prova del rappresentante saltata');

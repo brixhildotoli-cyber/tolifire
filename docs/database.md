@@ -6797,8 +6797,10 @@ con pg_dump -s; test/preventivo-pdf-esterno e smoke con e senza sql/355). Ordine
 sql/355 il bottone non compare, solo il 404 di rpc/preventivo_pdf_esterno_attiva; con sql/355 e il sito vecchio
 nulla cambia), backup (sql/BACKUP.md), ANTEPRIMA in fondo al file (richiesti true, gia_eseguito false,
 controlli_trovati 4), "CONFERMATO DA TOLI: sql/355", il file (niente drop: va anche dal server MCP), CONTROLLO in
-fondo (colonne 2, funzioni 6, trigger 1, controlli_cambiati 4, anon_chiuso true, regole_file 4, pdf_esterni_oggi
-uguale all'anteprima). Prerequisiti 07, 24, 25, 46, 65, 71, 92, 161 (si ferma da solo). Indipendente da 316-354.
+fondo (colonne 2, funzioni 7, trigger 1, controlli_cambiati 4, anon_chiuso true, regole_file 4, pdf_esterni_oggi
+uguale all'anteprima). Aggiornato il 18/12 (stesso giorno, prima dell'esecuzione): RPC imposta_totale_pdf_esterno,
+trigger anche all'inserimento; riprovato su una copia (PROVA 68 «ok», ROLLBACK = schema identico, CONTROLLO
+2/7/1/4/t/0/10 su quella copia). Prerequisiti 07, 24, 25, 46, 65, 71, 92, 161 (si ferma da solo). Indipendente da 316-354.
 COSA FA: Acquisti (commerciale) o il titolare, nell'editor delle voci, accanto a «📥 Importa computo del cliente»
 premono «📄 Importa preventivo PDF» e scelgono il file: va in preventivi-documenti/<id>/pdf-esterno/ e diventa il PDF
 del preventivo. RIUSA le colonne del «📎 PDF esterno per il rappresentante» del titolare (pdf_esterno_titolare_path,
@@ -6806,9 +6808,11 @@ _nome, _caricato_il, già in produzione): database e sito le trattano già come 
 sql/92, niente sconto del rappresentante sql/258-310, js/13 apre al rappresentante quel PDF, regola dei file
 preventivi_documenti_lettura). Non si scrive niente a mano; cliente, sede, rappresentante e progetto restano.
 COLONNE NUOVE (tabella esistente: matrice invariata, niente -REGISTRO-CANCELLAZIONI): pdf_esterno_caricato_da
-(uuid, senza FK) e pdf_esterno_caricato_da_nome (≤200). TRIGGER trg_preventivi_pdf_esterno (before update delle 5
-colonne del PDF esterno): fuori dalle RPC le cambia solo il titolare (chi e nome li scrive il trigger), gli altri
-ruoli 42501 anche da console (oggi nessuna pagina le scrive per altri ruoli).
+(uuid, senza FK) e pdf_esterno_caricato_da_nome (≤200). TRIGGER trg_preventivi_pdf_esterno (before insert e before
+update delle 5 colonne del PDF esterno): all'inserimento, se chi scrive non è il titolare (ruolo_corrente, anche con
+«Entra come»), le 5 colonne si svuotano (niente preventivo nuovo con percorso o «caricato da» falsi); in modifica fuori
+dalle RPC le cambia solo il titolare (chi e nome li scrive il trigger), gli altri ruoli 42501 anche da console (oggi
+nessuna pagina le scrive per altri ruoli).
 RPC (security definer, verifica_ruolo commerciale/titolare, informatico = titolare, anon niente):
 preventivo_pdf_esterno_attiva() (rilevamento); imposta_pdf_esterno_preventivo(id, path, nome) (bozza non superata da
 revisione, .pdf direttamente in <id>/pdf-esterno/, presente in storage.objects; restituisce vecchio_path che il sito
@@ -6816,8 +6820,19 @@ toglie dallo Storage); togli_pdf_esterno_preventivo(id) (solo bozza); invia_prev
 con inviato_a_rappresentante_il/_da, inviato_a_titolare_il e letti azzerati come l'invio di oggi; serve il PDF e il
 rappresentante del cliente; NESSUN controllo delle voci: margine, voci obbligatorie, km; avviso crea_avviso tipo
 preventivo_pdf_esterno al titolare «… Non serve la tua approvazione: aprilo per vederlo.», non urgente, se non è il
-titolare a inviare; con sql/352 il rappresentante ha l'avviso preventivo_da_far_approvare come oggi).
-TOTALE VUOTO: totale_solo_nel_pdf_esterno(path, totale) = PDF esterno e totale ≤ 0 (regola unica). Solo in quel caso
+titolare a inviare; con sql/352 il rappresentante ha l'avviso preventivo_da_far_approvare come oggi);
+imposta_totale_pdf_esterno(id, totale) (aggiunta di Erika del 18/12: stessi ruoli, bozza non superata, serve il PDF
+importato; scrive preventivi.totale_imponibile arrotondato al centesimo, vuoto = 0 cioè «totale solo nel PDF»,
+negativo o ≥ 1 miliardo rifiutato 22023; nessun'altra colonna di totale: l'IVA si calcola da iva_perc, con sconti
+sulle voci trg_preventivi_sconto ricalcola come sempre).
+TOTALE DAL PDF: dopo la scelta del file il sito (js/174) legge il testo di tutte le pagine con pdf.js e propone
+«Totale imponibile del preventivo (€)» (funzione pura trovaTotaleImponibileNelTesto/leggiTotaleImponibileDaTesto:
+righe «Totale imponibile» > «Imponibile» > «Totale IVA esclusa/oltre IVA» > «Totale netto» > «Totale» senza IVA,
+documento, a pagare o subtotale; importo 1.234,56 sulla riga o da solo sulla riga sotto; a parità vale l'ultimo;
+niente di sicuro = campo vuoto). Chi importa controlla e corregge; facoltativo (nessun blocco nuovo). Scritto: anticipo,
+provvigione e commessa come gli altri preventivi. «✏️ Correggi il totale» nel riquadro fino all'invio; il «💾 Salva»
+delle voci senza voci con prezzo non lo rimette a 0 (js/174 avvolge datiStrutturaPreventivo).
+TOTALE VUOTO (campo lasciato vuoto): totale_solo_nel_pdf_esterno(path, totale) = PDF esterno e totale ≤ 0 (regola unica). Solo in quel caso
 si saltano i 4 controlli «supera il totale imponibile» dell'anticipo (patch per testo, una riga per funzione:
 accetta_preventivo 6 argomenti, preventivi_controllo_esito, emetti_fattura_anticipo, registra_fattura_anticipo);
 per gli altri preventivi identici (provato). Vale anche per i preventivi già inviati con il PDF del titolare e
@@ -6826,12 +6841,16 @@ commessa creata con importo_imponibile 0 e senza posizioni (provato: nessun erro
 l'avviso «gli anticipi coprono tutto» (si scrive l'importo con la nota, come oggi per un importo diverso), margine,
 provvigioni da voci, report e KPI di quel preventivo = 0 (le divisioni nel database usano nullif: nessun errore).
 REGOLE DEI FILE (solo con lo Storage): preventivi_documenti_pdf_esterno_lettura (titolare, Acquisti, segreteria; il
-rappresentante del cliente/preventivo/progetto, anche il capo di sql/161, dopo l'invio), _caricamento (titolare e
+rappresentante del cliente/preventivo/progetto, anche il capo di sql/161, dopo l'invio; NB la regola che c'era già,
+preventivi_documenti_lettura, fa leggere i file del preventivo al rappresentante del cliente anche in bozza: il PDF
+importato lo può aprire già prima dell'invio, ed è giusto così perché è per lui), _caricamento (titolare e
 Acquisti, bozza, .pdf diretto nella cartella), _eliminazione (titolare sempre, Acquisti in bozza), _dopo_invio
 (RESTRITTIVA per la sola cartella pdf-esterno: fuori dalla bozza la toglie solo il titolare).
 SITO (js/174, avvolge openPreventivoDetail, disegnaVociPreventivo, preparaAnticipoEsitoPreventivo,
 datiAnticipoEsitoPreventivo, datiAnticipoValidi dell'editor, apriAnticipoSegreteria, apriEmissioneAnticipo,
-apriEmissione): bottone e riquadro «📄 Preventivo importato» (Apri, Sostituisci, Togli fino all'invio, «📤 Salva
+apriEmissione): bottone e riquadro «📄 Preventivo importato» (solo per i file in */pdf-esterno/*, come js/13 e js/46: il «📎 PDF
+esterno» del titolare in titolare/ resta nel suo riquadro, senza nascondere «Genera PDF cliente»; totale con
+«✏️ Correggi il totale», Apri, Sostituisci, Togli fino all'invio, «📤 Salva
 preventivo e invia a titolare e rappresentante»), con il PDF importato «📄 Genera PDF cliente» e il vecchio «📤
 Invia» nascosti; riquadro nel riepilogo; anticipo in euro senza il limite del totale (avviso, mai blocco) per il
 rappresentante, la segreteria e la fattura d'anticipo emessa. Box del titolare (js/13 «Hai N preventivi da

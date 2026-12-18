@@ -5267,17 +5267,17 @@
 
       <h4 id="info-com-83">83. 📄 Preventivo fatto fuori dal gestionale (PDF importato)</h4>
       <p>
-        Quando serve: il preventivo per il cliente l'hai già fatto <b>fuori dal gestionale</b> (un PDF). Apri il preventivo e, in <b>💶 Preventivo Cliente</b>, accanto a «📥 Importa computo del cliente» premi <b>📄 Importa preventivo PDF</b> e scegli il file. Non scrivi niente: cliente, sede, rappresentante e progetto restano quelli del preventivo.
+        Quando serve: il preventivo per il cliente l'hai già fatto <b>fuori dal gestionale</b> (un PDF). Apri il preventivo e, in <b>💶 Preventivo Cliente</b>, accanto a «📥 Importa computo del cliente» premi <b>📄 Importa preventivo PDF</b> e scegli il file. Si apre una finestra con <b>Totale imponibile del preventivo (€)</b> già scritto con il numero letto dal PDF («Letto dal PDF: controlla che sia giusto»; se non lo trova: «Non trovato nel PDF: scrivilo tu»): controllalo, correggilo se serve e premi <b>📄 Importa il PDF</b>. Il totale non è obbligatorio. Cliente, sede, rappresentante e progetto restano quelli del preventivo.
       </p>
       <ul>
-        <li>In cima compare il riquadro <b>📄 Preventivo importato</b> con il nome del file, chi l'ha importato e quando, <b>👁️ Apri il PDF</b>, <b>🔁 Sostituisci</b> e <b>🗑️ Togli il PDF</b> (fino all'invio). «📄 Genera PDF cliente» non serve e non si vede: il cliente riceve il PDF importato.</li>
+        <li>In cima compare il riquadro <b>📄 Preventivo importato</b> con il nome del file, chi l'ha importato e quando, il totale imponibile con <b>✏️ Correggi il totale</b>, <b>👁️ Apri il PDF</b>, <b>🔁 Sostituisci</b> e <b>🗑️ Togli il PDF</b> (fino all'invio). «📄 Genera PDF cliente» non serve e non si vede: il cliente riceve il PDF importato.</li>
         <li>Premi <b>📤 Salva preventivo e invia a titolare e rappresentante</b>: il rappresentante lo riceve da far firmare (come gli altri preventivi), il titolare ha solo un avviso e non deve approvare.</li>
-        <li>Per questo preventivo il gestionale non fa i controlli delle voci (margine, voci obbligatorie, km): il prezzo è nel PDF. Se non ci sono voci il totale nel gestionale resta 0 €: l'anticipo si scrive in euro e la commessa nasce senza importo e senza posizioni.</li>
+        <li>Per questo preventivo il gestionale non fa i controlli delle voci (margine, voci obbligatorie, km): il prezzo è nel PDF. Con il totale scritto, anticipo, provvigione e commessa lo usano come per gli altri preventivi. Se lo lasci vuoto (e non ci sono voci) il totale nel gestionale resta 0 €: l'anticipo si scrive in euro e la commessa nasce senza importo e senza posizioni.</li>
         <li>Dopo l'esito del cliente tutto come sempre: Accettato o Rifiutato con l'allegato, anticipo, commessa, fatture.</li>
       </ul>
       <div class="info-esempio">
         <b>Esempio</b><br>
-        Preventivo n. 245 per Condominio Aurora fatto in Excel e salvato in PDF: premi <b>📄 Importa preventivo PDF</b>, scegli «Preventivo Aurora.pdf», controlla con <b>👁️ Apri il PDF</b> e premi <b>📤 Salva preventivo e invia a titolare e rappresentante</b>. Il rappresentante lo trova tra i suoi preventivi e lo fa firmare.
+        Preventivo n. 245 per Condominio Aurora fatto in Excel e salvato in PDF: premi <b>📄 Importa preventivo PDF</b>, scegli «Preventivo Aurora.pdf», controlla il totale proposto (es. 12.345,67 €) e premi «📄 Importa il PDF», controlla con <b>👁️ Apri il PDF</b> e premi <b>📤 Salva preventivo e invia a titolare e rappresentante</b>. Il rappresentante lo trova tra i suoi preventivi e lo fa firmare.
       </div>
       <div class="al2 i">Il PDF si cambia solo prima dell'invio: dopo, se va rifatto, fatti rimandare il preventivo. Fino all'aggiornamento del database il bottone non compare e tutto funziona come prima.</div>
 
@@ -9167,8 +9167,8 @@
       </p>
       <ul>
         <li>Nella scheda del preventivo il riepilogo dice «📄 Preventivo fatto fuori dal gestionale» con il file, chi l'ha importato e <b>👁️ Apri il PDF</b>.</li>
-        <li>Il prezzo è nel PDF: senza voci il totale nel gestionale è 0 € (margine e KPI di quel preventivo valgono 0, la commessa nasce senza importo). Anticipo e fattura d'anticipo si scrivono in euro senza il limite del totale.</li>
-        <li>Il tuo riquadro <b>📎 PDF esterno per il rappresentante</b> resta come prima: con il PDF importato mostra lo stesso file.</li>
+        <li>Chi importa scrive il <b>totale imponibile</b> letto dal PDF (lo propone il gestionale, lui lo controlla): il riepilogo lo mostra e anticipo, provvigione e commessa lo usano come per gli altri preventivi. Se resta vuoto il prezzo è solo nel PDF: totale 0 € (margine e KPI di quel preventivo valgono 0, la commessa nasce senza importo), anticipo e fattura d'anticipo in euro senza il limite del totale.</li>
+        <li>Il tuo riquadro <b>📎 PDF esterno per il rappresentante</b> resta come prima: con il PDF importato mostra lo stesso file. Un PDF caricato da lì non è un «preventivo importato»: niente riquadro e niente totale da scrivere.</li>
       </ul>
       <div class="info-esempio">
         <b>Esempio</b><br>
