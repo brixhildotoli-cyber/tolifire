@@ -6712,7 +6712,7 @@ poi il backup (sql/BACKUP.md), l'ANTEPRIMA in fondo al file (lanciata in sola le
 cambiano periodo, 354 restano), "CONFERMATO DA TOLI: sql/354"; il file ha «drop constraint» e «drop function»: lo
 esegue Erika dall'EDITOR SQL, Claude lancia il CONTROLLO in fondo (9 righe, tutte true). Prerequisiti 67, 71, 255,
 349 (si ferma da solo se mancano, se è già stato eseguito o se le 5 RPC non sono quelle del 17/12, md5 nel file).
-PERIODI (mappa unica, nel database mesi_periodo_presidi e nel sito PERIODI_PRESIDI di js/01): gennaio_luglio (1 e
+PERIODI (mappa unica, nel database periodi_presidi() con mesi_periodo_presidi, che usano anche i vincoli, e nel sito PERIODI_PRESIDI di js/01): gennaio_luglio (1 e
 7), febbraio_agosto (2 e 8), marzo_settembre (3 e 9), aprile_ottobre (4 e 10), maggio_novembre (5 e 11),
 giugno_dicembre (6 e 12), più non_assegnato. Semestre invariato: 1° = gennaio-giugno, 2° = luglio-dicembre. Valgono
 per tutti i presidi semestrali, manichette comprese (decisione di Erika: non restano a parte).
@@ -6751,16 +6751,19 @@ manichette anche data_intervento) e la vecchia resta nel registro delle azioni (
 schede_manichette, azione 'modifica', campo 'sostituzione_scheda', prima = riga intera di prima, dopo = riga nuova;
 funzione interna sostituisci_scheda_presidio_354, chiusa ai ruoli del sito). Annulla = si tiene la scheda di
 prima e non si salva niente (toast «Tenuta la scheda di prima, niente salvato.», manichette comprese; in «Esegui
-intervento» la RPC tiene la prima come prima). Semestre senza
+intervento» la RPC tiene la prima come prima). Una scheda di un caricamento CSV corretta così esce dal
+caricamento (import_id a null; manichette anche la chiave 'csv:'): «📅 Cambia anno/periodo» e «Sostituisci con un
+nuovo file» non la toccano più. Semestre senza
 scheda = scheda nuova come sempre. Vale con «tenere» e con «spostare». Senza sql/354 nessuna domanda, come prima.
 RPC RIDEFINITE con p_sposta e p_sostituisci boolean default false (drop + create, stessi permessi: revoke public/anon, grant
 authenticated): registra_scheda_presidio_intervento («Esegui intervento», js/55: una domanda per periodo alla
 chiusura), salva_riporto_presidio (riporto dallo storico js/20 ed «Esegui nuovo controllo» js/25),
-nuovo_intervento_manichetta (ora il periodo di riferimento lo calcola il database). Il sito passa p_sposta e p_sostituisci solo con
+nuovo_intervento_manichetta (ora il periodo di riferimento lo calcola il database); tutte e tre con search_path
+vuoto. Il sito passa p_sposta e p_sostituisci solo con
 sql/354 (senza, la vecchia firma non li conosce). Le 5 versioni di prima sono nel ROLLBACK.
 RPC sql/349 aggiornate (create or replace): cambia_periodo_import_presidi (sei periodi, mesi dalla mappa; sui
 presidi creati dal caricamento salva anche ciclo_prima_354) e sostituisci_import_presidi (mesi dalla mappa).
-FUNZIONI NUOVE: mesi_periodo_presidi, periodo_presidi_da_data, mese_controllo_presidio, periodo_controllo_presidio,
+FUNZIONI NUOVE: periodi_presidi (unico elenco dei sei periodi), mesi_periodo_presidi, periodo_presidi_da_data, mese_controllo_presidio, periodo_controllo_presidio,
 periodo_attuale_presidio, semestre_scheda_manichetta (immutabili, interne), periodi_presidi_attivi() (il sito la
 chiama una volta: con sql/354 true, senza 404 e tutto come prima), cambia_periodo_presidio(impianto, periodo)
 (security definer, nessun permesso ai ruoli del sito: la chiamano solo le RPC).

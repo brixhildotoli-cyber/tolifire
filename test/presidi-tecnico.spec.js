@@ -392,6 +392,7 @@ const q = s => "'" + String(s).replace(/'/g, "''") + "'";
       if (s.stato.erroriJs.length) KO('errori JavaScript: ' + s.stato.erroriJs.join(' | '));
       const rete = s.stato.rete.filter(r => (r.status >= 500 || /does not exist|Could not find/i.test(r.msg)) &&
         !/schede_migrate_motore/.test(r.msg) && !(SENZA_SQL && /elenco_clienti_presidi_tecnico/.test(r.dove + r.msg)) &&
+        !/periodi_presidi_attivi/.test(r.dove + r.msg) &&    // sei periodi (sql/354) senza il suo file: 404 ammesso
         !(!con349 && /import_presidi_tecnico_attivo/.test(r.dove + r.msg)));
       if (rete.length) KO('errori del database: ' + rete.map(r => r.metodo + ' ' + r.dove + ' ' + r.status + ' ' + r.msg).join(' | '));
     }
