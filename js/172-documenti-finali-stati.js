@@ -27,7 +27,7 @@
 // Senza sql/350 (documenti_finali_attiva assente, 404) tutto come prima.
 // =====================================================================
 
-const DOCFIN = { attiva: null, inVerifica: null, dati: null, commessaId: null, daFirmare: [], inCorso: false };
+const DOCFIN = { attiva: null, inVerifica: null, dati: null, commessaId: null, daFirmare: [], inCorso: false, blocco: null };
 const RUOLI_DOCFIN_COMMESSA = ['titolare', 'segreteria', 'capo_tecnico'];
 const STATI_DOCFIN = {
   in_raccolta: { nome: 'In raccolta', classe: 'bgray' },
@@ -431,17 +431,25 @@ async function caricaDaFirmareIngegnere() {
   DOCFIN.daFirmare = elenco;
   const daFirmare = elenco.filter(function(r) { return r.stato === 'da_firmare'; });
   const firmati = elenco.filter(function(r) { return r.stato !== 'da_firmare'; });
+  DOCFIN.blocco = await leggiDatiFirmaInBloccoDocFin(daFirmare);
+  const pronti = daFirmare.filter(function(r) { return !motiviNoBloccoDocFin(r).length; });
   const righe = daFirmare.map(function(r) {
     const f = r.firmatario;
     const avvisoFirmatario = r.firmatari_attivi && (!f || !f.valido)
       ? '<div style="font-size:11px;color:var(--a)">⚠️ ' + (f ? 'La tua abilitazione per questo documento è scaduta il ' + esc(dataDocFin(f.scadenza)) : 'Non sei registrato come firmatario abilitato per la ' + esc(nomeBreveTipoDocFin(r.tipo))) +
         ' (Impostazioni > Team, lo registra il titolare): puoi firmare lo stesso confermando.</div>' : '';
+    // F21.8: spunta per la firma in blocco solo sui documenti pronti; sugli altri il perché
+    const motivi = motiviNoBloccoDocFin(r);
+    const spunta = !motivi.length && pronti.length
+      ? '<input type="checkbox" class="docfin-blocco-scelta" data-id="' + esc(r.id) + '" onchange="aggiornaSceltaBloccoDocFin()" style="margin:0 6px 0 0;vertical-align:middle" title="Firma in blocco"> ' : '';
+    const noBlocco = motivi.length && pronti.length
+      ? '<div style="font-size:11px;color:var(--m)" data-docfin-no-blocco="1">Non si firma in blocco: ' + esc(motivi.join('; ')) + '. Firmalo da solo qui sotto.</div>' : '';
     return '<div style="padding:8px 0;border-top:0.5px solid var(--bo)" data-da-firmare="' + esc(r.id) + '">' +
-      '<div style="font-size:13px"><b>' + esc(r.codice || '') + '</b>' + (r.cliente ? ' · ' + esc(r.cliente) : '') + (r.titolo ? ' · ' + esc(r.titolo) : '') + '</div>' +
+      '<div style="font-size:13px">' + spunta + '<b>' + esc(r.codice || '') + '</b>' + (r.cliente ? ' · ' + esc(r.cliente) : '') + (r.titolo ? ' · ' + esc(r.titolo) : '') + '</div>' +
       '<div style="font-size:12px">' + (r.tipo === 'dico_37_08' ? '⚡ ' : '📄 ') + esc(nomeTipoDocFin(r.tipo)) + testoEntroDocFin(r) + '</div>' +
       '<div style="font-size:11px;color:var(--m)">Controllato da ' + esc(r.controllato_da_nome || '') + ' il ' + esc(dataDocFin(r.controllato_il)) +
         (Number(r.mancanze_al_controllo) ? ' <span style="color:var(--a)">con ' + esc(r.mancanze_al_controllo) + ' mancanze aperte</span>' : '') +
-        (r.documento ? ' · ' + esc(r.documento.nome_file) : '') + '</div>' + avvisoFirmatario +
+        (r.documento ? ' · ' + esc(r.documento.nome_file) : '') + '</div>' + avvisoFirmatario + noBlocco +
       '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' +
         (r.documento ? '<button type="button" class="btn sm" data-path="' + esc(r.documento.storage_path) + '" onclick="scaricaDocumentoCommessa(this.dataset.path)">📄 Apri il PDF</button>' : '') +
         '<label class="btn sm p" style="cursor:pointer">🖊 Carica il firmato<input type="file" accept=".pdf,.p7m,application/pdf,application/pkcs7-mime" style="display:none" data-id="' + esc(r.id) + '" onchange="caricaFirmatoDocFin(this)"></label>' +
@@ -454,6 +462,7 @@ async function caricaDaFirmareIngegnere() {
   });
   box.innerHTML = '<div class="card" style="margin-bottom:14px"><div style="font-size:14px;font-weight:700">✍️ Documenti finali da firmare</div>' +
     '<div style="font-size:12px;color:var(--m);margin-top:2px">Controllati dal capo tecnico. <b>📄 Apri il PDF</b>, firmalo digitalmente (FEA, PDF firmato o .p7m) e premi <b>🖊 Carica il firmato</b>: deve essere proprio quel PDF. Se non va, <b>↩️ Respingi</b> con il motivo: torna al capo tecnico. Si firma anche prima della fattura finale.</div>' +
+    htmlFirmaInBloccoDocFin(pronti) +
     (righe.length ? (typeof listaCorta === 'function' ? listaCorta(righe, 5) : righe.join('')) : '<div style="font-size:13px;margin-top:8px">✅ Nessun documento da firmare.</div>') +
     (fatti.length ? '<details style="margin-top:8px"><summary style="cursor:pointer;font-size:12px;color:var(--m)">Firmati negli ultimi 30 giorni (' + fatti.length + ')</summary>' + fatti.join('') + '</details>' : '') +
     '</div>';
@@ -489,14 +498,197 @@ async function caricaFirmatoDocFin(input) {
   }
   DOCFIN.inCorso = true;
   try {
-    const nome = 'FIRMATO_' + String(file.name).replace(/[^\w.-]+/g, '_').slice(0, 120);
-    const path = r.commessa_id + '/chiusura/' + Date.now() + '_' + nome;
-    const up = await db.storage.from('commesse-documenti').upload(path, file, { upsert: false, contentType: cades ? 'application/pkcs7-mime' : 'application/pdf' });
-    if (up.error) { toast('Firmato non caricato: ' + up.error.message, 'err'); return; }
-    const { error } = await db.rpc('firma_documento_finale', { p_id: r.id, p_storage_path: path, p_nome_file: nome, p_formato: cades ? 'cades' : 'pades',
-      p_impronta_firmato: await sha256Bytes(firmato), p_impronta_originale: impronta, p_conferma: conferma });
-    if (error) { toast('Firma non registrata: ' + error.message, 'err'); return; }
+    const errore = await registraFirmatoDocFin(r, file, firmato, cades, impronta, conferma);
+    if (errore) { toast(errore, 'err'); return; }
     toast('Documento firmato ✓', 'ok');
+  } finally { DOCFIN.inCorso = false; }
+  await caricaDaFirmareIngegnere();
+  if (typeof aggiornaToccaAMePiuTardi === 'function') aggiornaToccaAMePiuTardi();
+}
+
+// Carica il firmato nella cartella Chiusura e registra la firma (stessa RPC
+// per la firma singola e per quella in blocco). '' = fatto, altrimenti l'errore.
+async function registraFirmatoDocFin(r, file, firmato, cades, impronta, conferma) {
+  const nome = 'FIRMATO_' + String(file.name).replace(/[^\w.-]+/g, '_').slice(0, 120);
+  const path = r.commessa_id + '/chiusura/' + Date.now() + '_' + nome;
+  const up = await db.storage.from('commesse-documenti').upload(path, file, { upsert: false, contentType: cades ? 'application/pkcs7-mime' : 'application/pdf' });
+  if (up.error) return 'Firmato non caricato: ' + up.error.message;
+  const { error } = await db.rpc('firma_documento_finale', { p_id: r.id, p_storage_path: path, p_nome_file: nome, p_formato: cades ? 'cades' : 'pades',
+    p_impronta_firmato: await sha256Bytes(firmato), p_impronta_originale: impronta, p_conferma: conferma });
+  return error ? 'Firma non registrata: ' + error.message : '';
+}
+
+// ── F21.8 Firma in blocco (decisione E1) ─────────────────────────────
+// Più documenti finali con una sola azione, solo per le commesse standard:
+// barra al 100% (nessuna mancanza aperta quando il capo tecnico l'ha
+// controllato: mancanze_al_controllo = 0), nessuna differenza dal cantiere
+// aperta (differenze_cantiere da decidere o in variante, sql/176) e non una
+// dichiarazione parziale (sql/351). Gli altri restano nell'elenco senza
+// spunta, con il perché, e si firmano uno per uno come prima.
+// La firma digitale vera resta UNA PER FILE: l'ingegnere scarica i
+// selezionati, li firma insieme con il suo programma (firma multipla) e li
+// carica tutti insieme; ogni file va al suo documento con lo stesso
+// controllo dell'impronta della firma singola e la STESSA RPC
+// firma_documento_finale per ciascuno (storico, firmatario, chi e quando).
+// Nessun SQL nuovo: l'ingegnere legge già differenze_cantiere e
+// documenti_finali (policy di sql/176 e 350).
+async function leggiDatiFirmaInBloccoDocFin(daFirmare) {
+  const dati = { differenze: {}, parziali: {}, differenzeLette: true };
+  if (!daFirmare.length) return dati;
+  const commesse = Array.from(new Set(daFirmare.map(function(r) { return r.commessa_id; })));
+  const [diffOk, parzOk] = await Promise.all([
+    typeof verificaDifferenzeDisponibili === 'function' ? verificaDifferenzeDisponibili() : false,
+    typeof verificaDichiarazioneParzialeDisponibile === 'function' ? verificaDichiarazioneParzialeDisponibile() : false
+  ]);
+  const [rDiff, rParz] = await Promise.all([
+    diffOk ? db.from('differenze_cantiere').select('commessa_id').in('commessa_id', commesse).in('stato', ['da_decidere', 'in_variante']) : null,
+    parzOk ? db.from('documenti_finali').select('id, parziale').in('id', daFirmare.map(function(r) { return r.id; })) : null
+  ]);
+  if (rDiff && rDiff.error) { console.warn('Firma in blocco, differenze:', rDiff.error.message); dati.differenzeLette = false; }
+  ((rDiff && !rDiff.error && rDiff.data) || []).forEach(function(x) { dati.differenze[x.commessa_id] = (dati.differenze[x.commessa_id] || 0) + 1; });
+  if (rParz && rParz.error) { console.warn('Firma in blocco, parziali:', rParz.error.message); dati.parzialiLette = false; }
+  ((rParz && !rParz.error && rParz.data) || []).forEach(function(x) { if (x.parziale) dati.parziali[x.id] = true; });
+  return dati;
+}
+
+// Perché un documento da firmare NON entra nella firma in blocco ([] = entra)
+function motiviNoBloccoDocFin(r) {
+  const b = DOCFIN.blocco || { differenze: {}, parziali: {}, differenzeLette: false };
+  const motivi = [];
+  if (!r.documento || !r.impronta_sha256) motivi.push('manca il PDF controllato');
+  if (r.mancanze_al_controllo === null || r.mancanze_al_controllo === undefined) motivi.push('completezza non registrata al controllo');
+  else if (Number(r.mancanze_al_controllo) > 0) motivi.push('barra non al 100% (' + r.mancanze_al_controllo + (Number(r.mancanze_al_controllo) === 1 ? ' mancanza aperta' : ' mancanze aperte') + ' al controllo)');
+  const nd = b.differenze[r.commessa_id] || 0;
+  if (!b.differenzeLette) motivi.push('differenze dal cantiere non verificate');
+  else if (nd) motivi.push(nd + (nd === 1 ? ' differenza dal cantiere aperta' : ' differenze dal cantiere aperte'));
+  if (b.parzialiLette === false) motivi.push('dichiarazione parziale non verificata');
+  else if (b.parziali[r.id]) motivi.push('dichiarazione parziale');
+  return motivi;
+}
+
+function htmlFirmaInBloccoDocFin(pronti) {
+  if (!pronti.length) return '';
+  return '<div id="docfin-blocco" style="margin-top:8px;padding:8px;border-radius:6px;background:var(--bg2, #f8fafc)">' +
+    '<div style="font-size:13px;font-weight:700">🖊 Firma in blocco</div>' +
+    '<div style="font-size:12px;color:var(--m);margin-top:2px">Per i documenti completi (barra al 100%, nessuna differenza dal cantiere aperta, non parziali). ' +
+      'Spunta i documenti, <b>📥 Scarica i selezionati</b>, firmali tutti insieme con il tuo programma di firma (ogni file ha la sua firma) e premi <b>🖊 Carica i firmati</b> scegliendo tutti i file: ognuno va al suo documento.</div>' +
+    '<div style="margin-top:6px;font-size:12px"><label style="cursor:pointer"><input type="checkbox" id="docfin-blocco-tutti" onchange="selezionaTuttiBloccoDocFin(this.checked)" style="vertical-align:middle"> Seleziona tutti i pronti (' + pronti.length + ')</label>' +
+      ' · <span id="docfin-blocco-conta">0 selezionati</span></div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' +
+      '<button type="button" class="btn sm" id="docfin-blocco-scarica" onclick="scaricaSelezionatiBloccoDocFin()" disabled>📥 Scarica i selezionati</button>' +
+      '<label class="btn sm p" id="docfin-blocco-carica" style="cursor:pointer;opacity:.5">🖊 Carica i firmati<input type="file" multiple accept=".pdf,.p7m,application/pdf,application/pkcs7-mime" style="display:none" id="docfin-blocco-file" onchange="caricaFirmatiInBloccoDocFin(this)" disabled></label>' +
+    '</div></div>';
+}
+
+function sceltiBloccoDocFin() {
+  const box = ge('ing-da-firmare');
+  if (!box) return [];
+  const ids = Array.from(box.querySelectorAll('.docfin-blocco-scelta:checked')).map(function(x) { return x.dataset.id; });
+  return (DOCFIN.daFirmare || []).filter(function(r) { return ids.includes(r.id) && r.stato === 'da_firmare' && !motiviNoBloccoDocFin(r).length; });
+}
+
+function aggiornaSceltaBloccoDocFin() {
+  const box = ge('ing-da-firmare');
+  if (!box) return;
+  const n = sceltiBloccoDocFin().length;
+  const tutte = box.querySelectorAll('.docfin-blocco-scelta').length;
+  if (ge('docfin-blocco-conta')) ge('docfin-blocco-conta').textContent = n + (n === 1 ? ' selezionato' : ' selezionati');
+  if (ge('docfin-blocco-tutti')) ge('docfin-blocco-tutti').checked = n > 0 && n === tutte;
+  if (ge('docfin-blocco-scarica')) ge('docfin-blocco-scarica').disabled = !n;
+  if (ge('docfin-blocco-file')) ge('docfin-blocco-file').disabled = !n;
+  if (ge('docfin-blocco-carica')) ge('docfin-blocco-carica').style.opacity = n ? '' : '.5';
+}
+
+function selezionaTuttiBloccoDocFin(si) {
+  const box = ge('ing-da-firmare');
+  if (!box) return;
+  box.querySelectorAll('.docfin-blocco-scelta').forEach(function(x) { x.checked = !!si; });
+  aggiornaSceltaBloccoDocFin();
+}
+
+// Scarica i PDF controllati dei selezionati (uno dopo l'altro, senza finestre nuove)
+async function scaricaSelezionatiBloccoDocFin() {
+  const scelti = sceltiBloccoDocFin();
+  if (!scelti.length) { toast('Spunta i documenti da firmare in blocco', 'err'); return; }
+  if (typeof bytesDocumentoCommessa !== 'function') { toast('Funzione della firma non caricata', 'err'); return; }
+  const btn = ge('docfin-blocco-scarica');
+  if (btn) btn.disabled = true;
+  const errori = [];
+  try {
+    for (const r of scelti) {
+      try {
+        const bytes = await bytesDocumentoCommessa(r.documento.storage_path);
+        scaricaBlobPdf(new Blob([bytes], { type: 'application/pdf' }), r.documento.nome_file || (r.codice + '_' + r.tipo + '.pdf'));
+        await new Promise(function(ok) { setTimeout(ok, 400); });
+      } catch (e) { errori.push((r.codice || '') + ' ' + nomeBreveTipoDocFin(r.tipo) + ': ' + e.message); }
+    }
+  } finally { if (btn) btn.disabled = false; }
+  if (errori.length) toast('Non scaricati: ' + errori.join(' · '), 'err');
+  else toast(scelti.length + (scelti.length === 1 ? ' PDF scaricato' : ' PDF scaricati') + ': firmali e premi «🖊 Carica i firmati»', 'ok');
+}
+
+// Ogni file firmato va al documento selezionato di cui contiene il PDF
+// controllato (stesso controllo dell'impronta della firma singola).
+async function documentoDelFirmatoBloccoDocFin(firmato, cades, candidati, originali) {
+  for (const r of candidati) {
+    if (cades) {
+      if (!originali[r.id]) originali[r.id] = bytesDocumentoCommessa(r.documento.storage_path).then(async function(orig) { return { bytes: orig, impronta: await sha256Bytes(orig) }; });
+      const o = await originali[r.id];
+      if (o.impronta === r.impronta_sha256 && posizioneBytes(firmato, o.bytes) >= 0) return { r: r, impronta: o.impronta };
+    } else if (firmato.length >= Number(r.dimensione)) {
+      const impronta = await sha256Bytes(firmato.slice(0, Number(r.dimensione)));
+      if (impronta === r.impronta_sha256) return { r: r, impronta: impronta };
+    }
+  }
+  return null;
+}
+
+async function caricaFirmatiInBloccoDocFin(input) {
+  const files = Array.from(input.files || []);
+  input.value = '';
+  if (!files.length || DOCFIN.inCorso) return;
+  const scelti = sceltiBloccoDocFin();
+  if (!scelti.length) { toast('Spunta prima i documenti da firmare in blocco', 'err'); return; }
+  if (typeof sha256Bytes !== 'function' || typeof posizioneBytes !== 'function' || typeof bytesDocumentoCommessa !== 'function') { toast('Funzione della firma non caricata', 'err'); return; }
+  DOCFIN.inCorso = true;
+  const abbinati = [], estranei = [];
+  try {
+    const originali = {};
+    let liberi = scelti.slice();
+    for (const file of files) {
+      const cades = /\.p7m$/i.test(file.name);
+      const firmato = new Uint8Array(await file.arrayBuffer());
+      let trovato = null;
+      try { trovato = await documentoDelFirmatoBloccoDocFin(firmato, cades, liberi, originali); }
+      catch (e) { toast('PDF controllato non letto: ' + e.message, 'err'); return; }
+      if (!trovato) { estranei.push(file.name); continue; }
+      liberi = liberi.filter(function(r) { return r.id !== trovato.r.id; });
+      abbinati.push({ r: trovato.r, file: file, firmato: firmato, cades: cades, impronta: trovato.impronta });
+    }
+    if (!abbinati.length) {
+      toast('Nessun file contiene un PDF selezionato (altra versione o documento non spuntato): niente firmato', 'err');
+      return;
+    }
+    const senzaAbilitazione = abbinati.filter(function(a) { const f = a.r.firmatario; return a.r.firmatari_attivi && (!f || !f.valido); });
+    const testo = 'Firmare in blocco ' + abbinati.length + (abbinati.length === 1 ? ' documento?' : ' documenti?') + '\n' +
+      abbinati.map(function(a) { return '- ' + (a.r.codice || '') + ' · ' + nomeBreveTipoDocFin(a.r.tipo) + (a.r.cliente ? ' · ' + a.r.cliente : '') + ' ← ' + a.file.name; }).join('\n') +
+      (estranei.length ? '\n\nFile non riconosciuti (non si caricano): ' + estranei.join(', ') : '') +
+      (liberi.length ? '\n\nSelezionati senza file firmato (restano da firmare): ' + liberi.map(function(r) { return (r.codice || '') + ' ' + nomeBreveTipoDocFin(r.tipo); }).join(', ') : '') +
+      (senzaAbilitazione.length ? '\n\n⚠️ Per ' + senzaAbilitazione.length + ' di questi non risulti firmatario abilitato (o l\'abilitazione è scaduta): resta scritto «senza abilitazione registrata».' : '');
+    if (!confirm(testo)) return;
+    const errori = [];
+    let fatti = 0;
+    for (const a of abbinati) {
+      const conferma = senzaAbilitazione.includes(a);
+      const errore = await registraFirmatoDocFin(a.r, a.file, a.firmato, a.cades, a.impronta, conferma);
+      if (errore) errori.push((a.r.codice || '') + ' ' + nomeBreveTipoDocFin(a.r.tipo) + ': ' + errore);
+      else fatti++;
+    }
+    const resto = [];
+    if (estranei.length) resto.push(estranei.length + (estranei.length === 1 ? ' file non riconosciuto' : ' file non riconosciuti'));
+    if (errori.length) resto.push('non firmati: ' + errori.join(' · '));
+    toast((fatti ? fatti + (fatti === 1 ? ' documento firmato ✓' : ' documenti firmati ✓') : 'Nessun documento firmato') + (resto.length ? ' · ' + resto.join(' · ') : ''),
+      errori.length || estranei.length || !fatti ? 'err' : 'ok');
   } finally { DOCFIN.inCorso = false; }
   await caricaDaFirmareIngegnere();
   if (typeof aggiornaToccaAMePiuTardi === 'function') aggiornaToccaAMePiuTardi();

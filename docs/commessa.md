@@ -1048,6 +1048,18 @@ regole del motore doc_finali_controllo, _firma, _invio, _consegna (tempi in Rego
 chiudono a ogni passo. Cosa tocca a me: capo tecnico, ingegnere, segreteria. Guide info-ct-68, info-ing-51,
 info-seg-67, info-tit-145. Test test/documenti-finali-firma.spec.js.
 
+Firma in blocco (F21.8, js/172, decisione E1; nessun SQL nuovo). Nel riquadro «✍️ Documenti finali da firmare»
+dell'ingegnere (e del titolare) la parte «🖊 Firma in blocco» mette una spunta solo sui documenti delle commesse
+standard: barra al 100% al controllo del capo tecnico (documenti_finali.mancanze_al_controllo = 0), nessuna
+differenza dal cantiere aperta sulla commessa (differenze_cantiere da_decidere o in_variante, sql/176) e non una
+dichiarazione parziale (documenti_finali.parziale, sql/351); gli altri restano senza spunta con il perché e si
+firmano uno per uno. «📥 Scarica i selezionati» scarica i PDF controllati; l'ingegnere li firma con il suo
+programma (la firma digitale resta una per file) e «🖊 Carica i firmati» accetta più file insieme: ogni file va al
+documento selezionato di cui contiene il PDF controllato (stesso controllo dell'impronta della firma singola), una
+sola conferma con l'elenco (e l'avviso del firmatario non abilitato), poi la STESSA RPC firma_documento_finale per
+ogni documento (storico, chi e quando). File di altre versioni o di documenti non spuntati non si caricano. Guida
+info-ing-53. Test test/firma-in-blocco.spec.js.
+
 Dichiarazione parziale (F21.6, js/173 e js/37; sql/351 DA ESEGUIRE; vedi docs/database.md "Dopo sql/351"). Nella
 finestra della dichiarazione di corretta posa una posizione P-xx NON spuntata è ESCLUSA: sotto compare il motivo da
 una lista (manca il certificato o la DoP, manca la matricola o il lotto, posa non completata, non ancora posata,
