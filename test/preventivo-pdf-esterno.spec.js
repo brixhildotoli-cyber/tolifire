@@ -59,6 +59,51 @@ const CORE = fs.readFileSync(path.join(SITO, 'js/01-core.js'), 'utf8');
 const SU_PROD = (/const SU='([^']+)'/.exec(CORE) || [])[1];
 const HOST_PROD = new URL(SU_PROD).host;
 function fermati(msg) { console.error('TEST NON AVVIATO: ' + msg); process.exit(2); }
+
+// ── Funzione pura del totale (js/174) in node, senza database ──────────
+// [testo del PDF, atteso] (atteso: numero, null o elenco dei risultati ammessi)
+const CASI_TOTALE_PDF = [
+  ['Totale imponibile € 12.345,67\nIVA 22% 2.716,05\nTotale documento € 15.061,72', 12345.67],
+  ['Imponibile 5.000,00 IVA 22,00 % 1.100,00 Totale 6.100,00', 5000],
+  ['TOTALE IVA ESCLUSA: € 8.750,00\nTOTALE IVA COMPRESA € 10.675,00', 8750],
+  ['Totale 1.000,00\nTotale IVA inclusa 1.220,00', 1000],
+  ['Totale imponibile\n€ 4.321,00', 4321],
+  ['Preventivo n. 12\nEstintori 6 kg n. 10', null],
+  ['Totale IVA 22% 198,00', null],
+  // ricontrollo del 18/12: «IVA esclusa» dopo il numero, riga dell'IVA, migliaia con lo spazio, oneri
+  ['Totale € 7.500,00 + IVA', 7500],
+  ['Totale 7.500,00 oltre IVA', 7500],
+  ['Totale 7.500,00 IVA esclusa', 7500],
+  ['Totale lavori € 7.500,00 + IVA\nIVA 22% € 1.650,00\nTotale € 9.150,00', 7500],
+  ['Totale 1.000,00\nIVA 22% 220,00\nTotale 1.220,00', 1000],
+  ['Totale imponibile 12 345,67', 12345.67],
+  ['Totale lavori 10.000,00\nTotale oneri della sicurezza 500,00', [10000, null]],
+  ['Totale da pagare € 1.220,00', null],
+  ['Totale netto 3.000,00\nTotale 3.660,00 IVA inclusa', 3000],
+  ['Tot. 2.500,00', 2500],
+  ['Imponibile\n€ 6.000,00\nIVA 22%\n€ 1.320,00\nTotale\n€ 7.320,00', 6000],
+  ['Sconto 10,00 %\nTotale 900,00', 900],
+  ['Partita IVA 01234567890\nTotale 2.000,00', 2000]
+];
+const esitoCasoTotale = (r, atteso) => Array.isArray(atteso) ? atteso.some(a => a === r) : r === atteso;
+function provaTotaleInNode() {
+  const vm = require('vm');
+  const ctx = vm.createContext({ console });
+  vm.runInContext(fs.readFileSync(path.join(SITO, 'js/174-preventivo-pdf-esterno.js'), 'utf8'), ctx, { filename: 'js/174' });
+  if (/\(\?<[=!]/.test(fs.readFileSync(path.join(SITO, 'js/174-preventivo-pdf-esterno.js'), 'utf8'))) return ['js/174 usa il lookbehind (?<…): Safari prima di iOS 16.4 non carica il file'];
+  const ko = [];
+  CASI_TOTALE_PDF.forEach(([t, atteso]) => {
+    const r = vm.runInContext('leggiTotaleImponibileDaTesto(' + JSON.stringify(t) + ')', ctx);
+    if (!esitoCasoTotale(r, atteso)) ko.push('funzione pura in node: ' + JSON.stringify(t) + ' → ' + r + ' (atteso ' + JSON.stringify(atteso) + ')');
+  });
+  return ko;
+}
+const KO_PURA_NODE = provaTotaleInNode();
+if (CONF.PDFEST_SOLO_PURA === '1') {
+  KO_PURA_NODE.forEach(f => console.log('KO: ' + f));
+  console.log(KO_PURA_NODE.length ? 'ESITO: ' + KO_PURA_NODE.length + ' PROBLEMI' : 'ESITO: TUTTO OK (funzione pura in node, ' + CASI_TOTALE_PDF.length + ' testi)');
+  process.exit(KO_PURA_NODE.length ? 1 : 0);
+}
 if (!CONF.SMOKE_REST_URL || !CONF.SMOKE_JWT_SECRET) fermati('database locale non avviato: zsh test/locale/avvia-db-locale.sh');
 if (!['127.0.0.1', 'localhost'].includes(new URL(CONF.SMOKE_REST_URL).hostname)) fermati('SMOKE_REST_URL deve essere locale');
 const LARGHEZZA = Number(CONF.SMOKE_LARGHEZZA || 1280);
@@ -366,6 +411,8 @@ async function scegliPdf(s, file) {
 (async () => {
   const fallimenti = [], righe = [];
   const KO = m => fallimenti.push(m);
+  KO_PURA_NODE.forEach(KO);
+  if (!KO_PURA_NODE.length) righe.push('leggiTotaleImponibileDaTesto in node: ' + CASI_TOTALE_PDF.length + ' testi di esempio giusti, niente lookbehind');
   if (!CONF.SMOKE_DB_NAME || CONF.SMOKE_DB_NAME === 'postgres') fermati('serve SMOKE_DB_NAME=<copia del database> (non postgres)');
   const con355 = psql("select to_regprocedure('public.preventivo_pdf_esterno_attiva()') is not null") === 't';
   if (SENZA_SQL && con355) fermati('PDFEST_SENZA_SQL=1 ma sql/355 è eseguito: prima il ROLLBACK');
@@ -437,16 +484,10 @@ async function scegliPdf(s, file) {
 
     if (T) {
       // funzione pura su testi di esempio
-      const pura = await sc.page.evaluate(() => [
-        leggiTotaleImponibileDaTesto('Totale imponibile € 12.345,67\nIVA 22% 2.716,05\nTotale documento € 15.061,72'),
-        leggiTotaleImponibileDaTesto('Imponibile 5.000,00 IVA 22,00 % 1.100,00 Totale 6.100,00'),
-        leggiTotaleImponibileDaTesto('TOTALE IVA ESCLUSA: € 8.750,00\nTOTALE IVA COMPRESA € 10.675,00'),
-        leggiTotaleImponibileDaTesto('Totale 1.000,00\nTotale IVA inclusa 1.220,00'),
-        leggiTotaleImponibileDaTesto('Totale imponibile\n€ 4.321,00'),
-        leggiTotaleImponibileDaTesto('Preventivo n. 12\nEstintori 6 kg n. 10'),
-        leggiTotaleImponibileDaTesto('Totale IVA 22% 198,00')]);
-      if (JSON.stringify(pura) !== JSON.stringify([12345.67, 5000, 8750, 1000, 4321, null, null])) KO(N + 'funzione pura: ' + JSON.stringify(pura));
-      else righe.push(N + 'leggiTotaleImponibileDaTesto: 7 testi di esempio giusti (imponibile, IVA esclusa, «Totale» senza IVA, riga sotto, nessun totale = null)');
+      const pura = await sc.page.evaluate(casi => casi.map(c => leggiTotaleImponibileDaTesto(c[0])), CASI_TOTALE_PDF);
+      const pureKo = CASI_TOTALE_PDF.filter((c, i) => !esitoCasoTotale(pura[i], c[1])).map((c, i) => c[0]);
+      if (pureKo.length) KO(N + 'funzione pura nel browser: ' + JSON.stringify(CASI_TOTALE_PDF.map((c, i) => [c[0], pura[i]]).filter(x => pureKo.includes(x[0]))));
+      else righe.push(N + 'leggiTotaleImponibileDaTesto nel browser: ' + CASI_TOTALE_PDF.length + ' testi di esempio giusti (imponibile, IVA esclusa prima e dopo il numero, «Totale» senza IVA e non dopo la riga dell\'IVA, oneri, riga sotto, nessun totale = null)');
       const fileA = await pdfConTesto(sc, 'Preventivo esterno A.pdf', ['Preventivo n. 99 - PROVA', 'Porta REI 120 2 pz 1.200,00 2.400,00',
         'Totale imponibile € 12.345,67', 'IVA 22% € 2.716,05', 'Totale IVA inclusa € 15.061,72']);
       const fin = await scegliPdfFinestra(sc, fileA);
@@ -491,6 +532,20 @@ async function scegliPdf(s, file) {
       await attendiQuiete(sc.stato, 800);
       if (!salvato || totaleDb(prev) !== 12000) KO(N + 'Acquisti: «💾 Salva» delle voci ha cambiato il totale: ' + JSON.stringify([salvato, totaleDb(prev)]));
       else righe.push(N + 'Acquisti: «💾 Salva» delle voci (nessuna voce) non rimette il totale a 0');
+      // sconto sul preventivo: trg_preventivi_00_sconto ricalcola il totale, il sito mostra quello salvato (toast giallo)
+      psql(`update public.preventivi set sconto_perc = 10 where id = '${prev}'`);
+      await apriPreventivo(sc, prev);
+      await sc.page.evaluate(() => apriTotalePdfEsterno());
+      await attendiQuiete(sc.stato, 300);
+      await confermaFinestra(sc, '15000,00');
+      const scontato = { db: totaleDb(prev), toast: sc.stato.ultimoToast, classe: await sc.page.evaluate(() => document.getElementById('toast').className),
+        card: await testo(sc, '#pdfest-card') };
+      psql(`update public.preventivi set sconto_perc = 0, totale_prima_sconto = null, totale_imponibile = 12000 where id = '${prev}'`);
+      await apriPreventivo(sc, prev);
+      if (scontato.db !== 13500 || !/ricalcolato dalle voci scontate/.test(scontato.toast) || !/13\.500,00/.test(scontato.toast) || !/\bwarn\b/.test(scontato.classe) ||
+          !/Totale imponibile: 13\.500,00/.test(scontato.card)) KO(N + 'Acquisti: totale ricalcolato dallo sconto non mostrato: ' + JSON.stringify(scontato));
+      else righe.push(N + 'Acquisti: con lo sconto del 10% scritto 15.000 €, salvato e mostrato 13.500 € (toast giallo «ricalcolato dalle voci scontate»)');
+      if (totaleDb(prev) !== 12000) KO(N + 'Acquisti: totale non rimesso a 12.000 dopo la prova dello sconto: ' + totaleDb(prev));
     }
     // sostituisci
     if (T) {

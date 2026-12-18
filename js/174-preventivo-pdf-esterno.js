@@ -16,10 +16,14 @@
 // finestra con «Totale imponibile del preventivo (€)» precompilato con il
 // numero letto dal PDF (pdf.js di js/00, funzione pura
 // trovaTotaleImponibileNelTesto: «Totale imponibile», «Imponibile», «Totale
-// IVA esclusa», «Totale netto», poi «Totale» senza IVA; formato 1.234,56).
+// IVA esclusa» o «Totale 7.500,00 + IVA», «Totale netto», poi «Totale»
+// senza IVA, ma non quello dopo la riga dell'IVA né gli oneri della
+// sicurezza; formato 1.234,56 o 12 345,67).
 // Chi importa lo controlla e lo corregge; NON è obbligatorio. Si scrive con
 // la RPC imposta_totale_pdf_esterno (sql/355) in preventivi.totale_imponibile:
 // anticipo, provvigione e commessa funzionano come per gli altri preventivi.
+// Il sito mostra il totale RESTITUITO dalla RPC: con lo sconto sul
+// preventivo il database lo ricalcola (toast giallo se è diverso).
 // «✏️ Correggi il totale» nel riquadro finché il preventivo è in bozza; il
 // «💾 Salva» delle voci (senza voci con prezzo) non lo rimette a 0.
 // Totale vuoto (prezzo solo nel PDF): l'anticipo si scrive in euro senza il
@@ -66,58 +70,89 @@ function dataPdfEsterno(iso) {
 }
 
 // ---- Totale letto dal PDF (funzioni pure: testo → numero o null) --------
-// Importo italiano 1.234,56 (anche «€ 1.234,56», «1234,56 €»); niente
-// percentuali («22,00 %»).
-const RE_IMPORTO_PDF_ESTERNO = /(?<![\d.,])(\d{1,3}(?:\.\d{3})+|\d+),(\d{2})(?![\d,])(?!\s*%)/g;
+// Importo italiano 1.234,56 o 12 345,67 (anche «€ 1.234,56», «1234,56 €»);
+// niente percentuali («22,00 %»). Niente lookbehind (il «guarda indietro»): Safari lo
+// legge solo da iOS 16.4 e sugli iPhone più vecchi tutto il file non si
+// caricherebbe. Il carattere prima del numero lo prende il gruppo 1.
+const RE_IMPORTO_PDF_ESTERNO = /(^|[^\d.,])(\d{1,3}(?:\.\d{3})+|\d{1,3}(?: \d{3})+|\d+),(\d{2})(?![\d,])(?!\s*%)/g;
+// «IVA esclusa» prima o dopo il numero («Totale 7.500,00 + IVA»)
+const RE_IVA_ESCLUSA_PDF = /iva esclus[ao]|esclus[ao] (l'\s?)?iva|oltre (l'\s?)?iva|\+ ?iva|al netto (di |dell'\s?)?iva|senza iva/;
+// righe che non sono il totale del preventivo anche se dicono «Totale»
+const RE_NON_TOTALE_PDF = /oneri|costi (della|per la) sicurezza|acconto|anticipo|ritenuta/;
 
 function importiNelTestoPdf(testo) {
   const out = [];
   const re = new RegExp(RE_IMPORTO_PDF_ESTERNO.source, 'g');
   let m;
   while ((m = re.exec(String(testo || ''))) !== null) {
-    out.push({ valore: Number(m[1].replace(/\./g, '') + '.' + m[2]), pos: m.index });
+    out.push({ valore: Number(m[2].replace(/[. ]/g, '') + '.' + m[3]), pos: m.index + m[1].length });
   }
   return out;
 }
 
+function normaRigaPdf(riga) {
+  return String(riga || '').toLowerCase().replace(/\s+/g, ' ');
+}
+
 // Quanto è «sicura» una riga come totale imponibile (0 = non è un totale).
-// Restituisce { punti, pos } con pos = dove finisce l'etichetta.
+// Restituisce { punti, pos, generico, rigaIva }: pos = dove finisce
+// l'etichetta; generico = solo «Totale»/«Tot.»; rigaIva = riga dell'IVA
+// (es. «IVA 22% 1.650,00»): un «Totale» generico che viene DOPO è quello
+// con l'IVA.
 function etichettaTotalePdf(riga) {
-  const r = String(riga || '').toLowerCase().replace(/\s+/g, ' ');
+  const r = normaRigaPdf(riga);
   const dopo = function(re) { const m = re.exec(r); return m ? m.index + m[0].length : -1; };
-  if (/non imponibil/.test(r)) return { punti: 0, pos: -1 };
-  const ivaEsclusa = /iva esclus[ao]|esclus[ao] (l'\s?)?iva|oltre (l'\s?)?iva|\+ ?iva|al netto (di |dell'\s?)?iva|senza iva/.test(r);
+  const conIva = /\biva\b/.test(r);
+  const ivaEsclusa = RE_IVA_ESCLUSA_PDF.test(r);
+  const ivaInclusa = /a pagare|\bivat|iva inclus|compres[ao] (l'\s?)?iva/.test(r);
+  const no = { punti: 0, pos: -1, generico: false, rigaIva: conIva && !ivaEsclusa && !ivaInclusa };
+  const si = function(punti, pos, generico) { return { punti: punti, pos: pos, generico: !!generico, rigaIva: false }; };
+  if (/non imponibil/.test(r)) return no;
   let p = dopo(/totale imponibile|imponibile totale/);
-  if (p >= 0) return { punti: 100, pos: p };
+  if (p >= 0) return si(100, p);
+  if (RE_NON_TOTALE_PDF.test(r)) return no; // «Totale oneri della sicurezza», acconti
   p = dopo(/imponibile/);
-  if (p >= 0) return { punti: 90, pos: p };
+  if (p >= 0) return si(90, p);
   if (ivaEsclusa) {
+    // l'importo è il primo dopo «Totale», prima o dopo «IVA esclusa»
     p = dopo(/totale/);
-    if (p >= 0) return { punti: 85, pos: Math.max(p, dopo(/iva esclus[ao]|esclus[ao] (l'\s?)?iva|oltre (l'\s?)?iva|\+ ?iva|al netto (di |dell'\s?)?iva|senza iva/)) };
+    if (p >= 0) return si(85, p);
   }
-  if (/a pagare|ivat|iva inclus|compres[ao] (l'\s?)?iva/.test(r)) return { punti: 0, pos: -1 };
+  if (ivaInclusa) return no;
   p = dopo(/totale netto|netto totale|importo netto/);
-  if (p >= 0) return { punti: 70, pos: p };
-  if (/iva|document|fattur|lord|sub ?-?totale|parzial|sconto/.test(r)) return { punti: 0, pos: -1 };
+  if (p >= 0) return si(70, p);
+  if (conIva || /document|fattur|lord|sub ?-?totale|parzial|sconto/.test(r)) return no;
   p = dopo(/(^|[^a-z])tot(ale|\.)(?![a-z])/);
-  if (p >= 0) return { punti: 50, pos: p };
-  return { punti: 0, pos: -1 };
+  if (p >= 0) return si(50, p, true);
+  return no;
+}
+
+// importo da solo su una riga (tabelle con il numero a capo)
+function importoDaSoloPdf(riga) {
+  return /^\s*(€|eur|euro)?\s*\d[\d. ]*,\d{2}\s*(€|eur|euro)?\s*$/i.test(String(riga || ''));
 }
 
 // Testo del PDF (una riga per riga di testo) → { valore, riga } o null.
-// A parità di etichetta vale l'ULTIMA (il totale finale sta in fondo).
+// A parità di etichetta vale l'ULTIMA (il totale finale sta in fondo), ma
+// un «Totale» generico dopo la riga dell'IVA è quello con l'IVA: non vale.
 function trovaTotaleImponibileNelTesto(testo) {
   const righe = String(testo || '').replace(/\u00a0/g, ' ').split(/\r?\n/);
   let migliore = null;
+  let dopoRigaIva = false;
   righe.forEach(function(riga, i) {
     const e = etichettaTotalePdf(riga);
+    const sotto = i + 1 < righe.length && importoDaSoloPdf(righe[i + 1]) ? righe[i + 1] : '';
+    if (e.rigaIva && (importiNelTestoPdf(normaRigaPdf(riga)).some(function(x) { return x.valore > 0; }) || sotto)) {
+      dopoRigaIva = true;
+      return;
+    }
     if (!e.punti) return;
-    let importo = importiNelTestoPdf(riga.toLowerCase().replace(/\s+/g, ' ').slice(e.pos))[0];
+    if (e.generico && dopoRigaIva) return;
+    let importo = importiNelTestoPdf(normaRigaPdf(riga).slice(e.pos))[0];
     let testoRiga = riga.trim();
-    // importo sulla riga sotto, da solo (tabelle con il numero a capo)
-    if (!importo && i + 1 < righe.length && /^\s*(€|eur|euro)?\s*[\d.]+,\d{2}\s*(€|eur|euro)?\s*$/i.test(righe[i + 1])) {
-      importo = importiNelTestoPdf(righe[i + 1])[0];
-      testoRiga += ' ' + righe[i + 1].trim();
+    if (!importo && sotto) {
+      importo = importiNelTestoPdf(normaRigaPdf(sotto))[0];
+      testoRiga += ' ' + sotto.trim();
     }
     if (!importo || !(importo.valore > 0)) return;
     if (!migliore || e.punti >= migliore.punti) migliore = { punti: e.punti, valore: importo.valore, riga: testoRiga.slice(0, 160) };
@@ -417,12 +452,28 @@ function valoreCampoTotalePdfEsterno() {
   return Number.isFinite(n) && n >= 0 ? n : NaN;
 }
 
-// Scrive il totale solo se è cambiato (vuoto = 0, solo nel PDF)
+// Scrive il totale solo se è cambiato (vuoto = 0, solo nel PDF).
+// Restituisce null (non salvato) o il totale SALVATO, quello che restituisce
+// la RPC: con lo sconto sul preventivo trg_preventivi_00_sconto lo ricalcola
+// e può essere diverso da quello scritto.
 async function scriviTotalePdfEsterno(id, totale, totalePrima) {
-  if ((totale || 0) === Math.round(numeroPreventivo(totalePrima) * 100) / 100) return true;
-  const { error } = await db.rpc('imposta_totale_pdf_esterno', { p_preventivo: id, p_totale: totale });
-  if (error) { toast('Totale non salvato: ' + error.message, 'err'); return false; }
-  return true;
+  const prima = Math.round(numeroPreventivo(totalePrima) * 100) / 100;
+  if ((totale || 0) === prima) return prima;
+  const { data, error } = await db.rpc('imposta_totale_pdf_esterno', { p_preventivo: id, p_totale: totale });
+  if (error) { toast('Totale non salvato: ' + error.message, 'err'); return null; }
+  const salvato = data && data.totale_imponibile !== undefined && data.totale_imponibile !== null
+    ? Math.round(numeroPreventivo(data.totale_imponibile) * 100) / 100 : (totale || 0);
+  return salvato;
+}
+
+// Totale salvato diverso da quello scritto: lo ha ricalcolato il database
+// (voci scontate, trg_preventivi_00_sconto). Avviso giallo.
+function totaleRicalcolatoPdfEsterno(scritto, salvato) {
+  return salvato !== null && Math.abs((scritto || 0) - salvato) >= 0.005;
+}
+function avvisoTotaleRicalcolatoPdfEsterno(prefisso, scritto, salvato) {
+  toast((prefisso ? prefisso + ', ma il' : 'Il') + ' totale è stato ricalcolato dalle voci scontate: salvato ' +
+    euroPreventivo(salvato) + ' invece di ' + euroPreventivo(scritto || 0), 'warn');
 }
 
 async function confermaTotalePdfEsterno() {
@@ -435,9 +486,11 @@ async function confermaTotalePdfEsterno() {
   if (bottone) bottone.disabled = true;
   try {
     if (modo === 'correggi') {
-      if (await scriviTotalePdfEsterno(p.id, totale, p.totale_imponibile)) {
+      const salvato = await scriviTotalePdfEsterno(p.id, totale, p.totale_imponibile);
+      if (salvato !== null) {
         chiudiTotalePdfEsterno();
-        toast(totale > 0 ? 'Totale salvato: ' + euroPreventivo(totale) : 'Totale tolto: il prezzo è solo nel PDF', 'ok');
+        if (totaleRicalcolatoPdfEsterno(totale, salvato)) avvisoTotaleRicalcolatoPdfEsterno('', totale, salvato);
+        else toast(salvato > 0 ? 'Totale salvato: ' + euroPreventivo(salvato) : 'Totale tolto: il prezzo è solo nel PDF', 'ok');
         await aggiornaDopoPdfEsterno(p.id);
       }
       return;
@@ -476,10 +529,10 @@ async function caricaPdfEsternoConTotale(p, file, totale) {
     if (erroreVecchio) console.warn('PDF di prima rimasto nel bucket:', erroreVecchio.message);
   }
   // il PDF è collegato: se il totale non si salva lo si corregge dal riquadro
-  const totaleOk = await scriviTotalePdfEsterno(p.id, totale, p.totale_imponibile);
-  toast(totaleOk
-    ? 'PDF importato' + (totale > 0 ? ' con il totale di ' + euroPreventivo(totale) : '') + ': ora puoi inviarlo a titolare e rappresentante'
-    : 'PDF importato, ma il totale no: correggilo con «✏️ Correggi il totale»', totaleOk ? 'ok' : 'err');
+  const salvato = await scriviTotalePdfEsterno(p.id, totale, p.totale_imponibile);
+  if (salvato === null) toast('PDF importato, ma il totale no: correggilo con «✏️ Correggi il totale»', 'err');
+  else if (totaleRicalcolatoPdfEsterno(totale, salvato)) avvisoTotaleRicalcolatoPdfEsterno('PDF importato', totale, salvato);
+  else toast('PDF importato' + (salvato > 0 ? ' con il totale di ' + euroPreventivo(salvato) : '') + ': ora puoi inviarlo a titolare e rappresentante', 'ok');
   return true;
 }
 
