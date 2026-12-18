@@ -18,11 +18,11 @@ calendario_personale, impostazioni, utenti
 km_fonte, km_link, km_calcolato_il, km_verificato_da/_nome/_il, sede_provvisoria, zona_giro, accesso_* e
 spese_accesso_euro calcolata; si scrivono solo con la RPC salva_dati_sede; RPC sedi_da_verificare; vedi
 "Dopo sql/124")
-(clienti, sedi_cliente: dopo sql/342, F16.39, DA ESEGUIRE, clienti con tipo_cliente, anticipo_default_tipo/
+(clienti, sedi_cliente: dopo sql/342, F16.39, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso), clienti con tipo_cliente, anticipo_default_tipo/
 valore, esente_anticipo (solo titolare), affidabile_proposto/affidabile (approva solo il titolare), codice_ipa,
 ritenuta_garanzia_pct, reverse_charge e natura_reverse_charge (segreteria e titolare, mai con lo split); sedi con
 committente_fatturazione_id e divieto_contatto_diretto; vedi "Dopo sql/342")
-(documenti_cliente, impianti: dopo sql/348, F21.4, DA ESEGUIRE, documenti_cliente con sede_id, commessa_id,
+(documenti_cliente, impianti: dopo sql/348, F21.4, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso), documenti_cliente con sede_id, commessa_id,
 commessa_documento_id, pubblicato_il/_da/_da_nome (documento finale INVIATO al cliente: mai cancellato né modificato
 dal sito, trigger trg_documenti_cliente_pubblicati); impianti con commessa_id e posizione_codice (porte posate entrate
 nel registro); vedi "Dopo sql/348")
@@ -48,71 +48,71 @@ titolare, si scrive solo con le RPC; vista interna prezzo_storico_cliente (12 me
 fatture registrate, nessun permesso agli utenti); vedi "Dopo sql/122")
 
 Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
-- preventivi, preventivi_voci, preventivi_certificati (dopo sql/316, F16.15, DA ESEGUIRE: voci con gruppo,
+- preventivi, preventivi_voci, preventivi_certificati (dopo sql/316, F16.15, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): voci con gruppo,
   voce sopra, posizione, componente, origine, quantità calcolata e motivo; preventivi con tipo_contratto e
-  modello_versione; vedi "Dopo sql/316") (preventivi_voci: dopo sql/322, F16.23, DA ESEGUIRE, colonne
+  modello_versione; vedi "Dopo sql/316") (preventivi_voci: dopo sql/322, F16.23, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso), colonne
   fuori_modello_motivo, approvata_da, approvata_da_nome, approvata_il e RPC voci_fuori_modello,
   voce_fuori_modello_vista: voce fuori modello con motivo facoltativo e «vista» di ingegnere o titolare, solo
-  avviso; vedi "Dopo sql/322") (dopo sql/341, F16.32, DA ESEGUIRE: preventivi_voci.fornito_dal_cliente,
+  avviso; vedi "Dopo sql/322") (dopo sql/341, F16.32, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preventivi_voci.fornito_dal_cliente,
   preventivi.caso_modello e maggiorazioni_modello: casi dell'offerta nella generazione dai modelli; vedi
-  "Dopo sql/341") (dopo sql/342, F16.39, DA ESEGUIRE: preventivi.cig, cup, determina_estremi, tracciabilita_ok,
+  "Dopo sql/341") (dopo sql/342, F16.39, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preventivi.cig, cup, determina_estremi, tracciabilita_ok,
   durc_ok, lavoro_pubblico, subappalto_autorizzato, ritenuta_garanzia_pct, scritti con la RPC
-  salva_condizioni_preventivo; vedi "Dopo sql/342") (dopo sql/344, F20.15, DA ESEGUIRE: preventivi.variante_commessa_id,
+  salva_condizioni_preventivo; vedi "Dopo sql/342") (dopo sql/344, F20.15, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preventivi.variante_commessa_id,
   variante_motivo, variante_differenza_id: la variante in cantiere è una revisione del preventivo accettato,
   scritte solo dal database; vedi "Dopo sql/344") (dopo sql/355, lavoro [Interfaccia], NON ESEGUITO:
   preventivi.pdf_esterno_caricato_da e pdf_esterno_caricato_da_nome, scritte solo dal database: preventivo fatto
   fuori dal gestionale importato in PDF; vedi "Dopo sql/355")
-- voci_obbligatorie, voci_obbligatorie_escluse (dopo sql/317, F16.16, DA ESEGUIRE: regole del titolare delle
+- voci_obbligatorie, voci_obbligatorie_escluse (dopo sql/317, F16.16, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): regole del titolare delle
   voci che non devono mancare nel preventivo e voci tolte dal titolare su un preventivo con il motivo; solo avvisi
   nel sito; vedi "Dopo sql/317")
-- regole_noli, preventivi_noli_risposte (dopo sql/318, F16.19, DA ESEGUIRE: regole del titolare dei noli
+- regole_noli, preventivi_noli_risposte (dopo sql/318, F16.19, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): regole del titolare dei noli
   (dato del rilievo oltre soglia → trabattello, PLE, ponteggio, sollevatore, con costi) e risposte alla domanda
   «Nolo necessario?» per preventivo, scheda e mezzo; solo avvisi nel sito; vedi "Dopo sql/318")
-- modelli_preventivo (dopo sql/319, F16.20, DA ESEGUIRE: modelli di preventivo per lavorazione, a versioni
+- modelli_preventivo (dopo sql/319, F16.20, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): modelli di preventivo per lavorazione, a versioni
   bozza/attivo/ritirato, righe jsonb con formula, condizione, arrotondamento, obbligatoria; formule controllate al
   salvataggio sui codici di lavorazioni_campi; scrivono titolare e ingegnere, attiva solo il titolare; vedi "Dopo sql/319")
-  (dopo sql/320, F16.21, DA ESEGUIRE: Acquisti legge SOLO i modelli attivi per generare le voci; vedi "Dopo sql/320")
-  (dopo sql/323, F16.24, DA ESEGUIRE: Acquisti legge tutti i modelli e scrive le bozze, cancella solo le sue, non attiva;
+  (dopo sql/320, F16.21, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): Acquisti legge SOLO i modelli attivi per generare le voci; vedi "Dopo sql/320")
+  (dopo sql/323, F16.24, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): Acquisti legge tutti i modelli e scrive le bozze, cancella solo le sue, non attiva;
   vedi "Dopo sql/323")
-  (dopo sql/324, F16.25, DA ESEGUIRE, solo dati: bozza di partenza porte_rei «Porte, portoni e serrande tagliafuoco:
+  (dopo sql/324, F16.25, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso), solo dati: bozza di partenza porte_rei «Porte, portoni e serrande tagliafuoco:
   tutti gli interventi», da attivare dal titolare; vedi "Dopo sql/324")
-  (dopo sql/325, F16.26, DA ESEGUIRE, solo dati: bozza di partenza compartimentazione «Compartimentazione:
+  (dopo sql/325, F16.26, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso), solo dati: bozza di partenza compartimentazione «Compartimentazione:
   sigillatura degli attraversamenti», da attivare dal titolare; vedi "Dopo sql/325")
-  (dopo sql/326, F16.27, DA ESEGUIRE, solo dati: bozze di partenza vernice_intumescente «Vernice intumescente:
+  (dopo sql/326, F16.27, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso), solo dati: bozze di partenza vernice_intumescente «Vernice intumescente:
   protezione di acciaio, calcestruzzo e legno» e coppelle «Coppelle: rivestimento antincendio delle tubazioni», da
   attivare dal titolare; vedi "Dopo sql/326")
-  (dopo sql/327, F16.28, DA ESEGUIRE, solo dati: bozza di partenza rilevazione_incendi «Rilevazione incendi:
+  (dopo sql/327, F16.28, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso), solo dati: bozza di partenza rilevazione_incendi «Rilevazione incendi:
   componenti dalle quantità del progetto, collaudo e DiCo», da attivare dal titolare; evacuatori e luci di emergenza
   senza lavorazione nel catalogo, nessun modello; vedi "Dopo sql/327")
-  (dopo sql/328, F16.29, DA ESEGUIRE, solo dati: bozza di partenza impianti_spegnimento «Impianti di spegnimento:
+  (dopo sql/328, F16.29, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso), solo dati: bozza di partenza impianti_spegnimento «Impianti di spegnimento:
   collaudi, prova di tenuta e DiCo», da attivare dal titolare; quantità, tubazioni e riserva idrica senza campi nella
   scheda, nessuna riga; vedi "Dopo sql/328")
-  (dopo sql/329, F16.30, DA ESEGUIRE, solo dati: risposta «Sì, da sostituire» nel menu cartellonistica della scheda
+  (dopo sql/329, F16.30, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso), solo dati: risposta «Sì, da sostituire» nel menu cartellonistica della scheda
   estintori (lavorazioni_campi.valori_ammessi); bozze di partenza estintori «Estintori: fornitura, posa e
   sostituzione» (nuova versione accanto a quella di sql/320) e cartellonistica «Cartellonistica di sicurezza e
   planimetrie di emergenza», da attivare dal titolare; formazione e progettazione senza campi, DPI senza lavorazione,
   nessun modello; vedi "Dopo sql/329")
-  (lavorazioni: dopo sql/321, F16.22, DA ESEGUIRE, colonne responsabile_modello e modello_entro e RPC
+  (lavorazioni: dopo sql/321, F16.22, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso), colonne responsabile_modello e modello_entro e RPC
   lavorazioni_senza_modello: regola di transizione delle lavorazioni senza modello attivo; vedi "Dopo sql/321")
-- commesse_elaborati (dopo sql/340, F16.31, DA ESEGUIRE: elaborati della commessa di progettazione, una riga per
+- commesse_elaborati (dopo sql/340, F16.31, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): elaborati della commessa di progettazione, una riga per
   revisione R0, R1... con consegna, osservazioni e approvazione del cliente e le date; lettura titolare e segreteria,
   ingegnere solo delle commesse di progettazione; scrittura solo dalle RPC; colonne nuove commesse.tipo (lavori |
   progettazione), incarico_il, ingegnere_id, progettazione_*; cartella nuova "elaborati" di commesse_documenti;
   vedi "Dopo sql/340")
-- firmatari_abilitati (dopo sql/345, F21.1, DA ESEGUIRE: chi firma ogni tipo di documento, verificato dal titolare
+- firmatari_abilitati (dopo sql/345, F21.1, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): chi firma ogni tipo di documento, verificato dal titolare
   in visura: persona, tipo_documento dichiarazione_posa | dichiarazione_conformita | pos, abilitazione, scadenza,
   principale o alternativo (D13); lettura titolare, segreteria, capo tecnico; scrittura solo dalle RPC del titolare;
   vedi "Dopo sql/345")
-- dichiarazioni_subappaltatore (dopo sql/347, F21.3, DA ESEGUIRE: dichiarazione di corretta esecuzione e posa del
+- dichiarazioni_subappaltatore (dopo sql/347, F21.3, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): dichiarazione di corretta esecuzione e posa del
   subappaltatore, una per commessa e subappaltatore con un ordine: file firmato nella cartella Chiusura (documento_id),
   stato caricata | approvata | da_rifare con chi e quando; lettura titolare, segreteria, ingegnere; scrittura solo
   dalle RPC; vedi "Dopo sql/347")
-- documenti_finali, documenti_finali_storico (dopo sql/350, F21.5, DA ESEGUIRE: stato dei documenti finali della
+- documenti_finali, documenti_finali_storico (dopo sql/350, F21.5, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): stato dei documenti finali della
   commessa, uno per commessa e tipo corretta_posa | dico_37_08: in_raccolta, da_controllare, da_firmare, respinto,
   firmato, da_consegnare, inviato; PDF controllato con impronta, firmato dell'ingegnere, consegna con canale,
   destinatario, data, senza saldo; storico dei passaggi; lettura titolare, segreteria, capo tecnico, ingegnere;
   scrittura solo dalle RPC; vedi "Dopo sql/350")
-  Dopo sql/351 (F21.6, DA ESEGUIRE) anche la dichiarazione parziale: parziale, esclusioni (jsonb), esclusioni_chiuse,
+  Dopo sql/351 (F21.6, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso)) anche la dichiarazione parziale: parziale, esclusioni (jsonb), esclusioni_chiuse,
   promemoria mensile e «Visto» del titolare; vedi "Dopo sql/351"
 - progetti_tecnici, progetti_tecnici_allegati, progetti_tecnici_fornitori,
   progetti_tecnici_schede, progetti_tecnici_storico
@@ -165,7 +165,7 @@ utente legge, scrive o toglie righe di assenza direttamente, nemmeno le
 proprie; solo dalle RPC di sql/69). Le altre righe come prima.
 
 Usate dal frontend — commesse (F5.1, sql/26-commesse eseguito il 27/10):
-commesse (sola lettura dal sito; la crea il database, js/18) (dopo sql/344, F20.15, DA ESEGUIRE:
+commesse (sola lettura dal sito; la crea il database, js/18) (dopo sql/344, F20.15, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso):
 commesse.versione e versione_il, v2 dopo una variante firmata; preventivo_id e versione cambiano solo con la
 variante firmata, trigger trg_commesse_variante; vedi "Dopo sql/344")
 Dopo sql/28 (F5.2, eseguito il 27/10): commesse_storico (sola lettura; lo
@@ -853,7 +853,7 @@ Provato: SQL e rollback sul backup pre65; Edge Function in Deno con
 Supabase, Brevo e servizio push simulati; catena completa con FCM vero
 (Chrome headless: notifica mostrata ~1 s dopo l'avviso). File senza parole
 di cancellazione; il rollback contiene drop.
-Dopo sql/352 (avvisi URGENTI per gli eventi, richiesta di Erika del 17/12, lavoro [Interfaccia]; DA ESEGUIRE:
+Dopo sql/352 (avvisi URGENTI per gli eventi, richiesta di Erika del 17/12, lavoro [Interfaccia]; ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso):
 preparato il 17/12 e corretto lo stesso giorno dopo il controllo indipendente (A1, A2, B1-B5 qui sotto); provato su
 una copia del database locale con 311-329 (senza 313), 340-350 con i loro -REGISTRO-CANCELLAZIONI e 351:
 352-...-PROVA.sql «PROVA sql/352 OK» (46 controlli, due volte di fila), ROLLBACK con lo schema identico (pg_dump -s),
@@ -5266,7 +5266,7 @@ ROLLBACK: 316-...-ROLLBACK.sql (editor: si perdono gruppi, componenti, posizione
 tipo di contratto e versione; voci, quantità e prezzi restano).
 Dopo sql/317 (F16.16 voci obbligatorie del preventivo, parte 1: tabella e avvisi; il piano riservava sql/102,
 numero cambiato da Erika; piano F16 del 03/12 con i vincoli di Erika: "obbligatorio" e "blocco" = SOLO AVVISO,
-nessun trigger su preventivi_voci, nessun passaggio nuovo per Acquisti; DA ESEGUIRE: preparato e provato l'11/12 su
+nessun trigger su preventivi_voci, nessun passaggio nuovo per Acquisti; ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preparato e provato l'11/12 su
 una copia del database locale; in produzione dopo il backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI:
 sql/317"; il file non ha drop né cancellazioni di dati (solo «on delete cascade» e la policy «for delete», come
 sql/314), poi 317-...-REGISTRO-CANCELLAZIONI dall'editor; CONTROLLO in fondo (atteso rls 2, policy 8, regole 4 + le
@@ -5301,7 +5301,7 @@ VOCI_OBBL_SENZA_SQL=1 (editor, Elimina e PDF identici al sito di prima); smoke t
 ROLLBACK: 317-voci-obbligatorie-ROLLBACK.sql (editor: si perdono regole e voci tolte; preventivi e voci restano).
 Dopo sql/318 (F16.19 noli: domanda «Nolo necessario?» e regole base; il piano riservava sql/105, numero cambiato
 da Erika; piano F16 del 03/12: «obbligatorio/blocco» = SOLO AVVISO, nessun trigger su preventivi_voci, nessun
-passaggio nuovo per Acquisti; DA ESEGUIRE: preparato e provato l'11/12 su una copia del database locale; in
+passaggio nuovo per Acquisti; ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preparato e provato l'11/12 su una copia del database locale; in
 produzione dopo il backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/318"; il file non ha drop né
 cancellazioni di dati (solo «on delete cascade» e le policy «for delete»), poi 318-...-REGISTRO-CANCELLAZIONI
 dall'editor; CONTROLLO in fondo (atteso rls 2, policy 8, regole 6, risposte 0, trigger_registro 2, anon false, attivo
@@ -5339,7 +5339,7 @@ ROLLBACK con pg_dump -s identico; matrice TUTTO OK; test/noli-regole.spec.js TUT
 ROLLBACK: 318-noli-domanda-regole-base-ROLLBACK.sql (editor: si perdono regole e risposte; preventivi e voci,
 anche quelle di nolo già aggiunte, restano).
 Dopo sql/319 (F16.20 modelli di preventivo in tabella e valutatore sicuro delle formule; il piano riservava
-sql/106 e js/58, numeri cambiati da Erika, piano F16 del 03/12; DA ESEGUIRE: preparato e provato l'11/12 su una
+sql/106 e js/58, numeri cambiati da Erika, piano F16 del 03/12; ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preparato e provato l'11/12 su una
 copia del database locale; in produzione dopo il backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI:
 sql/319"; il file non ha drop né cancellazioni di dati (solo la policy «for delete»), poi
 319-...-REGISTRO-CANCELLAZIONI dall'editor; CONTROLLO in fondo (atteso rls true, policy 4, modelli 0,
@@ -5384,7 +5384,7 @@ titolare attiva e nuova versione; Acquisti, tecnico, rappresentante 0 righe e 42
 (Verifiche tecniche e Impostazioni identiche al sito di prima); smoke test titolare e ingegnere TUTTO OK con sql/319.
 ROLLBACK: 319-modelli-preventivo-valutatore-formule-ROLLBACK.sql (editor: si perdono i modelli; nient'altro cambia).
 Dopo sql/320 (F16.21 modelli porte ed estintori e generazione delle voci del preventivo dai modelli; il piano
-riservava js/58-59 e nessun SQL, numeri dati da Erika, piano F16 del 03/12; DA ESEGUIRE: preparato e provato l'11/12
+riservava js/58-59 e nessun SQL, numeri dati da Erika, piano F16 del 03/12; ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preparato e provato l'11/12
 su una copia del database locale con 311, 316 e 319; in produzione DOPO sql/316 e sql/319 (il file si ferma da solo se
 mancano), dopo il backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/320"; il file NON ha drop né
 cancellazioni (anche dal server MCP); CONTROLLO in fondo (atteso policy 5, attiva true, anon false, bozze_partenza 2,
@@ -5447,7 +5447,7 @@ della policy e dell'RPC, delete dei soli modelli di partenza ancora in bozza; vo
 restano).
 Dopo sql/321 (F16.22 regola di transizione: lavorazione senza modello; il piano riservava sql/107 e js/58, numeri
 cambiati, piano F16 del 03/12 con i vincoli di Erika: «obbligatorio» = SOLO AVVISO, nessun campo o passaggio nuovo per
-Acquisti; DA ESEGUIRE: preparato e provato l'11/12 su una copia del database locale con 316-320; in produzione DOPO
+Acquisti; ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preparato e provato l'11/12 su una copia del database locale con 316-320; in produzione DOPO
 sql/319 (il file si ferma da solo se manca), dopo il backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI:
 sql/321"; il file NON ha drop né cancellazioni (anche dal server MCP); CONTROLLO in fondo (atteso colonne 2, vincolo 1,
 trigger 1, scritti 0, rpc true, attiva true, anon false, policy 3, lavorazioni e modelli attivi = anteprima)); richiede
@@ -5477,7 +5477,7 @@ info-ing-39. ROLLBACK: 321-regola-transizione-lavorazione-senza-modello-ROLLBACK
 trigger e delle due colonne; si perdono responsabile e data).
 Dopo sql/322 (F16.23 voce fuori modello; il piano riservava sql/108 e i file js/18 e js/46, numeri cambiati, piano
 F16 del 03/12 con i vincoli di Erika: «approvazione» e «blocco dell'invio» = SOLO AVVISO, motivo FACOLTATIVO,
-nessun passaggio nuovo per Acquisti; DA ESEGUIRE: preparato e provato l'11/12 su una copia del database locale con
+nessun passaggio nuovo per Acquisti; ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preparato e provato l'11/12 su una copia del database locale con
 311 e 316-321; in produzione DOPO sql/316 (il file si ferma da solo se manca), dopo il backup (sql/BACKUP.md),
 l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/322"; il file NON ha drop né cancellazioni (anche dal server MCP); CONTROLLO in
 fondo (atteso colonne 4, vincolo 1, trigger 1, viste 0, rpc 3, anon false, interna_al_sito false, policy 4,
@@ -5528,7 +5528,7 @@ con sql/322 (smoke titolare, ingegnere, rappresentante + Acquisti anche senza). 
 322-voce-fuori-modello-ROLLBACK.sql (editor: drop delle RPC, del trigger e delle quattro colonne; si perdono motivi e
 viste; voci, origini e prezzi restano).
 Dopo sql/323 (F16.24 editor dei modelli: anche Acquisti scrive le bozze; il piano riservava js/58-59 e nessun SQL,
-numeri dati da Erika, piano F16 del 03/12; DA ESEGUIRE: preparato e provato il 14/12 su una copia del database locale con
+numeri dati da Erika, piano F16 del 03/12; ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preparato e provato il 14/12 su una copia del database locale con
 311 e 316-322; in produzione DOPO sql/319 (il file si ferma da solo se manca; con o senza 320-322), dopo il backup
 (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/323"; il file NON ha drop né cancellazioni (anche dal server
 MCP); CONTROLLO in fondo (atteso policy = anteprima + 4, policy_acquisti 4, attiva true, anon false, trigger_ok true,
@@ -5572,7 +5572,7 @@ voce-fuori-modello e smoke test 9 ruoli TUTTO OK con sql/323 (smoke anche senza 
 ROLLBACK: 323-editor-modelli-acquisti-ROLLBACK.sql (editor: drop delle 4 policy e dell'RPC, funzione del trigger come
 sql/319; le bozze scritte da Acquisti restano).
 Dopo sql/324 (F16.25 modelli: altre lavorazioni porte; il piano riservava js/58 e nessun SQL, numero dato da Erika,
-piano F16 del 03/12; DA ESEGUIRE: preparato e provato il 14/12 su una copia del database locale con 311 e 316-323; in
+piano F16 del 03/12; ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preparato e provato il 14/12 su una copia del database locale con 311 e 316-323; in
 produzione DOPO sql/319 (il file si ferma da solo se manca; con o senza 320-323), dopo il backup (sql/BACKUP.md),
 l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/324"; il file NON ha drop né cancellazioni (anche dal server MCP); CONTROLLO in
 fondo (atteso bozza 1, righe 23, versione = la più alta di porte_rei, attivi, preventivi e voci = anteprima)). SOLO DATI:
@@ -5623,7 +5623,7 @@ ROLLBACK: 324-modelli-porte-altre-lavorazioni-ROLLBACK.sql (editor: delete della
 bozza, da «Editor SQL» e con aggiornato_il = creato_il; se è stata cambiata o attivata resta: «🗑️ Elimina la bozza» o
 ⏹ Ritira dal sito).
 Dopo sql/325 (F16.26 modelli: compartimentazione e sigillature; il piano riservava js/58 e nessun SQL, numero dato da
-Erika, piano F16 del 03/12; DA ESEGUIRE: preparato e provato il 14/12 su una copia del database locale con 311 e
+Erika, piano F16 del 03/12; ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preparato e provato il 14/12 su una copia del database locale con 311 e
 316-324, poi anche con sql/312; in produzione DOPO sql/319 (il file si ferma da solo se manca; con o senza 312 e
 320-324), dopo il backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/325"; il file NON ha drop né
 cancellazioni (anche dal server MCP); CONTROLLO in fondo (atteso bozza 1, righe 5, versione = la più alta di
@@ -5669,7 +5669,7 @@ genera-voci-modello e smoke test 9 ruoli TUTTO OK con sql/325; poi sql/312 sulla
 modelli-compartimentazione TUTTO OK con le righe degli attraversamenti (numero contato dal trigger di sql/312).
 ROLLBACK: 325-modelli-compartimentazione-sigillature-ROLLBACK.sql (editor: delete della sola bozza ancora intatta).
 Dopo sql/326 (F16.27 modelli: protezione delle strutture; il piano riservava js/58 e nessun SQL, numero dato da Erika,
-piano F16 del 03/12; DA ESEGUIRE: preparato e provato il 14/12 su una copia del database locale con 311 e 316-325, poi
+piano F16 del 03/12; ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preparato e provato il 14/12 su una copia del database locale con 311 e 316-325, poi
 anche con sql/312; in produzione DOPO sql/319 (il file si ferma da solo se manca; con o senza 312 e 320-325), dopo il
 backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/326"; il file NON ha drop né cancellazioni (anche dal
 server MCP); CONTROLLO in fondo (atteso bozze 2, righe_vernice 7, righe_coppelle 8, versioni = le più alte delle due
@@ -5728,7 +5728,7 @@ restano intatte: quei test puliscono solo porte_rei o i loro modelli); poi sql/3
 modelli-strutture e modelli-compartimentazione TUTTO OK.
 ROLLBACK: 326-modelli-protezione-strutture-ROLLBACK.sql (editor: delete delle sole bozze ancora intatte).
 Dopo sql/327 (F16.28 modelli: rilevazione, evacuatori, luci di emergenza; il piano riservava js/58 e nessun SQL,
-numero dato da Erika, piano F16 del 03/12; DA ESEGUIRE: preparato e provato il 14/12 su una copia del database locale
+numero dato da Erika, piano F16 del 03/12; ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preparato e provato il 14/12 su una copia del database locale
 con 311 e 316-326, poi anche con sql/312; in produzione DOPO sql/319 (il file si ferma da solo se manca; con o senza
 312 e 320-326), dopo il backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/327"; il file NON ha drop né
 cancellazioni (anche dal server MCP); CONTROLLO in fondo (atteso bozze 1, righe 26, versione = la più alta di
@@ -5781,7 +5781,7 @@ lavorazione-senza-modello, voce-fuori-modello, modelli-porte, modelli-compartime
 con sql/327 (la bozza resta intatta); poi sql/312 sulla stessa copia: PROVA OK, modelli-rilevazione TUTTO OK.
 ROLLBACK: 327-modelli-rilevazione-incendi-ROLLBACK.sql (editor: delete della sola bozza ancora intatta).
 Dopo sql/328 (F16.29 modelli: impianti di spegnimento e idrici; il piano riservava js/58 e nessun SQL, numero dato
-da Erika, piano F16 del 03/12; DA ESEGUIRE: preparato e provato il 14/12 su una copia del database locale con 311 e
+da Erika, piano F16 del 03/12; ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preparato e provato il 14/12 su una copia del database locale con 311 e
 316-327, poi anche con sql/312; in produzione DOPO sql/319 (il file si ferma da solo se manca; con o senza 312 e
 320-327), dopo il backup (sql/BACKUP.md), l'ANTEPRIMA e "CONFERMATO DA TOLI: sql/328"; il file NON ha drop né
 cancellazioni (anche dal server MCP); CONTROLLO in fondo (atteso bozze 1, righe 8, versione = la più alta di
@@ -5835,7 +5835,7 @@ modelli-spegnimento e modelli-compartimentazione TUTTO OK. NON fatto il criterio
 85.000 l (mancano i campi: BLOCCATO, domande per Toli).
 ROLLBACK: 328-modelli-spegnimento-idrici-ROLLBACK.sql (editor: delete della sola bozza ancora intatta).
 Dopo sql/329 (F16.30 modelli: presidi, cartelli, formazione, progettazione, DPI; il piano riservava js/58 e nessun
-SQL, numero dato da Erika, piano F16 del 03/12, ultimo libero prima di 330 della Cassa; DA ESEGUIRE: preparato e
+SQL, numero dato da Erika, piano F16 del 03/12, ultimo libero prima di 330 della Cassa; ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preparato e
 provato il 14-15/12 su una copia del database locale con 311 e 316-328, poi anche con sql/312; in produzione DOPO
 sql/319 (il file si ferma da solo se manca; con o senza 312 e 320-328), dopo il backup (sql/BACKUP.md), l'ANTEPRIMA e
 "CONFERMATO DA TOLI: sql/329"; il file NON ha drop né cancellazioni (anche dal server MCP); CONTROLLO in fondo
@@ -5926,7 +5926,7 @@ edizione genera 3 edizioni» su una scheda vera (mancano i campi: BLOCCATO, doma
 ROLLBACK: 329-modelli-presidi-cartellonistica-ROLLBACK.sql (editor: delete delle sole bozze ancora intatte; toglie
 «Sì, da sostituire» dal menu solo se nessuna scheda salvata la usa).
 Dopo sql/340 (F16.31 progettazione: elaborati e consegne; il piano riservava sql/109 e js/59, numeri cambiati da
-Erika il 15/12: F16 dal 340, js/59 è già delle notifiche; DA ESEGUIRE: preparato e provato il 15/12 su una copia del
+Erika il 15/12: F16 dal 340, js/59 è già delle notifiche; ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preparato e provato il 15/12 su una copia del
 database locale (PROVA «PROVA sql/340 OK», test/progettazione.spec.js con e senza il file, smoke di titolare,
 segreteria e ingegnere, matrice TUTTO OK); in produzione dopo il backup (sql/BACKUP.md), l'ANTEPRIMA e
 "CONFERMATO DA TOLI: sql/340"; il file NON ha drop di tabelle né cancellazioni (solo il vincolo
@@ -5989,7 +5989,7 @@ progettazione_attiva 404, nessun riquadro (provato). Guide: info-ing-48, info-se
 controllo → firma → consegna dei documenti finali è F21.5.
 
 Dopo sql/341 (F16.32 casi dei modelli: posa con materiale del cliente, solo fornitura, subappalto, urgenza e
-notturno/festivo; il piano riservava sql/110 e js/58, numeri cambiati da Erika: F16 dal 340; DA ESEGUIRE: preparato
+notturno/festivo; il piano riservava sql/110 e js/58, numeri cambiati da Erika: F16 dal 340; ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preparato
 e provato il 15/12 su una copia del database locale con 96, 104, 120, 311 e 316-329 (PROVA «PROVA sql/341 OK»,
 test/casi-modelli.spec.js con e senza il file, genera-voci-modello, editor-modelli e i test dei modelli uno alla
 volta; rollback con schema identico); in produzione DOPO sql/316 e 319 (il file si ferma da solo se mancano; meglio
@@ -6042,7 +6042,7 @@ oggi). Senza sql/341: RPC casi_modelli_attivi 404, nessuna scelta né colonna sc
 Guide: info-com-81, info-tit-136.
 
 Dopo sql/342 (F16.39 condizioni contrattuali del cliente; il piano riservava sql/117, numero cambiato da Erika: F16
-dal 340; decisione E5 di Toli sul reverse charge; DA ESEGUIRE: preparato e provato il 16/12 su una copia del
+dal 340; decisione E5 di Toli sul reverse charge; ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preparato e provato il 16/12 su una copia del
 database locale con sql/308 (PROVA «PROVA sql/342 OK», test/condizioni-cliente.spec.js con e senza il file,
 test fatturazione-segreteria con il file su una copia; ROLLBACK con schema identico; rifatto il 16/12 dopo il
 controllo: vendita da DDT esclusa, domanda di conferma solo per le condizioni nuove); in produzione DOPO sql/308,
@@ -6103,7 +6103,7 @@ invariato); «cliente affidabile» senza effetti sui passaggi; SAL dell'appaltat
 natura N6.x è già per riga). Guide: info-seg-63, info-rap-62, info-tit-137.
 
 Dopo sql/343 (Elimina commessa, solo titolare e informatico; richiesta di Erika del 16/12, lavoro [Interfaccia];
-DA ESEGUIRE: preparato e provato il 16/12 su una copia del database locale (343-...-PROVA.sql come supabase_admin:
+ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preparato e provato il 16/12 su una copia del database locale (343-...-PROVA.sql come supabase_admin:
 «PROVA sql/343 OK», 52 ok; ROLLBACK provato, riesecuzione dopo il rollback provata, regole dei file provate su
 uno storage finto; test/elimina-commessa.spec.js con e senza il file; smoke TUTTO OK con e senza); in produzione
 DOPO 26, 28, 29, 30, 46, 67, 71 (si ferma da solo se mancano o se già eseguito), dopo il backup (sql/BACKUP.md),
@@ -6154,7 +6154,7 @@ bottone del titolare); SAL dei subappaltatori trattati come blocco; formulari de
 commessa (registro di legge: da confermare); domande sulla commessa lasciate aperte. Guida: info-tit-138.
 
 Dopo sql/344 (F20.15 varianti in cantiere = nuova revisione del preventivo da far firmare; decisioni di Toli E6 e
-D14, scelte di Erika del 03/12; il piano riservava sql/228, numero cambiato da Erika; DA ESEGUIRE: preparato e
+D14, scelte di Erika del 03/12; il piano riservava sql/228, numero cambiato da Erika; ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preparato e
 provato il 16/12 su una copia del database locale (344-...-PROVA.sql come supabase_admin: «PROVA sql/344 OK», 56
 ok; correzione del 16/12 dopo il controllo: annullo dell'accredito sulla R0 superata, sezione 10b; ROLLBACK con
 lo schema identico a prima, pg_dump -s confrontato; riesecuzione dopo il rollback
@@ -6258,8 +6258,8 @@ Test test/firmatari-abilitati.spec.js (titolare, informatico, segreteria, tecnic
 Guide info-tit-140 e info-seg-13. ROLLBACK: 345-...-ROLLBACK.sql (editor: drop; i firmatari registrati si perdono,
 anteprima nel file).
 
-Dopo sql/346 (F21.2 modelli PDF corretta posa e DiCo: lettura per l'ingegnere e testi del modello della DiCo; DA
-ESEGUIRE: preparato e provato il 16/12 su una copia del database locale con sql/345 (346-...-PROVA.sql come
+Dopo sql/346 (F21.2 modelli PDF corretta posa e DiCo: lettura per l'ingegnere e testi del modello della DiCo; ESEGUITO in produzione il 18/12/2026 dall'editor
+(backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preparato e provato il 16/12 su una copia del database locale con sql/345 (346-...-PROVA.sql come
 supabase_admin: «PROVA sql/346 OK»; ROLLBACK e riesecuzione provati; test/dichiarazioni-pdf.spec.js TUTTO OK con e
 senza il file); in produzione dopo il backup (sql/BACKUP.md), l'ANTEPRIMA (gia_eseguito false, prerequisiti true,
 modello_dico 0) e "CONFERMATO DA TOLI: sql/346"; il file NON ha drop né cancellazioni (va bene il server MCP); niente
@@ -6292,7 +6292,7 @@ info-seg-64, info-ing-49. ROLLBACK:
 
 Dopo sql/347 (F21.3 dichiarazione del subappaltatore; la scheda della task riservava sql/184, numero cambiato da
 Erika: la numerazione F è arrivata a 346; decisione E1 di Toli, regola di Erika: nessun blocco, solo avviso giallo e
-conferma; DA ESEGUIRE: preparato e provato il 16/12 su una copia del database locale (347-...-PROVA.sql come
+conferma; ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preparato e provato il 16/12 su una copia del database locale (347-...-PROVA.sql come
 supabase_admin: «PROVA sql/347 OK», 61 ok, due volte di fila; ROLLBACK con lo schema identico a prima, pg_dump -s
 confrontato; riesecuzione provata; matrice dei permessi TUTTO OK sulla copia); in produzione dopo il backup
 (sql/BACKUP.md), l'ANTEPRIMA (gia_eseguito false, prerequisiti true) e "CONFERMATO DA TOLI: sql/347"; il file NON ha
@@ -6421,7 +6421,7 @@ come prima.
 
 Dopo sql/348 (F21.4 fascicolo della sede e registro presidi; la scheda della task riservava sql/185, numero cambiato
 da Erika: la numerazione F è arrivata a 347; decisione E1 di Toli, regola di Erika: nessun blocco, solo avviso giallo
-e conferma; DA ESEGUIRE: preparato e provato il 17/12 su una copia del database locale (348-...-PROVA.sql come
+e conferma; ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preparato e provato il 17/12 su una copia del database locale (348-...-PROVA.sql come
 supabase_admin: «PROVA sql/348 OK», 56 ok; ROLLBACK con lo schema identico a prima, pg_dump -s confrontato;
 riesecuzione provata; matrice dei permessi TUTTO OK sulla copia, matrice invariata); in produzione dopo il backup
 (sql/BACKUP.md), l'ANTEPRIMA (gia_eseguito false, prerequisiti true) e "CONFERMATO DA TOLI: sql/348"; il file ha un
@@ -6486,7 +6486,7 @@ segreteria per le commesse chiuse non ancora pubblicate.
 
 Dopo sql/350 (F21.5 documenti finali: controllo, firma e consegna dopo il saldo; la scheda della task riservava
 sql/229, numero cambiato da Erika: 348 è della F21.4, 349 di un altro lavoro; decisioni E1 e T1 di Toli, regola di
-Erika del 17/12: NESSUN BLOCCO sul saldo, solo avviso giallo e conferma; DA ESEGUIRE: preparato e provato il 17/12
+Erika del 17/12: NESSUN BLOCCO sul saldo, solo avviso giallo e conferma; ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preparato e provato il 17/12
 su una copia del database locale con 311-329 e 340-348 (350-...-PROVA.sql come supabase_admin: «PROVA sql/350 OK»,
 90 ok dopo le correzioni del controllo (commessa annullata, eliminata con elimina_commessa e con la sola
 cascata, rilettura del file caricato), due volte di fila; ROLLBACK con lo schema identico a prima, pg_dump -s
@@ -6588,7 +6588,7 @@ commessa e data di invio; le porte restano nel registro senza commessa; anteprim
 
 Dopo sql/351 (F21.6 dichiarazione parziale; la scheda della task riservava sql/235, già usato: numero cambiato da
 Erika; regola di Erika: NESSUN BLOCCO, solo avviso giallo e conferma; la soglia del titolare è una riga informativa;
-DA ESEGUIRE: preparato e provato il 17/12 su una copia del database locale con 311-329 (senza 313) e 340-350 con i
+ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preparato e provato il 17/12 su una copia del database locale con 311-329 (senza 313) e 340-350 con i
 loro -REGISTRO-CANCELLAZIONI (351-...-PROVA.sql come supabase_admin: «PROVA sql/351 OK», 72 ok, due volte di fila;
 ROLLBACK con lo schema identico a prima, pg_dump -s confrontato; riesecuzione provata; test/dichiarazione-parziale
 .spec.js, dichiarazioni-pdf, documenti-finali-firma, documenti-finali, presidi-fotografia e smoke con e senza
