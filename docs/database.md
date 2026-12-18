@@ -6652,7 +6652,7 @@ delle escluse, i promemoria e i «Visto»; i PDF parziali restano nella cartella
 
 Dopo sql/353 (F21.7 fattura finale, saldo e chiusura della commessa; la scheda della task riservava sql/236, già
 usato: numero cambiato da Erika; decisione E1 di Toli, regola di Erika del 17/12: NESSUN BLOCCO NUOVO, solo avviso e
-conferma; DA ESEGUIRE: preparato e provato il 17/12 su una copia del database locale con 311-329 (senza 313) e
+conferma; ESEGUITO in produzione il 18/12/2026 da Erika nell'editor (backup pre353-354, ANTEPRIMA e CONTROLLO come attesi, forzate 0); preparato e provato il 17/12 su una copia del database locale con 311-329 (senza 313) e
 340-352 con i loro -REGISTRO-CANCELLAZIONI (353-...-PROVA.sql come supabase_admin: «PROVA sql/353 OK», 67 ok, due
 volte di fila; ROLLBACK con lo schema identico a prima, pg_dump -s confrontato; riesecuzione provata; provato anche
 senza la tabella documenti_finali (fallback); test/fattura-finale-saldo.spec.js con e senza sql/353); in produzione
@@ -6703,7 +6703,7 @@ ROLLBACK: 353-...-ROLLBACK.sql (editor: versioni di prima delle 5 funzioni e dro
 la chiave prima_della_firma resta nel dettaglio delle fatture già registrate; se c'è già F26.9 va annullato prima).
 
 Dopo sql/354 (sei periodi della manutenzione semestrale dei presidi, decisioni di Erika del 18/12, lavoro
-[Interfaccia], numero fuori piano; DA ESEGUIRE: preparato e provato il 18/12 su una copia del database locale con
+[Interfaccia], numero fuori piano; ESEGUITO in produzione il 18/12/2026 da Erika nell'editor (backup pre353-354, 488 presidi ricalcolati, CONTROLLO 10 righe true); preparato e provato il 18/12 su una copia del database locale con
 311-329 (senza 313) e 340-353 con i loro -REGISTRO-CANCELLAZIONI (file come supabase_admin: «464 presidi hanno
 cambiato periodo»; 354-...-PROVA.sql «PROVA sql/354 OK»; ROLLBACK rifiutato con una scheda nei periodi nuovi e, senza,
 schema identico a prima con pg_dump -s, a parte i proprietari della copia); test/periodo-presidi, anteprima-presidi,
