@@ -523,11 +523,22 @@ async function scegliPdf(s, file) {
     await login(stt, tit);
     await stt.page.evaluate(async () => { await caricaAvvisiPreventiviTitolare(); });
     await attendiQuiete(stt.stato, 600);
-    if (!/preventiv[oi] da controllare/.test(await testo(stt, '#tit-avviso-preventivi'))) KO(N + 'titolare: il box «preventivi da controllare» non conta il PDF importato');
+    // decisione di Erika del 18/12: al titolare SOLO l'avviso, niente box «Preventivi di Acquisti da controllare»
+    const attesi = Number(psql(`select count(*) from public.preventivi where inviato_a_titolare_il is not null and letto_titolare_il is null
+      and preventivo_cliente_pdf_path is not null and (pdf_esterno_titolare_path is null or pdf_esterno_titolare_path not like '%/pdf-esterno/%')`));
+    const titCon = psql(`select count(*) from public.preventivi where id = '${prev}' and inviato_a_titolare_il is not null and letto_titolare_il is null and pdf_esterno_titolare_path like '%/pdf-esterno/%'`);
+    const visti = await stt.page.evaluate(async () => {
+      const box = (document.getElementById('tit-avviso-preventivi')?.innerText || '').replace(/\s+/g, ' ');
+      const m = /Hai (\d+|1) preventiv/.exec(box);
+      const fonte = FONTI_TOCCA_A_ME.find(f => f.id === 'preventivi-da-controllare');
+      return { box: m ? Number(m[1]) : 0, tam: fonte ? await fonte.conta() : 'senza fonte' };
+    });
+    if (titCon !== '1' || visti.box !== attesi || visti.tam !== attesi) KO(N + 'titolare: il PDF importato conta nel box «Preventivi di Acquisti da controllare»: ' + JSON.stringify({ titCon, attesi, visti }));
+    else righe.push(N + 'titolare: il PDF importato (inviato, non letto) NON conta nel box né nella tessera «Preventivi di Acquisti da controllare» (' + attesi + ' altri): solo l\'avviso');
     await apriPreventivo(stt, prev);
     const riep = await testo(stt, '#pdfest-riepilogo');
     if (!/fatto fuori dal gestionale/.test(riep) || (T ? !/Totale imponibile: 12\.000,00/.test(riep) || /prezzo è solo nel PDF/.test(riep) : !/prezzo è solo nel PDF/.test(riep))) KO(N + 'titolare: riepilogo sbagliato: ' + riep);
-    else righe.push(N + 'titolare: box «preventivi da controllare», riquadro «Preventivo fatto fuori dal gestionale» ' + (T ? 'con il totale 12.000 €' : 'con l\'avviso del totale 0'));
+    else righe.push(N + 'titolare: riquadro «Preventivo fatto fuori dal gestionale» ' + (T ? 'con il totale 12.000 €' : 'con l\'avviso del totale 0'));
     erroriJs(stt, 'titolare'); erroriRete(stt, 'titolare');
     await chiudi(stt);
 

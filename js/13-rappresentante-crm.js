@@ -1059,8 +1059,10 @@ async function caricaAvvisiPreventiviTitolare() {
     .select('id')
     .not('inviato_a_titolare_il', 'is', null)
     .is('letto_titolare_il', null)
-    // sql/355 (js/174): anche il preventivo fatto fuori dal gestionale (PDF in pdf-esterno/)
-    .or('preventivo_cliente_pdf_path.not.is.null,pdf_esterno_titolare_path.like.*/pdf-esterno/*');
+    .not('preventivo_cliente_pdf_path', 'is', null)
+    // sql/355 (js/174, decisione di Erika del 18/12): il preventivo con il PDF
+    // importato (pdf-esterno/) al titolare arriva SOLO come avviso, non qui
+    .or('pdf_esterno_titolare_path.is.null,pdf_esterno_titolare_path.not.like.*/pdf-esterno/*');
 
   if (error || !preventivi?.length) {
     box.innerHTML = '';
@@ -1096,8 +1098,10 @@ async function apriPreventiviTitolareDaDashboard() {
     .select('id')
     .not('inviato_a_titolare_il', 'is', null)
     .is('letto_titolare_il', null)
-    // sql/355 (js/174): anche il preventivo fatto fuori dal gestionale (PDF in pdf-esterno/)
-    .or('preventivo_cliente_pdf_path.not.is.null,pdf_esterno_titolare_path.like.*/pdf-esterno/*');
+    .not('preventivo_cliente_pdf_path', 'is', null)
+    // sql/355 (js/174, decisione di Erika del 18/12): il preventivo con il PDF
+    // importato (pdf-esterno/) al titolare arriva SOLO come avviso, non qui
+    .or('pdf_esterno_titolare_path.is.null,pdf_esterno_titolare_path.not.like.*/pdf-esterno/*');
 
   for (const preventivo of preventivi || []) {
     await db.rpc('marca_preventivo_letto_titolare', {

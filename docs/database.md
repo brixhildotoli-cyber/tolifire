@@ -6853,9 +6853,10 @@ esterno» del titolare in titolare/ resta nel suo riquadro, senza nascondere «G
 «✏️ Correggi il totale», Apri, Sostituisci, Togli fino all'invio, «📤 Salva
 preventivo e invia a titolare e rappresentante»), con il PDF importato «📄 Genera PDF cliente» e il vecchio «📤
 Invia» nascosti; riquadro nel riepilogo; anticipo in euro senza il limite del totale (avviso, mai blocco) per il
-rappresentante, la segreteria e la fattura d'anticipo emessa. Box del titolare (js/13 «Hai N preventivi da
-controllare», js/46 «Preventivi di Acquisti da controllare») e del rappresentante (js/13 «nuovi preventivi da
-inviare») contano anche i PDF importati (pdf_esterno_titolare_path like */pdf-esterno/*: i PDF caricati dal titolare
+rappresentante, la segreteria e la fattura d'anticipo emessa. Box del rappresentante (js/13 «nuovi preventivi da
+inviare») conta anche i PDF importati; quelli del titolare (js/13 «Hai N preventivi da controllare», js/46
+«Preventivi di Acquisti da controllare») NO (decisione di Erika del 18/12: al titolare solo l'avviso; filtro
+pdf_esterno_titolare_path vuoto o not like */pdf-esterno/*) (pdf_esterno_titolare_path like */pdf-esterno/*: i PDF caricati dal titolare
 nella sua cartella titolare/ restano fuori come prima; senza sql/355 nessun percorso così, risultati identici).
 TIPI_AVVISO preventivo_pdf_esterno (📄). Guide info-com-83, info-tit-148, info-rap-65.
 ROLLBACK: 355-...-ROLLBACK.sql (ha drop: editor SQL): rimette le 4 righe dei controlli, toglie regole dei file,
