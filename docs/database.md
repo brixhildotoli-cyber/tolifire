@@ -59,7 +59,7 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
   durc_ok, lavoro_pubblico, subappalto_autorizzato, ritenuta_garanzia_pct, scritti con la RPC
   salva_condizioni_preventivo; vedi "Dopo sql/342") (dopo sql/344, F20.15, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): preventivi.variante_commessa_id,
   variante_motivo, variante_differenza_id: la variante in cantiere è una revisione del preventivo accettato,
-  scritte solo dal database; vedi "Dopo sql/344") (dopo sql/355, lavoro [Interfaccia], NON ESEGUITO:
+  scritte solo dal database; vedi "Dopo sql/344") (dopo sql/355, lavoro [Interfaccia], ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO 2/7/1/4/true/4/10):
   preventivi.pdf_esterno_caricato_da e pdf_esterno_caricato_da_nome, scritte solo dal database: preventivo fatto
   fuori dal gestionale importato in PDF; vedi "Dopo sql/355")
 - voci_obbligatorie, voci_obbligatorie_escluse (dopo sql/317, F16.16, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso): regole del titolare delle
@@ -6790,7 +6790,7 @@ query ELENCO in fondo al file li mostra; vanno portati a gennaio/luglio o febbra
 nuovo pubblicato il ROLLBACK riporta il sito a due periodi da solo (periodi_presidi_attivi sparisce).
 
 Dopo sql/355 (preventivo fatto FUORI dal gestionale, «📄 Importa preventivo PDF», richiesta di Erika del 18/12,
-lavoro [Interfaccia], numero fuori piano; NON ESEGUITO: preparato e provato il 18/12 su una copia del database locale
+lavoro [Interfaccia], numero fuori piano; ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO 2/7/1/4/true/4/10); prima: preparato e provato il 18/12 su una copia del database locale
 con 311-329 (senza 313) e 340-353 con i loro -REGISTRO-CANCELLAZIONI: file OK, 355-...-PROVA.sql «PROVA sql/355 OK»
 senza Storage e con una storage.objects finta con RLS (regole dei file comprese), ROLLBACK = schema identico a prima
 con pg_dump -s; test/preventivo-pdf-esterno e smoke con e senza sql/355). Ordine: il sito prima o dopo (senza
