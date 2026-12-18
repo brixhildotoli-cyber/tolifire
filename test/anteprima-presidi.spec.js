@@ -3,8 +3,9 @@
 // emergenza con i riquadri colorati come gli estintori (Controlli, Ultima verifica dallo storico,
 // Prossima verifica calcolata) e il titolo "Periodo febbraio/agosto". Capo tecnico a 390 px.
 // Con sql/354 (sei periodi, 18/12) la stessa porta, verificata l'08/09/2026, è passata al periodo
-// marzo/settembre: resta nella sezione della sua scheda ("Periodo febbraio/agosto", lo storico non si
-// ricalcola) ma Controlli dice marzo e settembre e la prossima è marzo 2027; sezioni in ordine di mese.
+// marzo/settembre: sta nella sezione del SUO periodo di adesso ("Periodo marzo/settembre", decisione di
+// Erika del 18/12, anche se la scheda dello storico resta febbraio/agosto), Controlli dice marzo e
+// settembre e la prossima è marzo 2027; sezioni in ordine di mese. Si controlla la sezione che contiene la porta.
 // Uso: cd test && node anteprima-presidi.spec.js
 'use strict';
 
@@ -284,7 +285,7 @@ async function apriCommessa(s, id) {
   const ct = utenti.filter(u => u.ruolo === 'capo_tecnico').sort((x, y) => (diProva(y) - diProva(x)))[0];
   const sei = psql("select to_regprocedure('public.periodi_presidi_attivi()') is not null") === 't';
   const P = sei
-    ? { ciclo: 'marzo_settembre', nome: 'Periodo febbraio/agosto', mesi: 'marzo e settembre', prossima: 'marzo 2027' }
+    ? { ciclo: 'marzo_settembre', nome: 'Periodo marzo/settembre', mesi: 'marzo e settembre', prossima: 'marzo 2027' }
     : { ciclo: 'febbraio_agosto', nome: 'Periodo febbraio/agosto', mesi: 'febbraio e agosto', prossima: 'febbraio 2027' };
   righe.push(sei ? 'con sql/354 (sei periodi)' : 'senza sql/354 (due periodi)');
   const imp = psql("select id from public.impianti where tipo = 'porta_rei' and ciclo_manutenzione = '" + P.ciclo + "' and data_prossimo_controllo is null and eliminato_il is null and exists (select 1 from public.schede_presidi s where s.impianto_id = impianti.id and s.dati->>'data_ultimo_controllo' = '2026-09-08') limit 1");
@@ -300,8 +301,9 @@ async function apriCommessa(s, id) {
       const b = document.querySelector('#pcards button[onclick="apriSchedaPresidio(\'' + id + '\')"]');
       const card = b && b.closest('.pc');
       const det = card && card.closest('details'); if (det) det.open = true;
-      const gruppi = [...document.querySelectorAll('#pcards')].map(x => x.textContent).join(' ');
-      return (card ? card.textContent.replace(/\s+/g, ' ') : 'SCHEDA NON TROVATA') + ' || ' + (gruppi.includes(nome) ? nome : '');
+      const sezione = card && card.closest('details[data-cartella^="periodo|"]');
+      const titolo = sezione ? sezione.querySelector('summary').textContent.replace(/\s+/g, ' ') : '';
+      return (card ? card.textContent.replace(/\s+/g, ' ') : 'SCHEDA NON TROVATA') + ' || sezione: ' + (titolo.includes(nome) ? nome : titolo.trim().slice(0, 80));
     }, imp, P.nome);
     const attesi = [new RegExp(P.nome.replace('/', '\\/')), new RegExp('Controlli\\s*ogni 6 mesi \\(semestrale\\) · ' + P.mesi), /Ultima verifica\s*(08\/09\/2026|settembre 2026 \(2° semestre\) · dallo storico)/, new RegExp('Prossima verifica\\s*' + P.prossima + ' \\(1° semestre\\) \\(calcolata\\)')];
     const manca = attesi.filter(r => !r.test(t));
@@ -315,6 +317,25 @@ async function apriCommessa(s, id) {
     if (!chiavi.length || !ordinate) KO('sezioni dei periodi non in ordine: ' + titoli.slice(0, 12).join(' | '));
     else righe.push('sezioni dei periodi in ordine (anno, poi mese, non assegnato in fondo): ' + chiavi.length);
     if (/gruppo/i.test(titoli.join(' '))) KO('la parola «gruppo» nelle sezioni dei periodi');
+    // Con sql/354: dentro ogni periodo una sottosezione «Cliente · 📍 Sede (N)», ordinate per cliente
+    // poi sede, N = presidi dentro (richiesta di Erika del 18/12); senza sql/354 una per cliente.
+    const giro = await s.page.evaluate(id => {
+      const b = document.querySelector('#pcards button[onclick="apriSchedaPresidio(\'' + id + '\')"]');
+      const sotto = b && b.closest('details[data-cartella^="cliente|"]');
+      const titolo = sotto ? sotto.querySelector('summary span').textContent.replace(/\s+/g, ' ').trim() : '';
+      const n = sotto ? sotto.querySelectorAll('.pc').length : 0;
+      const periodo = sotto && sotto.closest('details[data-cartella^="periodo|"]');
+      const fratelli = periodo ? [...periodo.querySelectorAll(':scope > div > details[data-cartella^="cliente|"] > summary span:first-child')].map(x => x.textContent.replace(/\s+/g, ' ').trim()) : [];
+      return { titolo, n, fratelli };
+    }, imp);
+    if (sei) {
+      const m = /^🗂️ (.+) · 📍 (.+) \((\d+)\)$/.exec(giro.titolo);
+      const coppie = giro.fratelli.map(x => /^🗂️ (.+) · 📍 (.+) \(\d+\)$/.exec(x)).map(x => x ? [x[1], x[2]] : null);
+      const ordinate = coppie.every((c, i) => c && (i === 0 || coppie[i - 1][0].localeCompare(c[0], 'it') < 0 || (coppie[i - 1][0] === c[0] && coppie[i - 1][1].localeCompare(c[1], 'it') <= 0)));
+      if (!m || Number(m[3]) !== giro.n) KO('sottosezione cliente · sede: «' + giro.titolo + '», presidi dentro ' + giro.n);
+      else if (!ordinate) KO('sottosezioni non in ordine di cliente e sede: ' + giro.fratelli.slice(0, 8).join(' | '));
+      else righe.push('sottosezione «' + giro.titolo.replace(/^🗂️ /, '') + '» con ' + giro.n + ' presidi; ' + coppie.length + ' sottosezioni del periodo in ordine di cliente e sede');
+    } else if (/📍/.test(giro.titolo)) KO('senza sql/354 la sottosezione deve essere per cliente: ' + giro.titolo);
     if (/Classe REI \/ modello/.test(t)) KO('nell\'anteprima c\'è ancora la classe REI');
     const riquadri = await s.page.evaluate(() => document.querySelectorAll('#pcards .pc div[style*="border-radius"]').length);
     righe.push('riquadri colorati nelle anteprime: ' + riquadri);

@@ -263,7 +263,8 @@ function mostraPeriodoRiporto(indice) {
   const gia = schedaStessoSemestre(storicoPresidi.schede, periodo);
   box.className = gia ? 'al2 w' : 'al2 i';
   box.textContent = gia
-    ? 'Nel ' + periodoScheda(periodo) + ' c’è già una scheda: si tiene quella (non si sovrascrive). Salvando la apro.'
+    ? (seiPeriodiPresidi() ? 'Nel ' + periodoScheda(periodo) + ' c’è già una scheda: salvando ti chiedo se sostituirla con questa (correzione) o tenere quella.'
+       : 'Nel ' + periodoScheda(periodo) + ' c’è già una scheda: si tiene quella (non si sovrascrive). Salvando la apro.')
     : 'La scheda andrà in: ' + periodoScheda(periodo) + '.';
 }
 // Manichette con sql/354: il periodo di riferimento lo calcola il database
@@ -320,7 +321,17 @@ async function scriviSchedaPresidio(indice, riporta) {
   finally { bottone.disabled = false; }
   if (!bottone.isConnected) return;
   const target = riporta && !manichetta ? periodoDaDataVerifica(ciclo, data, sposta) : origine;
-  if (riporta && !manichetta) {
+  // Correzione (sql/354, Erika 18/12): semestre che ha già una scheda = si
+  // chiede se sostituirla; Annulla = come prima (si tiene quella di prima).
+  let sostituisci = false;
+  if (riporta && seiPeriodiPresidi()) {
+    const dove = periodoControlloPresidio(ciclo, data, sposta);
+    let gia = null;
+    try { gia = dove ? await schedaGiaNelSemestre(impianto, manichetta, dove.anno, dove.semestre) : null; }
+    catch (e) { toast('Errore: ' + e.message, 'err'); return; }
+    if (gia && chiediSostituzioneScheda(gia, dove.anno, dove.semestre)) sostituisci = true;
+  }
+  if (riporta && !manichetta && !sostituisci) {
     const gia = schedaStessoSemestre(storicoPresidi.schede, target);
     if (gia) {
       toast('Nel ' + periodoScheda(target) + ' c’è già una scheda: si tiene quella, non è stata sovrascritta. La apro.');
@@ -352,12 +363,13 @@ async function scriviSchedaPresidio(indice, riporta) {
   try {
     if (riporta) {
       // p_sposta solo con sql/354 (prima la RPC non lo conosce).
-      const scelta = seiPeriodiPresidi() ? {p_sposta:sposta} : {};
+      const scelta = seiPeriodiPresidi() ? {p_sposta:sposta, p_sostituisci:sostituisci} : {};
       const {error} = manichetta
         ? await db.rpc('nuovo_intervento_manichetta',{p_origine:origine.id,p_dati:dati,p_data:data,p_token:storicoPresidi.token,...scelta})
         : await db.rpc('salva_riporto_presidio',{p_origine:origine.id,p_dati:dati,p_anno:target.anno,p_mese:target.mese,...scelta});
       if (error) throw error;
-      toast(manichetta ? 'Nuovo intervento salvato. Lo storico precedente è conservato.' : 'Scheda salvata nel ' + periodoScheda(target) + '. Se il semestre aveva già una scheda, è stata tenuta quella.');
+      toast(sostituisci ? 'Scheda sostituita: quella di prima resta nel registro delle azioni.'
+        : manichetta ? 'Nuovo intervento salvato. Lo storico precedente è conservato.' : 'Scheda salvata nel ' + periodoScheda(target) + '. Se il semestre aveva già una scheda, è stata tenuta quella.');
     } else {
       const {data:salvate,error} = await db.from(manichetta ? 'schede_manichette' : 'schede_presidi').update(manichetta ? {dati,tecnico_id:tecnico,data_intervento:data || null} : {dati,tecnico_id:tecnico})
         .eq('id',origine.id).eq('aggiornato_il',origine.aggiornato_il).select('id');

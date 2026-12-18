@@ -871,9 +871,16 @@ ${p.tipo === 'manichetta' && !evidenza ? `
     const presidiPeriodo = periodo.presidi;
 
     const clienti = {};
+    // Con sql/354 (Erika, 18/12) una sottosezione per «Cliente · Sede» con il numero dei
+    // presidi, per vedere il giro da fare; senza sql/354 una per cliente come prima.
+    const perSede = seiPeriodiPresidi();
+    const nomiGiro = {};
 
     presidiPeriodo.forEach(function(p) {
-      const cliente = p.clienti?.ragione_sociale || 'Cliente non assegnato';
+      const nomeCliente = p.clienti?.ragione_sociale || 'Cliente non assegnato';
+      const nomeSede = String(p.sede_label || '').trim() || 'Sede principale / non specificata';
+      const cliente = perSede ? nomeCliente + ' · ' + nomeSede : nomeCliente;
+      nomiGiro[cliente] = [nomeCliente, nomeSede];
 
       if (!clienti[cliente]) clienti[cliente] = [];
       clienti[cliente].push(p);
@@ -910,6 +917,7 @@ ${p.tipo === 'manichetta' && !evidenza ? `
 
         <div style="padding:0 16px 16px">
           ${Object.keys(clienti).sort(function(a, b) {
+            if (perSede) return nomiGiro[a][0].localeCompare(nomiGiro[b][0], 'it') || nomiGiro[a][1].localeCompare(nomiGiro[b][1], 'it');
             return a.localeCompare(b, 'it');
           }).map(function(cliente) {
             const presidiCliente = clienti[cliente];
@@ -927,7 +935,7 @@ ${p.tipo === 'manichetta' && !evidenza ? `
                 <summary
                   style="cursor:pointer;padding:11px 0;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;font-weight:700"
                 >
-                  <span>🗂️ ${esc(cliente)}</span>
+                  <span>🗂️ ${perSede ? esc(nomiGiro[cliente][0]) + ' · 📍 ' + esc(nomiGiro[cliente][1]) + ' (' + presidiCliente.length + ')' : esc(cliente)}</span>
 
                   <span style="color:var(--m);font-size:12px">
                     ${presidiCliente.length} ·

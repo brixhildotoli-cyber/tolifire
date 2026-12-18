@@ -6727,8 +6727,11 @@ naspo, evacuatore_fumi, manichetta con periodicità vuota o 6 mesi: periodo = qu
 più recente tra impianti.data_ultimo_controllo, la data nei dati delle schede_presidi o, se manca, anno e mese della
 scheda, data_intervento o data nei dati delle schede_manichette; date future ignorate); senza nessuna data il
 presidio resta com'è. Le SCHEDE dello storico NON si ricalcolano (scelta del 18/12: restano nel periodo in cui sono
-state registrate o importate, sono la storia; nella pagina Presidi un presidio può quindi stare nella sezione del
-periodo della sua scheda mentre il riquadro Controlli e la prossima verifica dicono il periodo di oggi).
+state registrate o importate, sono la storia; nella pagina Presidi ogni presidio sta comunque nella sezione del
+SUO periodo di adesso, impianti.ciclo_manutenzione, decisione di Erika del 18/12: disegnaCartelleConStorico in js/25,
+una cartella per anno; dentro il periodo una sottosezione «Cliente · 📍 Sede (N presidi)» in ordine di cliente e sede, js/09,
+richiesta di Erika del 18/12, per vedere il giro; senza sql/354 come prima: sezione del periodo della scheda e
+sottosezioni per cliente, la fotografia senza sql/354 resta uguale).
 REGOLA DEL CONTROLLO (UNICO punto: periodo_controllo_presidio(periodo, data, sposta), nel sito
 periodoControlloPresidio di js/01, provato uguale su 768 casi): periodo del presidio = impianti.ciclo_manutenzione,
 se non è un periodo quello dell'ultima scheda (periodo_attuale_presidio). Controllo nel mese del periodo: scheda in
@@ -6738,13 +6741,22 @@ vicino alla data (a pari distanza quello prima) e il presidio resta nel suo peri
 scheda di giugno, 1° semestre, prossima scadenza dicembre); SPOSTARE = scheda nel mese del controllo con il periodo
 di quel mese e il presidio passa a quel periodo (luglio = gennaio/luglio, prossima gennaio). Presidio senza periodo:
 periodo del mese del controllo, senza domanda, e il presidio lo prende. Semestre già occupato = qualunque mese del
-semestre della scheda (si tiene la prima, come prima); manichette: semestre di riferimento dei dati
-(semestre_scheda_manichetta).
-RPC RIDEFINITE con p_sposta boolean default false (drop + create, stessi permessi: revoke public/anon, grant
+semestre della scheda; manichette: semestre di riferimento dei dati (semestre_scheda_manichetta).
+CORREZIONE (decisione di Erika del 18/12): controllo in un semestre che ha già la scheda del presidio = il sito
+chiede «C'è già la scheda del 1° semestre 2026 (controllo del 10/06/2026): sostituirla con questa?» (js/20 riporto,
+js/25 «Esegui nuovo controllo»; js/55 «Esegui intervento» una sola domanda «N presidi hanno già la scheda di questo
+semestre: sostituirle …?»; schedaGiaNelSemestre e chiediSostituzioneScheda in js/01). OK = p_sostituisci: la scheda
+nuova prende il posto della vecchia nella STESSA riga (update: stesso id, mese, periodo, dati e tecnico nuovi;
+manichette anche data_intervento) e la vecchia resta nel registro delle azioni (tabella schede_presidi o
+schede_manichette, azione 'modifica', campo 'sostituzione_scheda', prima = riga intera di prima, dopo = riga nuova;
+funzione interna sostituisci_scheda_presidio_354, chiusa ai ruoli del sito). Annulla = come prima (si tiene la
+prima; per le manichette «Esegui nuovo controllo» e il riporto aggiungono la scheda come prima). Semestre senza
+scheda = scheda nuova come sempre. Vale con «tenere» e con «spostare». Senza sql/354 nessuna domanda, come prima.
+RPC RIDEFINITE con p_sposta e p_sostituisci boolean default false (drop + create, stessi permessi: revoke public/anon, grant
 authenticated): registra_scheda_presidio_intervento («Esegui intervento», js/55: una domanda per periodo alla
 chiusura), salva_riporto_presidio (riporto dallo storico js/20 ed «Esegui nuovo controllo» js/25),
-nuovo_intervento_manichetta (ora il periodo di riferimento lo calcola il database). Il sito passa p_sposta solo con
-sql/354 (senza, la vecchia firma non lo conosce). Le 5 versioni di prima sono nel ROLLBACK.
+nuovo_intervento_manichetta (ora il periodo di riferimento lo calcola il database). Il sito passa p_sposta e p_sostituisci solo con
+sql/354 (senza, la vecchia firma non li conosce). Le 5 versioni di prima sono nel ROLLBACK.
 RPC sql/349 aggiornate (create or replace): cambia_periodo_import_presidi (sei periodi, mesi dalla mappa; sui
 presidi creati dal caricamento salva anche ciclo_prima_354) e sostituisci_import_presidi (mesi dalla mappa).
 FUNZIONI NUOVE: mesi_periodo_presidi, periodo_presidi_da_data, mese_controllo_presidio, periodo_controllo_presidio,

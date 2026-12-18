@@ -203,7 +203,7 @@ function disegnaControlliPresidio(pid) {
       (righe || '<div style="font-size:12px;color:var(--m)">Nessuna voce di controllo per questo tipo.</div>') +
       '<div style="font-size:11px;color:var(--m);margin-top:6px">📁 Alla chiusura va nello storico' +
         (fuori ? ': la data non è in un mese del ' + esc(nomePeriodoPresidi(ciclo)) + ', alla chiusura ti chiedo se tenere il periodo o spostarlo al ' + esc(nomePeriodoPresidi(periodoDaData(di))) :
-         periodo ? ': ' + esc(testoSemestreEsegui(periodo.anno, periodo.semestre)) : ' nel semestre della data dell’intervento') + '. Se il semestre ha già una scheda, si tiene quella.</div>' +
+         periodo ? ': ' + esc(testoSemestreEsegui(periodo.anno, periodo.semestre)) : ' nel semestre della data dell’intervento') + (seiPeriodiPresidi() ? '. Se il semestre ha già una scheda, alla chiusura ti chiedo se sostituirla.</div>' : '. Se il semestre ha già una scheda, si tiene quella.</div>') +
     '</div>';
 }
 
@@ -355,7 +355,7 @@ async function scriviStoricoIntervento(raccolta) {
   if (!conRpc && !diretta) {
     return { attivo: false, create: 0, gia: 0, errori: [] };
   }
-  const esito = { attivo: true, create: 0, gia: 0, errori: [], semestri: {} };
+  const esito = { attivo: true, create: 0, gia: 0, sostituite: 0, errori: [], semestri: {} };
   // Fuori periodo (sql/354, decisione di Erika del 18/12): una domanda per
   // ogni periodo dei presidi spuntati che non ha il mese dell'intervento.
   const sposta = {};
@@ -370,6 +370,22 @@ async function scriviStoricoIntervento(raccolta) {
       perCiclo[c].forEach(function(pid) { sposta[pid] = risposta; });
     }
   }
+  // Correzione (sql/354, Erika 18/12): presidi che hanno già la scheda del
+  // semestre del controllo; una sola domanda per tutti. Annulla = come prima.
+  const sostituisci = {};
+  if (conRpc && seiPeriodiPresidi()) {
+    const occupati = [];
+    for (const x of raccolta.presidi) {
+      const p = storicoEsegui.presidi[x.pid] || {};
+      const dove = periodoControlloPresidio(cicloEsegui(x.pid), raccolta.di, !!sposta[x.pid]);
+      try { if (dove && await schedaGiaNelSemestre(x.pid, p.tipo === 'manichetta', dove.anno, dove.semestre)) occupati.push(x.pid); }
+      catch (e) { console.warn('Controllo delle schede del semestre non riuscito:', e.message); }
+    }
+    if (occupati.length && confirm(occupati.length + (occupati.length === 1 ? ' presidio ha' : ' presidi hanno') +
+        ' già la scheda di questo semestre: sostituirle con quelle di questo intervento?\n\nOK = sostituisce (le schede di prima restano nel registro delle azioni). Annulla = tiene quelle di prima.')) {
+      occupati.forEach(function(pid) { sostituisci[pid] = true; });
+    }
+  }
   for (const x of raccolta.presidi) {
     const p = storicoEsegui.presidi[x.pid] || {};
     const nome = tpl(p.tipo) + ' ' + (p.matricola || '') + (p.ubicazione ? ' (' + p.ubicazione + ')' : '');
@@ -380,14 +396,14 @@ async function scriviStoricoIntervento(raccolta) {
         const rr = await db.rpc('registra_scheda_presidio_intervento', {
           p_impianto_id: x.pid, p_dati: dati, p_data: raccolta.di, p_odl_id: raccolta.odl,
           p_tecnico_id: raccolta.tecnico || null, p_token: x.token,
-          ...(seiPeriodiPresidi() ? { p_sposta: !!sposta[x.pid] } : {})
+          ...(seiPeriodiPresidi() ? { p_sposta: !!sposta[x.pid], p_sostituisci: !!sostituisci[x.pid] } : {})
         });
         if (rr.error) throw rr.error;
         r = rr.data || {};
       } else {
         r = await scriviSchedaStoricoDiretta(x, dati, raccolta);
       }
-      if (r.creata) esito.create++; else esito.gia++;
+      if (r.creata) esito.create++; else if (r.sostituita) esito.sostituite++; else esito.gia++;
       if (r.anno) esito.semestri[testoSemestreEsegui(Number(r.anno), Number(r.semestre))] = true;
       // Il registro del presidio tiene le voci dell'ultimo controllo (come i
       // dati importati); se non riesce, la scheda dello storico resta.
@@ -419,6 +435,7 @@ async function dopoSalvataggioStoricoIntervento(raccolta) {
   }
   let msg = '📁 Storico presidi: ' + esito.create + (esito.create === 1 ? ' scheda nuova' : ' schede nuove') +
     (Object.keys(esito.semestri).length ? ' nel ' + Object.keys(esito.semestri).join(', ') : '') + '.';
+  if (esito.sostituite) msg += ' ' + esito.sostituite + (esito.sostituite === 1 ? ' scheda sostituita' : ' schede sostituite') + ' (quelle di prima restano nel registro delle azioni).';
   if (esito.gia) msg += ' ' + esito.gia + (esito.gia === 1 ? ' presidio aveva' : ' presidi avevano') + ' già la scheda del semestre: tenuta la prima.';
   if (esito.errori.length) {
     toast((prima ? prima + ' ' : '') + msg + ' Errori: ' + esito.errori.length + '.', 'err');

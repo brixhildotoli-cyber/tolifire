@@ -405,6 +405,35 @@ function prossimaScadenzaPeriodo(per){
 // se tenere il periodo del presidio o spostarlo a quello del mese del
 // controllo. Mai un blocco: chiudere la finestra = tenere (come prima).
 // Risolve con true = spostare. Nel mese del periodo non chiede niente.
+// Correzione di un controllo (sql/354, decisione di Erika del 18/12): scheda
+// già presente nello stesso semestre del presidio (schede_presidi: qualunque
+// mese del semestre; manichette: semestre di riferimento dei dati, se no
+// della data, come semestre_scheda_manichetta). {id, data} oppure null;
+// senza sql/354 sempre null (si tiene la prima come prima).
+async function schedaGiaNelSemestre(impianto,manichetta,anno,semestre){
+  if(!seiPeriodiPresidi()||!impianto||!anno||!semestre)return null;
+  if(manichetta){
+    const r=await db.from('schede_manichette').select('id,data_intervento,dati,creato_il').eq('impianto_id',impianto);
+    if(r.error)throw r.error;
+    const chiave=x=>{const d=x.dati||{};
+      if(/^\d{4}$/.test(String(d.riferimento_anno||''))&&['1','2'].includes(String(d.riferimento_semestre||'')))return Number(d.riferimento_anno)*10+Number(d.riferimento_semestre);
+      return x.data_intervento?Number(x.data_intervento.slice(0,4))*10+(Number(x.data_intervento.slice(5,7))<=6?1:2):null;};
+    const s=(r.data||[]).filter(x=>chiave(x)===anno*10+semestre)
+      .sort((a,b)=>String(a.data_intervento||'').localeCompare(String(b.data_intervento||''))||String(a.creato_il||'').localeCompare(String(b.creato_il||'')))[0];
+    return s?{id:s.id,data:s.data_intervento||s.dati?.data_ultimo_controllo||null}:null;
+  }
+  const r=await db.from('schede_presidi').select('id,dati').eq('impianto_id',impianto).eq('anno',anno)
+    .gte('mese',semestre===1?1:7).lte('mese',semestre===1?6:12).order('creato_il').limit(1);
+  if(r.error)throw r.error;
+  const s=(r.data||[])[0];
+  return s?{id:s.id,data:s.dati?.data_ultimo_controllo||null}:null;
+}
+// Domanda della correzione: OK = la scheda nuova sostituisce la vecchia
+// (che resta nel registro delle azioni), Annulla = si tiene la vecchia.
+function chiediSostituzioneScheda(gia,anno,semestre){
+  return confirm('C’è già la scheda del '+semestre+'° semestre '+anno+(gia&&gia.data?' (controllo del '+fd(String(gia.data).slice(0,10))+')':'')+
+    ': sostituirla con questa?\n\nOK = sostituisce (la scheda di prima resta nel registro delle azioni). Annulla = tiene quella di prima.');
+}
 function chiediPeriodoControllo(ciclo,data,quanti){
   if(!controlloFuoriPeriodo(ciclo,data))return Promise.resolve(false);
   let finestra=ge('m-periodo-controllo');

@@ -204,7 +204,11 @@ async function preparaPagina(contesto, stato) {
     if (/Failed to load resource/.test(t)) return;
     stato.console.push(t.slice(0, 220));
   });
-  page.on('dialog', d => d.accept(d.type() === 'prompt' ? (d.defaultValue() || ETICHETTA) : undefined));
+  page.on('dialog', d => {
+    // Domande «sostituirla?» (correzione, sql/354): si accettano e si tengono per la fotografia.
+    if (/sostituir/.test(d.message())) DOMANDE_SOSTITUZIONE.push(d.message().split('\n')[0]);
+    d.accept(d.type() === 'prompt' ? (d.defaultValue() || ETICHETTA) : undefined);
+  });
   return page;
 }
 
@@ -274,6 +278,7 @@ async function sessioneCome(browser, url, u, largo) {
 
 // Con sql/354 (sei periodi, 18/12) la fotografia è presidi-354.json: cambia solo quello che è stato
 // deciso (periodo in sola lettura nel nuovo controllo, domanda «tenere / spostare» alla chiusura).
+const DOMANDE_SOSTITUZIONE = [];
 const SEI_PERIODI = psql("select to_regprocedure('public.periodi_presidi_attivi()') is not null") === 't';
 const FOTO = path.join(TEST, 'fotografie', SEI_PERIODI ? 'presidi-354.json' : 'presidi.json');
 const CLIENTE = 'RIORDINO PRESIDI PROVA SRL';
@@ -616,6 +621,7 @@ function confronta(a, b, via, diff) {
       }
       const domande = await t.page.evaluate(() => window.__domandePeriodo || []);
       if (domande.length) { foto.domande_periodo = domande; righe.push('domande «tenere / spostare» alla chiusura (sql/354): ' + domande.length); }
+      if (DOMANDE_SOSTITUZIONE.length) { foto.domande_sostituzione = DOMANDE_SOSTITUZIONE.slice(); righe.push('domande «sostituirla?» (sql/354): ' + DOMANDE_SOSTITUZIONE.length); }
     }
     for (const x of sessioni) if (x.stato.erroriJs.length) KO('errori JavaScript: ' + x.stato.erroriJs.join(' | '));
   } catch (e) {

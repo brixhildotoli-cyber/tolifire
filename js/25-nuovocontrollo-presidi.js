@@ -76,14 +76,22 @@ async function salvaNuovoControlloPresidio() {
   }
   if(manichetta)Object.assign(dati,{riferimento_anno:anno,riferimento_semestre:semestre,riferimento_ciclo:periodo.ciclo});
   else Object.assign(dati,{anno_manutenzione:anno,ciclo_manutenzione:periodo.ciclo});
+  // Correzione (sql/354, Erika 18/12): semestre con una scheda = sostituirla?
+  // Annulla = come prima (si tiene quella di prima).
+  let sostituisci=false;
+  if(sei){
+    let gia=null;
+    try{gia=await schedaGiaNelSemestre(p.id,manichetta,anno,semestre);}catch(e){toast('Errore: '+e.message,'err');return;}
+    if(gia&&chiediSostituzioneScheda(gia,anno,semestre))sostituisci=true;
+  }
   nuovoControlloPresidio.salvataggio=true;ge('nc-salva').disabled=true;
   try {
     const tabella=manichetta?'schede_manichette':'schede_presidi';
-    if(!manichetta) {
+    if(!manichetta&&!sostituisci) {
       const esistenti=await leggiSchedeScadenze(tabella,[p.id]);
       if(schedaStessoSemestre(esistenti,periodo))throw new Error('Nel '+periodoScheda(periodo)+' c’è già una scheda: si tiene quella, non è stata sovrascritta. Aprila dallo storico.');
     }
-    const scelta=sei?{p_sposta:sposta}:{}; // p_sposta solo con sql/354
+    const scelta=sei?{p_sposta:sposta,p_sostituisci:sostituisci}:{}; // solo con sql/354
     const {data:id,error}=manichetta
       ?await db.rpc('nuovo_intervento_manichetta',{p_origine:origine.id,p_dati:dati,p_data:data,p_token:nuovoControlloPresidio.token,...scelta})
       :await db.rpc('salva_riporto_presidio',{p_origine:origine.id,p_dati:dati,p_anno:anno,p_mese:mese,...scelta});
@@ -92,7 +100,7 @@ async function salvaNuovoControlloPresidio() {
     const {data:salvata,error:erroreLettura}=await db.from(tabella).select('dati').eq('id',id).single();
     if(erroreLettura)throw new Error('Salvataggio eseguito, ma verifica non riuscita. Riapri lo storico prima di riprovare.');
     if(!salvata?.dati||Object.entries(dati).some(([campo,valore])=>confrontaDatiControllo(salvata.dati[campo])!==confrontaDatiControllo(valore)))throw new Error('Il periodo contiene già una scheda salvata da un altro operatore. Aprila dallo storico.');
-    closeM('m-nuovo-controllo');toast('Nuova scheda salvata nel '+(manichetta?(sei?nomePeriodoPresidi(periodo.ciclo)+' · ':'')+semestre+'° semestre '+anno:periodoScheda(periodo))+'.');
+    closeM('m-nuovo-controllo');toast((sostituisci?'Scheda sostituita (quella di prima resta nel registro delle azioni) nel ':'Nuova scheda salvata nel ')+(manichetta?(sei?nomePeriodoPresidi(periodo.ciclo)+' · ':'')+semestre+'° semestre '+anno:periodoScheda(periodo))+'.');
     await loadPresidi();filterP();
   }catch(e){ge('nc-messaggio').textContent=e.message;toast(e.message,'err');}
   finally {nuovoControlloPresidio.salvataggio=false;if(ge('nc-salva'))ge('nc-salva').disabled=false;}
@@ -132,19 +140,24 @@ async function disegnaCartelleConStorico(data) {
       leggiSchedeScadenze('schede_manichette',data.filter(p=>p.tipo==='manichetta').map(p=>p.id))]);
     if(versione!==versioneCartelleStoriche)return;
     const elenco=[];
+    // Con sql/354 (decisione di Erika del 18/12) ogni presidio sta nella sezione del SUO
+    // periodo di adesso (ciclo_manutenzione, quello della prossima scadenza), non in quella
+    // del periodo dell'ultima scheda; una cartella per anno. Senza sql/354 come prima.
+    const sei=seiPeriodiPresidi();
     for(const p of data) {
       const schede=[...normali,...manichette].filter(s=>s.impianto_id===p.id);
       const periodi=new Map();
       schede.forEach(s=>{
-        const d=s.dati||{},anno=s.anno||d.riferimento_anno,ciclo=s.ciclo||d.riferimento_ciclo;
-        if(!anno||!ciclo)return;
+        const d=s.dati||{},anno=s.anno||d.riferimento_anno,cicloScheda=s.ciclo||d.riferimento_ciclo;
+        if(!anno||!cicloScheda)return;
+        const ciclo=sei?(cicloAttualePresidio(p.ciclo_manutenzione,cicloScheda)||cicloScheda):cicloScheda;
         const key=JSON.stringify([anno,ciclo]);const prima=periodi.get(key);
         const ordine=x=>String(x.dati?.data_ultimo_controllo||x.data_intervento||'')+'|'+String(x.creato_il||'');
-        if(!prima||ordine(s)>ordine(prima))periodi.set(key,s);
+        if(!prima||ordine(s)>ordine(prima.s))periodi.set(key,{s,ciclo});
       });
       if(!periodi.size){elenco.push(p);continue;}
-      for(const s of periodi.values())elenco.push({...p,...s.dati,id:p.id,clienti:p.clienti,sede_label:p.sede_label,
-        anno_manutenzione:s.anno||s.dati.riferimento_anno,ciclo_manutenzione:s.ciclo||s.dati.riferimento_ciclo,
+      for(const {s,ciclo} of periodi.values())elenco.push({...p,...s.dati,id:p.id,clienti:p.clienti,sede_label:p.sede_label,
+        anno_manutenzione:s.anno||s.dati.riferimento_anno,ciclo_manutenzione:ciclo,
         ciclo_presidio:p.ciclo_manutenzione}); // periodo di oggi del presidio (js/86)
     }
     disegnaCartelleEElimina(elenco);

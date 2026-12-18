@@ -463,4 +463,9 @@ Controllo fuori periodo: lo decide chi registra (finestra con due bottoni, chius
 cambia periodo (registro delle azioni). Vale per «Esegui intervento» (una domanda per periodo alla chiusura),
 «Riporta in una nuova verifica» ed «Esegui nuovo controllo» (qui il periodo si vede in sola lettura). Import CSV:
 il periodo lo sceglie chi importa (sei periodi nel menu). Pagina Presidi: sezioni per anno e per mese del periodo,
-«Periodo non assegnato» in fondo. Senza sql/354 il sito resta a due periodi come prima.
+«Periodo non assegnato» in fondo; ogni presidio sta nella sezione del suo periodo di adesso (quello della prossima
+scadenza), anche se la scheda dello storico è di un altro periodo (decisione di Erika del 18/12); dentro ogni periodo una
+sottosezione per «Cliente · Sede» con il numero dei presidi, in ordine di cliente e sede (il giro da fare).
+Correzione di un controllo (Erika, 18/12): se il presidio ha già la scheda di quel semestre il gestionale chiede se
+sostituirla (OK = la nuova prende il posto della vecchia, che resta nel registro delle azioni; Annulla = si tiene
+quella di prima); da «Esegui intervento» una sola domanda per tutti i presidi. Senza sql/354 il sito resta a due periodi come prima.
