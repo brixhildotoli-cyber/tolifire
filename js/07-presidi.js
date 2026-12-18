@@ -2,6 +2,7 @@
 async function loadPresidi() {
   // Prima si sa se c'è "🔁 Sostituito" (js/51), poi si disegna.
   try { await verificaSostituzionePresidiDisponibile(); } catch (e) {}
+  await verificaPeriodiPresidi(); // sei periodi (sql/354)? una volta per sessione
   const { data, error } = await db
     .from('impianti')
     .select('*, clienti(ragione_sociale)')

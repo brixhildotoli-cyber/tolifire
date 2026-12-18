@@ -449,3 +449,18 @@ a commessa chiusa la segreteria, pubblicando i documenti finali nel fascicolo de
 la posizione (altrimenti «<codice commessa> P-xx», da completare), data di installazione, periodicità 6 mesi
 (SCELTA da confermare con Toli), colonne impianti.commessa_id e posizione_codice (niente doppioni). Avviso
 'contratto_porte_posate' al rappresentante: «Proponi il contratto di manutenzione».
+
+Periodi della manutenzione semestrale dei presidi (decisioni di Erika del 18/12, lavoro [Interfaccia]; sql/354 DA
+ESEGUIRE; vedi docs/database.md "Dopo sql/354"): sei periodi al posto di due, per tutti i presidi semestrali
+(estintori, porte REI, uscite di emergenza, idranti, naspi, evacuatori, manichette): gennaio/luglio,
+febbraio/agosto, marzo/settembre, aprile/ottobre, maggio/novembre, giugno/dicembre, più «Periodo non assegnato».
+Una sola mappa nel sito (PERIODI_PRESIDI di js/01) e una sola regola «dove va la scheda di un controllo»
+(periodoControlloPresidio di js/01, uguale a periodo_controllo_presidio del database). Il periodo di un presidio
+viene dall'ultima verifica (ricalcolo una volta in sql/354, con ANTEPRIMA; le schede dello storico non si toccano).
+Controllo fuori periodo: lo decide chi registra (finestra con due bottoni, chiusa = tenere, mai un blocco):
+«Tenere il Periodo giugno/dicembre (prossima scadenza dicembre …)» = scheda nel mese del periodo più vicino;
+«Spostare al Periodo gennaio/luglio (prossima scadenza gennaio …)» = scheda nel mese del controllo e il presidio
+cambia periodo (registro delle azioni). Vale per «Esegui intervento» (una domanda per periodo alla chiusura),
+«Riporta in una nuova verifica» ed «Esegui nuovo controllo» (qui il periodo si vede in sola lettura). Import CSV:
+il periodo lo sceglie chi importa (sei periodi nel menu). Pagina Presidi: sezioni per anno e per mese del periodo,
+«Periodo non assegnato» in fondo. Senza sql/354 il sito resta a due periodi come prima.

@@ -22,10 +22,9 @@
 const NOMI_MESI_PERIODO = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 const PERIODO_STORICO = {};
 
+// Mesi del periodo dalla mappa unica di js/01 (PERIODI_PRESIDI).
 function mesiGruppoPresidio(ciclo) {
-  if (!ciclo) return null;
-  const parti = String(ciclo).toLowerCase().split('_').map(function(n) { return NOMI_MESI_PERIODO.indexOf(n) + 1; });
-  return parti.length >= 1 && parti.every(function(m) { return m > 0; }) ? parti : null;
+  return mesiPeriodo(ciclo);
 }
 
 function semestreDi(mese) { return mese <= 6 ? 1 : 2; }
@@ -35,7 +34,10 @@ function amMaggiore(a, b) { if (!a) return b; if (!b) return a; return (a.anno *
 
 // p = riga di impianti; storico = { anno, mese } dell'ultima scheda (o null)
 function periodoPresidio(p, storico) {
-  const gruppo = mesiGruppoPresidio(p.ciclo_manutenzione);
+  // Nella vista cartelle (js/25) ciclo_manutenzione è il periodo della scheda;
+  // con sql/354 conta il periodo di oggi del presidio (ciclo_presidio).
+  const ciclo = seiPeriodiPresidi() && mesiPeriodo(p.ciclo_presidio) ? p.ciclo_presidio : p.ciclo_manutenzione;
+  const gruppo = mesiGruppoPresidio(ciclo);
   const periodicita = Number(p.periodicita_mesi) || (gruppo && gruppo.length === 2 ? 6 : null);
   const dalRegistro = amDaData(p.data_ultimo_controllo);
   const ultimo = amMaggiore(dalRegistro, storico);
@@ -45,7 +47,13 @@ function periodoPresidio(p, storico) {
     out.scaduto = String(p.data_prossimo_controllo).slice(0, 10) < dataLocaleISO();
   } else if (ultimo && periodicita) {
     let am;
-    if (gruppo && gruppo.length === 2 && periodicita === 6) {
+    if (gruppo && gruppo.length === 2 && periodicita === 6 && seiPeriodiPresidi()) {
+      // sql/354: il controllo conta per il mese del periodo più vicino
+      // (regola unica di js/01), la prossima è sei mesi dopo quel mese.
+      const s = periodoControlloPresidio(ciclo, ultimo.anno + '-' + String(ultimo.mese).padStart(2, '0') + '-01', false);
+      const t = s.anno * 12 + (s.mese - 1) + 6;
+      am = { anno: Math.floor(t / 12), mese: (t % 12) + 1 };
+    } else if (gruppo && gruppo.length === 2 && periodicita === 6) {
       am = semestreDi(ultimo.mese) === 1 ? { anno: ultimo.anno, mese: gruppo[1] } : { anno: ultimo.anno + 1, mese: gruppo[0] };
     } else {
       const t = ultimo.anno * 12 + (ultimo.mese - 1) + periodicita;
@@ -71,6 +79,7 @@ function testoPeriodicitaPresidio(per) {
 // solo se la data manca (le schede importate prima del 04/11 sono nel "mese 2"
 // anche con la verifica di settembre: la casella da sola darebbe febbraio).
 async function leggiStoricoPeriodo(id) {
+  await verificaPeriodiPresidi(); // sei periodi (sql/354)? una volta per sessione
   try {
     const [rp, rm] = await Promise.all([
       db.from('schede_presidi').select('anno, mese, data_controllo:dati->>data_ultimo_controllo').eq('impianto_id', id)

@@ -47,11 +47,17 @@ async function storicoEseguiRpcDisponibile() {
   return storicoEsegui.rpc;
 }
 
-function periodoStoricoEsegui(data, ciclo) {
-  if (typeof periodoDaDataVerifica === 'function') return periodoDaDataVerifica(ciclo, data);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(data || ''))) return null;
-  const semestre = Number(data.slice(5, 7)) <= 6 ? 1 : 2;
-  return { ciclo: ciclo, anno: Number(data.slice(0, 4)), semestre: semestre, mese: (ciclo === 'febbraio_agosto' ? [2, 8] : [1, 7])[semestre - 1] };
+// Regola unica in js/01 (periodoControlloPresidio): sei periodi con sql/354.
+function periodoStoricoEsegui(data, ciclo, sposta) {
+  return periodoControlloPresidio(ciclo, data, !!sposta);
+}
+// Periodo del presidio come lo vede il database (sql/354: registro, se no
+// l'ultima scheda); senza sql/354 come prima (gennaio/luglio per il testo).
+function cicloEsegui(pid) {
+  const p = storicoEsegui.presidi[pid] || {};
+  const scheda = storicoEsegui.ultime[pid];
+  if (!seiPeriodiPresidi()) return 'gennaio_luglio';
+  return cicloAttualePresidio(p.ciclo_manutenzione, p.tipo === 'manichetta' ? (scheda && scheda.dati && scheda.dati.riferimento_ciclo) : (scheda && scheda.ciclo));
 }
 function testoSemestreEsegui(anno, semestre) {
   return (semestre === 1 ? '1° semestre (gennaio–giugno) ' : '2° semestre (luglio–dicembre) ') + anno;
@@ -71,6 +77,7 @@ function ultimaSchedaStorico(schede, manichetta) {
 
 // Legge registro e ultime schede dei presidi mostrati al passo Presidi.
 async function caricaStoricoPassoPresidi() {
+  await verificaPeriodiPresidi(); // sei periodi (sql/354)?
   const ids = [...document.querySelectorAll('#pcl input[type=checkbox][id^="upd-"]')]
     .map(function(cb) { return cb.dataset.pid || cb.id.slice(4); })
     .filter(function(id) { return id && !(id in storicoEsegui.ultime); });
@@ -168,7 +175,9 @@ function disegnaControlliPresidio(pid) {
     provenienza = 'Voci standard del controllo (nessuna scheda precedente)';
   }
   const di = v('tc3');
-  const periodo = di ? periodoStoricoEsegui(di, 'gennaio_luglio') : null;
+  const ciclo = cicloEsegui(pid);
+  const periodo = di ? periodoStoricoEsegui(di, ciclo) : null;
+  const fuori = di && controlloFuoriPeriodo(ciclo, di);
   const bottone = function(i, valore, testo, colore) {
     const scelto = (stato.esiti[stato.voci[i]] || '') === valore;
     return '<button type="button" data-pid="' + esc(pid) + '" data-i="' + i + '" data-esito="' + valore + '" onclick="scegliEsitoControllo(this)" ' +
@@ -192,7 +201,9 @@ function disegnaControlliPresidio(pid) {
       '<div style="font-size:11px;color:var(--m);margin:2px 0 4px">' + esc(provenienza) + '. Tocca SI, NO o — per cambiare.</div>' +
       '<div style="font-size:11px;margin-bottom:4px"><b style="color:var(--g)">' + conta.SI + ' SI</b> · <b style="color:var(--r)">' + conta.NO + ' NO</b> · ' + conta[''] + ' senza esito</div>' +
       (righe || '<div style="font-size:12px;color:var(--m)">Nessuna voce di controllo per questo tipo.</div>') +
-      '<div style="font-size:11px;color:var(--m);margin-top:6px">📁 Alla chiusura va nello storico' + (periodo ? ': ' + esc(testoSemestreEsegui(periodo.anno, periodo.semestre)) : ' nel semestre della data dell’intervento') + '. Se il semestre ha già una scheda, si tiene quella.</div>' +
+      '<div style="font-size:11px;color:var(--m);margin-top:6px">📁 Alla chiusura va nello storico' +
+        (fuori ? ': la data non è in un mese del ' + esc(nomePeriodoPresidi(ciclo)) + ', alla chiusura ti chiedo se tenere il periodo o spostarlo al ' + esc(nomePeriodoPresidi(periodoDaData(di))) :
+         periodo ? ': ' + esc(testoSemestreEsegui(periodo.anno, periodo.semestre)) : ' nel semestre della data dell’intervento') + '. Se il semestre ha già una scheda, si tiene quella.</div>' +
     '</div>';
 }
 
@@ -302,7 +313,7 @@ async function scriviSchedaStoricoDiretta(x, dati, raccolta) {
   const scheda = storicoEsegui.ultime[x.pid];
   const di = raccolta.di;
   if (p.tipo === 'manichetta') {
-    const ciclo = (scheda && scheda.dati && scheda.dati.riferimento_ciclo) || (['gennaio_luglio', 'febbraio_agosto'].includes(p.ciclo_manutenzione) ? p.ciclo_manutenzione : 'gennaio_luglio');
+    const ciclo = (scheda && scheda.dati && scheda.dati.riferimento_ciclo) || (periodoValidoPresidi(p.ciclo_manutenzione) ? p.ciclo_manutenzione : 'gennaio_luglio');
     const periodo = periodoStoricoEsegui(di, ciclo);
     const inizio = periodo.anno + (periodo.semestre === 1 ? '-01-01' : '-07-01');
     const fine = periodo.anno + (periodo.semestre === 1 ? '-06-30' : '-12-31');
@@ -317,10 +328,10 @@ async function scriviSchedaStoricoDiretta(x, dati, raccolta) {
     if (r.error && r.error.code !== '23505') throw r.error;
     return { creata: !r.error, anno: periodo.anno, semestre: periodo.semestre };
   }
-  const ciclo = scheda ? scheda.ciclo : (['gennaio_luglio', 'febbraio_agosto'].includes(p.ciclo_manutenzione) ? p.ciclo_manutenzione : 'gennaio_luglio');
+  const ciclo = scheda ? scheda.ciclo : (periodoValidoPresidi(p.ciclo_manutenzione) ? p.ciclo_manutenzione : 'gennaio_luglio');
   const periodo = periodoStoricoEsegui(di, ciclo);
-  const mesi = periodo.semestre === 1 ? [1, 2] : [7, 8];
-  const gia = await db.from('schede_presidi').select('id').eq('impianto_id', x.pid).eq('anno', periodo.anno).in('mese', mesi).limit(1);
+  const gia = await db.from('schede_presidi').select('id').eq('impianto_id', x.pid).eq('anno', periodo.anno)
+    .gte('mese', periodo.semestre === 1 ? 1 : 7).lte('mese', periodo.semestre === 1 ? 6 : 12).limit(1);
   if (gia.error) throw gia.error;
   if (gia.data && gia.data.length) return { creata: false, anno: periodo.anno, semestre: periodo.semestre };
   const r = await db.from('schede_presidi').insert({
@@ -345,6 +356,20 @@ async function scriviStoricoIntervento(raccolta) {
     return { attivo: false, create: 0, gia: 0, errori: [] };
   }
   const esito = { attivo: true, create: 0, gia: 0, errori: [], semestri: {} };
+  // Fuori periodo (sql/354, decisione di Erika del 18/12): una domanda per
+  // ogni periodo dei presidi spuntati che non ha il mese dell'intervento.
+  const sposta = {};
+  if (conRpc && seiPeriodiPresidi()) {
+    const perCiclo = {};
+    raccolta.presidi.forEach(function(x) {
+      const c = cicloEsegui(x.pid);
+      if (controlloFuoriPeriodo(c, raccolta.di)) (perCiclo[c] = perCiclo[c] || []).push(x.pid);
+    });
+    for (const c of Object.keys(perCiclo).sort(function(a, b) { return ordinePeriodoPresidi(a) - ordinePeriodoPresidi(b); })) {
+      const risposta = await chiediPeriodoControllo(c, raccolta.di, perCiclo[c].length);
+      perCiclo[c].forEach(function(pid) { sposta[pid] = risposta; });
+    }
+  }
   for (const x of raccolta.presidi) {
     const p = storicoEsegui.presidi[x.pid] || {};
     const nome = tpl(p.tipo) + ' ' + (p.matricola || '') + (p.ubicazione ? ' (' + p.ubicazione + ')' : '');
@@ -354,7 +379,8 @@ async function scriviStoricoIntervento(raccolta) {
       if (conRpc) {
         const rr = await db.rpc('registra_scheda_presidio_intervento', {
           p_impianto_id: x.pid, p_dati: dati, p_data: raccolta.di, p_odl_id: raccolta.odl,
-          p_tecnico_id: raccolta.tecnico || null, p_token: x.token
+          p_tecnico_id: raccolta.tecnico || null, p_token: x.token,
+          ...(seiPeriodiPresidi() ? { p_sposta: !!sposta[x.pid] } : {})
         });
         if (rr.error) throw rr.error;
         r = rr.data || {};

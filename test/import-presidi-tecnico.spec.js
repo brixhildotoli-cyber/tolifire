@@ -449,6 +449,24 @@ const schedeCliente = cli => "select count(*) from public.schede_presidi s join 
       await t.page.evaluate(() => closeM('m-import-presidi'));
       righe.push('3. tecnico: «📅 Cambia anno/periodo» sposta le 2 schede nel 2° semestre 2027 e anno dei 2 presidi creati (conferma con i numeri, elenco aggiornato, 0 usate)');
 
+      // 3b. Con sql/354 (sei periodi, 18/12): menu dell'import e del cambio con i sei periodi; il cambio a
+      // maggio/novembre mette le schede nel mese 11 e i presidi creati nel periodo nuovo, poi si torna indietro.
+      if (psql("select to_regprocedure('public.periodi_presidi_attivi()') is not null") === 't') {
+        await apriFinestra(t, cli, sede, 2026);
+        const menu = await t.page.evaluate(id => { apriCambioPeriodoCaricamento(id); return [[...ge('import-presidi-ciclo').options].map(o => o.value), [...ge('car-ciclo-' + id).options].map(o => o.value)]; }, car);
+        const sei = ['gennaio_luglio', 'febbraio_agosto', 'marzo_settembre', 'aprile_ottobre', 'maggio_novembre', 'giugno_dicembre'];
+        if (JSON.stringify(menu[0]) !== JSON.stringify([''].concat(sei, ['non_assegnato'])) || JSON.stringify(menu[1]) !== JSON.stringify(sei)) KO('3b: menu dei periodi: ' + JSON.stringify(menu));
+        await t.page.evaluate(async id => { ge('car-ciclo-' + id).value = 'maggio_novembre'; await salvaPeriodoCaricamento(id); }, car);
+        await attendiQuiete(t.stato, 1000);
+        const p3b = psql("select string_agg(distinct anno || '/' || mese || '/' || ciclo, ',') from public.schede_presidi where import_id = " + q(car));
+        const c3b = psql("select string_agg(distinct ciclo_manutenzione, ',') from public.impianti where import_id = " + q(car));
+        if (p3b !== '2027/11/maggio_novembre' || c3b !== 'maggio_novembre') KO('3b: cambio a maggio/novembre: schede ' + p3b + ', presidi ' + c3b);
+        else righe.push('3b. con sql/354: menu con i sei periodi (più «Non assegnato» nell\'import), cambio a maggio/novembre = schede di novembre 2027 e presidi creati nel periodo nuovo');
+        await t.page.evaluate(async id => { const b = ge('car-periodo-' + id); if (b) b.innerHTML = ''; apriCambioPeriodoCaricamento(id); ge('car-ciclo-' + id).value = 'gennaio_luglio'; await salvaPeriodoCaricamento(id); }, car);
+        await attendiQuiete(t.stato, 1000);
+        await t.page.evaluate(() => closeM('m-import-presidi'));
+      }
+
       // 4. Sostituisci con un nuovo file (una scheda già usata: avviso in più)
       psql("update public.schede_presidi set tecnico_id = " + q(tec.id) + " where import_id = " + q(car) + " and impianto_id = " + q(imp1));
       const presidiPrima = conta("select count(*) from public.impianti where cliente_id = " + q(cli));
@@ -519,6 +537,7 @@ const schedeCliente = cli => "select count(*) from public.schede_presidi s join 
       const rete = s.stato.rete.filter(r => (r.status >= 500 || /does not exist|Could not find/i.test(r.msg)) &&
         !/schede_migrate_motore/.test(r.msg) &&
         !/documenti_finali_attiva/.test(r.dove + r.msg) &&   // F21.5 (sql/350) senza il suo file: 404 ammesso
+        !/periodi_presidi_attivi/.test(r.dove + r.msg) &&    // sei periodi (sql/354) senza il suo file: 404 ammesso
         !(SENZA_SQL && /import_presidi_tecnico_attivo|import_presidi_caricamenti_attivo/.test(r.dove + r.msg)));
       if (rete.length) KO('errori del database: ' + rete.map(r => r.metodo + ' ' + r.dove + ' ' + r.status + ' ' + r.msg).join(' | '));
     }

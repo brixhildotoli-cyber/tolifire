@@ -11,6 +11,7 @@ async function eseguiNuovoControllo(id) {
   openM('m-nuovo-controllo');ge('nc-contenuto').textContent='Caricamento ultima scheda...';
   const richiesta=crypto.randomUUID();nuovoControlloPresidio.richiesta=richiesta;
   try {
+    await verificaPeriodiPresidi(); // sei periodi (sql/354)?
     const tabella=p.tipo==='manichetta'?'schede_manichette':'schede_presidi';
     const schede=await leggiSchedeScadenze(tabella,[id]);
     if(nuovoControlloPresidio.richiesta!==richiesta)return;
@@ -21,13 +22,17 @@ async function eseguiNuovoControllo(id) {
     nuovoControlloPresidio.origine=origine;nuovoControlloPresidio.presidio=p;nuovoControlloPresidio.token=crypto.randomUUID();
     // Richiesta di Erika del 04/11: il periodo è il semestre della DATA
     // dell'intervento (1° gennaio-giugno, 2° luglio-dicembre), non di oggi.
-    const ciclo=manichetta?(d.riferimento_ciclo||'gennaio_luglio'):origine.ciclo;
+    // Con sql/354 (decisioni di Erika del 18/12) il periodo non si sceglie:
+    // è quello del presidio (registro, se no ultima scheda) e si mostra
+    // soltanto; fuori periodo al salvataggio si chiede se tenerlo o spostarlo.
+    const sei=seiPeriodiPresidi();
+    const ciclo=sei?cicloAttualePresidio(p.ciclo_manutenzione,manichetta?d.riferimento_ciclo:origine.ciclo)
+      :manichetta?(d.riferimento_ciclo||'gennaio_luglio'):origine.ciclo;
+    nuovoControlloPresidio.ciclo=ciclo;
     ge('nc-contenuto').innerHTML=`<h2>Esegui nuovo controllo</h2><p><b>${esc(p.clienti?.ragione_sociale||'')}</b> · ${esc(p.sede_label||p.ubicazione||'')}<br>${tpl(p.tipo)} · ${esc(p.matricola||'')} · Progressivo ${esc(p.numero_progressivo||'—')}</p>
       <p>X e note provengono dall’ultima scheda. Confermale o modificale dopo il controllo.</p>
-      <div class="f"><label>Periodo</label><select id="nc-ciclo" ${manichetta?'':'disabled'}>
-        <option value="gennaio_luglio" ${ciclo === 'gennaio_luglio' ? 'selected' : ''}>Periodo gennaio/luglio</option>
-        <option value="febbraio_agosto" ${ciclo === 'febbraio_agosto' ? 'selected' : ''}>Periodo febbraio/agosto</option>
-      </select></div>
+      ${sei?`<div class="f"><label>Periodo${aiutoQ()}</label>${aiutoTesto('Il periodo del presidio: i due mesi, a sei mesi di distanza, della sua manutenzione. Se la data del controllo cade in un altro mese, al salvataggio scegli se tenerlo o spostarlo al periodo di quel mese.')}<div id="nc-ciclo-testo" style="font-weight:600">${esc(ciclo?nomePeriodoPresidi(ciclo):'Periodo non assegnato: lo prende dal mese del controllo')}</div></div>`
+      :`<div class="f"><label>Periodo</label><select id="nc-ciclo" ${manichetta?'':'disabled'}>${opzioniPeriodiPresidi(ciclo)}</select></div>`}
       <div class="f"><label>Data effettiva dell’intervento *</label><input id="nc-data" type="date" max="${dataLocaleISO()}" oninput="mostraPeriodoNuovoControllo()"></div>
       <div id="nc-periodo" class="al2 i" style="margin-bottom:10px">Inserisci la data: la scheda andrà nel semestre dell’intervento (1° = gennaio–giugno, 2° = luglio–dicembre).</div>
       ${['porta_rei','uscita_emergenza'].includes(p.tipo)?'<div class="f"><label>Prossimo controllo — 6 mesi</label><input id="nc-prossima" type="date" readonly></div>':'<div class="fr"><div class="f"><label>Prossimo controllo, se noto</label><input id="nc-prossima" type="date"></div><div class="f"><label>Scadenza, data precisa se nota</label><input id="nc-scadenza" type="date" value="'+esc(d.data_scadenza_collaudo||'')+'"></div><div class="f"><label>Scadenza solo anno, se nota</label><input id="nc-anno-scadenza" type="number" min="1900" max="2200" value="'+esc(d.anno_scadenza||'')+'"></div></div>'}
@@ -45,12 +50,18 @@ async function salvaNuovoControlloPresidio() {
     ricordaPosizionePagina();
   if(nuovoControlloPresidio.salvataggio)return;
   const {origine,presidio:p}=nuovoControlloPresidio;if(!origine||!p)return;
-  const data=v('nc-data'),ciclo=v('nc-ciclo');
+  const sei=seiPeriodiPresidi();
+  const data=v('nc-data'),ciclo=sei?nuovoControlloPresidio.ciclo:v('nc-ciclo');
   const manichetta=p.tipo==='manichetta';
   if(!data||!ge('nc-conferma').checked){toast('Inserisci la data effettiva e conferma il controllo.','err');return;}
   if(data>dataLocaleISO()){toast('La data dell’intervento non può essere nel futuro.','err');return;}
-  const periodo=periodoDaDataVerifica(ciclo,data);
-  if(!periodo||periodo.anno<2020||periodo.anno>2100||!['gennaio_luglio','febbraio_agosto'].includes(ciclo)){toast('Data non valida.','err');return;}
+  // Fuori periodo (sql/354): tenere o spostare (js/01). Bottone fermo intanto.
+  nuovoControlloPresidio.salvataggio=true;ge('nc-salva').disabled=true;
+  let sposta=false;
+  try{sposta=await chiediPeriodoControllo(ciclo,data);}
+  finally{nuovoControlloPresidio.salvataggio=false;if(ge('nc-salva'))ge('nc-salva').disabled=false;}
+  const periodo=periodoDaDataVerifica(ciclo,data,sposta);
+  if(!periodo||periodo.anno<2020||periodo.anno>2100||!periodoValidoPresidi(periodo.ciclo)||(!sei&&!periodoValidoPresidi(ciclo))){toast('Data non valida.','err');return;}
   const anno=periodo.anno,semestre=periodo.semestre,mese=periodo.mese;
   const esiti=new Map();ge('nc-controlli').querySelectorAll('.sp-controllo').forEach(el=>esiti.set(el.dataset.voce,el.querySelector('input:checked')?.value||''));
   listaControlliScheda(v('nc-aggiunte')).forEach(voce=>{if(!esiti.has(voce))esiti.set(voce,'SI');});
@@ -63,8 +74,8 @@ async function salvaNuovoControlloPresidio() {
       if(dati.anno_scadenza&&dati.data_scadenza_collaudo&&dati.anno_scadenza!==Number(dati.data_scadenza_collaudo.slice(0,4)))throw new Error('Anno e data di scadenza non coincidono.');
     }catch(e){toast(e.message,'err');return;}
   }
-  if(manichetta)Object.assign(dati,{riferimento_anno:anno,riferimento_semestre:semestre,riferimento_ciclo:ciclo});
-  else Object.assign(dati,{anno_manutenzione:anno,ciclo_manutenzione:ciclo});
+  if(manichetta)Object.assign(dati,{riferimento_anno:anno,riferimento_semestre:semestre,riferimento_ciclo:periodo.ciclo});
+  else Object.assign(dati,{anno_manutenzione:anno,ciclo_manutenzione:periodo.ciclo});
   nuovoControlloPresidio.salvataggio=true;ge('nc-salva').disabled=true;
   try {
     const tabella=manichetta?'schede_manichette':'schede_presidi';
@@ -72,24 +83,30 @@ async function salvaNuovoControlloPresidio() {
       const esistenti=await leggiSchedeScadenze(tabella,[p.id]);
       if(schedaStessoSemestre(esistenti,periodo))throw new Error('Nel '+periodoScheda(periodo)+' c’è già una scheda: si tiene quella, non è stata sovrascritta. Aprila dallo storico.');
     }
+    const scelta=sei?{p_sposta:sposta}:{}; // p_sposta solo con sql/354
     const {data:id,error}=manichetta
-      ?await db.rpc('nuovo_intervento_manichetta',{p_origine:origine.id,p_dati:dati,p_data:data,p_token:nuovoControlloPresidio.token})
-      :await db.rpc('salva_riporto_presidio',{p_origine:origine.id,p_dati:dati,p_anno:anno,p_mese:mese});
+      ?await db.rpc('nuovo_intervento_manichetta',{p_origine:origine.id,p_dati:dati,p_data:data,p_token:nuovoControlloPresidio.token,...scelta})
+      :await db.rpc('salva_riporto_presidio',{p_origine:origine.id,p_dati:dati,p_anno:anno,p_mese:mese,...scelta});
     if(error)throw error;
     // Verifica anche il caso di un inserimento concorrente: la RPC conserva la scheda già presente.
     const {data:salvata,error:erroreLettura}=await db.from(tabella).select('dati').eq('id',id).single();
     if(erroreLettura)throw new Error('Salvataggio eseguito, ma verifica non riuscita. Riapri lo storico prima di riprovare.');
     if(!salvata?.dati||Object.entries(dati).some(([campo,valore])=>confrontaDatiControllo(salvata.dati[campo])!==confrontaDatiControllo(valore)))throw new Error('Il periodo contiene già una scheda salvata da un altro operatore. Aprila dallo storico.');
-    closeM('m-nuovo-controllo');toast('Nuova scheda salvata nel '+(manichetta?semestre+'° semestre '+anno:periodoScheda(periodo))+'.');
+    closeM('m-nuovo-controllo');toast('Nuova scheda salvata nel '+(manichetta?(sei?nomePeriodoPresidi(periodo.ciclo)+' · ':'')+semestre+'° semestre '+anno:periodoScheda(periodo))+'.');
     await loadPresidi();filterP();
   }catch(e){ge('nc-messaggio').textContent=e.message;toast(e.message,'err');}
   finally {nuovoControlloPresidio.salvataggio=false;if(ge('nc-salva'))ge('nc-salva').disabled=false;}
 }
 // Mostra in quale semestre andrà la scheda (dalla data dell'intervento).
 function mostraPeriodoNuovoControllo() {
-  const box=ge('nc-periodo'),periodo=periodoDaDataVerifica(v('nc-ciclo'),v('nc-data'));
+  const ciclo=seiPeriodiPresidi()?nuovoControlloPresidio.ciclo:v('nc-ciclo');
+  const box=ge('nc-periodo'),periodo=periodoDaDataVerifica(ciclo,v('nc-data'));
   if(!box)return;
   box.className='al2 i';
+  if(periodo&&controlloFuoriPeriodo(ciclo,v('nc-data'))){
+    box.textContent='La data non è in un mese del '+nomePeriodoPresidi(ciclo)+': salvando ti chiedo se tenere il periodo o spostarlo al '+nomePeriodoPresidi(periodoDaData(v('nc-data')))+'.';
+    return;
+  }
   box.textContent=periodo?'La scheda andrà in: '+(nuovoControlloPresidio.presidio?.tipo==='manichetta'?periodo.semestre+'° semestre '+periodo.anno:periodoScheda(periodo))+'.'
     :'Inserisci la data: la scheda andrà nel semestre dell’intervento (1° = gennaio–giugno, 2° = luglio–dicembre).';
 }
@@ -127,7 +144,8 @@ async function disegnaCartelleConStorico(data) {
       });
       if(!periodi.size){elenco.push(p);continue;}
       for(const s of periodi.values())elenco.push({...p,...s.dati,id:p.id,clienti:p.clienti,sede_label:p.sede_label,
-        anno_manutenzione:s.anno||s.dati.riferimento_anno,ciclo_manutenzione:s.ciclo||s.dati.riferimento_ciclo});
+        anno_manutenzione:s.anno||s.dati.riferimento_anno,ciclo_manutenzione:s.ciclo||s.dati.riferimento_ciclo,
+        ciclo_presidio:p.ciclo_manutenzione}); // periodo di oggi del presidio (js/86)
     }
     disegnaCartelleEElimina(elenco);
   }catch(e){if(versione===versioneCartelleStoriche){disegnaCartelleEElimina(data);toast('Vista storico non aggiornata: '+e.message,'err');}}

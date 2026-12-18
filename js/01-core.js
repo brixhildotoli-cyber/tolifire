@@ -306,6 +306,135 @@ const TIPI_LABEL={
 };
 const PERIO_OPT=['mensile','bimestrale','trimestrale','quadrimestrale','semestrale','annuale','biennale'];
 const PERIO_MESI={mensile:1,bimestrale:2,trimestrale:3,quadrimestrale:4,semestrale:6,annuale:12,biennale:24};
+
+// ── Periodi della manutenzione semestrale dei presidi (decisioni di Erika del
+// 18/12, sql/354): UNICA mappa del sito. Sei periodi, due mesi a sei mesi di
+// distanza; 1° semestre = gennaio-giugno, 2° = luglio-dicembre. Senza
+// sql/354 (periodi_presidi_attivi() in 404) valgono solo i primi due e tutto
+// funziona come prima del 18/12. La regola «dove va la scheda di un
+// controllo» è periodoControlloPresidio, copia di periodo_controllo_presidio
+// del database (stessi risultati, così il sito sa prima dove andrà).
+const PERIODI_PRESIDI=[
+  {valore:'gennaio_luglio',mesi:[1,7]},
+  {valore:'febbraio_agosto',mesi:[2,8]},
+  {valore:'marzo_settembre',mesi:[3,9]},
+  {valore:'aprile_ottobre',mesi:[4,10]},
+  {valore:'maggio_novembre',mesi:[5,11]},
+  {valore:'giugno_dicembre',mesi:[6,12]}
+];
+const MESI_PERIODI_PRESIDI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const PERIODI_PRESIDI_STATO={sei:null};
+// Una sola domanda per sessione (come verificaCaricamentiPresidi di js/21).
+async function verificaPeriodiPresidi(){
+  if(PERIODI_PRESIDI_STATO.sei===null){
+    try{const r=await db.rpc('periodi_presidi_attivi');PERIODI_PRESIDI_STATO.sei=!r.error&&r.data===true;}
+    catch(e){PERIODI_PRESIDI_STATO.sei=false;}
+  }
+  return PERIODI_PRESIDI_STATO.sei;
+}
+function seiPeriodiPresidi(){return PERIODI_PRESIDI_STATO.sei===true;}
+function periodiPresidiDisponibili(){return seiPeriodiPresidi()?PERIODI_PRESIDI:PERIODI_PRESIDI.slice(0,2);}
+function mesiPeriodo(ciclo){const p=PERIODI_PRESIDI.find(x=>x.valore===ciclo);return p?p.mesi.slice():null;}
+function periodoValidoPresidi(ciclo){return periodiPresidiDisponibili().some(x=>x.valore===ciclo);}
+function nomePeriodoPresidi(ciclo){
+  const m=mesiPeriodo(ciclo);
+  return m?'Periodo '+MESI_PERIODI_PRESIDI[m[0]-1]+'/'+MESI_PERIODI_PRESIDI[m[1]-1]:'Periodo non assegnato';
+}
+// Ordine delle sezioni: per mese, «Periodo non assegnato» in fondo.
+function ordinePeriodoPresidi(ciclo){const i=PERIODI_PRESIDI.findIndex(x=>x.valore===ciclo);return i<0?99:i+1;}
+// Il periodo che contiene il mese della data (luglio = gennaio/luglio).
+function periodoDaData(data){
+  if(!/^\d{4}-\d{2}-\d{2}/.test(String(data||'')))return null;
+  return PERIODI_PRESIDI[(Number(String(data).slice(5,7))-1)%6].valore;
+}
+// <option> dei periodi disponibili (sei con sql/354, due senza).
+function opzioniPeriodiPresidi(scelto){
+  // a capo prima di ogni opzione come nei menu scritti a mano (testo della pagina uguale)
+  return periodiPresidiDisponibili().map(p=>'\n<option value="'+p.valore+'"'+(p.valore===scelto?' selected':'')+'>'+esc(nomePeriodoPresidi(p.valore))+'</option>').join('')+'\n';
+}
+// Riempie un <select> già nella pagina tenendo la prima opzione vuota e
+// «Non assegnato» se c'erano; il valore scelto resta se è ancora valido.
+function riempiSelectPeriodiPresidi(sel){
+  if(!sel)return;
+  const prima=sel.value;
+  const vuota=[...sel.options].find(o=>o.value==='');
+  const nonAssegnato=[...sel.options].find(o=>o.value==='non_assegnato');
+  sel.innerHTML=(vuota?vuota.outerHTML:'')+opzioniPeriodiPresidi(prima)+(nonAssegnato?nonAssegnato.outerHTML:'');
+  sel.value=[...sel.options].some(o=>o.value===prima)?prima:'';
+}
+// Periodo del presidio: quello del registro, se no quello dell'ultima scheda.
+function cicloAttualePresidio(cicloPresidio,cicloScheda){
+  if(periodoValidoPresidi(cicloPresidio))return cicloPresidio;
+  return periodoValidoPresidi(cicloScheda)?cicloScheda:null;
+}
+// Dove va la scheda di un controllo: {ciclo, anno, mese, semestre}.
+// Senza sql/354 come prima: semestre della data, mese 1/7 o 2/8.
+// Con sql/354: sposta (o presidio senza periodo) = periodo del mese della
+// data, scheda in quel mese; altrimenti il periodo resta e la scheda va nel
+// mese del periodo più vicino alla data (a pari distanza quello prima).
+function periodoControlloPresidio(ciclo,data,sposta){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(data||'')))return null;
+  const anno=Number(data.slice(0,4)),meseData=Number(data.slice(5,7));
+  if(!seiPeriodiPresidi()){
+    const semestre=meseData<=6?1:2;
+    const gruppo=ciclo==='febbraio_agosto'?'febbraio_agosto':'gennaio_luglio';
+    return {ciclo:gruppo,anno,semestre,mese:mesiPeriodo(gruppo)[semestre-1]};
+  }
+  const c=(sposta||!mesiPeriodo(ciclo))?periodoDaData(data):ciclo;
+  const t=anno*12+meseData;
+  let migliore=null;
+  for(const a of [anno-1,anno,anno+1])for(const m of mesiPeriodo(c)){
+    const d=Math.abs(a*12+m-t);
+    if(!migliore||d<migliore.d||(d===migliore.d&&a*12+m<migliore.a*12+migliore.m))migliore={d,a,m};
+  }
+  return {ciclo:c,anno:migliore.a,mese:migliore.m,semestre:migliore.m<=6?1:2};
+}
+// Vero se il controllo cade in un mese che non è del periodo del presidio
+// (solo con sql/354: prima non si chiedeva niente).
+function controlloFuoriPeriodo(ciclo,data){
+  const m=mesiPeriodo(ciclo);
+  return seiPeriodiPresidi()&&periodoValidoPresidi(ciclo)&&!!periodoDaData(data)&&!m.includes(Number(String(data).slice(5,7)));
+}
+// «dicembre 2026»: il mese del periodo dopo la scheda del controllo.
+function prossimaScadenzaPeriodo(per){
+  if(!per)return '';
+  const t=per.anno*12+per.mese-1+6;
+  return MESI_PERIODI_PRESIDI[t%12]+' '+Math.floor(t/12);
+}
+// Domanda di Erika (18/12): controllo fuori periodo = chi registra sceglie
+// se tenere il periodo del presidio o spostarlo a quello del mese del
+// controllo. Mai un blocco: chiudere la finestra = tenere (come prima).
+// Risolve con true = spostare. Nel mese del periodo non chiede niente.
+function chiediPeriodoControllo(ciclo,data,quanti){
+  if(!controlloFuoriPeriodo(ciclo,data))return Promise.resolve(false);
+  let finestra=ge('m-periodo-controllo');
+  if(!finestra){
+    finestra=document.createElement('div');
+    finestra.id='m-periodo-controllo';finestra.className='mbg';
+    finestra.innerHTML='<div class="modal" style="max-width:480px"><div class="mh"><span>📅 Controllo fuori periodo</span><button class="mx" type="button" onclick="closeM(\'m-periodo-controllo\')">✕</button></div>'+
+      '<div id="mpc-testo" style="font-size:13px;margin-bottom:12px"></div>'+
+      '<div style="display:flex;flex-direction:column;gap:8px"><button class="btn" type="button" id="mpc-tieni"></button><button class="btn p" type="button" id="mpc-sposta"></button></div></div>';
+    document.body.append(finestra);
+  } else document.body.append(finestra); // sopra le altre finestre aperte
+  const tieni=periodoControlloPresidio(ciclo,data,false),sposta=periodoControlloPresidio(ciclo,data,true);
+  ge('mpc-testo').innerHTML='Il controllo del <b>'+esc(fd(data))+'</b> non è in un mese del <b>'+esc(nomePeriodoPresidi(ciclo))+'</b>'+
+    (quanti>1?' ('+quanti+' presidi)':'')+'. Scegli dove va:';
+  ge('mpc-tieni').textContent='Tenere il '+nomePeriodoPresidi(ciclo)+' (prossima scadenza '+prossimaScadenzaPeriodo(tieni)+')';
+  ge('mpc-sposta').textContent='Spostare al '+nomePeriodoPresidi(sposta.ciclo)+' (prossima scadenza '+prossimaScadenzaPeriodo(sposta)+')';
+  return new Promise(function(resolve){
+    let finito=false;
+    const osserva=new MutationObserver(function(){if(!finestra.classList.contains('on'))chiudi(false);});
+    function chiudi(scelta){
+      if(finito)return;finito=true;osserva.disconnect();
+      ge('mpc-tieni').onclick=null;ge('mpc-sposta').onclick=null;
+      closeM('m-periodo-controllo');resolve(scelta);
+    }
+    ge('mpc-tieni').onclick=function(){chiudi(false);};
+    ge('mpc-sposta').onclick=function(){chiudi(true);};
+    openM('m-periodo-controllo');
+    osserva.observe(finestra,{attributes:true,attributeFilter:['class']});
+  });
+}
 // Etichette dei ruoli in interfaccia (F3.2): servono solo a non mostrare i
 // codici grezzi di utenti.ruolo, che NON cambiano (decisione D1). Decisione
 // di Erika del 09/11: il ruolo commerciale si chiama "Acquisti" (solo

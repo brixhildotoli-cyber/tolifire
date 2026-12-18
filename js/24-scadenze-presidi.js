@@ -11,14 +11,17 @@ function aggiungiMesiControllo(iso, mesi) {
 function chiediRiferimentoManichette() {
   const anno=prompt('Anno di riferimento dello storico:',String(new Date().getFullYear()));
   if(anno===null)return null;
-  const ciclo=prompt('Periodo fisso: 1 = gennaio/luglio; 2 = febbraio/agosto','1');
+  // Periodi dalla mappa unica di js/01 (sei con sql/354, due senza).
+  const periodi=periodiPresidiDisponibili();
+  const ciclo=prompt('Periodo fisso: '+periodi.map((x,i)=>(i+1)+' = '+nomePeriodoPresidi(x.valore).replace('Periodo ','')).join('; '),'1');
   if(ciclo===null)return null;
   const semestre=prompt('Semestre di riferimento: 1 oppure 2','1');
   if(semestre===null)return null;
-  if(!/^\d{4}$/.test(anno)||Number(anno)<1900||Number(anno)>2200||!['1','2'].includes(ciclo)||!['1','2'].includes(semestre)) {
+  const scelto=periodi[Number(ciclo)-1];
+  if(!/^\d{4}$/.test(anno)||Number(anno)<1900||Number(anno)>2200||!/^\d$/.test(ciclo)||!scelto||!['1','2'].includes(semestre)) {
     toast('Anno, periodo o semestre non validi.','err');return null;
   }
-  return {riferimento_anno:Number(anno),riferimento_ciclo:ciclo==='1'?'gennaio_luglio':'febbraio_agosto',riferimento_semestre:Number(semestre)};
+  return {riferimento_anno:Number(anno),riferimento_ciclo:scelto.valore,riferimento_semestre:Number(semestre)};
 }
 // Passi delle funzioni dello storico di js/20 (riordino del 18/11: prima erano
 // ritocchi a catena di periodoScheda, mostraStoricoPresidio,
@@ -63,16 +66,15 @@ function completaEditorSchedaPresidio(indice,riporta) {
     }
   }
   if(d.tipo!=='manichetta')return;
+  // Con sql/354 il riporto prende il periodo dalla data (js/20, riquadro sp-periodo).
+  if(riporta&&seiPeriodiPresidi())return;
   const a=d.riferimento_anno||new Date().getFullYear();
   const c=d.riferimento_ciclo||'gennaio_luglio';
   const sem=d.riferimento_semestre||1;
   const next=riporta&&d.riferimento_anno?{anno:a+(sem===2?1:0),semestre:sem===1?2:1}:{anno:a,semestre:sem};
   ge('sp-data').closest('.f').insertAdjacentHTML('beforebegin',`<div class="fr">
     <div class="f"><label>Anno di riferimento${aiutoQ()}</label>${aiutoTesto('L’anno della manutenzione a cui appartiene questa scheda.')}<input id="sc-anno" type="number" min="1900" max="2200" value="${next.anno}"></div>
-    <div class="f"><label>Periodo fisso${aiutoQ()}</label>${aiutoTesto('I mesi in cui la sede riceve la manutenzione ogni sei mesi: gennaio e luglio oppure febbraio e agosto.')}<select id="sc-ciclo">
-   <option value="gennaio_luglio" ${c==='gennaio_luglio'?'selected':''}>${esc(nomeCicloScheda('gennaio_luglio'))}</option>
-<option value="febbraio_agosto" ${c==='febbraio_agosto'?'selected':''}>${esc(nomeCicloScheda('febbraio_agosto'))}</option>
-    </select></div>
+    <div class="f"><label>Periodo fisso${aiutoQ()}</label>${aiutoTesto('I due mesi, a sei mesi di distanza, in cui la sede riceve la manutenzione (per esempio gennaio e luglio).')}<select id="sc-ciclo">${opzioniPeriodiPresidi(c)}</select></div>
     <div class="f"><label>Semestre${aiutoQ()}</label>${aiutoTesto('1° semestre = gennaio–giugno, 2° semestre = luglio–dicembre.')}<select id="sc-semestre"><option value="1" ${next.semestre===1?'selected':''}>1° semestre</option><option value="2" ${next.semestre===2?'selected':''}>2° semestre</option></select></div></div>`);
 }
 // salvaSchedaPresidio: in js/20 (riordino del 18/11).

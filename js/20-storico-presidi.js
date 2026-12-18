@@ -24,33 +24,33 @@ function riportaStoricoPresidi() {
   return ['titolare', 'capo_tecnico', 'tecnico'].includes(ROLE);
 }
 
-// Il gruppo dice solo in quali mesi cade la verifica (1 e 7 oppure 2 e 8);
-// il semestre lo dà la data: 1° = gennaio-giugno, 2° = luglio-dicembre.
+// Il periodo dice solo in quali mesi cade la verifica (mappa unica
+// PERIODI_PRESIDI di js/01: sei periodi con sql/354, due senza); il semestre:
+// 1° = gennaio-giugno, 2° = luglio-dicembre.
 function nomeCicloScheda(ciclo) {
-  return {
-    gennaio_luglio: 'Periodo gennaio/luglio',
-    febbraio_agosto: 'Periodo febbraio/agosto'
-  }[ciclo] || 'Periodo non assegnato';
+  return nomePeriodoPresidi(ciclo);
 }
 
 function periodoScheda(s) {
   if (s.dati?.tipo === 'manichetta') return periodoSchedaManichetta(s); // js/24 (riordino del 18/11)
   return `${Number(s.mese) < 7 ? '1° semestre (gennaio–giugno)' : '2° semestre (luglio–dicembre)'} ${s.anno} · ${nomeCicloScheda(s.ciclo)}`;
 }
-// Periodo dello storico per una data di verifica (AAAA-MM-GG): semestre
-// della data, mese 1/7 o 2/8 secondo il gruppo (decisione di Erika del 04/11).
-function periodoDaDataVerifica(ciclo, data) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(data || ''))) return null;
-  const anno = Number(data.slice(0,4)), meseData = Number(data.slice(5,7));
-  const semestre = meseData <= 6 ? 1 : 2;
-  const gruppo = ciclo === 'febbraio_agosto' ? 'febbraio_agosto' : 'gennaio_luglio';
-  return { ciclo: gruppo, anno, semestre, mese: (gruppo === 'febbraio_agosto' ? [2,8] : [1,7])[semestre-1] };
+// Periodo dello storico per una data di verifica (AAAA-MM-GG): la regola è
+// periodoControlloPresidio di js/01 (senza sql/354: semestre della data, mese
+// 1/7 o 2/8, decisione di Erika del 04/11; con sql/354 vedi js/01). sposta =
+// risposta alla domanda «tenere o spostare» (chiediPeriodoControllo).
+function periodoDaDataVerifica(ciclo, data, sposta) {
+  return periodoControlloPresidio(ciclo, data, !!sposta);
 }
-// Scheda già presente nello stesso semestre (qualunque gruppo): si tiene la prima.
+// Scheda già presente nello stesso semestre (qualunque periodo): si tiene la prima.
 function schedaStessoSemestre(schede, periodo) {
   if (!periodo) return null;
-  const mesi = periodo.semestre === 1 ? [1,2] : [7,8];
-  return (schede || []).find(s => Number(s.anno) === periodo.anno && mesi.includes(Number(s.mese))) || null;
+  return (schede || []).find(s => Number(s.anno) === periodo.anno && (Number(s.mese) <= 6 ? 1 : 2) === periodo.semestre) || null;
+}
+// Periodo del presidio aperto nello storico (registro, se no la scheda).
+function cicloStoricoPresidio(origine) {
+  const cicloScheda = origine?.dati?.tipo === 'manichetta' ? origine.dati.riferimento_ciclo : origine?.ciclo;
+  return seiPeriodiPresidi() ? cicloAttualePresidio(storicoPresidi.anagrafica?.ciclo_manutenzione, cicloScheda) : origine?.ciclo;
 }
 function periodoSuccessivo(s) {
   return { ciclo: s.ciclo, anno: Number(s.anno) + (Number(s.mese) >= 7 ? 1 : 0),
@@ -109,6 +109,7 @@ async function leggiStoricoPresidio(id) {
   const box = ge('storico-presidio');
   if (!box) return;
   box.textContent = 'Caricamento schede semestrali...';
+  await verificaPeriodiPresidi(); // sei periodi (sql/354)? una volta per sessione
   const anagrafica = await db.from('impianti').select('*').eq('id',id).is('eliminato_il',null).single();
   if (richiesta !== storicoPresidi.richiesta || ge('storico-presidio') !== box) return;
   if (anagrafica.error || !anagrafica.data) {box.textContent='Impossibile leggere il presidio.';return;}
@@ -224,8 +225,9 @@ function apriEditorSchedaPresidio(indice, riporta) {
   ge('storico-presidio').innerHTML = `<div class="card">
     <h3>${manichetta && riporta ? 'Nuovo intervento manichetta' : riporta ? 'Nuova verifica dalla scheda '+esc(periodoScheda(origine)) : 'Modifica scheda: '+esc(periodoScheda(target))}</h3>
     <p>${riporta ? 'I controlli e le note sono già riportati. Se è tutto invariato, inserisci la data e salva. Altrimenti cambia le X o le note: lo storico precedente resta intatto.' : 'Stai modificando questo periodo, non creando il successivo.'}</p>
-    <div class="f"><label>Data della verifica</label><input id="sp-data" type="date" max="${dataLocaleISO()}" value="${esc(riporta ? '' : d.data_ultimo_controllo || '')}" ${riporta && !manichetta ? `oninput="mostraPeriodoRiporto(${indice})"` : ''}></div>
+    <div class="f"><label>Data della verifica</label><input id="sp-data" type="date" max="${dataLocaleISO()}" value="${esc(riporta ? '' : d.data_ultimo_controllo || '')}" ${riporta && (!manichetta || seiPeriodiPresidi()) ? `oninput="mostraPeriodoRiporto(${indice})"` : ''}></div>
     ${riporta && !manichetta ? '<div id="sp-periodo" class="al2 i" style="margin-bottom:10px">Inserisci la data: la scheda andrà nel semestre della verifica (1° = gennaio–giugno, 2° = luglio–dicembre).</div>' : ''}
+    ${riporta && manichetta && seiPeriodiPresidi() ? '<div id="sp-periodo" class="al2 i" style="margin-bottom:10px">Inserisci la data: il periodo di riferimento lo calcola il gestionale dalla data dell’intervento.</div>' : ''}
     ${manichetta ? '' : `<div class="f"><label>Prossima verifica</label><input id="sp-prossima" type="date" value="${esc(riporta ? '' : d.data_prossimo_controllo || '')}"></div>`}
     <div class="f"><label>Stato</label><select id="sp-stato"><option value="" ${!d.stato ? 'selected' : ''}>Non compilato</option>${['ok','anomalia','scaduto','fuori_servizio'].map(st => `<option value="${st}" ${st === d.stato ? 'selected' : ''}>${st}</option>`).join('')}</select></div>
     ${textarea('sp-esito','Esito della verifica',d.esito_verifica)}
@@ -249,13 +251,30 @@ function apriEditorSchedaPresidio(indice, riporta) {
 function mostraPeriodoRiporto(indice) {
   const origine = storicoPresidi.schede[indice], box = ge('sp-periodo');
   if (!origine || !box) return;
-  const periodo = periodoDaDataVerifica(origine.ciclo, v('sp-data'));
+  const ciclo = cicloStoricoPresidio(origine), data = v('sp-data');
+  if (origine.dati?.tipo === 'manichetta') { mostraPeriodoControlloManichetta(box, ciclo, data); return; }
+  const periodo = periodoDaDataVerifica(ciclo, data);
   if (!periodo) { box.className = 'al2 i'; box.textContent = 'Inserisci la data: la scheda andrà nel semestre della verifica (1° = gennaio–giugno, 2° = luglio–dicembre).'; return; }
+  if (controlloFuoriPeriodo(ciclo, data)) {
+    box.className = 'al2 i';
+    box.textContent = 'La data non è in un mese del ' + nomePeriodoPresidi(ciclo) + ': salvando ti chiedo se tenere il periodo o spostarlo al ' + nomePeriodoPresidi(periodoDaData(data)) + '.';
+    return;
+  }
   const gia = schedaStessoSemestre(storicoPresidi.schede, periodo);
   box.className = gia ? 'al2 w' : 'al2 i';
   box.textContent = gia
     ? 'Nel ' + periodoScheda(periodo) + ' c’è già una scheda: si tiene quella (non si sovrascrive). Salvando la apro.'
     : 'La scheda andrà in: ' + periodoScheda(periodo) + '.';
+}
+// Manichette con sql/354: il periodo di riferimento lo calcola il database
+// dalla data (stessa regola), qui si mostra soltanto.
+function mostraPeriodoControlloManichetta(box, ciclo, data) {
+  const periodo = periodoDaDataVerifica(ciclo, data);
+  box.className = 'al2 i';
+  if (!periodo) { box.textContent = 'Inserisci la data: il periodo di riferimento lo calcola il gestionale dalla data dell’intervento.'; return; }
+  box.textContent = controlloFuoriPeriodo(ciclo, data)
+    ? 'La data non è in un mese del ' + nomePeriodoPresidi(ciclo) + ': salvando ti chiedo se tenere il periodo o spostarlo al ' + nomePeriodoPresidi(periodoDaData(data)) + '.'
+    : 'Periodo di riferimento: ' + nomePeriodoPresidi(periodo.ciclo) + ' · ' + periodo.semestre + '° semestre ' + periodo.anno + '.';
 }
 
 // Salvataggio della scheda dello storico (riordino del 18/11: prima ritocco di
@@ -266,8 +285,10 @@ async function salvaSchedaPresidio(indice, riporta) {
   if(['porta_rei','uscita_emergenza'].includes(s.dati?.tipo)&&ge('sp-prossima'))
     ge('sp-prossima').value=aggiungiMesiControllo(v('sp-data'),6)||'';
   if(s.dati?.tipo!=='manichetta')return scriviSchedaPresidio(indice,riporta);
+  // Con sql/354 il riporto della manichetta prende il periodo dalla data (database).
+  if(riporta&&seiPeriodiPresidi())return scriviSchedaPresidio(indice,riporta);
   const anno=Number(v('sc-anno')),semestre=Number(v('sc-semestre')),ciclo=v('sc-ciclo');
-  if(!Number.isInteger(anno)||anno<1900||anno>2200||![1,2].includes(semestre)||!['gennaio_luglio','febbraio_agosto'].includes(ciclo)) {
+  if(!Number.isInteger(anno)||anno<1900||anno>2200||![1,2].includes(semestre)||!periodoValidoPresidi(ciclo)) {
     toast('Indica un periodo valido.','err');return;
   }
   const originale=s.dati;
@@ -286,8 +307,19 @@ async function scriviSchedaPresidio(indice, riporta) {
     toast('Indica la data effettiva della verifica.','err'); return;
   }
   if (riporta && data > dataLocaleISO()) { toast('La data della verifica non può essere nel futuro.','err'); return; }
-  // Riporto: il periodo è il semestre della data della verifica.
-  const target = riporta && !manichetta ? periodoDaDataVerifica(origine.ciclo, data) : origine;
+  if (riporta && !ge('sp-conferma')?.checked) { toast('Conferma i controlli prima di salvare.','err'); return; }
+  // Riporto: il periodo dalla data della verifica; fuori periodo (sql/354)
+  // chi registra sceglie se tenere il periodo o spostarlo (js/01).
+  const ciclo = riporta ? cicloStoricoPresidio(origine) : origine.ciclo;
+  const bottone = ge('sp-salva');
+  if (!bottone || bottone.disabled) return;
+  // Il bottone resta fermo finché non si risponde (niente doppio salvataggio).
+  bottone.disabled = true;
+  let sposta = false;
+  try { sposta = riporta && data ? await chiediPeriodoControllo(ciclo, data) : false; }
+  finally { bottone.disabled = false; }
+  if (!bottone.isConnected) return;
+  const target = riporta && !manichetta ? periodoDaDataVerifica(ciclo, data, sposta) : origine;
   if (riporta && !manichetta) {
     const gia = schedaStessoSemestre(storicoPresidi.schede, target);
     if (gia) {
@@ -295,9 +327,6 @@ async function scriviSchedaPresidio(indice, riporta) {
       return apriEditorSchedaPresidio(storicoPresidi.schede.indexOf(gia), false);
     }
   }
-  if (riporta && !ge('sp-conferma')?.checked) { toast('Conferma i controlli prima di salvare.','err'); return; }
-  const bottone = ge('sp-salva');
-  if (!bottone || bottone.disabled) return;
   const tecnico = gestisceStoricoPresidi() ? v('sp-tecnico') || null : origine.tecnico_id;
   // Durante il riporto il responsabile si eredita: si può cambiarlo nella scheda già salvata.
   if (riporta && tecnico !== origine.tecnico_id) {
@@ -307,7 +336,7 @@ async function scriviSchedaPresidio(indice, riporta) {
     data_prossimo_controllo:v('sp-prossima') || null, stato:v('sp-stato') || null,
     esito_verifica:v('sp-esito').trim() || null, note:v('sp-note').trim() || null,
     ...leggiControlliScheda(),
-    anno_manutenzione:Number(target.anno), ciclo_manutenzione:origine.ciclo};
+    anno_manutenzione:Number(target.anno), ciclo_manutenzione:riporta && !manichetta ? target.ciclo : origine.ciclo};
   if (origine.dati?.tipo === 'manichetta') {
     try {
       dati.anno_scadenza = annoScadenzaManichetta(v('sp-anno-scadenza'));
@@ -322,9 +351,11 @@ async function scriviSchedaPresidio(indice, riporta) {
   bottone.disabled = true;
   try {
     if (riporta) {
+      // p_sposta solo con sql/354 (prima la RPC non lo conosce).
+      const scelta = seiPeriodiPresidi() ? {p_sposta:sposta} : {};
       const {error} = manichetta
-        ? await db.rpc('nuovo_intervento_manichetta',{p_origine:origine.id,p_dati:dati,p_data:data,p_token:storicoPresidi.token})
-        : await db.rpc('salva_riporto_presidio',{p_origine:origine.id,p_dati:dati,p_anno:target.anno,p_mese:target.mese});
+        ? await db.rpc('nuovo_intervento_manichetta',{p_origine:origine.id,p_dati:dati,p_data:data,p_token:storicoPresidi.token,...scelta})
+        : await db.rpc('salva_riporto_presidio',{p_origine:origine.id,p_dati:dati,p_anno:target.anno,p_mese:target.mese,...scelta});
       if (error) throw error;
       toast(manichetta ? 'Nuovo intervento salvato. Lo storico precedente è conservato.' : 'Scheda salvata nel ' + periodoScheda(target) + '. Se il semestre aveva già una scheda, è stata tenuta quella.');
     } else {
@@ -347,8 +378,7 @@ async function registraSchedaGiaCaricata() {
   if (storicoPresidi.anagrafica?.tipo === 'manichetta') return registraSchedaManichettaSemestre();
   if (!gestisceStoricoPresidi() || !storicoPresidi.anagrafica) return;
   const p = storicoPresidi.anagrafica;
-  const gruppo = ['gennaio_luglio','febbraio_agosto'].includes(p.ciclo_manutenzione)
-    ? p.ciclo_manutenzione : null;
+  const gruppo = periodoValidoPresidi(p.ciclo_manutenzione) ? p.ciclo_manutenzione : null;
   if (!gruppo) { toast('La scheda non ha un periodo assegnato: usa l’importazione CSV scegliendo il periodo.','err'); return; }
   const annoTesto = prompt('Anno di riferimento della scheda già caricata (non dedotto dalla data della visita):',String(p.anno_manutenzione || new Date().getFullYear()));
   if (annoTesto === null) return;
@@ -358,7 +388,7 @@ async function registraSchedaGiaCaricata() {
   if (risposta === null) return;
   const semestre = Number(risposta);
   if (![1,2].includes(semestre)) { toast('Semestre non valido.','err'); return; }
-  const mese = (gruppo === 'gennaio_luglio' ? [1,7] : [2,8])[semestre-1];
+  const mese = mesiPeriodo(gruppo)[semestre-1];
   if (!confirm(`Conservare i dati già caricati nello storico ${anno}, ${semestre}° semestre, ${nomeCicloScheda(gruppo).toLowerCase()}? L’anagrafica resta intatta.`)) return;
   const {error} = await db.from('schede_presidi').insert({
     impianto_id:p.id, anno, mese, ciclo:gruppo,

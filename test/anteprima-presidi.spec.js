@@ -2,6 +2,9 @@
 // Anteprima dei presidi nella scheda cliente (js/09 + js/86, nessun SQL): porte REI e uscite di
 // emergenza con i riquadri colorati come gli estintori (Controlli, Ultima verifica dallo storico,
 // Prossima verifica calcolata) e il titolo "Periodo febbraio/agosto". Capo tecnico a 390 px.
+// Con sql/354 (sei periodi, 18/12) la stessa porta, verificata l'08/09/2026, è passata al periodo
+// marzo/settembre: resta nella sezione della sua scheda ("Periodo febbraio/agosto", lo storico non si
+// ricalcola) ma Controlli dice marzo e settembre e la prossima è marzo 2027; sezioni in ordine di mese.
 // Uso: cd test && node anteprima-presidi.spec.js
 'use strict';
 
@@ -279,7 +282,12 @@ async function apriCommessa(s, id) {
   BACK.perEmail = {}; BACK.perId = {};
   utenti.forEach(u => { BACK.perEmail[String(u.email).toLowerCase()] = u; BACK.perId[u.id] = u; });
   const ct = utenti.filter(u => u.ruolo === 'capo_tecnico').sort((x, y) => (diProva(y) - diProva(x)))[0];
-  const imp = psql("select id from public.impianti where tipo = 'porta_rei' and ciclo_manutenzione = 'febbraio_agosto' and data_prossimo_controllo is null and eliminato_il is null and exists (select 1 from public.schede_presidi s where s.impianto_id = impianti.id and s.dati->>'data_ultimo_controllo' = '2026-09-08') limit 1");
+  const sei = psql("select to_regprocedure('public.periodi_presidi_attivi()') is not null") === 't';
+  const P = sei
+    ? { ciclo: 'marzo_settembre', nome: 'Periodo febbraio/agosto', mesi: 'marzo e settembre', prossima: 'marzo 2027' }
+    : { ciclo: 'febbraio_agosto', nome: 'Periodo febbraio/agosto', mesi: 'febbraio e agosto', prossima: 'febbraio 2027' };
+  righe.push(sei ? 'con sql/354 (sei periodi)' : 'senza sql/354 (due periodi)');
+  const imp = psql("select id from public.impianti where tipo = 'porta_rei' and ciclo_manutenzione = '" + P.ciclo + "' and data_prossimo_controllo is null and eliminato_il is null and exists (select 1 from public.schede_presidi s where s.impianto_id = impianti.id and s.dati->>'data_ultimo_controllo' = '2026-09-08') limit 1");
   const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', protocolTimeout: 90000, args: ['--no-first-run', '--disable-features=Translate'] });
   const sessioni = [];
   try {
@@ -288,17 +296,25 @@ async function apriCommessa(s, id) {
     await s.page.evaluate(() => gotoPage('presidi'));
     await attendiQuiete(s.stato, 4000);
     await new Promise(r => setTimeout(r, 2000));
-    const t = await s.page.evaluate(id => {
+    const t = await s.page.evaluate((id, nome) => {
       const b = document.querySelector('#pcards button[onclick="apriSchedaPresidio(\'' + id + '\')"]');
       const card = b && b.closest('.pc');
       const det = card && card.closest('details'); if (det) det.open = true;
       const gruppi = [...document.querySelectorAll('#pcards')].map(x => x.textContent).join(' ');
-      return (card ? card.textContent.replace(/\s+/g, ' ') : 'SCHEDA NON TROVATA') + ' || ' + (/Periodo febbraio\/agosto/.test(gruppi) ? 'Periodo febbraio/agosto' : '');
-    }, imp);
-    const attesi = [/Periodo febbraio\/agosto/, /Controlli\s*ogni 6 mesi \(semestrale\) · febbraio e agosto/, /Ultima verifica\s*(08\/09\/2026|settembre 2026 \(2° semestre\) · dallo storico)/, /Prossima verifica\s*febbraio 2027 \(1° semestre\) \(calcolata\)/];
+      return (card ? card.textContent.replace(/\s+/g, ' ') : 'SCHEDA NON TROVATA') + ' || ' + (gruppi.includes(nome) ? nome : '');
+    }, imp, P.nome);
+    const attesi = [new RegExp(P.nome.replace('/', '\\/')), new RegExp('Controlli\\s*ogni 6 mesi \\(semestrale\\) · ' + P.mesi), /Ultima verifica\s*(08\/09\/2026|settembre 2026 \(2° semestre\) · dallo storico)/, new RegExp('Prossima verifica\\s*' + P.prossima + ' \\(1° semestre\\) \\(calcolata\\)')];
     const manca = attesi.filter(r => !r.test(t));
     if (manca.length) KO('anteprima: manca ' + manca.join(' ; ') + ' — ' + t.slice(0, 600));
-    else righe.push('anteprima delle porte (390 px): «Periodo febbraio/agosto», Controlli, Ultima verifica 08/09/2026, Prossima febbraio 2027 (calcolata), senza Classe REI');
+    else righe.push('anteprima delle porte (390 px): «' + P.nome + '», Controlli, Ultima verifica 08/09/2026, Prossima ' + P.prossima + ' (calcolata), senza Classe REI');
+    // Sezioni dei periodi: per anno, poi in ordine di mese, «non assegnato» in fondo; mai «gruppo».
+    const titoli = await s.page.evaluate(() => [...document.querySelectorAll('#pcards > details > summary')].map(x => x.textContent.replace(/\s+/g, ' ').trim()));
+    const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno'];
+    const chiavi = titoli.map(x => { const m = /Periodo (\w+)\/\w+(?: (\d{4}))?/.exec(x); const n = /Periodo non assegnato(?: (\d{4}))?/.exec(x); return m ? [Number(m[2] || 0), MESI.indexOf(m[1]) + 1] : n ? [Number(n[1] || 0), 99] : null; }).filter(Boolean);
+    const ordinate = chiavi.every((k, i) => i === 0 || chiavi[i - 1][0] > k[0] || (chiavi[i - 1][0] === k[0] && chiavi[i - 1][1] <= k[1]));
+    if (!chiavi.length || !ordinate) KO('sezioni dei periodi non in ordine: ' + titoli.slice(0, 12).join(' | '));
+    else righe.push('sezioni dei periodi in ordine (anno, poi mese, non assegnato in fondo): ' + chiavi.length);
+    if (/gruppo/i.test(titoli.join(' '))) KO('la parola «gruppo» nelle sezioni dei periodi');
     if (/Classe REI \/ modello/.test(t)) KO('nell\'anteprima c\'è ancora la classe REI');
     const riquadri = await s.page.evaluate(() => document.querySelectorAll('#pcards .pc div[style*="border-radius"]').length);
     righe.push('riquadri colorati nelle anteprime: ' + riquadri);

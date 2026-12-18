@@ -4,6 +4,11 @@
 // la scheda mostra periodicità, ultimo controllo febbraio 2026 dallo storico e prossima verifica
 // agosto 2026 SCADUTO (calcolata). Un intervento pianificato il 27/05/2026 e non chiuso: periodo nella
 // finestra, nella pagina Interventi e nel riquadro "In ritardo" cliccabile del capo tecnico (390 px).
+// Sei periodi (sql/354, decisioni di Erika del 18/12): senza sql/354 il sito resta a due periodi;
+// con sql/354 la regola del sito (periodoControlloPresidio, js/01) dà gli stessi risultati della
+// funzione del database su sei periodi x date x tenere/spostare, e «Esegui nuovo controllo» di una
+// porta giugno/dicembre controllata a luglio chiede «tenere / spostare»: tenere = scheda di giugno e
+// periodo invariato, spostare (controllo di novembre) = scheda di novembre e periodo maggio/novembre.
 // Uso: cd test && node periodo-presidi.spec.js   (uscita 0 = TUTTO OK)
 'use strict';
 
@@ -291,6 +296,19 @@ async function apriCommessa(s, id) {
   const odlPrima = psql("select data_pianificata || '|' || coalesce(in_ritardo_il::text, '') from public.ordini_lavoro where id = " + q(odl)).split('|');
   psql("set session_replication_role = replica; update public.ordini_lavoro set data_pianificata = '2026-05-27', in_ritardo_il = now() where id = " + q(odl));
   const giorni = psql("select current_date - date '2026-05-27'");
+  const sei = psql("select to_regprocedure('public.periodi_presidi_attivi()') is not null") === 't';
+  // Seconda porta per «Esegui nuovo controllo» con sql/354 (periodo giugno/dicembre).
+  // Un presidio (non manichetta) senza schede dal 2025, così il semestre è libero; porte REI prima.
+  const imp2 = sei ? psql("select id from public.impianti i where tipo <> 'manichetta' and eliminato_il is null and id <> " + q(imp) + " and not exists (select 1 from public.schede_presidi s where s.impianto_id = i.id and s.anno >= 2025) order by (tipo = 'porta_rei') desc, id limit 1") || null : null;
+  if (sei && !imp2) fermati('nessun presidio senza schede dal 2025 per la prova del nuovo controllo');
+  const prima2 = imp2 ? psql("select coalesce(ciclo_manutenzione,'') || '|' || coalesce(periodicita_mesi::text,'') || '|' || coalesce(ciclo_prima_354,'~') || '|' || coalesce(data_ultimo_controllo::text,'') || '|' || coalesce(data_prossimo_controllo::text,'') from public.impianti where id = " + q(imp2)).split('|') : null;
+  const inizioProva = psql("select now()");
+  // Schede già presenti con le date della prova: la pulizia toglie solo quelle nuove.
+  const schedeDatePrima = psql("select coalesce(string_agg(quote_literal(id::text), ','), '''-''') from public.schede_presidi where dati->>'data_ultimo_controllo' in ('2026-07-10', '2026-11-05')");
+  if (imp2) {
+    psql("set session_replication_role = replica; update public.impianti set ciclo_manutenzione = 'giugno_dicembre', periodicita_mesi = 6 where id = " + q(imp2));
+    psql("set session_replication_role = replica; insert into public.schede_presidi (impianto_id, anno, mese, ciclo, dati) values (" + q(imp2) + ", 2025, 12, 'giugno_dicembre', '{\"prova\":\"periodo\",\"data_ultimo_controllo\":\"2025-12-10\"}'::jsonb || jsonb_build_object('tipo', (select tipo from public.impianti where id = " + q(imp2) + ")))");
+  }
   const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', protocolTimeout: 90000, args: ['--no-first-run', '--disable-features=Translate'] });
   const sessioni = [];
   try {
@@ -308,6 +326,62 @@ async function apriCommessa(s, id) {
     if (riserva !== 'agosto 2026 (2° semestre) SCADUTO') KO('calcolo senza data nella scheda: ' + riserva); else righe.push('senza data nella scheda (solo casella febbraio 2026): prossima «agosto 2026 SCADUTO»');
     await s.page.screenshot({ path: path.join(CARTELLA_OUT, 'scheda-presidio-390.png') });
     await s.page.evaluate(() => closeM('m-scheda-presidio'));
+    const sitoSei = await s.page.evaluate(() => seiPeriodiPresidi());
+    if (sitoSei !== sei) KO('il sito non vede ' + (sei ? 'sql/354' : 'i due periodi di prima') + ': seiPeriodiPresidi() = ' + sitoSei);
+    if (!sei) {
+      // Senza sql/354: tutto come prima (semestre della data, mese 1/7 o 2/8, nessuna domanda).
+      const vecchio = await s.page.evaluate(() => [periodoControlloPresidio('febbraio_agosto', '2026-09-08', false), periodoControlloPresidio(null, '2026-03-01', true),
+        controlloFuoriPeriodo('febbraio_agosto', '2026-09-08'), periodiPresidiDisponibili().length]);
+      const ok = JSON.stringify(vecchio) === JSON.stringify([{ ciclo: 'febbraio_agosto', anno: 2026, semestre: 2, mese: 8 }, { ciclo: 'gennaio_luglio', anno: 2026, semestre: 1, mese: 1 }, false, 2]);
+      if (!ok) KO('senza sql/354 la regola è cambiata: ' + JSON.stringify(vecchio)); else righe.push('senza sql/354: due periodi, semestre della data, nessuna domanda (come prima)');
+    } else {
+      // Stessa regola nel sito e nel database.
+      const db = JSON.parse(psql("select json_agg(json_build_array(c, d::date::text, s, r.ciclo, r.anno, r.mese, r.semestre)) from unnest(array['gennaio_luglio','febbraio_agosto','marzo_settembre','aprile_ottobre','maggio_novembre','giugno_dicembre','non_assegnato',null]) c cross join generate_series(date '2025-12-01', date '2027-01-31', interval '9 days') d cross join (values (true), (false)) v(s) cross join lateral public.periodo_controllo_presidio(c, d::date, s) r"));
+      const diversi = await s.page.evaluate(righeDb => righeDb.filter(x => { const r = periodoControlloPresidio(x[0], x[1], x[2]); return !r || r.ciclo !== x[3] || r.anno !== x[4] || r.mese !== x[5] || r.semestre !== x[6]; }).slice(0, 5), db);
+      if (diversi.length) KO('regola del sito diversa dal database: ' + JSON.stringify(diversi)); else righe.push('regola del periodo: sito = database in ' + db.length + ' casi (8 periodi x date x tenere/spostare)');
+      // «Esegui nuovo controllo»: luglio su una porta giugno/dicembre, si tiene il periodo.
+      await s.page.evaluate(() => gotoPage('presidi'));
+      await attendiQuiete(s.stato, 3000);
+      const nuovoControllo = async (data, scelta) => {
+        await s.page.evaluate(async id => {
+          // PA è la lista della pagina Presidi (fino al limite di righe del database di prova): la porta si aggiunge se manca.
+          const r = await db.from('impianti').select('*, clienti(ragione_sociale)').eq('id', id).single();
+          if (!r.data) throw new Error('porta non letta: ' + (r.error && r.error.message));
+          PA = PA.filter(x => x.id !== id).concat([r.data]);
+          await eseguiNuovoControllo(id);
+        }, imp2);
+        await attendiQuiete(s.stato, 1500);
+        if (!(await s.page.evaluate(() => !!ge('nc-data')))) throw new Error('nuovo controllo non aperto: ' + await s.page.evaluate(() => ge('nc-contenuto').textContent.slice(0, 200)));
+        const periodoMostrato = await s.page.evaluate(() => (ge('nc-ciclo-testo') || {}).textContent || '');
+        await s.page.evaluate(d => { const x = ge('nc-data'); x.value = d; x.dispatchEvent(new Event('input', { bubbles: true })); ge('nc-conferma').checked = true; }, data);
+        const avviso = await s.page.evaluate(() => ge('nc-periodo').textContent);
+        await s.page.evaluate(() => { salvaNuovoControlloPresidio(); });
+        await attendi(600);
+        const domanda = await s.page.evaluate(() => { const m = ge('m-periodo-controllo'); return m && m.classList.contains('on') ? [ge('mpc-testo').textContent, ge('mpc-tieni').textContent, ge('mpc-sposta').textContent] : null; });
+        await s.page.screenshot({ path: path.join(CARTELLA_OUT, 'domanda-periodo-' + scelta + '-390.png') });
+        if (domanda) await s.page.evaluate(x => ge(x === 'sposta' ? 'mpc-sposta' : 'mpc-tieni').click(), scelta);
+        await attendiQuiete(s.stato, 2500);
+        const messaggio = await s.page.evaluate(() => (ge('nc-messaggio') || {}).textContent || '');
+        if (messaggio) KO('nuovo controllo del ' + data + ': ' + messaggio);
+        return { periodoMostrato, avviso, domanda };
+      };
+      const r1 = await nuovoControllo('2026-07-10', 'tieni');
+      const sch1 = psql("select anno || '|' || mese || '|' || ciclo from public.schede_presidi where impianto_id = " + q(imp2) + " and dati->>'data_ultimo_controllo' = '2026-07-10'");
+      const cic1 = psql("select ciclo_manutenzione from public.impianti where id = " + q(imp2));
+      if (r1.periodoMostrato !== 'Periodo giugno/dicembre') KO('periodo mostrato (sola lettura): «' + r1.periodoMostrato + '»');
+      if (!/salvando ti chiedo/.test(r1.avviso)) KO('avviso fuori periodo mancante: ' + r1.avviso);
+      if (!r1.domanda || r1.domanda[1] !== 'Tenere il Periodo giugno/dicembre (prossima scadenza dicembre 2026)' || r1.domanda[2] !== 'Spostare al Periodo gennaio/luglio (prossima scadenza gennaio 2027)') KO('domanda tenere/spostare: ' + JSON.stringify(r1.domanda));
+      else if (sch1 !== '2026|6|giugno_dicembre' || cic1 !== 'giugno_dicembre') KO('tenere: scheda ' + sch1 + ', periodo del presidio ' + cic1);
+      else righe.push('controllo del 10/07 su un presidio giugno/dicembre: domanda «' + r1.domanda[1] + '» / «' + r1.domanda[2] + '»; tenere = scheda di giugno 2026, periodo invariato');
+      const r2 = await nuovoControllo('2026-11-05', 'sposta');
+      const sch2 = psql("select anno || '|' || mese || '|' || ciclo from public.schede_presidi where impianto_id = " + q(imp2) + " and dati->>'data_ultimo_controllo' = '2026-11-05'");
+      const cic2 = psql("select ciclo_manutenzione || '|' || coalesce(ciclo_prima_354, '~') from public.impianti where id = " + q(imp2));
+      const reg = psql("select count(*) from public.registro_azioni where tabella = 'impianti' and record_id = " + q(imp2) + " and campo = 'ciclo_manutenzione' and quando >= " + q(inizioProva));
+      if (!r2.domanda || sch2 !== '2026|11|maggio_novembre' || cic2.split('|')[0] !== 'maggio_novembre' || reg !== '1') KO('spostare: domanda ' + JSON.stringify(r2.domanda) + ', scheda ' + sch2 + ', presidio ' + cic2 + ', registro ' + reg);
+      else righe.push('controllo del 05/11, spostare: scheda di novembre 2026 nel Periodo maggio/novembre, il presidio passa a maggio/novembre (nel registro delle azioni)');
+      const nessuna = await s.page.evaluate(() => controlloFuoriPeriodo('maggio_novembre', '2027-05-03') || controlloFuoriPeriodo('maggio_novembre', '2026-11-30'));
+      if (nessuna) KO('nel mese del periodo non deve chiedere niente'); else righe.push('nel mese del periodo nessuna domanda');
+    }
     // riquadro In ritardo
     await s.page.evaluate(() => gotoPage('dashboard'));
     await attendiQuiete(s.stato, 2000);
@@ -349,6 +423,12 @@ async function apriCommessa(s, id) {
     srv.close();
     try {
       psql("set session_replication_role = replica; delete from public.schede_presidi where impianto_id = " + q(imp) + " and dati->>'prova' = 'periodo'");
+      if (imp2) {
+        psql("set session_replication_role = replica; delete from public.schede_presidi where impianto_id = " + q(imp2) + " and dati->>'prova' = 'periodo'");
+        psql("set session_replication_role = replica; delete from public.schede_presidi where dati->>'data_ultimo_controllo' in ('2026-07-10', '2026-11-05') and id::text not in (" + schedeDatePrima + ")");
+        psql("set session_replication_role = replica; update public.impianti set ciclo_manutenzione = " + n(prima2[0]) + ", periodicita_mesi = " + (prima2[1] || 'null') + ", ciclo_prima_354 = " + (prima2[2] === '~' ? 'null' : q(prima2[2])) + ", data_ultimo_controllo = " + n(prima2[3]) + ", data_prossimo_controllo = " + n(prima2[4]) + " where id = " + q(imp2));
+        psql("set session_replication_role = replica; delete from public.registro_azioni where record_id = " + q(imp2) + " and quando >= " + q(inizioProva));
+      }
       psql("set session_replication_role = replica; update public.impianti set ciclo_manutenzione = " + n(prima[0]) + ", periodicita_mesi = " + (prima[1] || 'null') + ", data_ultimo_controllo = " + n(prima[2]) + ", data_prossimo_controllo = " + n(prima[3]) + " where id = " + q(imp));
       psql("set session_replication_role = replica; update public.ordini_lavoro set data_pianificata = " + n(odlPrima[0]) + ", in_ritardo_il = " + n(odlPrima[1]) + " where id = " + q(odl));
     } catch (e) { console.error('pulizia: ' + e.message); }

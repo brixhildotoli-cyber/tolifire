@@ -347,6 +347,9 @@ async function apriImportPresidi() {
   if (ROLE === 'tecnico') await verificaImportPresidiTecnico();
   if (!puoImportarePresidi()) { toast('Importazione riservata a titolare e capo tecnico.','err'); return; }
   apriImportPresidiFinestra();
+  // Menu dei periodi: sei con sql/354, due senza (mappa unica di js/01).
+  await verificaPeriodiPresidi();
+  riempiSelectPeriodiPresidi(ge('import-presidi-ciclo'));
   if (!ge('import-presidi-destinazione')) {
     ge('import-presidi-file').parentElement.insertAdjacentHTML('beforebegin',`
       <div id="import-presidi-destinazione" class="card">
@@ -738,8 +741,8 @@ async function confermaImportPresidiNormale() {
   const valide = righeImportPresidi.filter(r => r.valido);
   if (!valide.length) { toast('Nessuna riga valida.','err'); return; }
   const ciclo = valide[0].payload.ciclo_manutenzione;
-  if (!['gennaio_luglio','febbraio_agosto'].includes(ciclo)) { toast('Ciclo non valido.','err'); return; }
-  const mesi = ciclo === 'gennaio_luglio' ? [1,7] : [2,8];
+  if (!periodoValidoPresidi(ciclo)) { toast('Periodo non valido.','err'); return; }
+  const mesi = mesiPeriodo(ciclo); // mappa unica di js/01 (sei periodi con sql/354)
   const suggerito = '1';
   const risposta = prompt(`${nomeCicloScheda(ciclo)}. Semestre di riferimento delle schede: 1 oppure 2. La data della verifica resta quella del CSV.`,suggerito);
   if (risposta === null) return;
@@ -1197,10 +1200,7 @@ function apriCambioPeriodoCaricamento(id) {
   box.innerHTML = `
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:end;margin-top:6px">
       <div class="f"><label>Anno${aiutoQ()}</label>${aiutoTesto('L’anno giusto delle schede di questo caricamento.')}<input type="number" id="car-anno-${esc(id)}" value="${Number(c.anno)}" style="width:90px"></div>
-      <div class="f"><label>Periodo${aiutoQ()}</label>${aiutoTesto('I mesi della manutenzione semestrale della sede: gennaio e luglio oppure febbraio e agosto.')}<select id="car-ciclo-${esc(id)}">
-        <option value="gennaio_luglio"${c.ciclo === 'gennaio_luglio' ? ' selected' : ''}>${esc(nomeCicloScheda('gennaio_luglio'))}</option>
-        <option value="febbraio_agosto"${c.ciclo === 'febbraio_agosto' ? ' selected' : ''}>${esc(nomeCicloScheda('febbraio_agosto'))}</option>
-      </select></div>
+      <div class="f"><label>Periodo${aiutoQ()}</label>${aiutoTesto('I due mesi, a sei mesi di distanza, della manutenzione semestrale della sede (per esempio gennaio e luglio).')}<select id="car-ciclo-${esc(id)}">${opzioniPeriodiPresidi(c.ciclo)}</select></div>
       <div class="f"><label>Semestre${aiutoQ()}</label>${aiutoTesto('1° semestre = gennaio–giugno, 2° semestre = luglio–dicembre.')}<select id="car-semestre-${esc(id)}">
         <option value="1"${Number(c.semestre) === 1 ? ' selected' : ''}>1° semestre</option>
         <option value="2"${Number(c.semestre) === 2 ? ' selected' : ''}>2° semestre</option>

@@ -490,10 +490,7 @@ function disegnaCartellePresidi(data) {
   const filtroAttivo = data.length < PA.length;
 
   const etichettaPeriodo = function(anno, ciclo) {
-  const cicloLabel = {
-  gennaio_luglio: 'Periodo gennaio/luglio',
-  febbraio_agosto: 'Periodo febbraio/agosto'
-}[ciclo] || 'Periodo non assegnato';
+  const cicloLabel = nomePeriodoPresidi(ciclo); // mappa unica di js/01
 
     return anno ? `${cicloLabel} ${anno}` : cicloLabel;
   };
@@ -859,18 +856,13 @@ ${p.tipo === 'manichetta' && !evidenza ? `
     periodi[chiavePeriodo].presidi.push(p);
   });
 
-  const ordineCicli = {
-    gennaio_luglio: 1,
-    febbraio_agosto: 2
-  };
-
   const chiaviPeriodi = Object.keys(periodi).sort(function(a, b) {
     const A = periodi[a];
     const B = periodi[b];
 
     return (
       Number(B.anno || 0) - Number(A.anno || 0) ||
-      (ordineCicli[A.ciclo] || 99) - (ordineCicli[B.ciclo] || 99)
+      ordinePeriodoPresidi(A.ciclo) - ordinePeriodoPresidi(B.ciclo) // per mese, non assegnato in fondo
     );
   });
 

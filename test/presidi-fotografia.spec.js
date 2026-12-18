@@ -272,7 +272,10 @@ async function sessioneCome(browser, url, u, largo) {
   return s;
 }
 
-const FOTO = path.join(TEST, 'fotografie', 'presidi.json');
+// Con sql/354 (sei periodi, 18/12) la fotografia è presidi-354.json: cambia solo quello che è stato
+// deciso (periodo in sola lettura nel nuovo controllo, domanda «tenere / spostare» alla chiusura).
+const SEI_PERIODI = psql("select to_regprocedure('public.periodi_presidi_attivi()') is not null") === 't';
+const FOTO = path.join(TEST, 'fotografie', SEI_PERIODI ? 'presidi-354.json' : 'presidi.json');
 const CLIENTE = 'RIORDINO PRESIDI PROVA SRL';
 function pulisci() {
   const cli = psql("select string_agg(id::text, ',') from public.clienti where ragione_sociale = " + q(CLIENTE));
@@ -553,6 +556,15 @@ function confronta(a, b, via, diff) {
       righe.push('Esegui intervento: passo Presidi, lavoro in corso, modifica e ritorno');
       // 9a. chiusura senza intervento assegnato, dal lavoro in corso dello scenario 8
       await t.page.evaluate(() => { window.confirm = () => true; });
+      // sql/354: alla chiusura un controllo fuori periodo chiede «tenere / spostare»: qui si tiene
+      // il periodo e si salva il testo della domanda (senza sql/354 la domanda non c'è).
+      await t.page.evaluate(() => {
+        window.__domandePeriodo = [];
+        setInterval(() => {
+          const m = ge('m-periodo-controllo');
+          if (m && m.classList.contains('on')) { window.__domandePeriodo.push([ge('mpc-testo').textContent, ge('mpc-tieni').textContent, ge('mpc-sposta').textContent]); ge('mpc-tieni').click(); }
+        }, 200);
+      });
       const esitoPagina = () => t.page.evaluate(() => ({ toast: ge('toast').textContent, pagina: (document.querySelector('.page.on') || {}).id || null, cliente: v('tc1'), intervento: v('tc-odl') }));
       await t.page.evaluate(() => tnext(3));
       await attendiQuiete(t.stato, 1000);
@@ -602,6 +614,8 @@ function confronta(a, b, via, diff) {
         foto.audit.db = righeChiusura();
         righe.push('chiusura intervento con audit: tendina, passo, blocco senza compilare, riepilogo, salvataggio');
       }
+      const domande = await t.page.evaluate(() => window.__domandePeriodo || []);
+      if (domande.length) { foto.domande_periodo = domande; righe.push('domande «tenere / spostare» alla chiusura (sql/354): ' + domande.length); }
     }
     for (const x of sessioni) if (x.stato.erroriJs.length) KO('errori JavaScript: ' + x.stato.erroriJs.join(' | '));
   } catch (e) {

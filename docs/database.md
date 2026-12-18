@@ -31,6 +31,9 @@ schede, anno, gruppo, semestre, file, chi e quando; schede_presidi e schede_mani
 import_usata, impianti con import_id; RPC
 caricamenti_import_presidi, cambia_periodo_import_presidi, sostituisci_import_presidi; parte del tecnico TEMPORANEA,
 policy "..._import_tecnico_temporaneo"; vedi "Dopo sql/349")
+(impianti, schede_presidi, schede_manichette, import_presidi: dopo sql/354, DA ESEGUIRE, sei periodi della
+manutenzione semestrale al posto di due, impianti.ciclo_prima_354 (solo per il ROLLBACK), periodo dei presidi
+ricalcolato dall'ultima verifica, scelta «tenere / spostare» per i controlli fuori periodo; vedi "Dopo sql/354")
 (clienti_periodicita: dopo sql/118, F16.40, DA ESEGUIRE, anche tipo_contratto, valore_annuo e
 documento_firmato_path; RPC fascia_cliente; vedi "Dopo sql/118")
 prezzi_contratto (dopo sql/119, F16.41, DA ESEGUIRE: prezzi bloccati del contratto, una riga per voce
@@ -6696,6 +6699,77 @@ info-tit-147 (nessuna finestra nuova). NON FATTO (da decidere): la riga della me
 F24.2: c'è la RPC); «incassata» nell'elenco delle commesse.
 ROLLBACK: 353-...-ROLLBACK.sql (editor: versioni di prima delle 5 funzioni e drop delle 7 nuove; nessun dato cambia,
 la chiave prima_della_firma resta nel dettaglio delle fatture già registrate; se c'è già F26.9 va annullato prima).
+
+Dopo sql/354 (sei periodi della manutenzione semestrale dei presidi, decisioni di Erika del 18/12, lavoro
+[Interfaccia], numero fuori piano; DA ESEGUIRE: preparato e provato il 18/12 su una copia del database locale con
+311-329 (senza 313) e 340-353 con i loro -REGISTRO-CANCELLAZIONI (file come supabase_admin: «464 presidi hanno
+cambiato periodo»; 354-...-PROVA.sql «PROVA sql/354 OK»; ROLLBACK rifiutato con una scheda nei periodi nuovi e, senza,
+schema identico a prima con pg_dump -s, a parte i proprietari della copia); test/periodo-presidi, anteprima-presidi,
+import-presidi-tecnico, presidi-fotografia e smoke con e senza sql/354). In produzione PRIMA si pubblica il sito
+(il sito di prima con sql/354 salva lo stesso, le RPC senza p_sposta tengono il periodo, ma chiama «Periodo non
+assegnato» i quattro periodi nuovi ed «Esegui nuovo controllo» può dire per errore che il periodo è già occupato),
+poi il backup (sql/BACKUP.md), l'ANTEPRIMA in fondo al file (lanciata in sola lettura il 18/12: 488 presidi
+cambiano periodo, 354 restano), "CONFERMATO DA TOLI: sql/354"; il file ha «drop constraint» e «drop function»: lo
+esegue Erika dall'EDITOR SQL, Claude lancia il CONTROLLO in fondo (9 righe, tutte true). Prerequisiti 67, 71, 255,
+349 (si ferma da solo se mancano, se è già stato eseguito o se le 5 RPC non sono quelle del 17/12, md5 nel file).
+PERIODI (mappa unica, nel database mesi_periodo_presidi e nel sito PERIODI_PRESIDI di js/01): gennaio_luglio (1 e
+7), febbraio_agosto (2 e 8), marzo_settembre (3 e 9), aprile_ottobre (4 e 10), maggio_novembre (5 e 11),
+giugno_dicembre (6 e 12), più non_assegnato. Semestre invariato: 1° = gennaio-giugno, 2° = luglio-dicembre. Valgono
+per tutti i presidi semestrali, manichette comprese (decisione di Erika: non restano a parte).
+VINCOLI allargati (drop e add): schede_presidi_mese_check (mesi 1-12), schede_presidi_ciclo_check (sei periodi),
+schede_presidi_check (il mese deve essere di quel periodo), import_presidi_ciclo_check (sei periodi).
+COLONNA NUOVA impianti.ciclo_prima_354: il periodo che il presidio aveva prima del primo cambio fatto da sql/354 o
+dalle sue RPC ('' = era vuoto); la legge solo il ROLLBACK. Nessuna tabella nuova (matrice dei permessi invariata,
+niente -REGISTRO-CANCELLAZIONI); ogni cambio di periodo di un presidio va nel registro delle azioni
+(registra_azione_import_presidi, impianti non ha il trigger del registro).
+RICALCOLO (una volta, nel file): presidi non eliminati di tipo estintore, porta_rei, uscita_emergenza, idrante,
+naspo, evacuatore_fumi, manichetta con periodicità vuota o 6 mesi: periodo = quello del MESE dell'ultima verifica (la
+più recente tra impianti.data_ultimo_controllo, la data nei dati delle schede_presidi o, se manca, anno e mese della
+scheda, data_intervento o data nei dati delle schede_manichette; date future ignorate); senza nessuna data il
+presidio resta com'è. Le SCHEDE dello storico NON si ricalcolano (scelta del 18/12: restano nel periodo in cui sono
+state registrate o importate, sono la storia; nella pagina Presidi un presidio può quindi stare nella sezione del
+periodo della sua scheda mentre il riquadro Controlli e la prossima verifica dicono il periodo di oggi).
+REGOLA DEL CONTROLLO (UNICO punto: periodo_controllo_presidio(periodo, data, sposta), nel sito
+periodoControlloPresidio di js/01, provato uguale su 768 casi): periodo del presidio = impianti.ciclo_manutenzione,
+se non è un periodo quello dell'ultima scheda (periodo_attuale_presidio). Controllo nel mese del periodo: scheda in
+quel mese, nessuna domanda. Fuori periodo il sito chiede (decisione di Erika «lo decide il tecnico», finestra
+m-periodo-controllo con due bottoni, chiusa = tenere, mai un blocco): TENERE = la scheda va nel mese del periodo più
+vicino alla data (a pari distanza quello prima) e il presidio resta nel suo periodo (luglio su giugno/dicembre =
+scheda di giugno, 1° semestre, prossima scadenza dicembre); SPOSTARE = scheda nel mese del controllo con il periodo
+di quel mese e il presidio passa a quel periodo (luglio = gennaio/luglio, prossima gennaio). Presidio senza periodo:
+periodo del mese del controllo, senza domanda, e il presidio lo prende. Semestre già occupato = qualunque mese del
+semestre della scheda (si tiene la prima, come prima); manichette: semestre di riferimento dei dati
+(semestre_scheda_manichetta).
+RPC RIDEFINITE con p_sposta boolean default false (drop + create, stessi permessi: revoke public/anon, grant
+authenticated): registra_scheda_presidio_intervento («Esegui intervento», js/55: una domanda per periodo alla
+chiusura), salva_riporto_presidio (riporto dallo storico js/20 ed «Esegui nuovo controllo» js/25),
+nuovo_intervento_manichetta (ora il periodo di riferimento lo calcola il database). Il sito passa p_sposta solo con
+sql/354 (senza, la vecchia firma non lo conosce). Le 5 versioni di prima sono nel ROLLBACK.
+RPC sql/349 aggiornate (create or replace): cambia_periodo_import_presidi (sei periodi, mesi dalla mappa; sui
+presidi creati dal caricamento salva anche ciclo_prima_354) e sostituisci_import_presidi (mesi dalla mappa).
+FUNZIONI NUOVE: mesi_periodo_presidi, periodo_presidi_da_data, mese_controllo_presidio, periodo_controllo_presidio,
+periodo_attuale_presidio, semestre_scheda_manichetta (immutabili, interne), periodi_presidi_attivi() (il sito la
+chiama una volta: con sql/354 true, senza 404 e tutto come prima), cambia_periodo_presidio(impianto, periodo)
+(security definer, nessun permesso ai ruoli del sito: la chiamano solo le RPC).
+IMPORT CSV (decisione di Erika): il periodo lo sceglie chi importa, uguale per tutto il file, nel menu i sei periodi
+più «Non assegnato»; semestre chiesto alla conferma e mese = mese del periodo scelto per quel semestre (come prima).
+SITO (funziona come prima senza sql/354, solo il 404 di rpc/periodi_presidi_attivi): js/01 PERIODI_PRESIDI,
+verificaPeriodiPresidi, seiPeriodiPresidi, periodiPresidiDisponibili, mesiPeriodo, nomePeriodoPresidi,
+ordinePeriodoPresidi, periodoDaData, opzioniPeriodiPresidi, riempiSelectPeriodiPresidi, cicloAttualePresidio,
+periodoControlloPresidio, controlloFuoriPeriodo, prossimaScadenzaPeriodo, chiediPeriodoControllo; js/20 (nomi,
+semestre occupato per mesi 1-6/7-12, riporto con la domanda, manichette con il periodo calcolato mostrato in sola
+lettura, registra scheda già caricata con sei periodi), js/24 (prompt e menu delle manichette con i periodi
+disponibili; nel riporto con sql/354 niente menu), js/25 («Esegui nuovo controllo»: periodo in sola lettura, la
+domanda al salvataggio; vista cartelle con ciclo_presidio), js/55 (domanda alla chiusura dell'intervento, testo sotto
+i controlli), js/86 (mesi dalla mappa; prossima verifica calcolata = sei mesi dopo il mese del periodo del
+controllo), js/09 (nomi e ordine delle sezioni per mese, «Periodo non assegnato» in fondo), js/21 (menu dell'import
+e di «📅 Cambia anno/periodo» con i periodi disponibili), js/07 (rileva sql/354 prima di disegnare). index.html: «?»
+del periodo dell'import, guide info-tec-26, la sua copia del capo tecnico e info-ct-18.
+ROLLBACK: 354-...-ROLLBACK.sql (editor): rimette ai presidi il periodo di prima (ciclo_prima_354, nel registro) e
+toglie la colonna, rimette i vincoli e le 5 RPC di prima, toglie le funzioni nuove. Si RIFIUTA (niente cambia) se ci
+sono schede, caricamenti CSV, schede di manichette o presidi nei quattro periodi nuovi: il messaggio dice quanti e la
+query ELENCO in fondo al file li mostra; vanno portati a gennaio/luglio o febbraio/agosto e si riprova. Con il sito
+nuovo pubblicato il ROLLBACK riporta il sito a due periodi da solo (periodi_presidi_attivi sparisce).
 
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
