@@ -59,7 +59,9 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
   durc_ok, lavoro_pubblico, subappalto_autorizzato, ritenuta_garanzia_pct, scritti con la RPC
   salva_condizioni_preventivo; vedi "Dopo sql/342") (dopo sql/344, F20.15, DA ESEGUIRE: preventivi.variante_commessa_id,
   variante_motivo, variante_differenza_id: la variante in cantiere è una revisione del preventivo accettato,
-  scritte solo dal database; vedi "Dopo sql/344")
+  scritte solo dal database; vedi "Dopo sql/344") (dopo sql/355, lavoro [Interfaccia], NON ESEGUITO:
+  preventivi.pdf_esterno_caricato_da e pdf_esterno_caricato_da_nome, scritte solo dal database: preventivo fatto
+  fuori dal gestionale importato in PDF; vedi "Dopo sql/355")
 - voci_obbligatorie, voci_obbligatorie_escluse (dopo sql/317, F16.16, DA ESEGUIRE: regole del titolare delle
   voci che non devono mancare nel preventivo e voci tolte dal titolare su un preventivo con il motivo; solo avvisi
   nel sito; vedi "Dopo sql/317")
@@ -6786,6 +6788,60 @@ toglie la colonna, rimette i vincoli e le 5 RPC di prima, toglie le funzioni nuo
 sono schede, caricamenti CSV, schede di manichette o presidi nei quattro periodi nuovi: il messaggio dice quanti e la
 query ELENCO in fondo al file li mostra; vanno portati a gennaio/luglio o febbraio/agosto e si riprova. Con il sito
 nuovo pubblicato il ROLLBACK riporta il sito a due periodi da solo (periodi_presidi_attivi sparisce).
+
+Dopo sql/355 (preventivo fatto FUORI dal gestionale, «📄 Importa preventivo PDF», richiesta di Erika del 18/12,
+lavoro [Interfaccia], numero fuori piano; NON ESEGUITO: preparato e provato il 18/12 su una copia del database locale
+con 311-329 (senza 313) e 340-353 con i loro -REGISTRO-CANCELLAZIONI: file OK, 355-...-PROVA.sql «PROVA sql/355 OK»
+senza Storage e con una storage.objects finta con RLS (regole dei file comprese), ROLLBACK = schema identico a prima
+con pg_dump -s; test/preventivo-pdf-esterno e smoke con e senza sql/355). Ordine: il sito prima o dopo (senza
+sql/355 il bottone non compare, solo il 404 di rpc/preventivo_pdf_esterno_attiva; con sql/355 e il sito vecchio
+nulla cambia), backup (sql/BACKUP.md), ANTEPRIMA in fondo al file (richiesti true, gia_eseguito false,
+controlli_trovati 4), "CONFERMATO DA TOLI: sql/355", il file (niente drop: va anche dal server MCP), CONTROLLO in
+fondo (colonne 2, funzioni 6, trigger 1, controlli_cambiati 4, anon_chiuso true, regole_file 4, pdf_esterni_oggi
+uguale all'anteprima). Prerequisiti 07, 24, 25, 46, 65, 71, 92, 161 (si ferma da solo). Indipendente da 316-354.
+COSA FA: Acquisti (commerciale) o il titolare, nell'editor delle voci, accanto a «📥 Importa computo del cliente»
+premono «📄 Importa preventivo PDF» e scelgono il file: va in preventivi-documenti/<id>/pdf-esterno/ e diventa il PDF
+del preventivo. RIUSA le colonne del «📎 PDF esterno per il rappresentante» del titolare (pdf_esterno_titolare_path,
+_nome, _caricato_il, già in produzione): database e sito le trattano già come PDF esterno (niente blocco del margine
+sql/92, niente sconto del rappresentante sql/258-310, js/13 apre al rappresentante quel PDF, regola dei file
+preventivi_documenti_lettura). Non si scrive niente a mano; cliente, sede, rappresentante e progetto restano.
+COLONNE NUOVE (tabella esistente: matrice invariata, niente -REGISTRO-CANCELLAZIONI): pdf_esterno_caricato_da
+(uuid, senza FK) e pdf_esterno_caricato_da_nome (≤200). TRIGGER trg_preventivi_pdf_esterno (before update delle 5
+colonne del PDF esterno): fuori dalle RPC le cambia solo il titolare (chi e nome li scrive il trigger), gli altri
+ruoli 42501 anche da console (oggi nessuna pagina le scrive per altri ruoli).
+RPC (security definer, verifica_ruolo commerciale/titolare, informatico = titolare, anon niente):
+preventivo_pdf_esterno_attiva() (rilevamento); imposta_pdf_esterno_preventivo(id, path, nome) (bozza non superata da
+revisione, .pdf direttamente in <id>/pdf-esterno/, presente in storage.objects; restituisce vecchio_path che il sito
+toglie dallo Storage); togli_pdf_esterno_preventivo(id) (solo bozza); invia_preventivo_pdf_esterno(id) (bozza → inviato_a_rappresentante
+con inviato_a_rappresentante_il/_da, inviato_a_titolare_il e letti azzerati come l'invio di oggi; serve il PDF e il
+rappresentante del cliente; NESSUN controllo delle voci: margine, voci obbligatorie, km; avviso crea_avviso tipo
+preventivo_pdf_esterno al titolare «… Non serve la tua approvazione: aprilo per vederlo.», non urgente, se non è il
+titolare a inviare; con sql/352 il rappresentante ha l'avviso preventivo_da_far_approvare come oggi).
+TOTALE VUOTO: totale_solo_nel_pdf_esterno(path, totale) = PDF esterno e totale ≤ 0 (regola unica). Solo in quel caso
+si saltano i 4 controlli «supera il totale imponibile» dell'anticipo (patch per testo, una riga per funzione:
+accetta_preventivo 6 argomenti, preventivi_controllo_esito, emetti_fattura_anticipo, registra_fattura_anticipo);
+per gli altri preventivi identici (provato). Vale anche per i preventivi già inviati con il PDF del titolare e
+totale 0 (9 nella copia del 18/12). Con il totale 0: anticipo in percentuale = 0 € (la segreteria scrive l'importo),
+commessa creata con importo_imponibile 0 e senza posizioni (provato: nessun errore), fattura finale proposta 0 con
+l'avviso «gli anticipi coprono tutto» (si scrive l'importo con la nota, come oggi per un importo diverso), margine,
+provvigioni da voci, report e KPI di quel preventivo = 0 (le divisioni nel database usano nullif: nessun errore).
+REGOLE DEI FILE (solo con lo Storage): preventivi_documenti_pdf_esterno_lettura (titolare, Acquisti, segreteria; il
+rappresentante del cliente/preventivo/progetto, anche il capo di sql/161, dopo l'invio), _caricamento (titolare e
+Acquisti, bozza, .pdf diretto nella cartella), _eliminazione (titolare sempre, Acquisti in bozza), _dopo_invio
+(RESTRITTIVA per la sola cartella pdf-esterno: fuori dalla bozza la toglie solo il titolare).
+SITO (js/174, avvolge openPreventivoDetail, disegnaVociPreventivo, preparaAnticipoEsitoPreventivo,
+datiAnticipoEsitoPreventivo, datiAnticipoValidi dell'editor, apriAnticipoSegreteria, apriEmissioneAnticipo,
+apriEmissione): bottone e riquadro «📄 Preventivo importato» (Apri, Sostituisci, Togli fino all'invio, «📤 Salva
+preventivo e invia a titolare e rappresentante»), con il PDF importato «📄 Genera PDF cliente» e il vecchio «📤
+Invia» nascosti; riquadro nel riepilogo; anticipo in euro senza il limite del totale (avviso, mai blocco) per il
+rappresentante, la segreteria e la fattura d'anticipo emessa. Box del titolare (js/13 «Hai N preventivi da
+controllare», js/46 «Preventivi di Acquisti da controllare») e del rappresentante (js/13 «nuovi preventivi da
+inviare») contano anche i PDF importati (pdf_esterno_titolare_path like */pdf-esterno/*: i PDF caricati dal titolare
+nella sua cartella titolare/ restano fuori come prima; senza sql/355 nessun percorso così, risultati identici).
+TIPI_AVVISO preventivo_pdf_esterno (📄). Guide info-com-83, info-tit-148, info-rap-65.
+ROLLBACK: 355-...-ROLLBACK.sql (ha drop: editor SQL): rimette le 4 righe dei controlli, toglie regole dei file,
+trigger, RPC, funzione e le 2 colonne. I PDF già importati restano nelle colonne pdf_esterno_titolare_* (il
+rappresentante li vede ancora) e i file nel bucket.
 
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database

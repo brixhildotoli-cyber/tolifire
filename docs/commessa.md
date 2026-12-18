@@ -25,6 +25,9 @@ Il titolare non compare nel flusso: può intervenire in qualunque passo
 | 11 | capo_tecnico | Esegue il cantiere: report fotografici, cronoprogramma, % avanzamento, performance operai | segreteria |
 | 12 | segreteria | Corretta messa in opera, fatture, chiusura della commessa | cliente |
 
+Passo 4, preventivo fatto fuori dal gestionale (richiesta di Erika del 18/12, js/174, sql/355 NON ESEGUITO): Acquisti o il titolare premono «📄 Importa preventivo PDF» accanto a «📥 Importa computo del cliente», scelgono il PDF (niente da scrivere) e con «📤 Salva preventivo e invia a titolare e rappresentante» lo mandano al rappresentante da far firmare (stato inviato_a_rappresentante come oggi) e al titolare come solo avviso, senza approvazione; il PDF si toglie o sostituisce fino all'invio, «📄 Genera PDF cliente» non serve.
+Passi 5-12 per quel preventivo: tutto come gli altri (esito con allegato, anticipo, commessa senza posizioni, fatture); senza voci il totale nel gestionale è 0 €, l'anticipo si scrive in euro senza il limite del totale (vedi docs/database.md «Dopo sql/355»).
+
 Passo 1, soglia lavoro grande (F3.3, decisione di Erika del 26/10): il
 passaggio all'ingegnere lo decide il rappresentante, nessun blocco. Il
 progetto ha un "Importo stimato" (€, imponibile; colonna

@@ -834,7 +834,8 @@ async function caricaAvvisiPreventiviRappresentante() {
     .eq('stato', 'inviato_a_rappresentante')
     .eq('clienti.rappresentante_id', ME.id)
     .is('letto_rappresentante_il', null)
-    .not('preventivo_cliente_pdf_path', 'is', null);
+    // sql/355 (js/174): anche il preventivo fatto fuori dal gestionale (PDF in pdf-esterno/)
+    .or('preventivo_cliente_pdf_path.not.is.null,pdf_esterno_titolare_path.like.*/pdf-esterno/*');
 
   const nuoviPreventivi = (preventivi || []).filter(function(preventivo) {
     return !giaLetti.has(preventivo.id);
@@ -883,7 +884,8 @@ async function apriPreventiviRappresentanteDaDashboard() {
     .eq('stato', 'inviato_a_rappresentante')
     .eq('clienti.rappresentante_id', ME.id)
     .is('letto_rappresentante_il', null)
-    .not('preventivo_cliente_pdf_path', 'is', null);
+    // sql/355 (js/174): anche il preventivo fatto fuori dal gestionale (PDF in pdf-esterno/)
+    .or('preventivo_cliente_pdf_path.not.is.null,pdf_esterno_titolare_path.like.*/pdf-esterno/*');
 
   const giaLetti = new Set(
     JSON.parse(localStorage.getItem(chiaveLetti) || '[]')
@@ -1057,7 +1059,8 @@ async function caricaAvvisiPreventiviTitolare() {
     .select('id')
     .not('inviato_a_titolare_il', 'is', null)
     .is('letto_titolare_il', null)
-    .not('preventivo_cliente_pdf_path', 'is', null);
+    // sql/355 (js/174): anche il preventivo fatto fuori dal gestionale (PDF in pdf-esterno/)
+    .or('preventivo_cliente_pdf_path.not.is.null,pdf_esterno_titolare_path.like.*/pdf-esterno/*');
 
   if (error || !preventivi?.length) {
     box.innerHTML = '';
@@ -1093,7 +1096,8 @@ async function apriPreventiviTitolareDaDashboard() {
     .select('id')
     .not('inviato_a_titolare_il', 'is', null)
     .is('letto_titolare_il', null)
-    .not('preventivo_cliente_pdf_path', 'is', null);
+    // sql/355 (js/174): anche il preventivo fatto fuori dal gestionale (PDF in pdf-esterno/)
+    .or('preventivo_cliente_pdf_path.not.is.null,pdf_esterno_titolare_path.like.*/pdf-esterno/*');
 
   for (const preventivo of preventivi || []) {
     await db.rpc('marca_preventivo_letto_titolare', {

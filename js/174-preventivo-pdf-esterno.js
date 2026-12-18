@@ -1,0 +1,368 @@
+// =====================================================================
+// js/174 — Preventivo fatto FUORI dal gestionale (richiesta di Erika del
+// 18/12, sql/355). Nell'editor delle voci («💶 Preventivo Cliente»), accanto
+// a «📥 Importa computo del cliente», il bottone «📄 Importa preventivo PDF»
+// (solo Acquisti e titolare). Si sceglie il PDF e basta: non si scrive
+// niente. Il PDF va in preventivi-documenti/<id>/pdf-esterno/ e diventa il
+// PDF del preventivo (colonne pdf_esterno_titolare_* del «📎 PDF esterno»
+// del titolare: il rappresentante lo apre già con js/13). Poi «📤 Salva
+// preventivo e invia a titolare e rappresentante»: al rappresentante da far
+// firmare (stesso stato di oggi), al titolare un avviso senza approvare.
+// Con il PDF importato «📄 Genera PDF cliente» e il vecchio «📤 Invia» non
+// si vedono. Il PDF si toglie o si sostituisce fino all'invio.
+// Totale vuoto (prezzo solo nel PDF): l'anticipo si scrive in euro senza il
+// limite del totale (esito del rappresentante js/18h, segreteria js/18h e
+// js/44); è sempre un avviso, mai un blocco nuovo.
+// Senza sql/355 (RPC preventivo_pdf_esterno_attiva assente) non cambia niente.
+// =====================================================================
+
+const PDF_ESTERNO = { attivo: null, preventivo: null, esitoSenzaTotale: false, emissioneSenzaTotale: null };
+const RUOLI_PDF_ESTERNO = ['commerciale', 'titolare'];
+const PDF_ESTERNO_MAX_MB = 15;
+const TOTALE_LIBERO_PDF_ESTERNO = 1e12; // «nessun limite»: il totale vero è nel PDF
+
+async function verificaPdfEsternoDisponibile() {
+  if (PDF_ESTERNO.attivo !== null) return PDF_ESTERNO.attivo;
+  try {
+    const { data, error } = await db.rpc('preventivo_pdf_esterno_attiva');
+    if (!error) PDF_ESTERNO.attivo = data === true;
+    else if (error.code === 'PGRST202' || error.code === '42883' || /preventivo_pdf_esterno_attiva/i.test(error.message || '')) PDF_ESTERNO.attivo = false;
+    else return false; // errore passeggero: si riprova
+  } catch (e) { return false; }
+  return PDF_ESTERNO.attivo;
+}
+
+function puoImportarePdfEsterno() {
+  return RUOLI_PDF_ESTERNO.includes(ROLE);
+}
+
+// Regola unica del sito (come totale_solo_nel_pdf_esterno di sql/355)
+function totaleSoloNelPdfEsterno(p) {
+  return !!(p && p.pdf_esterno_titolare_path && !(numeroPreventivo(p.totale_imponibile) > 0));
+}
+
+function dataPdfEsterno(iso) {
+  return iso ? fd(String(iso).slice(0, 10)) : '—';
+}
+
+async function caricaPdfEsternoPreventivo(id) {
+  const { data, error } = await db.from('preventivi')
+    .select('id,numero,stato,sostituito_da,totale_imponibile,pdf_esterno_titolare_path,pdf_esterno_titolare_nome,' +
+            'pdf_esterno_titolare_caricato_il,pdf_esterno_caricato_da_nome,inviato_a_rappresentante_il')
+    .eq('id', id).maybeSingle();
+  if (error || !data) return null;
+  return data;
+}
+
+async function apriPdfEsternoPreventivo(percorso) {
+  if (!percorso) return;
+  const { data, error } = await firmaFile('preventivi-documenti', percorso, 3600);
+  if (error || !data?.signedUrl) { toast('PDF non aperto: ' + (error?.message || 'file non trovato'), 'err'); return; }
+  if (typeof apriPdfStessaScheda === 'function') apriPdfStessaScheda(data.signedUrl);
+  else window.open(data.signedUrl, '_blank');
+}
+
+function pdfEsternoInBozza(p) {
+  return !!p && (p.stato || 'bozza') === 'bozza' && !p.sostituito_da;
+}
+
+function htmlAvvisoTotalePdfEsterno(p) {
+  return totaleSoloNelPdfEsterno(p) ? `
+    <div class="al2 w" style="font-size:12px;margin-top:8px">
+      Il prezzo è solo nel PDF: nel gestionale il totale resta 0 €. L'anticipo
+      si scrive in euro; la commessa nasce senza importo e senza posizioni.
+    </div>` : '';
+}
+
+// ---- Riquadro nel riepilogo del preventivo ------------------------------
+function disegnaRiepilogoPdfEsterno() {
+  const box = ge('pvd-riepilogo-content');
+  if (!box) return;
+  const vecchio = ge('pdfest-riepilogo');
+  if (vecchio) vecchio.remove();
+  const p = PDF_ESTERNO.preventivo;
+  if (!p || p.id !== currentPreventivoId || !p.pdf_esterno_titolare_path) return;
+  box.insertAdjacentHTML('beforeend', `
+    <div id="pdfest-riepilogo" class="al2 i" style="margin-top:12px;font-size:13px">
+      📄 <b>Preventivo fatto fuori dal gestionale</b>: ${esc(p.pdf_esterno_titolare_nome || 'PDF')}
+      · importato ${p.pdf_esterno_caricato_da_nome ? 'da ' + esc(p.pdf_esterno_caricato_da_nome) + ' ' : ''}il ${esc(dataPdfEsterno(p.pdf_esterno_titolare_caricato_il))}
+      <button class="btn sm" style="margin-left:8px" onclick="apriPdfEsternoPreventivo(PDF_ESTERNO.preventivo && PDF_ESTERNO.preventivo.pdf_esterno_titolare_path)">👁️ Apri il PDF</button>
+      ${htmlAvvisoTotalePdfEsterno(p)}
+    </div>`);
+}
+
+// ---- Editor delle voci ---------------------------------------------------
+function htmlCardPdfEsterno(p) {
+  const inBozza = pdfEsternoInBozza(p);
+  return `
+    <div class="card pdfest-ui" id="pdfest-card" style="margin-bottom:14px;border-left:4px solid var(--g)">
+      <div style="font-size:14px;font-weight:700">📄 Preventivo importato (fatto fuori dal gestionale)</div>
+      <div style="font-size:13px;margin:6px 0">
+        <b>${esc(p.pdf_esterno_titolare_nome || 'PDF')}</b>
+        · importato ${p.pdf_esterno_caricato_da_nome ? 'da ' + esc(p.pdf_esterno_caricato_da_nome) + ' ' : ''}il ${esc(dataPdfEsterno(p.pdf_esterno_titolare_caricato_il))}
+      </div>
+      <div style="font-size:12px;color:var(--m)">
+        Il cliente riceve questo PDF: le voci qui sotto non servono e «📄 Genera PDF cliente» non si usa.
+      </div>
+      ${htmlAvvisoTotalePdfEsterno(p)}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn sm" onclick="apriPdfEsternoPreventivo(PDF_ESTERNO.preventivo && PDF_ESTERNO.preventivo.pdf_esterno_titolare_path)">👁️ Apri il PDF</button>
+        ${inBozza ? `
+          <button class="btn sm" onclick="sceglierePdfEsterno()">🔁 Sostituisci</button>
+          <button class="btn sm" style="color:var(--r)" onclick="togliPdfEsterno()">🗑️ Togli il PDF</button>` : ''}
+      </div>
+      ${inBozza ? `
+        <button class="btn warn" id="pdfest-invia" style="margin-top:12px" onclick="inviaPreventivoPdfEsterno()">
+          📤 Salva preventivo e invia a titolare e rappresentante
+        </button>` : `
+        <div class="al2 ok" style="margin-top:10px;font-size:12px">
+          Inviato al rappresentante${p.inviato_a_rappresentante_il ? ' il ' + esc(dataPdfEsterno(p.inviato_a_rappresentante_il)) : ''}.
+        </div>`}
+    </div>`;
+}
+
+function aggiungiPdfEsternoEditor() {
+  const box = ge('pvd-costi-content');
+  if (!box) return;
+  box.querySelectorAll('.pdfest-ui').forEach(function(n) { n.remove(); });
+  const p = PDF_ESTERNO.preventivo;
+  if (PDF_ESTERNO.attivo !== true || !p || p.id !== currentPreventivoId || !puoImportarePdfEsterno()) return;
+
+  if (pdfEsternoInBozza(p)) {
+    const bottone = `
+      <button class="btn sm pdfest-ui" id="pdfest-importa" onclick="sceglierePdfEsterno()"
+        title="Preventivo fatto fuori dal gestionale: scegli il PDF e basta, il cliente riceve quello">
+        📄 Importa preventivo PDF
+      </button>
+      <input type="file" id="pdfest-file" class="pdfest-ui" accept="application/pdf,.pdf" style="display:none" onchange="importaPdfEsternoScelto(this)">`;
+    const computo = box.querySelector('button[onclick^="apriImportComputoCliente"]');
+    if (computo) computo.insertAdjacentHTML('afterend', bottone);
+    else box.insertAdjacentHTML('afterbegin', '<div class="pdfest-ui" style="margin-bottom:10px">' + bottone + '</div>');
+  }
+
+  if (p.pdf_esterno_titolare_path) {
+    box.insertAdjacentHTML('afterbegin', htmlCardPdfEsterno(p));
+    box.querySelectorAll('button[onclick^="generaPreventivoClientePDF"],button[onclick^="inviaPdfClienteATitolareERappresentante"]')
+      .forEach(function(b) { b.style.display = 'none'; });
+  }
+}
+
+function sceglierePdfEsterno() {
+  const input = ge('pdfest-file');
+  if (input) input.click();
+}
+
+async function aggiornaDopoPdfEsterno(id) {
+  if (typeof openPreventivoDetail === 'function') await openPreventivoDetail(id);
+}
+
+async function importaPdfEsternoScelto(input) {
+  const file = input && input.files && input.files[0];
+  if (input) input.value = '';
+  const p = PDF_ESTERNO.preventivo;
+  if (!file || !p) return;
+  if (!puoImportarePdfEsterno()) { toast('Il PDF lo importano Acquisti o il titolare', 'err'); return; }
+  if (!(file.type === 'application/pdf' || /\.pdf$/i.test(file.name))) {
+    toast('Scegli un file PDF', 'err');
+    return;
+  }
+  if (file.size > PDF_ESTERNO_MAX_MB * 1024 * 1024) {
+    toast('Il PDF è troppo grande (al massimo ' + PDF_ESTERNO_MAX_MB + ' MB)', 'err');
+    return;
+  }
+  if (p.pdf_esterno_titolare_path && !confirm(
+    'Sostituire il PDF importato «' + (p.pdf_esterno_titolare_nome || 'PDF') + '» con «' + file.name + '»?'
+  )) return;
+
+  let nomeSicuro = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+  if (!/\.pdf$/i.test(nomeSicuro)) nomeSicuro += '.pdf';
+  const percorso = p.id + '/pdf-esterno/' + Date.now() + '_' + nomeSicuro;
+
+  const { error: erroreUpload } = await db.storage.from('preventivi-documenti')
+    .upload(percorso, file, { contentType: 'application/pdf', upsert: false });
+  if (erroreUpload) { toast('PDF non caricato: ' + erroreUpload.message, 'err'); return; }
+
+  const { data, error } = await db.rpc('imposta_pdf_esterno_preventivo', {
+    p_preventivo: p.id, p_path: percorso, p_nome: file.name
+  });
+  if (error) {
+    await db.storage.from('preventivi-documenti').remove([percorso]);
+    toast('PDF non collegato al preventivo: ' + error.message, 'err');
+    return;
+  }
+  if (data && data.vecchio_path) {
+    const { error: erroreVecchio } = await db.storage.from('preventivi-documenti').remove([data.vecchio_path]);
+    if (erroreVecchio) console.warn('PDF di prima rimasto nel bucket:', erroreVecchio.message);
+  }
+  toast('PDF importato: ora puoi inviarlo a titolare e rappresentante', 'ok');
+  await aggiornaDopoPdfEsterno(p.id);
+}
+
+async function togliPdfEsterno() {
+  const p = PDF_ESTERNO.preventivo;
+  if (!p || !p.pdf_esterno_titolare_path) return;
+  if (!confirm('Togliere il PDF importato «' + (p.pdf_esterno_titolare_nome || 'PDF') + '»? Il preventivo resta in bozza.')) return;
+  const { data, error } = await db.rpc('togli_pdf_esterno_preventivo', { p_preventivo: p.id });
+  if (error) { toast('PDF non tolto: ' + error.message, 'err'); return; }
+  if (data && data.vecchio_path) {
+    const { error: erroreFile } = await db.storage.from('preventivi-documenti').remove([data.vecchio_path]);
+    if (erroreFile) console.warn('PDF tolto dal preventivo ma rimasto nel bucket:', erroreFile.message);
+  }
+  toast('PDF tolto dal preventivo', 'ok');
+  await aggiornaDopoPdfEsterno(p.id);
+}
+
+async function inviaPreventivoPdfEsterno() {
+  const p = PDF_ESTERNO.preventivo;
+  if (!p || !p.pdf_esterno_titolare_path) { toast('Importa prima il PDF del preventivo', 'err'); return; }
+  const totale = numeroPreventivo(p.totale_imponibile);
+  let testo = 'Inviare il preventivo n. ' + (p.numero || '—') + ' al rappresentante, da far firmare al cliente, ' +
+    'e al titolare (solo un avviso: non deve approvarlo)?\n\n' +
+    'Il cliente riceve il PDF importato «' + (p.pdf_esterno_titolare_nome || 'PDF') + '».\n' +
+    'Per questo preventivo non si fanno i controlli delle voci (margine, voci obbligatorie, km): il prezzo è nel PDF.';
+  if (totale > 0) {
+    testo += '\n\nAttenzione: nel gestionale c\'è un totale di ' + euroPreventivo(totale) +
+      ' dalle voci salvate. Resta quello per anticipo e commessa: controlla che sia lo stesso del PDF.';
+  }
+  if (!confirm(testo)) return;
+  const bottone = ge('pdfest-invia');
+  if (bottone) bottone.disabled = true;
+  const { error } = await db.rpc('invia_preventivo_pdf_esterno', { p_preventivo: p.id });
+  if (error) {
+    if (bottone) bottone.disabled = false;
+    toast('Invio non riuscito: ' + error.message, 'err');
+    return;
+  }
+  toast('Preventivo inviato: il rappresentante lo fa firmare, il titolare ha l\'avviso', 'ok');
+  await aggiornaDopoPdfEsterno(p.id);
+}
+
+// ---- Aggancio a dettaglio ed editor -------------------------------------
+async function mostraPdfEsternoDettaglio(id) {
+  if (!(await verificaPdfEsternoDisponibile())) return;
+  if (id !== currentPreventivoId) return;
+  const p = await caricaPdfEsternoPreventivo(id);
+  if (id !== currentPreventivoId) return;
+  PDF_ESTERNO.preventivo = p;
+  disegnaRiepilogoPdfEsterno();
+  aggiungiPdfEsternoEditor();
+}
+
+if (typeof openPreventivoDetail === 'function') {
+  const apriDettaglioSenzaPdfEsterno = openPreventivoDetail;
+  openPreventivoDetail = async function(id) {
+    const risultato = await apriDettaglioSenzaPdfEsterno.apply(this, arguments);
+    try { await mostraPdfEsternoDettaglio(id); } catch (e) { console.warn('PDF importato non mostrato:', e); }
+    return risultato;
+  };
+}
+
+if (typeof disegnaVociPreventivo === 'function') {
+  const disegnaVociSenzaPdfEsterno = disegnaVociPreventivo;
+  disegnaVociPreventivo = function() {
+    const risultato = disegnaVociSenzaPdfEsterno.apply(this, arguments);
+    try { aggiungiPdfEsternoEditor(); } catch (e) { console.warn(e); }
+    return risultato;
+  };
+}
+
+// ---- Anticipo con il totale nel PDF (avviso, mai blocco) ------------------
+// Esito del rappresentante (finestra «Accettato», js/18h)
+if (typeof preparaAnticipoEsitoPreventivo === 'function') {
+  const preparaAnticipoSenzaPdfEsterno = preparaAnticipoEsitoPreventivo;
+  preparaAnticipoEsitoPreventivo = async function(preventivoId, accetta) {
+    PDF_ESTERNO.esitoSenzaTotale = false;
+    const risultato = await preparaAnticipoSenzaPdfEsterno.apply(this, arguments);
+    try {
+      if (accetta && anticipoEsitoAttivo && (await verificaPdfEsternoDisponibile())) {
+        const p = await caricaPdfEsternoPreventivo(preventivoId);
+        if (totaleSoloNelPdfEsterno(p)) {
+          PDF_ESTERNO.esitoSenzaTotale = true;
+          const riga = ge('mep-anticipo-totale');
+          if (riga) riga.textContent = 'Il prezzo è nel PDF importato (nel gestionale il totale è 0 €): scrivi l\'anticipo in euro.';
+          aggiornaAnticipoEsitoPreventivo();
+        }
+      }
+    } catch (e) { console.warn(e); }
+    return risultato;
+  };
+}
+
+if (typeof datiAnticipoEsitoPreventivo === 'function') {
+  const datiEsitoSenzaPdfEsterno = datiAnticipoEsitoPreventivo;
+  datiAnticipoEsitoPreventivo = function() {
+    if (PDF_ESTERNO.esitoSenzaTotale && anticipoEsitoAttivo && !anticipoEsitoNonCaricato) {
+      return datiAnticipoValidi(sceltaAnticipoEsito(), v('mep-anticipo-tipo'), v('mep-anticipo-valore'), TOTALE_LIBERO_PDF_ESTERNO, false);
+    }
+    return datiEsitoSenzaPdfEsterno.apply(this, arguments);
+  };
+}
+
+// Editor del preventivo (anticipo indicato da Acquisti, js/18e: unica
+// chiamata con consentiNonIndicato = true)
+if (typeof datiAnticipoValidi === 'function') {
+  const datiAnticipoSenzaPdfEsterno = datiAnticipoValidi;
+  datiAnticipoValidi = function(richiesto, tipo, valore, totale, consentiNonIndicato) {
+    const p = PDF_ESTERNO.preventivo;
+    if (consentiNonIndicato === true && PDF_ESTERNO.attivo === true && p && p.id === currentPreventivoId &&
+        p.pdf_esterno_titolare_path && !(numeroPreventivo(totale) > 0)) {
+      totale = TOTALE_LIBERO_PDF_ESTERNO;
+    }
+    return datiAnticipoSenzaPdfEsterno.call(this, richiesto, tipo, valore, totale, consentiNonIndicato);
+  };
+}
+
+// Segreteria: fattura d'anticipo registrata a mano (js/18h)
+if (typeof apriAnticipoSegreteria === 'function') {
+  const apriAnticipoSegreteriaSenzaPdfEsterno = apriAnticipoSegreteria;
+  apriAnticipoSegreteria = async function(preventivoId, modo) {
+    const risultato = await apriAnticipoSegreteriaSenzaPdfEsterno.apply(this, arguments);
+    try {
+      if (modo === 'fattura' && ge('mas-preventivo-id')?.value === preventivoId && (await verificaPdfEsternoDisponibile())) {
+        const p = await caricaPdfEsternoPreventivo(preventivoId);
+        if (totaleSoloNelPdfEsterno(p)) {
+          anticipoSegreteriaTotale = TOTALE_LIBERO_PDF_ESTERNO;
+          const riepilogo = ge('mas-riepilogo');
+          if (riepilogo) {
+            riepilogo.insertAdjacentHTML('beforeend', `
+              <div class="al2 w" style="margin-top:8px;font-size:12px">
+                📄 Preventivo fatto fuori dal gestionale: il prezzo è nel PDF (nel gestionale il totale è 0 €).
+                Scrivi tu l'importo della fattura d'anticipo.
+                <button class="btn sm" style="margin-left:6px" onclick="apriPdfEsternoPreventivo('${esc(p.pdf_esterno_titolare_path)}')">👁️ Apri il PDF</button>
+              </div>`);
+          }
+          aggiornaBottoneAnticipoSegreteria();
+        }
+      }
+    } catch (e) { console.warn(e); }
+    return risultato;
+  };
+}
+
+// Segreteria: fattura d'anticipo emessa dal gestionale (js/44)
+if (typeof apriEmissioneAnticipo === 'function' && typeof apriEmissione === 'function') {
+  const apriEmissioneAnticipoSenzaPdfEsterno = apriEmissioneAnticipo;
+  apriEmissioneAnticipo = async function(preventivoId) {
+    PDF_ESTERNO.emissioneSenzaTotale = null;
+    try {
+      if (await verificaPdfEsternoDisponibile()) {
+        const p = await caricaPdfEsternoPreventivo(preventivoId);
+        if (totaleSoloNelPdfEsterno(p)) PDF_ESTERNO.emissioneSenzaTotale = preventivoId;
+      }
+    } catch (e) { console.warn(e); }
+    try { return await apriEmissioneAnticipoSenzaPdfEsterno.apply(this, arguments); }
+    finally { PDF_ESTERNO.emissioneSenzaTotale = null; }
+  };
+  const apriEmissioneSenzaPdfEsterno = apriEmissione;
+  apriEmissione = function(conf) {
+    if (conf && conf.modo === 'anticipo' && PDF_ESTERNO.emissioneSenzaTotale && conf.preventivoId === PDF_ESTERNO.emissioneSenzaTotale) {
+      conf.massimo = TOTALE_LIBERO_PDF_ESTERNO;
+      setTimeout(function() { toast('Preventivo fatto fuori dal gestionale: il prezzo è nel PDF, scrivi tu l\'importo dell\'anticipo', 'ok'); }, 0);
+    }
+    return apriEmissioneSenzaPdfEsterno.apply(this, arguments);
+  };
+}
+
+if (typeof TIPI_AVVISO !== 'undefined' && TIPI_AVVISO && !TIPI_AVVISO.preventivo_pdf_esterno) {
+  TIPI_AVVISO.preventivo_pdf_esterno = { icona: '📄', nome: 'Preventivo importato da PDF inviato al rappresentante' };
+}

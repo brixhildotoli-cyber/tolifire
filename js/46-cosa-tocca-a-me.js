@@ -427,7 +427,8 @@ registraFonteToccaAMe({
   vai: { box: 'tit-avviso-preventivi', pagina: 'preventivi-titolare' },
   conta: function() {
     return numeroTAM(contaTAM('preventivi').not('inviato_a_titolare_il', 'is', null)
-      .is('letto_titolare_il', null).not('preventivo_cliente_pdf_path', 'is', null), 'preventivi da controllare');
+      .is('letto_titolare_il', null)
+      .or('preventivo_cliente_pdf_path.not.is.null,pdf_esterno_titolare_path.like.*/pdf-esterno/*'), 'preventivi da controllare'); // sql/355: anche i PDF importati
   }
 });
 

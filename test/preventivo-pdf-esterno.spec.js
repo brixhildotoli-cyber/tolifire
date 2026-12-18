@@ -1,0 +1,490 @@
+#!/usr/bin/env node
+// Preventivo fatto fuori dal gestionale (js/174, sql/355, richiesta di
+// Erika del 18/12). Chrome headless con puppeteer-core, SOLO SU UNA COPIA del
+// database locale (SMOKE_REST_URL di un PostgREST sulla copia e
+// SMOKE_DB_NAME=<copia>, mai postgres).
+//  1. Acquisti: preventivo in bozza col totale 0, «📄 Importa preventivo PDF»
+//     accanto a «📥 Importa computo del cliente», sceglie il PDF: riquadro
+//     del PDF importato, «📄 Genera PDF cliente» nascosto; 🔁 Sostituisci
+//     (il file di prima si toglie); «📤 Salva preventivo e invia a titolare e
+//     rappresentante»: inviato al rappresentante, avviso al titolare.
+//  2. Titolare: box «preventivi da controllare» con il preventivo, riquadro
+//     «Preventivo fatto fuori dal gestionale» nel riepilogo, avviso aperto.
+//  3. Rappresentante: il preventivo tra i suoi, «Apri PDF» apre il PDF
+//     importato, finestra «Accettato» con anticipo 1.500 € in euro senza
+//     errore (totale 0), Accettato registrato (accetta_preventivo).
+//  4. Segreteria: fattura d'anticipo da 1.500 € senza il limite del totale.
+//  5. Tecnico e capo tecnico da console: RPC rifiutate (42501).
+// Con PDFEST_SENZA_SQL=1 (copia SENZA sql/355): Acquisti apre il preventivo
+// senza errori, nessun bottone nuovo (solo il 404 di preventivo_pdf_esterno_attiva).
+// Uso: cd test && SMOKE_ENV_FILE=... node preventivo-pdf-esterno.spec.js
+'use strict';
+
+
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const http = require('http');
+const crypto = require('crypto');
+const puppeteer = require('puppeteer-core');
+
+const TEST = __dirname;
+const REPO = path.resolve(TEST, '..');
+const SITO = path.resolve(process.env.SMOKE_SITO_DIR || REPO);
+
+function leggiEnv(file) {
+  const p = path.isAbsolute(file) ? file : path.join(TEST, file);
+  if (!fs.existsSync(p)) return {};
+  const out = {};
+  fs.readFileSync(p, 'utf8').split(/\r?\n/).forEach(r => {
+    const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(r);
+    if (m && !r.trim().startsWith('#')) out[m[1]] = m[2].replace(/^["']|["']$/g, '');
+  });
+  return out;
+}
+const CONF = Object.assign({}, leggiEnv(process.env.SMOKE_ENV_FILE || '.smoke-locale.env'), process.env);
+const CHROME = CONF.SMOKE_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CARTELLA_OUT = CONF.PDFEST_RISULTATI || CONF.SMOKE_RISULTATI || path.join(os.tmpdir(), 'toli-preventivo-pdf-esterno');
+const CORE = fs.readFileSync(path.join(SITO, 'js/01-core.js'), 'utf8');
+const SU_PROD = (/const SU='([^']+)'/.exec(CORE) || [])[1];
+const HOST_PROD = new URL(SU_PROD).host;
+function fermati(msg) { console.error('TEST NON AVVIATO: ' + msg); process.exit(2); }
+if (!CONF.SMOKE_REST_URL || !CONF.SMOKE_JWT_SECRET) fermati('database locale non avviato: zsh test/locale/avvia-db-locale.sh');
+if (!['127.0.0.1', 'localhost'].includes(new URL(CONF.SMOKE_REST_URL).hostname)) fermati('SMOKE_REST_URL deve essere locale');
+const LARGHEZZA = Number(CONF.SMOKE_LARGHEZZA || 1280);
+const ETICHETTA = 'PROVA sql/355';
+const SK_PROD = null;
+const BACK = { rest: CONF.SMOKE_REST_URL.replace(/\/$/, ''), segreto: CONF.SMOKE_JWT_SECRET };
+// ── Token di prova (solo locale) ───────────────────────────────────────
+const b64u = b => Buffer.from(b).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+function firma(payload) {
+  const testa = b64u(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const corpo = b64u(JSON.stringify(payload));
+  const f = crypto.createHmac('sha256', BACK.segreto).update(testa + '.' + corpo).digest();
+  return testa + '.' + corpo + '.' + b64u(f);
+}
+function verifica(token) {
+  const p = String(token || '').split('.');
+  if (p.length !== 3) return null;
+  const f = b64u(crypto.createHmac('sha256', BACK.segreto).update(p[0] + '.' + p[1]).digest());
+  if (f !== p[2]) return null;
+  try { return JSON.parse(Buffer.from(p[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString()); } catch (e) { return null; }
+}
+const ora = () => Math.floor(Date.now() / 1000);
+const tokenAnon = () => firma({ role: 'anon', iss: 'smoke', iat: ora(), exp: ora() + 7200 });
+const tokenServizio = () => firma({ role: 'service_role', iss: 'smoke', iat: ora(), exp: ora() + 7200 });
+const utenteAuth = u => ({ id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, app_metadata: { provider: 'email' }, user_metadata: {}, created_at: new Date().toISOString() });
+function sessione(u) {
+  const access = firma({ sub: u.id, role: 'authenticated', aud: 'authenticated', email: u.email, iss: 'smoke', iat: ora(), exp: ora() + 3600 });
+  return { access_token: access, token_type: 'bearer', expires_in: 3600, expires_at: ora() + 3600, refresh_token: 'smoke-' + u.id, user: utenteAuth(u) };
+}
+
+// ── Sito servito in locale (cartella del repository, solo lettura) ─────
+const TIPI = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon' };
+function avviaSito(cartella) {
+  const SITO_DIR = cartella || SITO;
+  return new Promise(ok => {
+    const srv = http.createServer((req, res) => {
+      let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+      if (p === '/') p = '/index.html';
+      const file = path.normalize(path.join(SITO_DIR, p));
+      // Niente fuori dal sito e niente cartelle private (sql/, test/, .git)
+      if (!file.startsWith(SITO_DIR + path.sep) || /^\/(sql|test|\.git|gestione-task|supabase)(\/|$)/.test(p) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+        res.writeHead(404); return res.end();
+      }
+      res.writeHead(200, { 'content-type': TIPI[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
+      fs.createReadStream(file).pipe(res);
+    });
+    srv.listen(0, '127.0.0.1', () => ok(srv));
+  });
+}
+
+async function rest(percorso, token, opzioni) {
+  opzioni = opzioni || {};
+  const r = await fetch(BACK.rest + percorso, { method: opzioni.metodo || 'GET', headers: Object.assign({ Authorization: 'Bearer ' + token, Accept: 'application/json', 'Content-Type': 'application/json' }, opzioni.headers || {}), body: opzioni.corpo ? JSON.stringify(opzioni.corpo) : undefined });
+  const t = await r.text();
+  if (!r.ok) throw new Error('database locale: ' + r.status + ' ' + t.slice(0, 200));
+  return t ? JSON.parse(t) : null;
+}
+const tokenDi = u => sessione(u).access_token;
+
+// ── Instradamento delle richieste del sito (come smoke.spec.js) ────────
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': 'content-range, content-profile, preference-applied' };
+// Firme in blocco (createSignedUrls, 11/11): un link per percorso
+function firmeInBloccoProva(bucket, corpo) {
+  let paths = [];
+  try { paths = JSON.parse(corpo || '{}').paths || []; } catch (e) { paths = []; }
+  return paths.map(p => ({ path: p, signedURL: '/object/sign/' + bucket + '/' + p + '?token=smoke', error: null }));
+}
+
+function json(status, corpo) { return { status, headers: Object.assign({ 'content-type': 'application/json' }, CORS), body: corpo === undefined ? '' : JSON.stringify(corpo) }; }
+
+async function rispostaLocale(req, url, stato) {
+  const metodo = req.method();
+  const p = url.pathname;
+  const h = req.headers();
+  if (metodo === 'OPTIONS') return { status: 204, headers: CORS, body: '' };
+  if (p.startsWith('/rest/v1')) {
+    const auth = (h.authorization || '').replace(/^Bearer\s+/i, '');
+    const intest = {};
+    // F14.18: anche x-agito-come (fetch personalizzato di js/01)
+    ['accept', 'content-type', 'prefer', 'range', 'range-unit', 'accept-profile', 'content-profile', 'x-agito-come'].forEach(k => { if (h[k]) intest[k] = h[k]; });
+    if (h['x-agito-come']) { stato.agitoCome++; stato.agitoComeValori.add(h['x-agito-come']); }
+    intest.authorization = 'Bearer ' + (verifica(auth) ? auth : tokenAnon());
+    const corpo = ['GET', 'HEAD'].includes(metodo) ? undefined : req.postData();
+    const r = await fetch(BACK.rest + p.slice('/rest/v1'.length) + url.search, { method: metodo, headers: intest, body: corpo });
+    const testo = metodo === 'HEAD' ? '' : await r.text();
+    const out = Object.assign({}, CORS);
+    ['content-type', 'content-range', 'preference-applied'].forEach(k => { const x = r.headers.get(k); if (x) out[k] = x; });
+    return { status: r.status, headers: out, body: testo };
+  }
+  if (p.startsWith('/auth/v1')) {
+    if (p === '/auth/v1/token') {
+      const tipo = url.searchParams.get('grant_type');
+      const dati = JSON.parse(req.postData() || '{}');
+      let u = null;
+      if (tipo === 'password') u = BACK.perEmail[String(dati.email || '').toLowerCase()];
+      if (tipo === 'refresh_token') u = BACK.perId[String(dati.refresh_token || '').replace(/^smoke-/, '')];
+      if (!u || (tipo === 'password' && !dati.password)) return json(400, { error: 'invalid_grant', error_description: 'Invalid login credentials' });
+      return json(200, sessione(u));
+    }
+    if (p === '/auth/v1/user') {
+      const c = verifica((h.authorization || '').replace(/^Bearer\s+/i, ''));
+      const u = c && BACK.perId[c.sub];
+      return u ? json(200, utenteAuth(u)) : json(401, { msg: 'JWT non valido' });
+    }
+    if (p === '/auth/v1/logout') return { status: 204, headers: CORS, body: '' };
+    return json(200, {});
+  }
+  if (p.startsWith('/storage/v1')) {
+    // Locale: nessun file vero. I caricamenti riescono e si contano.
+    const m = /^\/storage\/v1\/object\/(list|sign|public|authenticated|info)?\/?(.*)$/.exec(p);
+    if (metodo === 'POST' && m && m[1] === 'list') return json(200, []);
+    if (metodo === 'POST' && m && m[1] === 'sign') return json(200, m[2].includes('/') ? { signedURL: '/object/sign/' + m[2] + '?token=smoke' } : firmeInBloccoProva(m[2], req.postData()));
+    if ((metodo === 'POST' || metodo === 'PUT') && m && !m[1]) { stato.caricamenti.push(m[2]); return json(200, { Key: m[2], Id: crypto.randomUUID() }); }
+    if (metodo === 'DELETE') return json(200, []);
+    return json(400, { statusCode: '404', error: 'not_found', message: 'Object not found (smoke test locale)' });
+  }
+  // Edge Function: nessuna serve a questa prova (404)
+  if (p.startsWith('/functions/v1')) {
+    stato.funzioni.push(p);
+    if (p === '/functions/v1/percorso' && stato.percorso) return json(200, stato.percorso);
+    return json(404, { message: 'Function not found (smoke test locale)' });
+  }
+  return json(404, { message: 'smoke test: percorso non gestito ' + p });
+}
+
+async function preparaPagina(contesto, stato) {
+  const page = await contesto.newPage();
+  await page.setViewport({ width: LARGHEZZA, height: 900 });
+  const cdp = await page.target().createCDPSession();
+  fs.mkdirSync(path.join(CARTELLA_OUT, 'download'), { recursive: true });
+  await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: path.join(CARTELLA_OUT, 'download') });
+  await page.setRequestInterception(true);
+  page.on('request', async req => {
+    let url;
+    try { url = new URL(req.url()); } catch (e) { return req.continue(); }
+    const supabase = /(^|\.)supabase\.(co|in)$/.test(url.hostname);
+    if (!supabase) return req.continue();
+    // Ogni richiesta verso Supabase: deviata al database di prova o bloccata.
+    if (url.host !== HOST_PROD) { stato.bloccate.push(url.host); return req.abort(); }
+    if (false) {
+      const h = Object.assign({}, req.headers());
+      h.apikey = BACK.chiave;
+      if (!h.authorization || h.authorization === 'Bearer ' + SK_PROD) h.authorization = 'Bearer ' + BACK.chiave;
+      const nuovo = BACK.url + url.pathname + url.search;
+      stato.deviate.add(req);
+      return req.continue({ url: nuovo, headers: h });
+    }
+    stato.inCorso++;
+    try {
+      const x = await rispostaLocale(req, url, stato);
+      if (x.status >= 400 && req.method() !== 'OPTIONS') registraErroreRete(stato, req.method(), url, x.status, x.body);
+      await req.respond({ status: x.status, headers: x.headers, body: x.body });
+    } catch (e) {
+      registraErroreRete(stato, req.method(), url, 599, String(e.message));
+      try { await req.respond(json(502, { message: 'smoke test: ' + e.message })); } catch (e2) { /* già chiusa */ }
+    } finally { stato.inCorso--; stato.ultima = Date.now(); }
+  });
+  if (false) {
+    const fine = r => { if (stato.deviate.delete(r)) stato.ultima = Date.now(); };
+    page.on('requestfinished', r => { if (!stato.deviate.has(r)) return; fine(r); const s = r.response() && r.response().status(); if (s >= 400 && r.method() !== 'OPTIONS') registraErroreRete(stato, r.method(), new URL(r.url()), s, ''); });
+    page.on('requestfailed', fine);
+  }
+  page.on('pageerror', e => stato.erroriJs.push(String(e.message).split('\n')[0].slice(0, 220)));
+  page.on('console', m => {
+    if (m.type() !== 'error') return;
+    const t = m.text();
+    if (/Failed to load resource/.test(t)) return;
+    stato.console.push(t.slice(0, 220));
+  });
+  page.on('dialog', d => {
+    stato.dialoghi.push(d.message());
+    if (d.type() === 'confirm' && stato.rifiutaConfirm) return d.dismiss();
+    if (d.type() === 'prompt' && stato.rispostaPrompt !== undefined) { const x = stato.rispostaPrompt; stato.rispostaPrompt = undefined; return d.accept(String(x)); }
+    return d.accept(d.type() === 'prompt' ? (d.defaultValue() || ETICHETTA) : undefined);
+  });
+  return page;
+}
+
+function registraErroreRete(stato, metodo, url, status, corpo) {
+  let msg = '';
+  try { const j = JSON.parse(corpo || '{}'); msg = j.message || j.msg || j.error_description || j.error || ''; } catch (e) { msg = String(corpo || '').slice(0, 120); }
+  const dove = url.pathname.replace(/^\/(rest|auth|storage)\/v1/, '') + (url.pathname.includes('/rest/') ? '' : '');
+  stato.rete.push({ metodo, dove, status, msg: String(msg).slice(0, 200) });
+}
+
+async function attendiQuiete(stato, minimo = 350, massimo = 15000) {
+  const t0 = Date.now();
+  await new Promise(r => setTimeout(r, minimo));
+  while (Date.now() - t0 < massimo) {
+    if (stato.inCorso <= 0 && stato.deviate.size === 0 && Date.now() - (stato.ultima || 0) > 400) return true;
+    await new Promise(r => setTimeout(r, 100));
+  }
+  return false;
+}
+
+// ── Prova ──────────────────────────────────────────────────────────────
+const SOLO = (CONF.SMOKE_SOLO_RUOLI || 'titolare').split(',').map(x => x.trim()).filter(Boolean);
+const diProva = u => /(^|[^a-z])(prova|test|smoke)/i.test([u.nome, u.cognome, u.email].join(' '));
+
+async function apriSito(browser, url) {
+  const contesto = browser.createBrowserContext ? await browser.createBrowserContext() : await browser.createIncognitoBrowserContext();
+  const stato = { dialoghi: [], rifiutaConfirm: false, inCorso: 0, deviate: new Set(), ultima: 0, erroriJs: [], console: [], rete: [], bloccate: [], caricamenti: [], funzioni: [], percorso: null, agitoCome: 0, agitoComeValori: new Set() };
+  const page = await preparaPagina(contesto, stato);
+  await page.goto(url, { waitUntil: 'load', timeout: 120000 });
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('lp')).display !== 'none', { timeout: 20000 });
+  return { contesto, stato, page };
+}
+async function login(s, utente) {
+  await s.page.type('#lem', utente.email);
+  await s.page.type('#lpw', 'prova-locale');
+  await s.page.click('#lbtn');
+  await s.page.waitForFunction(() => typeof ROLE !== 'undefined' && ROLE && ME && document.querySelector('.page.on'), { timeout: 25000 });
+  await attendiQuiete(s.stato, 1200);
+}
+// ── psql sul container locale (solo per preparare e controllare) ───────
+const { spawnSync } = require('child_process');
+const CONTAINER = CONF.SMOKE_DB_CONTAINER || 'toli-smoke-db';
+function psql(sql) {
+  const r = spawnSync(process.env.DOCKER || 'docker', ['exec', CONTAINER, 'psql', '-U', 'postgres', '-d', CONF.SMOKE_DB_NAME || 'postgres', '-v', 'ON_ERROR_STOP=1', '-Atc', sql],
+    { encoding: 'utf8', env: Object.assign({}, process.env, { PATH: process.env.PATH + ':' + path.join(os.homedir(), '.docker/bin') }) });
+  if (r.status !== 0) throw new Error('psql: ' + (r.stderr || r.stdout).trim().slice(0, 300));
+  return r.stdout.trim();
+}
+const attendi = ms => new Promise(r => setTimeout(r, ms));
+
+
+async function chiudi(s) { if (s.chiuso) return; s.chiuso = true; try { await s.contesto.close(); } catch (e) { /* già chiuso */ } }
+
+// psql come supabase_admin solo per i dati di prova (inserimenti senza
+// trigger: preventivi già accettati, come dall'editor SQL)
+function psqlAdmin(sql) {
+  const r = spawnSync(process.env.DOCKER || 'docker', ['exec', CONTAINER, 'psql', '-U', 'supabase_admin', '-d', CONF.SMOKE_DB_NAME || 'postgres', '-v', 'ON_ERROR_STOP=1', '-Atc', sql],
+    { encoding: 'utf8', env: Object.assign({}, process.env, { PATH: process.env.PATH + ':' + path.join(os.homedir(), '.docker/bin') }) });
+  if (r.status !== 0) throw new Error('psql: ' + (r.stderr || r.stdout).trim().slice(0, 300));
+  return r.stdout.trim();
+}
+
+
+
+
+
+// ── Prova del preventivo importato da PDF (sql/355) ────────────────────
+const SENZA_SQL = CONF.PDFEST_SENZA_SQL === '1';
+const testo = (s, sel) => s.page.evaluate(q => { const b = document.querySelector(q); return b ? b.innerText.replace(/\s+/g, ' ').trim() : ''; }, sel);
+const rpcConsole = (s, nome, arg) => s.page.evaluate(async (n, a) => { const r = await db.rpc(n, a); return { dati: r.data, errore: r.error ? (r.error.code + ' ' + r.error.message) : null }; }, nome, arg);
+async function apriPreventivo(s, id) {
+  await s.page.evaluate(async p => { await openPreventivoDetail(p); }, id);
+  await attendiQuiete(s.stato, 1500);
+  await apriCosti(s);
+}
+// la scheda «💶 Preventivo Cliente» (voci), dove sta «📥 Importa computo del cliente»
+async function apriCosti(s) {
+  await s.page.evaluate(() => { const t = document.querySelector('.tab[onclick*="pvd-costi"]'); if (t) stab(t, 'pvd-costi'); });
+  await attendiQuiete(s.stato, 400);
+}
+function pdfFinto(nome) {
+  const f = path.join(CARTELLA_OUT, nome);
+  fs.mkdirSync(CARTELLA_OUT, { recursive: true });
+  fs.writeFileSync(f, '%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
+  return f;
+}
+async function scegliPdf(s, file) {
+  const input = await s.page.$('#pdfest-file');
+  if (!input) return false;
+  await input.uploadFile(file);
+  await s.page.evaluate(() => { const i = document.getElementById('pdfest-file'); i.dispatchEvent(new Event('change', { bubbles: true })); });
+  await attendiQuiete(s.stato, 2500);
+  await apriCosti(s);
+  return true;
+}
+const visibile = (s, sel) => s.page.evaluate(q => [...document.querySelectorAll(q)].some(b => b.offsetParent !== null), sel);
+
+(async () => {
+  const fallimenti = [], righe = [];
+  const KO = m => fallimenti.push(m);
+  if (!CONF.SMOKE_DB_NAME || CONF.SMOKE_DB_NAME === 'postgres') fermati('serve SMOKE_DB_NAME=<copia del database> (non postgres)');
+  const con355 = psql("select to_regprocedure('public.preventivo_pdf_esterno_attiva()') is not null") === 't';
+  if (SENZA_SQL && con355) fermati('PDFEST_SENZA_SQL=1 ma sql/355 è eseguito: prima il ROLLBACK');
+  if (!SENZA_SQL && !con355) fermati('sql/355 non eseguito nella copia (o PDFEST_SENZA_SQL=1)');
+
+  const srv = await avviaSito();
+  const url = 'http://127.0.0.1:' + srv.address().port + '/index.html';
+  const utenti = await rest('/utenti?select=id,email,nome,cognome,ruolo,attivo&attivo=eq.true&order=id', tokenServizio());
+  BACK.perEmail = {}; BACK.perId = {};
+  utenti.forEach(u => { BACK.perEmail[String(u.email).toLowerCase()] = u; BACK.perId[u.id] = u; });
+  const primo = r => utenti.filter(u => u.ruolo === r).sort((x, y) => String(x.nome).localeCompare(String(y.nome)))[0];
+  const tit = primo('titolare'), seg = primo('segreteria'), tec = primo('tecnico'), ct = primo('capo_tecnico');
+
+  // preventivo in bozza col totale 0 (senza voci) del cliente con il rappresentante
+  // del suo Acquisti (corsi_preventivo rifiuta i preventivi di un altro Acquisti)
+  const riga = psql(`select p.id || '|' || p.numero || '|' || c.rappresentante_id || '|' || p.commerciale_id from public.preventivi p join public.clienti c on c.id = p.cliente_id
+     join public.utenti u on u.id = c.rappresentante_id and u.ruolo = 'rappresentante' and u.attivo
+     join public.utenti uc on uc.id = p.commerciale_id and uc.ruolo = 'commerciale' and uc.attivo
+     where p.stato = 'bozza' and p.sostituito_da is null and coalesce(p.totale_imponibile, 0) = 0 and p.pdf_esterno_titolare_path is null
+       and not exists (select 1 from public.preventivi_voci v where v.preventivo_id = p.id)
+     order by p.numero limit 1`);
+  if (!riga) fermati('nessun preventivo in bozza col totale 0 e senza voci nella copia');
+  const [prev, numero, rapId, comId] = riga.split('|');
+  const rap = BACK.perId[rapId];
+  const com = BACK.perId[comId];
+  righe.push('preventivo n. ' + numero + ' in bozza, totale 0, rappresentante ' + rap.nome);
+
+  const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', protocolTimeout: 240000, args: ['--no-first-run', '--disable-features=Translate'] });
+  const sessioni = [];
+  let storageCreato = false;
+  const erroriJs = (s, chi) => { if (s.stato.erroriJs.length) KO('errori JavaScript (' + chi + '): ' + s.stato.erroriJs.join(' | ')); };
+  const erroriRete = (s, chi, ammessi) => {
+    const e = s.stato.rete.filter(x => !(x.status === 404 && /^\/rpc\/\w+_attiv[aeio]$/.test(x.dove)) &&
+      !(x.dove === '/preventivi_condizioni_diverse' && /relationship/.test(x.msg)) && !(ammessi || []).some(a => a(x)));
+    if (e.length) KO('errori di rete (' + chi + '): ' + JSON.stringify(e.slice(0, 5)));
+  };
+  const consoleRpc = x => x.dove.startsWith('/rpc/') && [401, 403].includes(x.status) && /non consentita|42501/i.test(x.msg + ' ' + x.status);
+  try {
+    if (SENZA_SQL) {
+      const s = await apriSito(browser, url); sessioni.push(s);
+      await login(s, com);
+      await apriPreventivo(s, prev);
+      if (await s.page.$('#pdfest-importa')) KO('Acquisti: «📄 Importa preventivo PDF» compare senza sql/355');
+      if (!(await s.page.$('button[onclick^="apriImportComputoCliente"]'))) KO('Acquisti: manca «📥 Importa computo del cliente»');
+      if (!(await visibile(s, 'button[onclick^="generaPreventivoClientePDF"]'))) KO('Acquisti: «📄 Genera PDF cliente» non visibile senza sql/355');
+      erroriJs(s, 'Acquisti'); erroriRete(s, 'Acquisti');
+      righe.push('Acquisti: preventivo aperto senza sql/355, nessun bottone nuovo, nessun errore');
+      await chiudi(s);
+    } else {
+      // 1. Acquisti importa, sostituisce e invia
+      const sc = await apriSito(browser, url); sessioni.push(sc);
+      await login(sc, com);
+      await apriPreventivo(sc, prev);
+      const accanto = await sc.page.evaluate(() => { const b = document.getElementById('pdfest-importa'); const p = b && b.previousElementSibling; return !!(p && /apriImportComputoCliente/.test(p.getAttribute('onclick') || '')); });
+      if (!accanto) KO('Acquisti: «📄 Importa preventivo PDF» non è accanto a «📥 Importa computo del cliente»');
+      if (!(await visibile(sc, 'button[onclick^="generaPreventivoClientePDF"]'))) KO('Acquisti: «📄 Genera PDF cliente» non visibile prima dell\'importazione');
+      if (!(await scegliPdf(sc, pdfFinto('Preventivo esterno A.pdf')))) KO('Acquisti: input del PDF assente');
+      const dopo1 = psql(`select coalesce(pdf_esterno_titolare_path, '') || '|' || coalesce(pdf_esterno_titolare_nome, '') || '|' || coalesce(pdf_esterno_caricato_da::text, '') from public.preventivi where id = '${prev}'`).split('|');
+      if (!dopo1[0].startsWith(prev + '/pdf-esterno/') || dopo1[1] !== 'Preventivo esterno A.pdf' || dopo1[2] !== com.id) KO('Acquisti: PDF non collegato: ' + dopo1.join(' | '));
+      else righe.push('Acquisti: PDF importato in ' + prev.slice(0, 8) + '…/pdf-esterno/, nome e chi registrati');
+      if (!sc.stato.caricamenti.some(c => c.indexOf(prev + '/pdf-esterno/') >= 0)) KO('Acquisti: nessun caricamento nella cartella pdf-esterno');
+      const card = await testo(sc, '#pdfest-card');
+      if (!/Preventivo importato/.test(card) || !/Preventivo esterno A\.pdf/.test(card)) KO('Acquisti: riquadro del PDF importato assente: ' + card);
+      if (await visibile(sc, 'button[onclick^="generaPreventivoClientePDF"]')) KO('Acquisti: «📄 Genera PDF cliente» ancora visibile con il PDF importato');
+      if (await visibile(sc, 'button[onclick^="inviaPdfClienteATitolareERappresentante"]')) KO('Acquisti: vecchio «📤 Invia» ancora visibile con il PDF importato');
+      else righe.push('Acquisti: riquadro «📄 Preventivo importato», «Genera PDF cliente» e vecchio «Invia» nascosti');
+      // sostituisci
+      await scegliPdf(sc, pdfFinto('Preventivo esterno B.pdf'));
+      const dopo2 = psql(`select pdf_esterno_titolare_path || '|' || pdf_esterno_titolare_nome from public.preventivi where id = '${prev}'`).split('|');
+      if (dopo2[1] !== 'Preventivo esterno B.pdf' || dopo2[0] === dopo1[0]) KO('Acquisti: sostituzione non riuscita: ' + dopo2.join(' | '));
+      else righe.push('Acquisti: 🔁 Sostituisci con «Preventivo esterno B.pdf»');
+      // invio
+      sc.stato.dialoghi = [];
+      await sc.page.click('#pdfest-invia');
+      await attendiQuiete(sc.stato, 2500);
+      if (!sc.stato.dialoghi.some(d => /non deve approvarlo/.test(d) && /controlli delle voci/.test(d))) KO('Acquisti: domanda dell\'invio senza le spiegazioni: ' + JSON.stringify(sc.stato.dialoghi));
+      const inviato = psql(`select stato || '|' || (inviato_a_titolare_il is not null) || '|' || coalesce(inviato_a_rappresentante_da::text, '') from public.preventivi where id = '${prev}'`);
+      if (inviato !== 'inviato_a_rappresentante|true|' + com.id) KO('Acquisti: invio non registrato: ' + inviato);
+      const avvisoTit = psql(`select count(*) from public.avvisi where tipo = 'preventivo_pdf_esterno' and rif_id = '${prev}' and destinatario_ruolo = 'titolare' and stato = 'aperto'`);
+      if (avvisoTit !== '1') KO('avviso al titolare non creato'); else righe.push('Acquisti: «📤 Salva preventivo e invia a titolare e rappresentante»: inviato al rappresentante, avviso al titolare');
+      if (await sc.page.$('#pdfest-importa')) KO('Acquisti: dopo l\'invio il bottone d\'importazione c\'è ancora');
+      erroriJs(sc, 'Acquisti'); erroriRete(sc, 'Acquisti');
+      await chiudi(sc);
+
+      // 2. Titolare
+      const stt = await apriSito(browser, url); sessioni.push(stt);
+      await login(stt, tit);
+      await stt.page.evaluate(async () => { await caricaAvvisiPreventiviTitolare(); });
+      await attendiQuiete(stt.stato, 600);
+      if (!/preventiv[oi] da controllare/.test(await testo(stt, '#tit-avviso-preventivi'))) KO('titolare: il box «preventivi da controllare» non conta il PDF importato');
+      await apriPreventivo(stt, prev);
+      const riep = await testo(stt, '#pdfest-riepilogo');
+      if (!/fatto fuori dal gestionale/.test(riep) || !/prezzo è solo nel PDF/.test(riep)) KO('titolare: riepilogo senza il PDF importato: ' + riep);
+      else righe.push('titolare: box «preventivi da controllare», riquadro «Preventivo fatto fuori dal gestionale» con l\'avviso del totale 0');
+      erroriJs(stt, 'titolare'); erroriRete(stt, 'titolare');
+      await chiudi(stt);
+
+      // 3. Rappresentante
+      const sr = await apriSito(browser, url); sessioni.push(sr);
+      await login(sr, rap);
+      await sr.page.evaluate(async () => { gotoPage('preventivi-rapp'); });
+      await attendiQuiete(sr.stato, 1500);
+      if ((await testo(sr, '#preventivi-rapp-lista')).indexOf(String(numero)) < 0) KO('rappresentante: il preventivo n. ' + numero + ' non è tra i suoi');
+      const apre = await sr.page.evaluate(async id => { let u = null; window.apriPdfStessaScheda = x => { u = x; }; await apriPdfPreventivoRappresentante(id); return u; }, prev);
+      if (!apre || apre.indexOf('/pdf-esterno/') < 0) KO('rappresentante: «Apri PDF» non apre il PDF importato: ' + apre);
+      else righe.push('rappresentante: il preventivo è tra i suoi, «Apri PDF» apre il PDF importato');
+      await sr.page.evaluate(async (id, n) => { await apriEsitoPreventivo(id, 'accettato', n); }, prev, numero);
+      await attendiQuiete(sr.stato, 1000);
+      const totRiga = await testo(sr, '#mep-anticipo-totale');
+      const anticipo = await sr.page.evaluate(() => {
+        const si = document.querySelector('input[name="mep-anticipo"][value="si"]'); if (!si) return { errore: 'manca la scelta dell\'anticipo' };
+        si.checked = true; document.getElementById('mep-anticipo-tipo').value = 'importo'; document.getElementById('mep-anticipo-valore').value = '1500';
+        aggiornaAnticipoEsitoPreventivo(); return datiAnticipoEsitoPreventivo();
+      });
+      if (!/prezzo è nel PDF/.test(totRiga) || !anticipo || anticipo.errore || anticipo.valore !== 1500) KO('rappresentante: anticipo 1.500 € non accettato col totale 0: ' + totRiga + ' ' + JSON.stringify(anticipo));
+      else righe.push('rappresentante: finestra «Accettato», anticipo 1.500 € in euro senza errore («il prezzo è nel PDF»)');
+      if (psqlAdmin(`select to_regclass('storage.objects') is null`) === 't') {
+        psqlAdmin(`create schema if not exists storage; create table storage.objects (id uuid default gen_random_uuid(), bucket_id text, name text, owner_id text, metadata jsonb, created_at timestamptz default now()); grant all on storage.objects to public;`);
+        storageCreato = true;
+      }
+      psqlAdmin(`insert into storage.objects (bucket_id, name) values ('preventivi-documenti', '${prev}/accettazione/firmato.pdf');`);
+      const acc = await rpcConsole(sr, 'accetta_preventivo', { p_preventivo_id: prev, p_allegato_path: prev + '/accettazione/firmato.pdf', p_allegato_nome: 'firmato.pdf', p_anticipo_richiesto: true, p_anticipo_tipo: 'importo', p_anticipo_valore: 1500 });
+      if (acc.errore || acc.dati !== 'in_attesa_anticipo') KO('rappresentante: Accettato non registrato: ' + JSON.stringify(acc));
+      else righe.push('rappresentante: Accettato con il PDF firmato e anticipo 1.500 € (in attesa d\'anticipo)');
+      erroriJs(sr, 'rappresentante'); erroriRete(sr, 'rappresentante');
+      await chiudi(sr);
+
+      // 4. Segreteria: fattura d'anticipo registrata a mano
+      const ss = await apriSito(browser, url); sessioni.push(ss);
+      await login(ss, seg);
+      await ss.page.evaluate(async id => { await apriAnticipoSegreteria(id, 'fattura'); }, prev);
+      await attendiQuiete(ss.stato, 1200);
+      const riepSeg = await testo(ss, '#mas-riepilogo');
+      const datiSeg = await ss.page.evaluate(() => { document.getElementById('mas-fattura-numero').value = 'PROVA-355'; document.getElementById('mas-fattura-importo').value = '1500'; return datiAnticipoSegreteria(); });
+      if (!/fatto fuori dal gestionale/.test(riepSeg) || datiSeg.errore) KO('segreteria: fattura d\'anticipo da 1.500 € non accettata: ' + riepSeg + ' ' + JSON.stringify(datiSeg));
+      else righe.push('segreteria: fattura d\'anticipo 1.500 € senza il limite del totale, link al PDF');
+      erroriJs(ss, 'segreteria'); erroriRete(ss, 'segreteria');
+      await chiudi(ss);
+
+      // 5. Tecnico e capo tecnico da console
+      for (const u of [tec, ct]) {
+        const s = await apriSito(browser, url); sessioni.push(s);
+        await login(s, u);
+        const a = await rpcConsole(s, 'imposta_pdf_esterno_preventivo', { p_preventivo: prev, p_path: prev + '/pdf-esterno/1_x.pdf', p_nome: 'x.pdf' });
+        const b = await rpcConsole(s, 'invia_preventivo_pdf_esterno', { p_preventivo: prev });
+        const c = await s.page.evaluate(() => typeof puoImportarePdfEsterno === 'function' && puoImportarePdfEsterno());
+        if (!a.errore || !/42501/.test(a.errore) || !b.errore || !/42501/.test(b.errore) || c) KO(u.ruolo + ' da console non rifiutato: ' + JSON.stringify([a, b, c]));
+        else righe.push(u.ruolo + ': niente bottone, da console importa e invia 42501');
+        erroriJs(s, u.ruolo); erroriRete(s, u.ruolo, [consoleRpc]);
+        await chiudi(s);
+      }
+    }
+  } catch (e) {
+    KO('eccezione: ' + (e && e.stack || e));
+  } finally {
+    for (const s of sessioni) await chiudi(s);
+    await browser.close();
+    srv.close();
+    if (storageCreato) { try { psqlAdmin('drop table if exists storage.objects'); } catch (e) { KO('storage.objects finta non tolta: ' + e.message); } }
+  }
+  righe.forEach(r => console.log('ok: ' + r));
+  if (fallimenti.length) { fallimenti.forEach(f => console.log('KO: ' + f)); console.log('ESITO: ' + fallimenti.length + ' PROBLEMI'); process.exit(1); }
+  console.log('ESITO: TUTTO OK' + (SENZA_SQL ? ' (senza sql/355)' : ''));
+})();
