@@ -11797,14 +11797,14 @@
       <div id="mep-box-anticipo" style="display:none;margin-top:6px;padding-top:12px;border-top:1px solid var(--bo)">
         <div class="f">
           <label>Il cliente paga un anticipo prima dei lavori? *</label>
-          <div style="display:flex;gap:18px;flex-wrap:wrap;font-size:13px;margin-top:4px">
-            <label style="display:flex;gap:6px;align-items:center;cursor:pointer;font-weight:400">
+          <div class="scelta-bottoni">
+            <label>
               <input type="radio" name="mep-anticipo" value="no" onchange="aggiornaAnticipoEsitoPreventivo()">
-              No, senza anticipo
+              <span>🚫 No, senza anticipo</span>
             </label>
-            <label style="display:flex;gap:6px;align-items:center;cursor:pointer;font-weight:400">
+            <label>
               <input type="radio" name="mep-anticipo" value="si" onchange="aggiornaAnticipoEsitoPreventivo()">
-              Sì, con anticipo
+              <span>💶 Sì, con anticipo</span>
             </label>
           </div>
         </div>

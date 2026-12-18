@@ -1590,3 +1590,14 @@ html.natale #com-greet-data::after, html.natale #ing-greet-data::after { content
 .aiuto-q{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;margin-left:6px;padding:0;border-radius:50%;border:1px solid var(--b);background:var(--bl);color:var(--b);font-size:12px;font-weight:700;line-height:1;cursor:pointer;vertical-align:middle}
 .aiuto-q[aria-expanded="true"]{background:var(--b);color:var(--w)}
 .aiuto-testo{margin:4px 0 6px;padding:8px 10px;border-radius:var(--rs);background:var(--bl);color:var(--t);font-size:13px;line-height:1.4}
+
+/* Scelta tra due o più risposte come bottoni (es. anticipo nell'accettazione del preventivo, index.html #mep-box-anticipo) */
+.scelta-bottoni{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.scelta-bottoni label{flex:1 1 160px;display:flex;gap:8px;align-items:center;justify-content:center;
+  padding:11px 14px;border:2px solid var(--bo);border-radius:10px;background:var(--w);cursor:pointer;
+  font-weight:600;font-size:14px;color:var(--t);transition:border-color .15s,background .15s;user-select:none}
+.scelta-bottoni label:hover{border-color:var(--gm)}
+.scelta-bottoni input{position:absolute;opacity:0;pointer-events:none}
+.scelta-bottoni label:has(input:checked){border-color:var(--g);background:var(--gl);color:var(--g)}
+.scelta-bottoni label:has(input:checked)::before{content:"✓";font-weight:800}
+.scelta-bottoni label:has(input:focus-visible){outline:2px solid var(--g);outline-offset:2px}
