@@ -1109,10 +1109,12 @@ async function boot(ud,utenteForzato){
     });
   })();
   buildNav();buildSB();
-  // F14.17: lavorando "come" un altro, campanella e notifiche sono spente: il
-  // database risponderebbe con gli avvisi e il telefono del titolare (F14.18).
-  // F14.5: campanella degli avvisi nel menu (js/58; senza sql/65 non compare)
-  if(!ENTRA_COME&&typeof avviaAvvisi==='function')avviaAvvisi();
+  // F14.5: campanella degli avvisi nel menu (js/58; senza sql/65 non compare).
+  // Anche lavorando "come" un altro (18/12, richiesta di Erika): con sql/71 il
+  // database dà gli avvisi della persona; senza, leggiMieiAvvisi non legge
+  // nulla e la campanella resta nascosta. Le notifiche sul telefono restano
+  // spente: il telefono è del titolare (F14.17-F14.18).
+  if(typeof avviaAvvisi==='function')avviaAvvisi();
   // F14.6: notifiche sul telefono degli avvisi urgenti (js/59; senza sql/66
   // o senza configurazione non fa nulla: nessun permesso, nessun service worker)
   if(!ENTRA_COME&&typeof avviaNotifichePush==='function')avviaNotifichePush();
