@@ -429,7 +429,7 @@ async function schedaGiaNelSemestre(impianto,manichetta,anno,semestre){
   return s?{id:s.id,data:s.dati?.data_ultimo_controllo||null}:null;
 }
 // Domanda della correzione: OK = la scheda nuova sostituisce la vecchia
-// (che resta nel registro delle azioni), Annulla = si tiene la vecchia.
+// (che resta nel registro delle azioni), Annulla = si tiene la vecchia e non si salva niente.
 function chiediSostituzioneScheda(gia,anno,semestre){
   return confirm('C’è già la scheda del '+semestre+'° semestre '+anno+(gia&&gia.data?' (controllo del '+fd(String(gia.data).slice(0,10))+')':'')+
     ': sostituirla con questa?\n\nOK = sostituisce (la scheda di prima resta nel registro delle azioni). Annulla = tiene quella di prima.');

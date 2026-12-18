@@ -6749,8 +6749,9 @@ semestre: sostituirle …?»; schedaGiaNelSemestre e chiediSostituzioneScheda in
 nuova prende il posto della vecchia nella STESSA riga (update: stesso id, mese, periodo, dati e tecnico nuovi;
 manichette anche data_intervento) e la vecchia resta nel registro delle azioni (tabella schede_presidi o
 schede_manichette, azione 'modifica', campo 'sostituzione_scheda', prima = riga intera di prima, dopo = riga nuova;
-funzione interna sostituisci_scheda_presidio_354, chiusa ai ruoli del sito). Annulla = come prima (si tiene la
-prima; per le manichette «Esegui nuovo controllo» e il riporto aggiungono la scheda come prima). Semestre senza
+funzione interna sostituisci_scheda_presidio_354, chiusa ai ruoli del sito). Annulla = si tiene la scheda di
+prima e non si salva niente (toast «Tenuta la scheda di prima, niente salvato.», manichette comprese; in «Esegui
+intervento» la RPC tiene la prima come prima). Semestre senza
 scheda = scheda nuova come sempre. Vale con «tenere» e con «spostare». Senza sql/354 nessuna domanda, come prima.
 RPC RIDEFINITE con p_sposta e p_sostituisci boolean default false (drop + create, stessi permessi: revoke public/anon, grant
 authenticated): registra_scheda_presidio_intervento («Esegui intervento», js/55: una domanda per periodo alla

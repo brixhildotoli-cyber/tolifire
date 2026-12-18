@@ -203,11 +203,16 @@ async function preparaPagina(contesto, stato) {
     if (/Failed to load resource/.test(t)) return;
     stato.console.push(t.slice(0, 220));
   });
-  page.on('dialog', d => { DIALOGHI.push(d.message()); d.accept(d.type() === 'prompt' ? (d.defaultValue() || ETICHETTA) : undefined); });
+  page.on('dialog', d => {
+    DIALOGHI.push(d.message());
+    if (SCELTE.annulla && /sostituir/.test(d.message())) return d.dismiss();
+    d.accept(d.type() === 'prompt' ? (d.defaultValue() || ETICHETTA) : undefined);
+  });
   return page;
 }
 
 const DIALOGHI = [];
+const SCELTE = { annulla: false };
 function registraErroreRete(stato, metodo, url, status, corpo) {
   let msg = '';
   try { const j = JSON.parse(corpo || '{}'); msg = j.message || j.msg || j.error_description || j.error || ''; } catch (e) { msg = String(corpo || '').slice(0, 120); }
@@ -306,7 +311,7 @@ async function apriCommessa(s, id) {
   const prima2 = imp2 ? psql("select coalesce(ciclo_manutenzione,'') || '|' || coalesce(periodicita_mesi::text,'') || '|' || coalesce(ciclo_prima_354,'~') || '|' || coalesce(data_ultimo_controllo::text,'') || '|' || coalesce(data_prossimo_controllo::text,'') from public.impianti where id = " + q(imp2)).split('|') : null;
   const inizioProva = psql("select now()");
   // Schede già presenti con le date della prova: la pulizia toglie solo quelle nuove.
-  const schedeDatePrima = psql("select coalesce(string_agg(quote_literal(id::text), ','), '''-''') from public.schede_presidi where dati->>'data_ultimo_controllo' in ('2026-07-10', '2026-11-05', '2026-11-20')");
+  const schedeDatePrima = psql("select coalesce(string_agg(quote_literal(id::text), ','), '''-''') from public.schede_presidi where dati->>'data_ultimo_controllo' in ('2026-07-10', '2026-11-05', '2026-11-20', '2026-11-27')");
   if (imp2) {
     psql("set session_replication_role = replica; update public.impianti set ciclo_manutenzione = 'giugno_dicembre', periodicita_mesi = 6 where id = " + q(imp2));
     psql("set session_replication_role = replica; insert into public.schede_presidi (impianto_id, anno, mese, ciclo, dati) values (" + q(imp2) + ", 2025, 12, 'giugno_dicembre', '{\"prova\":\"periodo\",\"data_ultimo_controllo\":\"2025-12-10\"}'::jsonb || jsonb_build_object('tipo', (select tipo from public.impianti where id = " + q(imp2) + ")))");
@@ -394,6 +399,15 @@ async function apriCommessa(s, id) {
       if (r3.domanda || !/^C’è già la scheda del 2° semestre 2026 \(controllo del 05\/11\/2026\): sostituirla con questa\?/.test(dom) || sch3 !== '1|' + id2 + '|2026-11-20' || reg3 !== '1')
         KO('sostituzione: domanda «' + dom.split('\n')[0] + '», schede del semestre ' + sch3 + ' (atteso 1|' + id2 + '|2026-11-20), registro ' + reg3);
       else righe.push('controllo del 20/11 nel semestre già registrato: «' + dom.split('\n')[0] + '» → OK = scheda sostituita (stesso id), quella del 05/11 nel registro delle azioni');
+      // Annulla = si tiene la scheda di prima e non si salva niente (decisione di Erika).
+      DIALOGHI.length = 0; SCELTE.annulla = true;
+      await nuovoControllo('2026-11-27', 'tieni');
+      SCELTE.annulla = false;
+      const toastAnnulla = await s.page.evaluate(() => (ge('toast') || {}).textContent || '');
+      const sch4 = psql("select count(*) || '|' || max(id::text) || '|' || max(dati->>'data_ultimo_controllo') from public.schede_presidi where impianto_id = " + q(imp2) + " and anno = 2026 and mese >= 7");
+      if (!DIALOGHI.some(m => /sostituirla/.test(m)) || sch4 !== '1|' + id2 + '|2026-11-20' || !/Tenuta la scheda di prima, niente salvato/.test(toastAnnulla))
+        KO('Annulla sulla sostituzione: schede ' + sch4 + ' (atteso 1|' + id2 + '|2026-11-20), avviso «' + toastAnnulla + '»');
+      else righe.push('controllo del 27/11, Annulla sulla domanda: «' + toastAnnulla.trim() + '», resta la scheda del 20/11 e nessuna scheda nuova');
     }
     // riquadro In ritardo
     await s.page.evaluate(() => gotoPage('dashboard'));
@@ -438,7 +452,7 @@ async function apriCommessa(s, id) {
       psql("set session_replication_role = replica; delete from public.schede_presidi where impianto_id = " + q(imp) + " and dati->>'prova' = 'periodo'");
       if (imp2) {
         psql("set session_replication_role = replica; delete from public.schede_presidi where impianto_id = " + q(imp2) + " and dati->>'prova' = 'periodo'");
-        psql("set session_replication_role = replica; delete from public.schede_presidi where dati->>'data_ultimo_controllo' in ('2026-07-10', '2026-11-05', '2026-11-20') and id::text not in (" + schedeDatePrima + ")");
+        psql("set session_replication_role = replica; delete from public.schede_presidi where dati->>'data_ultimo_controllo' in ('2026-07-10', '2026-11-05', '2026-11-20', '2026-11-27') and id::text not in (" + schedeDatePrima + ")");
         psql("set session_replication_role = replica; update public.impianti set ciclo_manutenzione = " + n(prima2[0]) + ", periodicita_mesi = " + (prima2[1] || 'null') + ", ciclo_prima_354 = " + (prima2[2] === '~' ? 'null' : q(prima2[2])) + ", data_ultimo_controllo = " + n(prima2[3]) + ", data_prossimo_controllo = " + n(prima2[4]) + " where id = " + q(imp2));
         psql("set session_replication_role = replica; delete from public.registro_azioni where record_id = " + q(imp2) + " and quando >= " + q(inizioProva));
         psql("set session_replication_role = replica; delete from public.registro_azioni where campo = 'sostituzione_scheda' and quando >= " + q(inizioProva));

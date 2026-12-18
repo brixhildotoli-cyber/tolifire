@@ -77,12 +77,16 @@ async function salvaNuovoControlloPresidio() {
   if(manichetta)Object.assign(dati,{riferimento_anno:anno,riferimento_semestre:semestre,riferimento_ciclo:periodo.ciclo});
   else Object.assign(dati,{anno_manutenzione:anno,ciclo_manutenzione:periodo.ciclo});
   // Correzione (sql/354, Erika 18/12): semestre con una scheda = sostituirla?
-  // Annulla = come prima (si tiene quella di prima).
+  // Annulla = si tiene quella di prima, niente salvato.
   let sostituisci=false;
   if(sei){
     let gia=null;
     try{gia=await schedaGiaNelSemestre(p.id,manichetta,anno,semestre);}catch(e){toast('Errore: '+e.message,'err');return;}
-    if(gia&&chiediSostituzioneScheda(gia,anno,semestre))sostituisci=true;
+    if(gia){
+      // Annulla = si tiene la scheda di prima e non si salva niente (anche manichette).
+      if(!chiediSostituzioneScheda(gia,anno,semestre)){toast('Tenuta la scheda di prima, niente salvato.');return;}
+      sostituisci=true;
+    }
   }
   nuovoControlloPresidio.salvataggio=true;ge('nc-salva').disabled=true;
   try {

@@ -322,14 +322,18 @@ async function scriviSchedaPresidio(indice, riporta) {
   if (!bottone.isConnected) return;
   const target = riporta && !manichetta ? periodoDaDataVerifica(ciclo, data, sposta) : origine;
   // Correzione (sql/354, Erika 18/12): semestre che ha già una scheda = si
-  // chiede se sostituirla; Annulla = come prima (si tiene quella di prima).
+  // chiede se sostituirla; Annulla = si tiene quella di prima, niente salvato.
   let sostituisci = false;
   if (riporta && seiPeriodiPresidi()) {
     const dove = periodoControlloPresidio(ciclo, data, sposta);
     let gia = null;
     try { gia = dove ? await schedaGiaNelSemestre(impianto, manichetta, dove.anno, dove.semestre) : null; }
     catch (e) { toast('Errore: ' + e.message, 'err'); return; }
-    if (gia && chiediSostituzioneScheda(gia, dove.anno, dove.semestre)) sostituisci = true;
+    if (gia) {
+      // Annulla = si tiene la scheda di prima e non si salva niente (anche manichette).
+      if (!chiediSostituzioneScheda(gia, dove.anno, dove.semestre)) { toast('Tenuta la scheda di prima, niente salvato.'); return; }
+      sostituisci = true;
+    }
   }
   if (riporta && !manichetta && !sostituisci) {
     const gia = schedaStessoSemestre(storicoPresidi.schede, target);
