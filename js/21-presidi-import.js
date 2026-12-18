@@ -476,6 +476,16 @@ if (!tipiAmmessi) {
         riga[intestazione] = (celle[posizione] || '').trim();
       });
 
+      // Colonne dei CSV dei tecnici (es. CLIENTE;SEDE;NR;TIPO;MATRICOLA;
+      // PROSS_RIC;SCAD_COLL;NOTE, 18/12): NR = numero progressivo; gli anni
+      // di prossima revisione e di scadenza del collaudo vanno nelle note
+      // (sono solo l'anno, non una data).
+      if (!riga.numero_progressivo && riga.nr) riga.numero_progressivo = riga.nr;
+      const anniCsv = [];
+      if (riga.pross_ric) anniCsv.push('Prossima revisione: ' + riga.pross_ric);
+      if (riga.scad_coll) anniCsv.push('Scadenza collaudo: ' + riga.scad_coll);
+      if (anniCsv.length) riga.note = [riga.note, anniCsv.join(' · ')].filter(Boolean).join(' · ');
+
       return riga;
     })
     .filter(function(riga) {
@@ -529,7 +539,14 @@ if (!tipiAmmessi) {
   righeImportPresidi = datiCsv.map(function(riga) {
     const clienteDaCercare = pulisciImportPresidi(riga.cliente);
     const pivaDaCercare = pulisciPivaImport(riga.piva_cliente);
-    const tipo = tipoImportPresidio(riga.tipo);
+    let tipo = tipoImportPresidio(riga.tipo);
+    // TIPO con il modello del presidio (es. «P6», «CO2 5») e non la
+    // categoria: vale la tipologia scelta nel menu, se è una sola, e il
+    // valore va nel modello (CSV dei tecnici, 18/12).
+    if (!tipo && String(riga.tipo || '').trim() && tipiAmmessi.length === 1) {
+      tipo = tipiAmmessi[0];
+      if (!riga.modello) riga.modello = String(riga.tipo).trim();
+    }
     const matricola = String(riga.matricola || '').trim();
     const ubicazione = String(riga.ubicazione || '').trim();
 
