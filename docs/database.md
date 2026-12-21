@@ -14,15 +14,15 @@ schede_presidi, schede_manichette, sopralluoghi, relazioni_tecniche,
 richieste_modifica_odl, ticket_clienti, ticket_allegati, documenti_cliente,
 ddt, ddt_righe, prodotti_catalogo, cicli_pianificati, clienti_periodicita,
 calendario_personale, impostazioni, utenti
-(schede_lavoro: dopo sql/357, F22.1, DA ESEGUIRE, anche motivo_codice e uscita_vuoto, _appuntamento, _importo,
+(schede_lavoro: dopo sql/357, F22.1, ESEGUITO il 21/12 (CONTROLLO OK), anche motivo_codice e uscita_vuoto, _appuntamento, _importo,
 _nota, _deciso_da_nome, _deciso_il; le uscita_vuoto_* le scrive solo il database; vedi "Dopo sql/357")
-(ticket_clienti: dopo sql/358, F22.2, DA ESEGUIRE, tipo anche 'reclamo', commessa_id, contratto_id
+(ticket_clienti: dopo sql/358, F22.2, ESEGUITO il 21/12 (CONTROLLO OK), tipo anche 'reclamo', commessa_id, contratto_id
 (clienti_periodicita), aperto_da_nome, prima_risposta_entro (la scrive il database), prima_risposta_il, _da_nome,
 _canale, _testo (solo con la RPC registra_prima_risposta_reclamo); vedi "Dopo sql/358")
-(ordini_lavoro: dopo sql/359, F22.3, DA ESEGUIRE (dopo sql/358), tipo anche 'garanzia' (intervento in garanzia,
+(ordini_lavoro: dopo sql/359, F22.3, ESEGUITO il 21/12 (CONTROLLO OK) (dopo sql/358), tipo anche 'garanzia' (intervento in garanzia,
 senza fattura), commessa_id, reclamo_id (ticket_clienti), garanzia_causale, garanzia_nota; RPC
 crea_intervento_garanzia; vedi "Dopo sql/359")
-(schede_lavoro: dopo sql/360, F22.4, DA ESEGUIRE, anche nc_grave, nc_grave_testo, _proposta, _responsabile, _email,
+(schede_lavoro: dopo sql/360, F22.4, ESEGUITO il 21/12 (CONTROLLO OK), anche nc_grave, nc_grave_testo, _proposta, _responsabile, _email,
 _email_inviata_il, _presa_visione ('firma' | 'email'), _presa_visione_il, _presa_visione_nome, _firma (PNG in data URL),
 _presa_visione_da_nome, _avviso_segreteria_il; la presa visione solo con la RPC registra_presa_visione_nc o con la
 firma al salvataggio; vedi "Dopo sql/360")
@@ -6941,7 +6941,7 @@ ROLLBACK: 356-...-ROLLBACK.sql (editor: le revisioni in archivio si CANCELLANO, 
 attivo, il passo «revisione» diventa «indietro»; i PDF restano nella cartella Chiusura; funzioni, vincoli e colonne
 come prima; anteprima nel file).
 Dopo sql/357 (F22.1 stato 'da riprogrammare': motivo da lista, contatore, uscita a vuoto; la scheda della task
-riservava sql/186, già usato: numero dato da Erika il 21/12; regola di Erika: nessun blocco nuovo; DA ESEGUIRE:
+riservava sql/186, già usato: numero dato da Erika il 21/12; regola di Erika: nessun blocco nuovo; ESEGUITO il 21/12 (CONTROLLO OK):
 preparato e provato il 21/12 su una copia del database locale (f2110_base): 357-...-PROVA.sql come supabase_admin
 «PROVA sql/357 OK», 29 ok, due volte di fila; ROLLBACK e riesecuzione provati; test/stato-riprogrammare.spec.js
 TUTTO OK con sql/357 e, dopo il rollback, con RIPROG_SENZA=1). In produzione: backup (sql/BACKUP.md), ANTEPRIMA in
@@ -6972,7 +6972,7 @@ ROLLBACK: 357-stato-riprogrammare-ROLLBACK.sql (editor, contiene drop: si perdon
 motivo resta in motivo_impossibilitato).
 
 Dopo sql/359 (F22.3 reclami e garanzie dopo la chiusura; la scheda della task riservava sql/188, già usato: numero
-dato da Erika il 21/12; regola di Erika: nessun blocco nuovo sui flussi di prima; DA ESEGUIRE, DOPO sql/358: preparato
+dato da Erika il 21/12; regola di Erika: nessun blocco nuovo sui flussi di prima; ESEGUITO il 21/12 (CONTROLLO OK), DOPO sql/358: preparato
 e provato il 21/12 su una copia del database locale (f2110_base + 357 + 358): 359-...-PROVA.sql come supabase_admin
 «PROVA sql/359 OK»; ROLLBACK e riesecuzione provati; test/garanzie.spec.js TUTTO OK con sql/359 e, dopo il rollback,
 con GARANZIE_SENZA=1). In produzione: backup (sql/BACKUP.md), sql/358, ANTEPRIMA in fondo al file, "CONFERMATO DA
@@ -7009,7 +7009,7 @@ Guide info-ct-70, info-seg-72. NON FATTO: togliere o cambiare la garanzia dal si
 ROLLBACK: 359-reclami-garanzie-dopo-chiusura-ROLLBACK.sql (editor, contiene drop: gli interventi in garanzia tornano
 «su chiamata» con causale, commessa e reclamo nelle note del capo tecnico, e tornano fatturabili: controllarli).
 Dopo sql/360 (F22.4 non conformità grave nel Service; la scheda della task riservava sql/189, già usato: numero
-dato da Erika il 21/12; regola di Erika: nessun blocco nuovo; DA ESEGUIRE, NON richiede 357-359: preparato e provato
+dato da Erika il 21/12; regola di Erika: nessun blocco nuovo; ESEGUITO il 21/12 (CONTROLLO OK), NON richiede 357-359: preparato e provato
 il 21/12 su una copia del database locale (f2110_base): 360-...-PROVA.sql «PROVA sql/360 OK» due volte di fila;
 ROLLBACK con lo schema identico (pg_dump -s) e riesecuzione; test/non-conformita-grave.spec.js TUTTO OK con sql/360
 (anche con 357-359 eseguiti) e, sulla copia dopo il rollback, con NC_GRAVE_SENZA=1). In produzione: backup
@@ -7049,7 +7049,7 @@ ROLLBACK: 360-non-conformita-grave-service-ROLLBACK.sql (editor, contiene drop: 
 visione; gli avvisi già nati restano nella campanella).
 
 Dopo sql/358 (F22.2 reclami: apertura e prima risposta; la scheda della task riservava sql/187, già usato: numero
-dato da Erika il 21/12; regola di Erika: nessun blocco nuovo; DA ESEGUIRE: preparato e provato il 21/12 su una copia
+dato da Erika il 21/12; regola di Erika: nessun blocco nuovo; ESEGUITO il 21/12 (CONTROLLO OK): preparato e provato il 21/12 su una copia
 del database locale (f2110_base): 358-...-PROVA.sql come supabase_admin «PROVA sql/358 OK», 34 ok, due volte di fila
 (con la portale_ticket di prima la PROVA fallisce sul controllo del portale, come deve);
 ROLLBACK (reclami tornati segnalazioni con la risposta nelle note) e riesecuzione provati; test/reclami.spec.js
