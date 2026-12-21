@@ -511,7 +511,11 @@ async function salvaRinnovoContratto() {
       (RUOLI_PIANO_INTERVENTI.includes(ROLE) ? '. Rigenera il piano interventi (Periodicità).' : '. Avvisa il capo tecnico per il piano interventi.'), 'ok');
   } else {
     toast((conDisdetta ? 'Disdetta registrata: contratto fino al ' + fd(fineDisdetta) : 'Mancato rinnovo registrato') +
-      (data && data.cicli_annullati ? ' · ' + data.cicli_annullati + (data.cicli_annullati === 1 ? ' controllo annullato' : ' controlli annullati') + ' dopo la fine' : ''), 'ok');
+      (data && data.cicli_annullati ? ' · ' + data.cicli_annullati + (data.cicli_annullati === 1 ? ' controllo annullato' : ' controlli annullati') + ' dopo la fine' : '') +
+      // F22.5 (sql/361): rata del canone già in fattura oltre la nuova fine: solo avviso
+      (data && data.rate_fatturate_oltre_fine > 0 ? ' · ⚠️ ' + (data.rate_fatturate_oltre_fine === 1 ? 'una rata del canone già in fattura va' : data.rate_fatturate_oltre_fine + ' rate del canone già in fattura vanno') +
+        ' oltre la fine: valuta una nota di credito (Rate del canone, scheda Periodicità)' : ''),
+      data && data.rate_fatturate_oltre_fine > 0 ? 'warn' : 'ok');
   }
 
   if (ge('pg-cliente-detail')?.classList.contains('on') && typeof currentCliId !== 'undefined' && currentCliId === r.cliId) {

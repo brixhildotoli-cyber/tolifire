@@ -7081,12 +7081,16 @@ fissa_appuntamento_intervento e il piano mensile; l'editor SQL passa. sblocca_co
 p_fino_al, p_motivo) solo titolare (fino a un anno; null toglie lo sblocco; chiude le decisioni aperte).
 richiedi_sblocco_contratto(p_cliente_id, p_motivo): avviso 'decisione_sblocco_contratto' al titolare (pagina
 Decisioni). genera_rate_canone(p_cliente_id) (titolare, segreteria): rate dal canone annuo e dalla periodicità tra
-inizio e fine del contratto (arrotondamento che torna al centesimo), annulla le rate da fatturare vecchie, salta i
-periodi già fatturati, avviso 'contratto_canone' al capo tecnico; con modalità 'intervento' annulla le rate da
+inizio e fine del contratto, annulla le rate da fatturare vecchie (e quelle con la bozza cancellata o la fattura
+annullata); le rate già in fattura o in bozza del contratto restano, le nuove partono dopo l'ultimo periodo fatturato
+e valgono il canone del contratto (canone annuo x mesi / 12) meno il fatturato, mai sotto zero (arrotondamento che
+torna al centesimo; risponde anche gia_fatturato e totale_contratto), avviso 'contratto_canone' al capo tecnico; con modalità 'intervento' annulla le rate da
 fatturare. crea_bozza_rata_canone(p_rata_id, p_aliquota) (titolare, segreteria): bozza in fatture con origine
 'canone' e competenza del periodo (di nuovo se la bozza è stata cancellata o la fattura annullata).
 registra_rinnovo_contratto ridefinita (stessa firma, D16): con 'non_rinnovato' annulla i cicli 'pianificato' dopo
-la fine e le rate da fatturare dopo la fine; il recupero di sql/58 resta. registra_disdetta_contratto(p_cliente_id,
+la fine e le rate da fatturare dopo la fine, accorcia alla fine la rata da fatturare a cavallo (importo in proporzione
+ai giorni) e conta in rate_fatturate_oltre_fine quelle già in fattura o in bozza oltre la fine (il sito mostra solo un
+avviso giallo: nota di credito da valutare); il recupero di sql/58 resta. registra_disdetta_contratto(p_cliente_id,
 p_fine, p_motivo, p_note): sposta la fine (tra inizio e fine attuale) e chiama la precedente. emetti_fattura
 ridefinita: anche l'origine 'canone'.
 Sito: js/177 (riquadri perio-canone-box e perio-blocco-box nella scheda Periodicità: modalità, calcolo del canone =
@@ -7097,6 +7101,11 @@ decisione), js/08 (rate dopo «Salva periodicità», cicli annullati), js/39 (da
 «⛔ manutenzioni bloccate» nei Contratti in scadenza), js/43 (avviso nella bozza da buono di un contratto a canone),
 js/176. Guide info-seg-75, info-ct-72, info-rap-67, info-tit-152. Senza sql/361 nulla cambia (canoneContrattoPronto
 legge la regola giro_fisso_oltre_km).
+Prezzi del canone: il capo tecnico nel sito vede solo la modalità, ma da console legge canone_importo,
+canone_dettaglio e clausole come le altre colonne di clienti_periodicita (stesse policy di lettura di prima: lasciato
+così di proposito, controllo del 21/12).
+Piano interventi (js/08): dopo il recupero del contratto i cicli 'annullato' dal giorno di inizio del contratto nuovo
+non si mostrano (restano nel database).
 NON FATTO (da rimettere in fila): modifica in blocco delle periodicità con registro, differenze sui buoni del capo
 tecnico in visione al titolare, ultima fattura e presidi archiviati alla disdetta, prezzi_contratto (sql/118, D1).
 ROLLBACK: 361-contratto-manutenzione-ROLLBACK.sql (editor, contiene drop: si perdono rate, canoni e sblocchi; i cicli

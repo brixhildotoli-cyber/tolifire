@@ -324,6 +324,7 @@ const daConsole = (s, codice) => s.page.evaluate(new Function('return (async () 
     psql(R + "insert into public.clienti_periodicita (cliente_id, durata_contratto, data_inizio_contratto, data_fine_contratto, estintore, presidi_contratto, note_contratto) values " +
       '(' + q(c1) + ", 'annuale', current_date - 100, current_date + 264, 'semestrale', '{\"estintore\": 10}', 'PROVA F22.5'), " +
       '(' + q(c2) + ", 'annuale', current_date - 396, current_date - 31, 'semestrale', '{\"estintore\": 4}', 'PROVA F22.5')");
+    psql(R + 'update public.clienti_periodicita set pianificazione_generata = true where cliente_id = ' + q(c1));
     psql(R + "insert into public.cicli_pianificati (cliente_id, tipo_presidio, data_prevista, mese_anno, stato) select " + q(c1) + ", 'estintore', d, to_char(d, 'YYYY-MM'), 'pianificato' from (values (current_date + 10), (current_date + 40), (current_date + 150)) v(d)");
     sede1 = psql(R + "insert into public.sedi_cliente (cliente_id, tipo, nome, via, citta, principale) values (" + q(c1) + ", 'operativa', 'PROVA F22.5 sede', 'Via Prova 1', 'Lontano', true) returning id").match(/[0-9a-f-]{36}/)[0];
     if (conKm) psql(R + 'update public.sedi_cliente set km_base = 120, durata_base_min = 90 where id = ' + q(sede1));
@@ -411,6 +412,15 @@ const daConsole = (s, codice) => s.page.evaluate(new Function('return (async () 
       const aperta = await s.page.evaluate(() => document.getElementById('m-fattura').classList.contains('on'));
       if (fat !== '1|canone|bozza' || !aperta) KO('bozza della rata: ' + fat + ' finestra ' + aperta); else ok('«🧾 Prepara la bozza» (doppio tocco): una bozza origine canone, finestra della fattura aperta');
       await s.page.evaluate(() => closeM('m-fattura'));
+      // ── Con una rata in bozza si passa a rate mensili: niente rifatturazione ──
+      await apriContratto(s, c1);
+      await s.page.evaluate(() => { const p = document.getElementById('perio-canone-periodicita'); p.value = 'mensile'; p.dispatchEvent(new Event('change', { bubbles: true })); });
+      await s.page.evaluate(async () => { await savePeriodicita(); });
+      await attendiQuiete(s.stato, 3500);
+      const viveMens = psql("select coalesce(sum(importo), 0) || '|' || count(*) filter (where stato = 'fatturata') || '|' || count(*) filter (where stato = 'da_fatturare') from public.rate_canone where cliente_id = " + q(c1) + " and stato <> 'annullata'");
+      const doppi = psql("select count(*) from public.rate_canone a join public.rate_canone b on b.periodicita_id = a.periodicita_id and b.id <> a.id where a.cliente_id = " + q(c1) + " and a.stato <> 'annullata' and b.stato <> 'annullata' and a.periodo_da <= b.periodo_a and b.periodo_da <= a.periodo_a");
+      if (viveMens.split('|')[0] !== atteso.toFixed(2) || viveMens.split('|')[1] !== '1' || doppi !== '0') KO('rate dopo il passaggio a mensile con una rata in bozza: ' + viveMens + ' periodi doppi ' + doppi);
+      else ok('rata in bozza, poi rate mensili e «Salva periodicità»: bozza + ' + viveMens.split('|')[2] + ' rate mensili nuove = ' + atteso.toFixed(2) + ' € (nessun periodo fatturato due volte)');
       // ── Disdetta anticipata con la data di fine (D16) ──
       await apriContratto(s, c1);
       await s.page.evaluate(async id => { await apriRinnovoContratto(id, 'non_rinnovato'); }, c1);
@@ -429,6 +439,18 @@ const daConsole = (s, codice) => s.page.evaluate(new Function('return (async () 
       const cicli = psql("select string_agg(stato, ',' order by data_prevista) from public.cicli_pianificati where cliente_id = " + q(c1));
       if (dopo !== fineD + '|non_rinnovato|da_richiamare' || cicli !== 'pianificato,annullato,annullato') KO('disdetta: ' + dopo + ' cicli ' + cicli + ' aiuto ' + aiuto);
       else ok('disdetta anticipata al ' + fineD + ': contratto non rinnovato e «da richiamare» (sql/58), i 2 controlli dopo la fine annullati da soli; aiuto: «' + aiuto + '»');
+      const cavallo = psql("select count(*) from public.rate_canone where cliente_id = " + q(c1) + " and stato = 'da_fatturare' and periodo_a > " + q(fineD) + '::date');
+      const ridotta = psql("select coalesce(min(periodo_a)::text, '') from public.rate_canone where cliente_id = " + q(c1) + " and stato = 'da_fatturare' and periodo_da <= " + q(fineD) + "::date and periodo_a = " + q(fineD) + '::date');
+      if (cavallo !== '0') KO('disdetta: rate da fatturare oltre la fine ' + cavallo); else ok('disdetta: nessuna rata da fatturare oltre la fine' + (ridotta ? ' (quella a cavallo accorciata al ' + ridotta + ', importo in proporzione)' : ''));
+      // recupero del contratto (sql/58): i controlli annullati non si vedono nel piano del contratto nuovo
+      await apriContratto(s, c1);
+      const pianoPrima = await testo(s, 'perio-piano-preview');
+      const rRinn = await daConsole(s, 'const r = await db.rpc("registra_rinnovo_contratto", { p_cliente_id: "' + c1 + '", p_esito: "rinnovato", p_nuova_fine: aggiungiGiorniISO("' + fineD + '", 365), p_nuova_durata: "annuale", p_nuovo_inizio: aggiungiGiorniISO("' + fineD + '", 1) }); return r.error ? r.error.message : "ok";');
+      await apriContratto(s, c1);
+      const pianoDopo = await testo(s, 'perio-piano-preview');
+      const annDb = psql("select count(*) from public.cicli_pianificati where cliente_id = " + q(c1) + " and stato = 'annullato'");
+      if (rRinn !== 'ok' || !/annullato/.test(pianoPrima) || /annullato/.test(pianoDopo) || annDb !== '2') KO('piano dopo il recupero: rinnovo ' + rRinn + ' prima ' + /annullato/.test(pianoPrima) + ' dopo ' + /annullato/.test(pianoDopo) + ' nel database ' + annDb);
+      else ok('recupero del contratto: i 2 controlli annullati restano nel database ma non si vedono più nel piano del contratto nuovo');
       await chiudi(s);
 
       // ── 2. Capo tecnico (390): solo la modalità; contratto bloccato ──

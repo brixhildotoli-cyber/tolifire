@@ -223,6 +223,15 @@ async function loadPrevistaCliente(cliId) {
     .eq('cliente_id', cliId)
     .order('data_prevista');
   var cicli = r.data || [];
+  // F22.5 (sql/361): dopo il recupero del contratto (rinnovo) i cicli 'annullato' del
+  // contratto di prima che cadono nel periodo nuovo non si mostrano (restano nel database)
+  if(cicli.some(function(c){ return c.stato === 'annullato'; })) {
+    var rp = await db.from('clienti_periodicita').select('data_inizio_contratto,contratto_stato').eq('cliente_id', cliId).maybeSingle();
+    var pc = rp.data;
+    if(pc && pc.data_inizio_contratto && pc.contratto_stato !== 'non_rinnovato') {
+      cicli = cicli.filter(function(c){ return !(c.stato === 'annullato' && c.data_prevista >= pc.data_inizio_contratto); });
+    }
+  }
   if(!cicli.length) { preview.style.display='none'; return; }
 
   // Raggruppa per mese

@@ -420,12 +420,21 @@ async function caricaRateCanone(perioId) {
       (r.annullata_motivo ? '<div style="color:var(--m)">' + esc(r.annullata_motivo) + '</div>' : '') + '</div>' + bott + '</div>';
   };
   const totale = vive.reduce(function(t, r) { return t + Number(r.importo || 0); }, 0);
-  box.innerHTML = '<details' + (vive.some(function(r) { return r.stato === 'da_fatturare' && r.periodo_da <= oggi; }) ? ' open' : '') + '><summary style="cursor:pointer;font-size:13px;font-weight:600">🧾 Rate del canone (' + vive.length + ', ' + euro(totale) + ')</summary>' +
+  // rata già in fattura (o in bozza) che va oltre la fine del contratto (disdetta): solo avviso
+  const oltre = p.data_fine_contratto ? vive.filter(function(r) {
+    const f = r.fatture;
+    return r.stato === 'fatturata' && f && !f.eliminato_il && f.stato !== 'annullata' && r.periodo_a > p.data_fine_contratto;
+  }) : [];
+  const avvisoOltre = oltre.length
+    ? '<div class="al2 w" style="font-size:12px;margin:6px 0">⚠️ ' + (oltre.length === 1 ? 'La rata ' + oltre[0].numero + ' è già in fattura' : 'Le rate ' + oltre.map(function(r) { return r.numero; }).join(', ') + ' sono già in fattura') +
+      ' ma il contratto finisce il ' + esc(fd(p.data_fine_contratto)) + ': valuta una nota di credito per i giorni dopo la fine (se è ancora in bozza, correggi la bozza).</div>'
+    : '';
+  box.innerHTML = '<details' + (oltre.length || vive.some(function(r) { return r.stato === 'da_fatturare' && r.periodo_da <= oggi; }) ? ' open' : '') + '><summary style="cursor:pointer;font-size:13px;font-weight:600">🧾 Rate del canone (' + vive.length + ', ' + euro(totale) + ')</summary>' +
     '<div style="font-size:12px;color:var(--m);margin:4px 0">Si fatturano senza buono di lavoro. Le rate da fatturare entro 15 giorni sono anche in <b>💰 Fatture</b>, gruppo «📋 Da fare».</div>' +
-    vive.map(riga).join('') +
+    avvisoOltre + vive.map(riga).join('') +
     (annullate.length ? '<details style="margin-top:6px"><summary style="cursor:pointer;font-size:12px">Annullate (' + annullate.length + ')</summary>' + annullate.map(riga).join('') + '</details>' : '') +
     (scrive ? '<button class="btn sm" style="margin-top:8px" data-cli="' + esc(p.cliente_id) + '" onclick="rigeneraRateCanone(this)">🔄 Rigenera le rate</button>' +
-      '<div style="font-size:11px;color:var(--m);margin-top:4px">Rigenera = rifà le rate non ancora fatturate con canone, rate e date di oggi; quelle già in fattura restano.</div>' : '') +
+      '<div style="font-size:11px;color:var(--m);margin-top:4px">Rigenera = rifà le rate non ancora fatturate con canone, rate e date di oggi; quelle già in fattura o in bozza restano e le nuove partono dopo, per quello che manca al canone del contratto.</div>' : '') +
     '</details>';
 }
 
