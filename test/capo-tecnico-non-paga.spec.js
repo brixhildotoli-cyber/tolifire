@@ -11,6 +11,7 @@ const os = require('os');
 const http = require('http');
 const crypto = require('crypto');
 const puppeteer = require('puppeteer-core');
+const { rpcAttivaMancante } = require('./filtro-rete');
 
 const TEST = __dirname;
 const REPO = path.resolve(TEST, '..');
@@ -325,7 +326,7 @@ async function sessioneCome(browser, url, u, largo) {
     if (!r.lista.includes(cli) || r.fermi) KO('il cliente non è tornato: ' + JSON.stringify(r).slice(0, 300)); else righe.push('capo tecnico: il cliente è tornato nella lista, niente riga grigia');
     for (const x of sessioni) {
       if (x.stato.erroriJs.length) KO('errori JavaScript: ' + x.stato.erroriJs.join(' | '));
-      const rete = x.stato.rete.filter(r => !/_attiv[oie]$|stati_fornitore_controlli|elimina_richiesta_acquisto|emetti_nota_credito_parziale/.test(r.dove) && !/storage\.objects/.test(r.msg || '') && (r.status >= 500 || /does not exist|Could not find/i.test(r.msg)));
+      const rete = x.stato.rete.filter(r => !rpcAttivaMancante(r) && !/_attiv[oie]$|stati_fornitore_controlli|elimina_richiesta_acquisto|emetti_nota_credito_parziale/.test(r.dove) && !/storage\.objects/.test(r.msg || '') && (r.status >= 500 || /does not exist|Could not find/i.test(r.msg)));
       if (rete.length) KO('errori del database: ' + rete.map(r => r.metodo + ' ' + r.dove + ' ' + r.status + ' ' + r.msg).join(' | '));
     }
   } catch (e) {

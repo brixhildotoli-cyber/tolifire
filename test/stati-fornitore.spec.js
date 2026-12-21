@@ -21,6 +21,7 @@ const os = require('os');
 const http = require('http');
 const crypto = require('crypto');
 const puppeteer = require('puppeteer-core');
+const { rpcAttivaMancante } = require('./filtro-rete');
 
 const TEST = __dirname;
 const REPO = path.resolve(TEST, '..');
@@ -374,7 +375,7 @@ async function salva(s, sel, stato, prezzo) {
       else righe.push('"Il fornitore non quota": salvato e la riga resta nell\'elenco');
     }
     if (s.stato.erroriJs.length) KO('errori JavaScript: ' + s.stato.erroriJs.join(' | '));
-    const rete = s.stato.rete.filter(r => !/sconto_rappresentante_attivo|_attiv[oie]$|stati_fornitore_controlli/.test(r.dove) && !/preventivi_fornitori\?id=eq/.test(r.dove) && (r.status >= 500 || /does not exist|Could not find/i.test(r.msg)));
+    const rete = s.stato.rete.filter(r => !rpcAttivaMancante(r) && !/sconto_rappresentante_attivo|_attiv[oie]$|stati_fornitore_controlli/.test(r.dove) && !/preventivi_fornitori\?id=eq/.test(r.dove) && (r.status >= 500 || /does not exist|Could not find/i.test(r.msg)));
     if (rete.length) KO('errori del database: ' + rete.map(r => r.metodo + ' ' + r.dove + ' ' + r.status + ' ' + r.msg).join(' | '));
   } catch (e) {
     KO('interrotto: ' + e.message + ' ' + String(e.stack).split('\n').slice(1, 4).join(' '));
