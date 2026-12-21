@@ -426,6 +426,17 @@ async function attendiPdf(dir, prima) {
     const contenuto = nuovi.map(f => fs.readFileSync(path.join(DL, f), 'latin1')).join('');
     if (nuovi.length && /PRESIDI NON CONTROLLATI/.test(contenuto) && /Locale chiuso a chiave/.test(contenuto)) ok('segreteria: il PDF del buono per il cliente ha «PRESIDI NON CONTROLLATI» con il testo del tecnico');
     else KO('PDF del buono: file=' + nuovi.join(',') + ' testo trovato=' + /NON CONTROLLATI/.test(contenuto));
+    // il presidio inaccessibile NON è tra i «PRESIDI CONTROLLATI» del rapportino (solo nei non controllati)
+    const iCtrl = contenuto.indexOf('PRESIDI CONTROLLATI'), iNon = contenuto.indexOf('PRESIDI NON CONTROLLATI');
+    const primaDeiNon = iNon > 0 ? contenuto.slice(0, iNon) : contenuto;
+    if (iCtrl >= 0 && /F229-A1/.test(primaDeiNon) && !/F229-A5/.test(primaDeiNon) && /F229-A5/.test(contenuto.slice(iNon))) ok('segreteria: nel rapportino F229-A5 (inaccessibile) non è tra i «PRESIDI CONTROLLATI», solo tra i non controllati');
+    else KO('rapportino: controllati=' + (iCtrl >= 0) + ' A1 prima=' + /F229-A1/.test(primaDeiNon) + ' A5 prima=' + /F229-A5/.test(primaDeiNon));
+    const primaRei = fs.readdirSync(DL);
+    await sSeg.page.evaluate(async x => { await stampaRelazionePorteREI(x); }, schedaA);
+    await attendiQuiete(sSeg.stato, 3000);
+    const rei = (await attendiPdf(DL, primaRei)).map(f => fs.readFileSync(path.join(DL, f), 'latin1')).join('');
+    if (/Non controllato \\?\(inaccessibile\\?\): Locale chiuso a chiave/.test(rei)) ok('segreteria: nella relazione dei presidi F229-A5 è «Non controllato (inaccessibile): Locale chiuso…», senza esiti NO');
+    else KO('relazione presidi: testo non controllato assente (pdf ' + rei.length + ' byte)');
     await sSeg.page.evaluate(async x => { closeM('m-scheda'); await chgStato(x, 'approvata'); }, schedaA);
     await attendiQuiete(sSeg.stato, 1500);
     await sSeg.page.evaluate(async x => { await apriBozzaDaScheda(x); }, schedaA);

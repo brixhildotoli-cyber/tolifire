@@ -82,7 +82,9 @@ async function stampaRapportoIntervento(schedaId) {
     .eq('cliente_id', s.cliente_id)
     .is('eliminato_il', null)
     .order('tipo');
-  var presidi = rp.data || [];
+  // F22.9: i presidi non trovati o inaccessibili non sono controllati: solo nella sezione
+  // «PRESIDI NON CONTROLLATI» del buono (sezioniBuonoLavoroPDF di js/42)
+  var presidi = (rp.data || []).filter(function(p){ return !(typeof presidioNonControllato === 'function' && presidioNonControllato(p.stato)); });
 
   var { jsPDF } = window.jspdf;
   var doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -199,7 +201,7 @@ async function stampaRapportoIntervento(schedaId) {
     doc.text('PRESIDI CONTROLLATI', M, y);
     y += 2;
     var tipiLabel = {estintore:'Estintore',porta_rei:'Porta REI',idrante:'Idrante',naspo:'Naspo',luce_emergenza:'Luce emergenza',pompa_antincendio:'Pompa AI',centrale_rivelazione:'Centrale',sprinkler:'Sprinkler',uscita_emergenza:'Uscita emerg.'};
-    var stati = {ok:'✓',anomalia:'⚠',scaduto:'✗',fuori_servizio:'✗'};
+    var stati = {ok:'✓',anomalia:'⚠',scaduto:'✗',fuori_servizio:'✗',non_trovato:'non trovato',inaccessibile:'inaccessibile'}; // F22.9
     doc.autoTable({
       startY: y,
       head: [['Tipo','Matricola','Ubicazione','Esito','Note']],
@@ -501,7 +503,11 @@ async function stampaRelazionePorteREI(schedaId) {
       y += 26;
 
       // ── TABELLA CHECKLIST ──
-      var rows = checklist.map(function(item) {
+      // F22.9: presidio non trovato o inaccessibile = non controllato: niente SI/NO
+      var nonCtrl = typeof presidioNonControllato === 'function' && presidioNonControllato(p.stato);
+      var testoNonCtrl = nonCtrl ? 'Non controllato (' + (p.stato === 'non_trovato' ? 'non trovato' : 'inaccessibile') + ')' + (p.note ? ': ' + p.note : '') : '';
+      var rows = checklist.map(function(item, ix) {
+        if (nonCtrl) return [item, '', '', ix === 0 ? testoNonCtrl.substring(0,80) : ''];
         // SI se stato ok, NO se anomalia/scaduto/fuori_servizio
         var si = p.stato === 'ok' ? 'X' : '';
         var no = p.stato !== 'ok' ? 'X' : '';
@@ -538,7 +544,9 @@ async function stampaRelazionePorteREI(schedaId) {
       var isAnomalia = p.stato === 'anomalia';
       doc.text((isOk?'X':'O') + '  Manutenzionato, efficiente e conforme', M+4, y); y+=5;
       doc.text((isAnomalia?'X':'O') + '  Manutenzionato, ma non conforme', M+4, y); y+=5;
-      doc.text((p.stato==='fuori_servizio'?'X':'O') + '  Non riallineabile alla vigente normativa', M+4, y); y+=10;
+      doc.text((p.stato==='fuori_servizio'?'X':'O') + '  Non riallineabile alla vigente normativa', M+4, y); y+=5;
+      if (nonCtrl) { doc.text(doc.splitTextToSize('X  ' + testoNonCtrl, W-M*2-4), M+4, y); y+=5; }
+      y+=5;
 
       // ── FIRMA ──
       var firmY = Math.max(y, 255);

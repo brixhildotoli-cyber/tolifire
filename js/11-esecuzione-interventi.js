@@ -251,7 +251,8 @@ async function disegnaPassoPresidi(){
                   '<option value="inaccessibile">🚫 Inaccessibile (non raggiungibile)</option>' +
                 '</select></div>' +
               '<div class="f" style="margin:0"><label style="font-size:11px">Note intervento</label>' +
-                '<input type="text" id="note-'+p.id+'" value="'+(esc(p.note)||'')+'" placeholder="Anomalie, ricambi..." style="font-size:13px"></div>' +
+                // F22.9: dopo un «non trovato/inaccessibile» la nota era il motivo per il cliente: si riparte vuota
+                '<input type="text" id="note-'+p.id+'" value="'+(presidioNonControllato(p.stato)?'':(esc(p.note)||''))+'" placeholder="Anomalie, ricambi..." style="font-size:13px"></div>' +
             '</div>' +
             '<div id="nonctrl-'+p.id+'" class="al2 w" style="display:none;font-size:12px;margin:8px 0 0"></div>' +
           '</div>' +
