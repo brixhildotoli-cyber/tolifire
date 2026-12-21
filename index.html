@@ -10410,7 +10410,6 @@
       </div>
       <div class="al2 w">Il database rifiuta la fattura di un intervento in garanzia e le righe con il suo DDT. Se pensi che vada fatturato lo stesso, parlane con il titolare. Fino all'aggiornamento del database non ci sono interventi in garanzia.</div>
 
-<h4>Regole pratiche</h4>
       <h4 id="info-seg-73">73. 🚨 Non conformità grave senza presa visione</h4>
       <p>
         Quando serve: il tecnico ha segnato una non conformità grave (porta REI che non chiude, idrante senza pressione, centrale in guasto) e il responsabile dell'attività non ha ancora preso visione del modulo. Dal giorno dopo ti arriva un <b>avviso urgente</b> e in <b>Cosa tocca a me</b> la riga <b>Non conformità gravi senza presa visione da ieri o prima</b>.
@@ -10442,6 +10441,7 @@
         Scrivi «Rossi» nella ricerca: vedi la scheda da fatturare di Rossi Srl in <b>Da fare</b>, la sua fattura di ottobre in <b>Fatte</b> e quella di settembre in <b>Scadute</b> «da 20 giorni, da incassare € 1.220,00».
       </div>
 
+<h4>Regole pratiche</h4>
 
       <ul>
         <li>Registra pagamenti e accrediti solo dopo averli visti in banca.</li>
@@ -13632,7 +13632,6 @@
   </div>
 </div>
 
-<!-- F22.2 — RECLAMI (js/05, solo con sql/358): apertura del reclamo e elenco di quelli senza prima risposta -->
 <!-- F22.4 — NON CONFORMITÀ GRAVE (js/11, solo con sql/360): finestra della non conformità, firma sul telefono, elenco -->
 <div class="mbg" id="m-nc-grave">
   <div class="modal" style="max-width:600px">
@@ -13663,6 +13662,7 @@
   </div>
 </div>
 
+<!-- F22.2 — RECLAMI (js/05, solo con sql/358): apertura del reclamo e elenco di quelli senza prima risposta -->
 <div class="mbg" id="m-reclamo">
   <div class="modal" style="max-width:560px">
     <button class="x" onclick="closeM('m-reclamo')">×</button>
@@ -15168,8 +15168,8 @@
   <div class="mh"><span id="ms-title">Dettaglio scheda</span><button class="mx" onclick="closeM('m-scheda')">✕</button></div>
   <div id="ms-info" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px"></div>
   <div id="ms-impossibilitato" style="display:none"></div>
-  <div style="font-size:12px;font-weight:600;color:var(--m);text-transform:uppercase;margin-bottom:6px">Lavori eseguiti</div>
   <div id="ms-nc-grave" style="display:none"></div>
+  <div style="font-size:12px;font-weight:600;color:var(--m);text-transform:uppercase;margin-bottom:6px">Lavori eseguiti</div>
   <div id="ms-lavori" style="background:var(--bg);padding:12px;border-radius:var(--rs);font-size:13px;margin-bottom:14px;white-space:pre-wrap;max-height:200px;overflow-y:auto"></div>
   <div style="font-size:12px;font-weight:600;color:var(--m);text-transform:uppercase;margin-bottom:6px">Anomalie</div>
   <div id="ms-anomalie" style="background:var(--bg);padding:12px;border-radius:var(--rs);font-size:13px;margin-bottom:14px"></div>
