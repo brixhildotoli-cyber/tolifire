@@ -876,7 +876,7 @@ async function loadDashTicket(targetId) {
     return;
   }
 
-  var tipiIcon = {segnalazione:'🚨',intervento:'🔧',preventivo:'💼'};
+  var tipiIcon = {segnalazione:'🚨',intervento:'🔧',preventivo:'💼',reclamo:'⚠️'};
   var prioritaCol = {bassa:'var(--m)',normale:'var(--b)',alta:'var(--a)',urgente:'var(--r)'};
 
   el.innerHTML = tickets.map(function(t) {
@@ -889,7 +889,8 @@ async function loadDashTicket(targetId) {
           '<span style="font-size:13px;font-weight:600">'+esc(t.titolo)+'</span>' +
           '<span style="width:8px;height:8px;border-radius:50%;background:'+(prioritaCol[t.priorita]||'var(--m)')+'"></span>' +
         '</div>' +
-        '<div style="font-size:12px;color:var(--m)">'+cli+' · '+dt+'</div>' +
+        '<div style="font-size:12px;color:var(--m)">'+esc(cli)+' · '+dt+'</div>' +
+        htmlRigaPrimaRispostaReclamo(t) +
         (esc(t.descrizione) ? '<div style="font-size:12px;color:var(--t);margin-top:4px;opacity:.8">'+esc(t.descrizione).substring(0,80)+(esc(t.descrizione).length>80?'...':'')+'</div>' : '') +
       '</div>' +
       '<div style="display:flex;gap:6px;flex-shrink:0">' +
@@ -911,8 +912,11 @@ async function apriTicket(id) {
   var ra = await db.from('ticket_allegati').select('*').eq('ticket_id', id);
   var allegati = ra.data || [];
 
-  var tipiIcon = {segnalazione:'🚨',intervento:'🔧',preventivo:'💼'};
-  var tipiLabel = {segnalazione:'Segnalazione',intervento:'Richiesta intervento',preventivo:'Richiesta preventivo'};
+  var tipiIcon = {segnalazione:'🚨',intervento:'🔧',preventivo:'💼',reclamo:'⚠️'};
+  var tipiLabel = {segnalazione:'Segnalazione',intervento:'Richiesta intervento',preventivo:'Richiesta preventivo',reclamo:'Reclamo'};
+  // F22.2: reclamo (sql/358): collegamenti e prima risposta al cliente
+  RECLAMI.aperto = null;
+  var htmlReclamo = t.tipo === 'reclamo' ? await htmlReclamoTicket(t) : '';
 
   var allegatHtml = allegati.length ? allegati.map(function(a){
     return '<button class="btn sm" data-path="'+esc(a.storage_path)+'" data-nome="'+esc(a.nome_file)+'" onclick="scaricaAllegato(this.dataset.path,this.dataset.nome)">📎 '+esc(a.nome_file)+'</button>';
@@ -934,6 +938,7 @@ async function apriTicket(id) {
         '<div>'+(t.sede_id ? 'Sede specifica' : 'Sede principale')+'</div>' +
       '</div>' +
     '</div>' +
+    htmlReclamo +
     (esc(t.descrizione) ? '<div style="background:var(--bg);border-radius:var(--rs);padding:12px;margin-bottom:14px"><div style="font-size:11px;color:var(--m);margin-bottom:6px">DESCRIZIONE</div><div style="font-size:13px">'+esc(t.descrizione)+'</div></div>' : '') +
     '<div style="margin-bottom:14px"><div style="font-size:11px;color:var(--m);margin-bottom:6px">ALLEGATI</div><div style="display:flex;flex-wrap:wrap;gap:6px">'+allegatHtml+'</div></div>' +
     '<div class="f"><label>Note interne</label><textarea id="ticket-note-int" style="min-height:60px" placeholder="Aggiungi note per il team...">'+(esc(t.note_interne)||'')+'</textarea></div>' +
@@ -942,7 +947,7 @@ async function apriTicket(id) {
       '<div class="f"><label>Priorità</label><select id="ticket-priorita"><option value="bassa"'+(t.priorita==='bassa'?' selected':'')+'>⬇️ Bassa</option><option value="normale"'+(t.priorita==='normale'?' selected':'')+'>➡️ Normale</option><option value="alta"'+(t.priorita==='alta'?' selected':'')+'>⬆️ Alta</option><option value="urgente"'+(t.priorita==='urgente'?' selected':'')+'>🔴 Urgente</option></select></div>' +
     '</div>' +
     // Pianifica intervento (solo per tipo intervento/segnalazione)
-    ((['intervento','segnalazione'].includes(t.tipo) && t.stato !== 'chiuso') ?
+    ((['intervento','segnalazione','reclamo'].includes(t.tipo) && t.stato !== 'chiuso') ?
       '<div style="background:var(--gl);border-radius:var(--rs);padding:14px;margin-top:14px">' +
         '<div style="font-size:13px;font-weight:600;margin-bottom:10px;color:var(--g)">📅 Pianifica intervento</div>' +
         '<div class="fr">' +
@@ -991,7 +996,8 @@ async function pianificaDaTicket(ticketId, cliId, sedeId) {
     data_pianificata: data,
     sede_id: sedeId || null,
     stato: 'pianificato',
-    note_per_tecnico: 'Intervento da richiesta cliente'
+    note_per_tecnico: (RECLAMI.aperto && RECLAMI.aperto.id === ticketId && RECLAMI.aperto.tipo === 'reclamo')
+      ? 'Intervento da reclamo del cliente: ' + RECLAMI.aperto.titolo : 'Intervento da richiesta cliente'
   }).select().single();
 
   if(rOdl.error) { toast('Errore creazione intervento: '+rOdl.error.message,'err'); return; }
@@ -1014,6 +1020,10 @@ async function pianificaDaTicket(ticketId, cliId, sedeId) {
 }
 
 async function salvaTicket(id) {
+  // F22.2: chiudere un reclamo senza prima risposta registrata = solo conferma
+  var rec = RECLAMI.aperto && RECLAMI.aperto.id === id ? RECLAMI.aperto : null;
+  if (rec && rec.tipo === 'reclamo' && !rec.prima_risposta_il && ge('ticket-stato').value === 'chiuso'
+      && !confirm('La prima risposta al cliente non è registrata. Chiudere lo stesso il reclamo?')) return;
   var r = await db.from('ticket_clienti').update({
     stato: ge('ticket-stato').value,
     priorita: ge('ticket-priorita').value,
@@ -1044,6 +1054,324 @@ async function scaricaAllegato(path, nomeFile) {
   var a = document.createElement('a');
   a.href = r.data.signedUrl; a.download = nomeFile; a.target='_blank';
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+
+// ── F22.2 RECLAMI: APERTURA E PRIMA RISPOSTA (con sql/358) ────────
+// Un reclamo è una "Richiesta del cliente" (ticket_clienti) di tipo
+// 'reclamo', collegabile a cliente, sede, commessa e contratto di
+// manutenzione (clienti_periodicita, uno per cliente). Lo aprono titolare,
+// segreteria e capo tecnico con «⚠️ Reclamo» nella scheda del cliente, su
+// ogni sede, nel contratto (js/39) e nella commessa (js/26). Lo riceve il
+// capo tecnico (Responsabile Service e Capo Operativo: assegnato_a lo mette
+// il database). Prima risposta al cliente entro 2 giorni lavorativi
+// (prima_risposta_entro, calcolata dal database con le festività di sql/63):
+// si registra con «📞 Registra prima risposta» (RPC
+// registra_prima_risposta_reclamo: quando, chi, come, cosa). Dopo la scadenza
+// senza risposta il reclamo va anche al titolare in Cosa tocca a me (js/46).
+// Poi intervento (Pianifica intervento, come le altre richieste) o garanzia.
+// Senza sql/358 nessun bottone e nessuna riga: tutto come prima.
+// Finestre m-reclamo (id rcl-) e m-reclami-elenco (id rce-) in index.html.
+const RECLAMI = { attivo: null, contesto: null, aperto: null };
+const RUOLI_RECLAMO = ['titolare', 'segreteria', 'capo_tecnico'];
+const CANALI_RISPOSTA_RECLAMO = {
+  telefono: '📞 Telefono', email: '✉️ Email', pec: '📨 PEC', di_persona: '🤝 Di persona', whatsapp: '💬 WhatsApp', altro: 'Altro'
+};
+
+// sql/358 eseguito? (reclami_attivo; senza, niente reclami)
+async function verificaReclamiDisponibili() {
+  if (RECLAMI.attivo !== null) return RECLAMI.attivo;
+  try {
+    var r = await db.rpc('reclami_attivo');
+    if (!r.error) RECLAMI.attivo = r.data === true;
+    else if (r.error.code === 'PGRST202' || r.error.code === '42883' || /reclami_attivo/.test(r.error.message || '')) RECLAMI.attivo = false;
+    else return false;
+  } catch (e) { return false; }
+  return RECLAMI.attivo;
+}
+
+function puoAprireReclamo() {
+  return RUOLI_RECLAMO.includes(ROLE);
+}
+
+function dataOraReclamo(ts) {
+  if (!ts) return '—';
+  var d = new Date(ts);
+  return d.toLocaleDateString('it-IT') + ' ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+}
+
+// Stato della prima risposta: { classe: ok|w|e, testo, ritardo } o null
+function statoPrimaRispostaReclamo(t) {
+  if (!t || t.tipo !== 'reclamo') return null;
+  if (t.prima_risposta_il) {
+    var giorno = dataLocaleISO(new Date(t.prima_risposta_il));
+    var tardi = t.prima_risposta_entro && giorno > t.prima_risposta_entro;
+    return { classe: 'ok', ritardo: false, testo: '✅ Prima risposta data il ' + dataOraReclamo(t.prima_risposta_il) +
+      (t.prima_risposta_da_nome ? ' da ' + t.prima_risposta_da_nome : '') + (tardi ? ' (oltre i 2 giorni lavorativi)' : '') };
+  }
+  if (!t.prima_risposta_entro) return null;
+  var oggi = dataLocaleISO();
+  if (t.prima_risposta_entro < oggi) return { classe: 'e', ritardo: true, testo: '⏰ Prima risposta in ritardo: andava data entro il ' + fd(t.prima_risposta_entro) };
+  if (t.prima_risposta_entro === oggi) return { classe: 'w', ritardo: false, testo: '📞 Prima risposta al cliente entro oggi' };
+  return { classe: 'w', ritardo: false, testo: '📞 Prima risposta al cliente entro il ' + fd(t.prima_risposta_entro) };
+}
+
+// Riga corta nelle liste delle richieste (vuota se non è un reclamo)
+function htmlRigaPrimaRispostaReclamo(t) {
+  var st = statoPrimaRispostaReclamo(t);
+  if (!st || t.stato === 'chiuso' && st.classe !== 'ok') return '';
+  var colore = st.classe === 'e' ? 'var(--r)' : st.classe === 'ok' ? 'var(--g)' : 'var(--a)';
+  return '<div style="font-size:12px;font-weight:600;color:' + colore + ';margin-top:2px">' + esc(st.testo) + '</div>';
+}
+
+// Riquadro del reclamo nella finestra «Gestione richiesta» (apriTicket)
+async function htmlReclamoTicket(t) {
+  RECLAMI.aperto = t;
+  var collegati = [];
+  if (t.sede_id) {
+    var rs = await db.from('sedi_cliente').select('nome,tipo,via,civico,citta').eq('id', t.sede_id).maybeSingle();
+    if (rs.data) collegati.push('📍 Sede: ' + esc([rs.data.nome || rs.data.tipo, [rs.data.via, rs.data.civico].filter(Boolean).join(' '), rs.data.citta].filter(Boolean).join(' — ')));
+  }
+  if (t.commessa_id) {
+    var rc = await db.from('commesse').select('id,codice,titolo').eq('id', t.commessa_id).maybeSingle();
+    var testoC = rc.data ? 'Commessa ' + esc(rc.data.codice || '') + (rc.data.titolo ? ' · ' + esc(rc.data.titolo) : '') : 'Commessa collegata';
+    collegati.push('📁 ' + (canAccessPage('commessa-detail')
+      ? '<a href="#" data-id="' + esc(t.commessa_id) + '" onclick="event.preventDefault();closeM(\'m-ticket\');openCommessaDetail(this.dataset.id)">' + testoC + '</a>'
+      : testoC));
+  }
+  if (t.contratto_id) collegati.push('📄 Contratto di manutenzione del cliente');
+  collegati.push('👷 Assegnato a: ' + esc(etichettaRuolo(t.assegnato_a || 'capo_tecnico')) + (t.aperto_da_nome ? ' · aperto da ' + esc(t.aperto_da_nome) : ''));
+
+  var st = statoPrimaRispostaReclamo(t);
+  var risposta = '';
+  if (t.prima_risposta_il) {
+    risposta = '<div class="al2 ok" style="margin-bottom:0">' + esc(st ? st.testo : 'Prima risposta data') +
+      (t.prima_risposta_canale ? ' · ' + esc(CANALI_RISPOSTA_RECLAMO[t.prima_risposta_canale] || t.prima_risposta_canale) : '') +
+      (t.prima_risposta_testo ? '<br><span style="font-size:12px">' + esc(t.prima_risposta_testo) + '</span>' : '') + '</div>';
+  } else {
+    risposta = (st ? '<div class="al2 ' + st.classe + '" style="margin-bottom:8px">' + esc(st.testo) + '</div>' : '') +
+      (puoAprireReclamo() ? '<div class="fr">' +
+        '<div class="f" style="margin:0"><label for="rcl-canale">Come hai risposto</label><select id="rcl-canale">' +
+          Object.keys(CANALI_RISPOSTA_RECLAMO).map(function(k) { return '<option value="' + k + '">' + CANALI_RISPOSTA_RECLAMO[k] + '</option>'; }).join('') +
+        '</select></div>' +
+        '<div class="f" style="margin:0"><label for="rcl-risposta">Cosa hai detto al cliente</label><input type="text" id="rcl-risposta" maxlength="2000" placeholder="es. Sopralluogo del capo tecnico giovedì mattina"></div>' +
+      '</div>' +
+      '<button class="btn p sm" style="margin-top:8px" data-id="' + esc(t.id) + '" onclick="registraPrimaRispostaReclamo(this)">📞 Registra prima risposta</button>' : '');
+  }
+  return '<div style="background:var(--bg);border-radius:var(--rs);padding:12px;margin-bottom:14px;border-left:3px solid var(--a)">' +
+    '<div style="font-size:11px;color:var(--m);margin-bottom:6px">RECLAMO</div>' +
+    '<div style="font-size:13px;line-height:1.6">' + collegati.join('<br>') + '</div>' +
+    '<div style="font-size:11px;color:var(--m);margin:10px 0 6px">PRIMA RISPOSTA AL CLIENTE (entro 2 giorni lavorativi)</div>' + risposta +
+  '</div>';
+}
+
+async function registraPrimaRispostaReclamo(btn) {
+  if (btn.disabled) return;
+  var id = btn.dataset.id;
+  var testo = (v('rcl-risposta') || '').trim();
+  if (!testo && !confirm('Non hai scritto cosa hai detto al cliente. Registrare lo stesso la prima risposta?')) return;
+  btn.disabled = true;
+  var r = await db.rpc('registra_prima_risposta_reclamo', { p_ticket_id: id, p_canale: v('rcl-canale') || 'telefono', p_testo: testo || null });
+  if (r.error) { btn.disabled = false; toast('Errore: ' + r.error.message, 'err'); return; }
+  toast('✅ Prima risposta registrata', 'ok');
+  closeM('m-ticket');
+  dopoModificaReclamo();
+  await apriTicket(id);
+}
+
+// Ricarica liste, Cosa tocca a me e la scheda aperta dopo un reclamo
+function dopoModificaReclamo() {
+  loadDashTicket(ROLE === 'capo_tecnico' ? 'ct-ticket-lista' : undefined).catch(function() {});
+  if (typeof aggiornaToccaAMePiuTardi === 'function') aggiornaToccaAMePiuTardi();
+  if (ge('m-reclami-elenco') && ge('m-reclami-elenco').classList.contains('on')) caricaElencoReclami(RECLAMI.filtroElenco);
+  var ctx = RECLAMI.contesto;
+  if (ctx && ctx.commessa && ge('pg-commessa-detail') && ge('pg-commessa-detail').classList.contains('on')) caricaReclamiCommessa({ id: ctx.commessa, cliente_id: ctx.cliente, sede_id: ctx.sede });
+  if (ctx && ctx.cliente && ge('pg-cliente-detail') && ge('pg-cliente-detail').classList.contains('on')) caricaReclamiCliente(ctx.cliente);
+}
+
+// ── Bottoni «⚠️ Reclamo» (scheda cliente, sedi, contratto, commessa) ──
+function htmlBottoneReclamo(ctx, testo) {
+  return '<button class="btn sm" style="color:var(--r)" data-cliente="' + esc(ctx.cliente || '') + '" data-sede="' + esc(ctx.sede || '') +
+    '" data-commessa="' + esc(ctx.commessa || '') + '" data-contratto="' + esc(ctx.contratto || '') +
+    '" onclick="apriNuovoReclamo(this.dataset)">' + (testo || '⚠️ Reclamo') + '</button>';
+}
+
+// Aggiunge il bottone in fondo a un riquadro (solo con sql/358 e ruoli ammessi)
+async function aggiungiBottoneReclamo(el, ctx, testo) {
+  if (!el || !puoAprireReclamo() || !(await verificaReclamiDisponibili())) return;
+  var vecchio = el.querySelector(':scope > .rcl-bottone');
+  if (vecchio) vecchio.remove();
+  var div = document.createElement('div');
+  div.className = 'rcl-bottone';
+  div.style.marginTop = '8px';
+  div.innerHTML = htmlBottoneReclamo(ctx, testo);
+  el.appendChild(div);
+}
+
+// Reclami (non chiusi) di un elenco: righe con «Gestisci»
+function htmlRigheReclami(lista) {
+  return lista.map(function(t) {
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:0.5px solid var(--bo)">' +
+      '<div style="flex:1;min-width:0;font-size:13px"><b>' + esc(t.titolo) + '</b>' +
+        '<div style="font-size:12px;color:var(--m)">' + esc((t.clienti && t.clienti.ragione_sociale) || '') + (t.clienti ? ' · ' : '') + 'aperto il ' + esc(new Date(t.creato_il).toLocaleDateString('it-IT')) + '</div>' +
+        htmlRigaPrimaRispostaReclamo(t) + '</div>' +
+      '<button class="btn sm p" data-id="' + esc(t.id) + '" onclick="closeM(\'m-reclami-elenco\');apriTicket(this.dataset.id)">Gestisci</button></div>';
+  }).join('');
+}
+
+// Scheda cliente: bottone vicino ai dati, uno per sede, e i reclami aperti
+async function caricaReclamiCliente(cliId) {
+  var box = ge('cd-info-content');
+  if (!box || !cliId || !puoAprireReclamo() || !(await verificaReclamiDisponibili())) return;
+  RECLAMI.contesto = { cliente: cliId };
+  var r = await db.from('ticket_clienti').select('id,titolo,tipo,stato,creato_il,prima_risposta_entro,prima_risposta_il,prima_risposta_da_nome')
+    .eq('cliente_id', cliId).eq('tipo', 'reclamo').neq('stato', 'chiuso').is('eliminato_il', null).order('creato_il', { ascending: false }).limit(20);
+  var aperti = r.data || [];
+  var vecchio = ge('cd-reclami');
+  if (vecchio) vecchio.remove();
+  var div = document.createElement('div');
+  div.id = 'cd-reclami';
+  div.style.margin = '0 0 14px';
+  div.innerHTML = '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' + htmlBottoneReclamo({ cliente: cliId }) +
+      (aperti.length ? '<span style="font-size:12px;color:var(--r);font-weight:600">' + aperti.length + (aperti.length === 1 ? ' reclamo aperto' : ' reclami aperti') + '</span>' : '') + '</div>' +
+    (aperti.length ? '<div style="margin-top:6px">' + htmlRigheReclami(aperti) + '</div>' : '');
+  box.insertBefore(div, box.firstChild);
+  box.querySelectorAll('[data-dati-sede]').forEach(function(el) {
+    var sedeId = el.getAttribute('data-dati-sede');
+    var gia = el.parentNode.querySelector('.rcl-sede');
+    if (gia) gia.remove();
+    var b = document.createElement('div');
+    b.className = 'rcl-sede';
+    b.style.marginTop = '6px';
+    b.innerHTML = htmlBottoneReclamo({ cliente: cliId, sede: sedeId }, '⚠️ Reclamo su questa sede');
+    el.parentNode.appendChild(b);
+  });
+}
+
+// Scheda commessa: bottone e reclami della commessa, in fondo al riepilogo
+async function caricaReclamiCommessa(commessa) {
+  var box = ge('cmd-riepilogo');
+  if (!box || !commessa || !commessa.id || !puoAprireReclamo() || !(await verificaReclamiDisponibili())) return;
+  RECLAMI.contesto = { cliente: commessa.cliente_id, sede: commessa.sede_id, commessa: commessa.id };
+  var r = await db.from('ticket_clienti').select('id,titolo,tipo,stato,creato_il,prima_risposta_entro,prima_risposta_il,prima_risposta_da_nome')
+    .eq('commessa_id', commessa.id).eq('tipo', 'reclamo').neq('stato', 'chiuso').is('eliminato_il', null).order('creato_il', { ascending: false }).limit(20);
+  var aperti = r.data || [];
+  var vecchio = ge('cmd-reclami');
+  if (vecchio) vecchio.remove();
+  var div = document.createElement('div');
+  div.id = 'cmd-reclami';
+  div.className = 'card';
+  div.style.marginTop = '12px';
+  div.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">' +
+      '<div style="font-size:13px;font-weight:700">⚠️ Reclami del cliente su questa commessa' + (aperti.length ? ' (' + aperti.length + ' aperti)' : '') + '</div>' +
+      htmlBottoneReclamo({ cliente: commessa.cliente_id, sede: commessa.sede_id, commessa: commessa.id }) + '</div>' +
+    (aperti.length ? '<div style="margin-top:6px">' + htmlRigheReclami(aperti) + '</div>' : '');
+  box.appendChild(div);
+}
+
+// ── Finestra «Nuovo reclamo» ────────────────────────────────────
+async function apriNuovoReclamo(ds) {
+  if (!puoAprireReclamo()) { toast('Un reclamo lo aprono titolare, segreteria e capo tecnico', 'err'); return; }
+  if (!(await verificaReclamiDisponibili())) { toast('Funzione non ancora attiva', 'err'); return; }
+  var ctx = { cliente: ds.cliente || '', sede: ds.sede || '', commessa: ds.commessa || '', contratto: ds.contratto || '' };
+  if (!ctx.cliente) { toast('Manca il cliente del reclamo', 'err'); return; }
+  RECLAMI.contesto = ctx;
+  ['rcl-titolo', 'rcl-descrizione', 'rcl-foto'].forEach(function(id) { if (ge(id)) ge(id).value = ''; });
+  ge('rcl-priorita').value = 'alta';
+  ge('rcl-salva').disabled = false;
+  ge('rcl-cliente').textContent = '…';
+  ge('rcl-sede').innerHTML = '<option value="">Caricamento…</option>';
+  ge('rcl-commessa').innerHTML = '<option value="">Caricamento…</option>';
+  openM('m-reclamo');
+
+  var [rCli, rSedi, rComm, rCtr] = await Promise.all([
+    db.from('clienti').select('ragione_sociale').eq('id', ctx.cliente).maybeSingle(),
+    db.from('sedi_cliente').select('id,nome,tipo,via,civico,citta').eq('cliente_id', ctx.cliente).order('tipo'),
+    db.from('commesse').select('id,codice,titolo,stato').eq('cliente_id', ctx.cliente).order('creato_il', { ascending: false }).limit(50),
+    db.from('clienti_periodicita').select('id').eq('cliente_id', ctx.cliente).maybeSingle()
+  ]);
+  if (RECLAMI.contesto !== ctx) return; // nel frattempo aperto per un altro cliente
+  ge('rcl-cliente').textContent = '🧍‍♂️ ' + ((rCli.data && rCli.data.ragione_sociale) || 'Cliente');
+  ge('rcl-sede').innerHTML = '<option value="">— Nessuna sede in particolare —</option>' + (rSedi.data || []).map(function(s) {
+    var testo = [s.nome || (s.tipo || '').toUpperCase(), [s.via, s.civico].filter(Boolean).join(' '), s.citta].filter(Boolean).join(' — ');
+    return '<option value="' + esc(s.id) + '"' + (s.id === ctx.sede ? ' selected' : '') + '>' + esc(testo) + '</option>';
+  }).join('');
+  var commesse = rComm.data || [];
+  if (ctx.commessa && !commesse.some(function(c) { return c.id === ctx.commessa; })) commesse.unshift({ id: ctx.commessa, codice: 'Commessa collegata' });
+  ge('rcl-commessa').innerHTML = '<option value="">— Nessuna commessa —</option>' + commesse.map(function(c) {
+    return '<option value="' + esc(c.id) + '"' + (c.id === ctx.commessa ? ' selected' : '') + '>' + esc([c.codice, c.titolo].filter(Boolean).join(' · ')) + '</option>';
+  }).join('');
+  var idContratto = ctx.contratto || (rCtr.data && rCtr.data.id) || '';
+  ctx.idContratto = idContratto;
+  ge('rcl-contratto-box').style.display = idContratto ? '' : 'none';
+  ge('rcl-contratto').checked = !!ctx.contratto;
+  var entro = typeof aggiungiGgLav === 'function' ? aggiungiGgLav(dataLocaleISO(), 2) : null;
+  ge('rcl-info').innerHTML = 'Il reclamo arriva al <b>capo tecnico</b> (Service e cantieri). La <b>prima risposta al cliente</b> va data e registrata entro 2 giorni lavorativi' +
+    (entro ? ': entro il <b>' + esc(fd(entro)) + '</b>' : '') + '. Se manca, il reclamo arriva al titolare.';
+}
+
+async function salvaNuovoReclamo(btn) {
+  if (btn.disabled) return;
+  var ctx = RECLAMI.contesto;
+  if (!ctx || !ctx.cliente) { toast('Manca il cliente del reclamo', 'err'); return; }
+  var titolo = (v('rcl-titolo') || '').trim();
+  if (titolo.length < 3) { toast('Scrivi di cosa si lamenta il cliente', 'err'); ge('rcl-titolo').focus(); return; }
+  var files = Array.prototype.slice.call((ge('rcl-foto') && ge('rcl-foto').files) || []);
+  btn.disabled = true;
+  var riga = {
+    cliente_id: ctx.cliente,
+    sede_id: v('rcl-sede') || null,
+    commessa_id: v('rcl-commessa') || null,
+    contratto_id: ge('rcl-contratto').checked && ctx.idContratto ? ctx.idContratto : null,
+    tipo: 'reclamo',
+    titolo: titolo,
+    descrizione: (v('rcl-descrizione') || '').trim() || null,
+    priorita: v('rcl-priorita') || 'alta',
+    assegnato_a: 'capo_tecnico',
+    stato: 'aperto'
+  };
+  var r = await db.from('ticket_clienti').insert(riga).select('id').single();
+  if (r.error) { btn.disabled = false; toast('Errore: ' + r.error.message, 'err'); return; }
+  var id = r.data.id, errori = 0;
+  for (var i = 0; i < files.length; i++) {
+    var f = files[i];
+    var path = ctx.cliente + '/tickets/' + id + '/' + Date.now() + '_' + f.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    var up = await db.storage.from('ticket-allegati').upload(path, f, { upsert: false, contentType: f.type || 'application/octet-stream' });
+    var reg = up.error ? up : await db.from('ticket_allegati').insert({ ticket_id: id, nome_file: f.name, storage_path: path });
+    if (reg.error) { errori++; console.warn('Foto del reclamo:', reg.error.message); }
+  }
+  closeM('m-reclamo');
+  toast(errori ? '⚠️ Reclamo aperto, ma ' + errori + ' foto non caricate' : '✅ Reclamo aperto: arriva al capo tecnico', errori ? 'err' : 'ok');
+  ctx.commessa = riga.commessa_id || ctx.commessa;
+  dopoModificaReclamo();
+}
+
+// ── Elenco dei reclami senza prima risposta (Cosa tocca a me) ──────
+// filtro 'ritardo' = solo quelli oltre i 2 giorni lavorativi (titolare)
+async function apriElencoReclami(filtro) {
+  if (!(await verificaReclamiDisponibili())) { toast('Funzione non ancora attiva', 'err'); return; }
+  RECLAMI.filtroElenco = filtro || '';
+  ge('rce-titolo').textContent = filtro === 'ritardo' ? '⏰ Reclami con la prima risposta in ritardo' : '⚠️ Reclami senza prima risposta';
+  openM('m-reclami-elenco');
+  await caricaElencoReclami(filtro);
+}
+
+function queryReclamiSenzaRisposta(q, filtro) {
+  q = q.eq('tipo', 'reclamo').is('prima_risposta_il', null).neq('stato', 'chiuso').is('eliminato_il', null);
+  if (filtro === 'ritardo') q = q.lt('prima_risposta_entro', dataLocaleISO());
+  else if (ROLE === 'capo_tecnico') q = q.eq('assegnato_a', 'capo_tecnico');
+  return q;
+}
+
+async function caricaElencoReclami(filtro) {
+  var el = ge('rce-lista');
+  if (!el) return;
+  el.innerHTML = '<div class="load">Caricamento…</div>';
+  var r = await queryReclamiSenzaRisposta(db.from('ticket_clienti')
+    .select('id,titolo,tipo,stato,creato_il,prima_risposta_entro,prima_risposta_il,clienti(ragione_sociale)'), filtro)
+    .order('prima_risposta_entro', { ascending: true }).limit(100);
+  if (r.error) { el.innerHTML = '<div class="al2 w">Non riesco a leggere i reclami: ' + esc(r.error.message) + '</div>'; return; }
+  var lista = r.data || [];
+  el.innerHTML = lista.length ? htmlRigheReclami(lista) : '<div style="font-size:13px;color:var(--m)">✅ Nessun reclamo senza prima risposta.</div>';
 }
 
 // ── DASHBOARD SEGRETERIA ─────────────────────────────────────

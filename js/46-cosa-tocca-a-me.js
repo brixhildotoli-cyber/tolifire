@@ -1004,6 +1004,34 @@ registraFonteToccaAMe({
   }
 });
 
+// F22.2 — Reclami (js/05, sql/358): arrivano al capo tecnico; prima risposta
+// al cliente entro 2 giorni lavorativi, poi (senza risposta) al titolare.
+registraFonteToccaAMe({
+  id: 'reclami-senza-risposta', ruoli: ['capo_tecnico'], icona: '⚠️', priorita: 20,
+  titolo: 'Reclami dei clienti senza prima risposta',
+  vai: function() { if (funzioneEsiste('apriElencoReclami')) apriElencoReclami(''); },
+  conta: async function() {
+    if (!funzioneEsiste('verificaReclamiDisponibili') || !(await verificaReclamiDisponibili())) return null;
+    const [tutti, tardi] = await Promise.all([
+      numeroTAM(queryReclamiSenzaRisposta(contaTAM('ticket_clienti'), ''), 'reclami'),
+      numeroTAM(queryReclamiSenzaRisposta(contaTAM('ticket_clienti'), 'ritardo').eq('assegnato_a', 'capo_tecnico'), 'reclami in ritardo')
+    ]);
+    if (tutti === null) return null;
+    return { n: tutti, nota: tardi ? tardi + ' oltre i 2 giorni lavorativi: li vede anche il titolare' : 'rispondi al cliente entro 2 giorni lavorativi',
+             livello: tardi ? 'urgente' : '' };
+  }
+});
+
+registraFonteToccaAMe({
+  id: 'reclami-in-ritardo', ruoli: ['titolare'], icona: '⏰', priorita: 20, livello: 'urgente',
+  titolo: 'Reclami senza prima risposta da oltre 2 giorni lavorativi',
+  vai: function() { if (funzioneEsiste('apriElencoReclami')) apriElencoReclami('ritardo'); },
+  conta: async function() {
+    if (!funzioneEsiste('verificaReclamiDisponibili') || !(await verificaReclamiDisponibili())) return null;
+    return numeroTAM(queryReclamiSenzaRisposta(contaTAM('ticket_clienti'), 'ritardo'), 'reclami in ritardo');
+  }
+});
+
 // ── Schede di lavoro e fatturazione ─────────────────────────────────
 registraFonteToccaAMe({
   id: 'schede-da-approvare', ruoli: ['segreteria', 'titolare'], icona: '✍️',

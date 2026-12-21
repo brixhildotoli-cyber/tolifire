@@ -371,6 +371,8 @@ async function caricaSchedaCommessa(commessaId) {
   if (typeof caricaRiepilogoLavoriExtra === 'function') await caricaRiepilogoLavoriExtra(commessa.id);
   if (typeof caricaImportiExtraCommesse === 'function') await caricaImportiExtraCommesse([commessa.id]);
   riepilogo.innerHTML = htmlRiepilogoCommessa(commessa);
+  // F22.2 (sql/358, js/05): «⚠️ Reclamo» e reclami aperti della commessa
+  if (typeof caricaReclamiCommessa === 'function') caricaReclamiCommessa(commessa).catch(function(e) { console.warn('Reclami della commessa:', e); });
   // F16.31 (sql/340): progettazione, elaborati e consegne (js/164)
   if (typeof caricaProgettazioneCommessa === 'function') caricaProgettazioneCommessa(commessa).catch(function(e) { console.warn('Progettazione:', e); });
   // F18.8: suggerimento del prossimo passaggio (js/107), senza aspettarlo

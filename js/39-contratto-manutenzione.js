@@ -218,6 +218,10 @@ async function caricaContrattoManutenzione(cliId, perio) {
   // F16.44 (sql/122): prezzi del rinnovo (js/145); senza sql/122 niente
   const htmlRinnovoPrezzi = typeof htmlPrezziRinnovoBox === 'function' ? htmlPrezziRinnovoBox(perio) : '';
   box.innerHTML = htmlSoglia + htmlPreventivo + htmlBloccati + htmlRinnovoPrezzi + '<div id="perio-rinnovo-box" style="margin-top:12px"></div>';
+  // F22.2 (sql/358, js/05): «⚠️ Reclamo sul contratto»
+  if (perio.id && typeof aggiungiBottoneReclamo === 'function') {
+    aggiungiBottoneReclamo(box, { cliente: cliId, contratto: perio.id }, '⚠️ Reclamo sul contratto').catch(function(e) { console.warn('Reclamo sul contratto:', e); });
+  }
   await caricaRinnovoContrattoScheda(cliId, perio);
   if (htmlSoglia && typeof caricaFasciaClienteScheda === 'function') await caricaFasciaClienteScheda(cliId, perio);
   if (htmlBloccati) await caricaPrezziBloccatiScheda(cliId);

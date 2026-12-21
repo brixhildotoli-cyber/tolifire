@@ -195,6 +195,8 @@ if (!erroreClienteAggiornato && clienteAggiornato) {
   caricaRichiesteSitoCliente(id, 'cd-richieste-sito').catch(function(e) { console.warn('Richieste del cliente:', e); });
   // F19.12 (sql/169, js/121): DUVRI di ogni sede
   if (typeof caricaDuvriSediCliente === 'function') caricaDuvriSediCliente(id).catch(function(e) { console.warn('DUVRI delle sedi:', e); });
+  // F22.2 (sql/358, js/05): «⚠️ Reclamo» sul cliente e su ogni sede, reclami aperti
+  if (typeof caricaReclamiCliente === 'function') caricaReclamiCliente(id).catch(function(e) { console.warn('Reclami del cliente:', e); });
   // F16.46 (sql/124, js/147): km, percorso e scheda accesso di ogni sede
   if (typeof caricaDatiSediCliente === 'function') caricaDatiSediCliente(id).catch(function(e) { console.warn('Dati delle sedi:', e); });
 

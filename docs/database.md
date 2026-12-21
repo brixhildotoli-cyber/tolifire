@@ -16,6 +16,9 @@ ddt, ddt_righe, prodotti_catalogo, cicli_pianificati, clienti_periodicita,
 calendario_personale, impostazioni, utenti
 (schede_lavoro: dopo sql/357, F22.1, DA ESEGUIRE, anche motivo_codice e uscita_vuoto, _appuntamento, _importo,
 _nota, _deciso_da_nome, _deciso_il; le uscita_vuoto_* le scrive solo il database; vedi "Dopo sql/357")
+(ticket_clienti: dopo sql/358, F22.2, DA ESEGUIRE, tipo anche 'reclamo', commessa_id, contratto_id
+(clienti_periodicita), aperto_da_nome, prima_risposta_entro (la scrive il database), prima_risposta_il, _da_nome,
+_canale, _testo (solo con la RPC registra_prima_risposta_reclamo); vedi "Dopo sql/358")
 (sedi_cliente: dopo sql/124, F16.46, DA ESEGUIRE, anche km_base, durata_base_min, pedaggi_euro, base_id,
 km_fonte, km_link, km_calcolato_il, km_verificato_da/_nome/_il, sede_provvisoria, zona_giro, accesso_* e
 spese_accesso_euro calcolata; si scrivono solo con la RPC salva_dati_sede; RPC sedi_da_verificare; vedi
@@ -6960,6 +6963,39 @@ info-tec-8, info-ct-2, info-tit-150. NON FATTO: l'importo addebitato non entra d
 segreteria; come i fermi di sql/178); riga nel report del venerdì con F24.2.
 ROLLBACK: 357-stato-riprogrammare-ROLLBACK.sql (editor, contiene drop: si perdono codici e decisioni, il testo del
 motivo resta in motivo_impossibilitato).
+
+Dopo sql/358 (F22.2 reclami: apertura e prima risposta; la scheda della task riservava sql/187, già usato: numero
+dato da Erika il 21/12; regola di Erika: nessun blocco nuovo; DA ESEGUIRE: preparato e provato il 21/12 su una copia
+del database locale (f2110_base): 358-...-PROVA.sql come supabase_admin «PROVA sql/358 OK», 31 ok, due volte di fila;
+ROLLBACK (reclami tornati segnalazioni con la risposta nelle note) e riesecuzione provati; test/reclami.spec.js
+TUTTO OK con sql/358 e, dopo il rollback, con RECLAMI_SENZA=1). In produzione: backup (sql/BACKUP.md), ANTEPRIMA in
+fondo al file, "CONFERMATO DA TOLI: sql/358", il file (niente drop di dati: alter table, drop/add del vincolo del
+tipo; va anche dal server MCP), CONTROLLO in fondo (atteso colonne 8, vincoli 3, reclamo_nel_vincolo true, trigger 1,
+funzioni 3, trigger_chiuso true, anon false, attivo true, reclami 0). Il sito si pubblica prima o dopo (senza il
+file: solo il 404 di rpc/reclami_attivo, nessun bottone). Richiede 07, 63 e nome_utente_corrente().
+NESSUNA TABELLA NUOVA (matrice invariata, niente -REGISTRO-CANCELLAZIONI). ticket_clienti: vincolo del tipo con
+'reclamo' (il portale continua a mandare solo segnalazione/intervento/preventivo); COLONNE NUOVE commessa_id
+(commesse, on delete set null), contratto_id (clienti_periodicita = contratto di manutenzione, uno per cliente),
+aperto_da_nome, prima_risposta_entro (date), prima_risposta_il, prima_risposta_da_nome, prima_risposta_canale
+(telefono | email | pec | di_persona | whatsapp | altro), prima_risposta_testo (<= 2000). Trigger
+trg_ticket_clienti_reclamo (before insert or update, funzione ticket_clienti_reclamo chiusa agli utenti): cliente
+preso da commessa/contratto/sede se manca, e devono essere dello stesso cliente (22023); aprire un reclamo o
+cambiare il tipo da/a reclamo solo titolare, segreteria, capo_tecnico (ruolo_corrente, 42501: la policy tc_update
+lascia scrivere anche il commerciale); sui reclami assegnato_a = 'capo_tecnico' se vuoto, aperto_da_nome e
+prima_risposta_entro = aggiungi_gg_lav(giorno di apertura a Roma, 2) li scrive il database (non si cambiano a mano);
+le prima_risposta_* cambiano solo dalla RPC (setting toli.prima_risposta), altrimenti 42501. RPC
+registra_prima_risposta_reclamo(p_ticket_id, p_canale, p_testo) (titolare, segreteria, capo_tecnico; solo reclami
+senza risposta; stato aperto -> in_lavorazione), reclami_attivo(). Nessuna funzione per il ritardo: il sito conta
+tipo = reclamo, prima_risposta_il nulla, stato non chiuso, prima_risposta_entro < oggi.
+Sito: js/05 (finestre m-reclamo id rcl- e m-reclami-elenco id rce- in index.html; riquadro RECLAMO in «Gestione
+richiesta» con sede, commessa, assegnatario, scadenza e «📞 Registra prima risposta»; Pianifica intervento anche per
+i reclami; chiudere un reclamo senza risposta = conferma; foto in ticket-allegati <cliente>/tickets/<id>/ come il
+portale), js/09 (scheda cliente: «⚠️ Reclamo», «⚠️ Reclamo su questa sede», reclami aperti), js/26 (riquadro
+cmd-reclami nella commessa), js/39 (contratto: «⚠️ Reclamo sul contratto»), js/46 (Cosa tocca a me:
+reclami-senza-risposta del capo tecnico, reclami-in-ritardo del titolare). Guide info-seg-71, info-ct-69,
+info-tit-151. NON FATTO: garanzia dal reclamo (task reclami e garanzie, fase 11), avviso al cliente nel portale.
+ROLLBACK: 358-reclami-prima-risposta-ROLLBACK.sql (editor, contiene drop: i reclami tornano «segnalazione» con
+«Reclamo: » nel titolo, scadenza, commessa e prima risposta copiate nelle note interne; colonne e vincolo come prima).
 
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database
