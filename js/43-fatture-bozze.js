@@ -294,7 +294,7 @@ async function apriBozzaDaScheda(schedaId) {
     righe.push(rigaManodopera(ore, tariffa, !inContratto,
       inContratto ? 'Manutenzione ordinaria del contratto in vigore: la manodopera di solito è compresa. Spunta la riga se va fatturata.' : ''));
   }
-  // F22.8 (js/42): intervento fuori orario = riga della maggiorazione (proposta, si cambia o si toglie)
+  // F22.8 (js/42): intervento fuori orario = riga della maggiorazione (spuntata solo su chiamata; si cambia o si toglie)
   if (typeof rigaMaggiorazioneFuoriOrario === 'function') {
     const rigaMagg = rigaMaggiorazioneFuoriOrario(d.fuoriOrario, s);
     if (rigaMagg) righe.push(rigaMagg);

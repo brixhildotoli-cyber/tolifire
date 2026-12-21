@@ -333,7 +333,9 @@ reperibile e avviso; regola di Erika: nessun blocco nuovo):
   l'avviso urgente «📟 Chiamata fuori orario» (senza turno al capo tecnico).
 - Maggiorazione nel buono (piano del titolare): costo operaio × maggiorazione notte,
   sabato o festivo (Regole, dal consulente del lavoro) ÷ 0,71; l'uscita fuori orario
-  mai sotto D × 1,5 (D della sede); riga nella bozza della fattura. Anche senza sql/363.
+  mai sotto D × 1,5 (D della sede); riga nella bozza della fattura, spuntata solo per gli
+  interventi su chiamata (per la manutenzione programmata con ora di inizio fuori orario solo
+  avviso e riga non spuntata). Anche senza sql/363.
 - NON FATTO: chiamata al telefono registrata dalla segreteria il giorno dopo con l'ora
   vera (oggi conta l'ora in cui si registra), tempo di intervento dal contratto.
 - Guide info-ct-75, info-seg-78, info-tec-38. Prova test/reperibilita.spec.js.

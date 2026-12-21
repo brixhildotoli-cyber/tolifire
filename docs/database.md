@@ -7156,7 +7156,9 @@ maggiorazione = costo operaio all'ora (costoOrarioRegole) × ore della scheda ×
 sabato, festivi) ÷ (1 − margine minimo, 0,71), uscita fuori orario = max(D + maggiorazione calcolata, D × 1,5), riga della
 maggiorazione = uscita − D; riquadro «🌙 Intervento fuori orario» nel buono (euro solo a chi vede i prezzi) e riga nei
 lavori fuori contratto; fascia dall'ora di inizio della scheda o dalla chiamata collegata), js/43 (riga «Maggiorazione
-intervento fuori orario» spuntata nella bozza della fattura, origine 'manuale'), js/58 (tipo chiamata_reperibile, «🎫 Apri
+intervento fuori orario» nella bozza della fattura, origine 'manuale': spuntata solo per gli interventi su chiamata
+(richiesta collegata fuori orario, tipo ordinario_chiamata o straordinario); per gli altri, es. manutenzione programmata con
+l'ora di inizio della scheda fuori orario (si riempie da sola all'apertura), solo avviso nel buono e riga NON spuntata), js/58 (tipo chiamata_reperibile, «🎫 Apri
 la richiesta» tranne al tecnico). Guide info-ct-75, info-seg-78, info-tec-38. Senza sql/363: niente turni, avviso e
 reperibile; riga fuori orario, proposta e maggiorazione calcolate dall'ora, nessun errore.
 ROLLBACK: 363-reperibilita-ROLLBACK.sql (editor, contiene drop: si perdono i turni; fascia e reperibile delle chiamate

@@ -830,10 +830,13 @@ async function datiBuonoLavoro(s, perPdf) {
   }
 
   // F22.8: intervento fuori orario (sera o notte, sabato, festivo): maggiorazione da fatturare
-  const fuoriOrario = await datiFuoriOrarioBuono(s, perPdf, garanzia).catch(function(e) { console.warn('Fuori orario:', e); return null; });
+  // Solo per gli interventi su chiamata è «da fatturare»; per gli altri (es. manutenzione programmata
+  // con l'ora di inizio prima delle 8 o dopo le 17) è solo un avviso: decide chi fattura.
+  const fuoriOrario = await datiFuoriOrarioBuono(s, perPdf, garanzia, tipoIntervento).catch(function(e) { console.warn('Fuori orario:', e); return null; });
   if (fuoriOrario && !garanzia) {
-    fuori.push({ chiave: 'fuori_orario', testo: 'Intervento fuori orario (' + fuoriOrario.nome + '): maggiorazione da fatturare' +
-      (fuoriOrario.conto ? ' (' + euroBuono(fuoriOrario.conto.maggiorazione) + ')' : '') + '.' });
+    fuori.push({ chiave: 'fuori_orario', testo: fuoriOrario.suChiamata
+      ? 'Intervento fuori orario (' + fuoriOrario.nome + '): maggiorazione da fatturare' + (fuoriOrario.conto ? ' (' + euroBuono(fuoriOrario.conto.maggiorazione) + ')' : '') + '.'
+      : 'Ora di inizio fuori orario (' + fuoriOrario.nome + '): se l\'intervento era su chiamata fuori orario, la maggiorazione si fattura (riga da spuntare nella bozza).' });
   }
 
   return { contratto: contratto, periodo: periodo, diff: diff, fuori: fuori, ddt: ddt, ddtErrore: rd.errore || null, prezzi: prezzi, tipoIntervento: tipoIntervento, sostituiti: sostituiti || [], garanzia: garanzia, fuoriOrario: fuoriOrario };
@@ -1669,8 +1672,12 @@ async function mostraGaranzieCommessa(commessa) {
 //   Maggiorazione = uscita fuori orario − D.
 // Nel buono: riquadro «🌙 Intervento fuori orario» (gli euro solo a chi vede i
 // prezzi) e riga in «Lavori fuori contratto»; nella bozza della fattura
-// (js/43) la riga «Maggiorazione intervento fuori orario» già spuntata, che
-// si cambia o si toglie. Interventi in garanzia: niente maggiorazione.
+// (js/43) la riga «Maggiorazione intervento fuori orario», SPUNTATA solo per
+// gli interventi su chiamata (richiesta collegata arrivata fuori orario,
+// tipo ordinario_chiamata o straordinario); per gli altri (es. manutenzione
+// programmata con l'ora di inizio della scheda prima delle 8 o dopo le 17:
+// l'ora si riempie da sola all'apertura) solo avviso e riga NON spuntata.
+// Interventi in garanzia: niente maggiorazione.
 // Solo proposte: nessun prezzo salvato cambia da solo.
 // =====================================================================
 const FASCE_FUORI_ORARIO = {
@@ -1769,7 +1776,10 @@ async function propostaUscitaFuoriOrario(fascia, sedeId, clienteId, ore) {
 }
 
 // Dati per il buono (datiBuonoLavoro): null se l'intervento è in orario
-async function datiFuoriOrarioBuono(s, perPdf, garanzia) {
+// suChiamata = richiesta collegata arrivata fuori orario (sql/363) o intervento su
+// chiamata/straordinario: solo allora la maggiorazione entra da sola (spuntata) in bozza.
+const TIPI_INTERVENTO_SU_CHIAMATA = ['ordinario_chiamata', 'straordinario'];
+async function datiFuoriOrarioBuono(s, perPdf, garanzia, tipoIntervento) {
   let fascia = fasciaFuoriOrario(s.data_intervento, s.ora_inizio);
   let chiamata = null;
   if (s.odl_id && RUOLI_LEGGONO_RICHIESTE.includes(ROLE)) {
@@ -1778,7 +1788,9 @@ async function datiFuoriOrarioBuono(s, perPdf, garanzia) {
   }
   if (!fascia && chiamata && chiamata.fuori_orario) fascia = chiamata.fuori_orario;
   if (!fascia) return null;
+  const tipo = tipoIntervento || (s.ordini_lavoro && s.ordini_lavoro.tipo) || null;
   const out = { fascia: fascia, nome: nomeFasciaFuoriOrario(fascia), daOra: !!fasciaFuoriOrario(s.data_intervento, s.ora_inizio),
+    suChiamata: !!(chiamata && chiamata.fuori_orario) || TIPI_INTERVENTO_SU_CHIAMATA.includes(tipo),
     chiamata: chiamata, reperibileId: (chiamata && chiamata.reperibile_id) || null, garanzia: !!garanzia, conto: null };
   if (perPdf || garanzia || !canSeePrezzi()) return out;
   let sedeId = (s.ordini_lavoro && s.ordini_lavoro.sede_id) || null;
@@ -1800,6 +1812,12 @@ function htmlFuoriOrarioBuono(fo, s, prezziVisibili) {
     (fo.reperibileId ? ' · 📟 reperibile del turno: ' + esc(typeof nomeReperibile === 'function' ? nomeReperibile({ utente_id: fo.reperibileId }) : '') : '') + '.</div>';
   if (fo.garanzia) return html + '<div style="font-size:12px;color:var(--g)">🛡️ In garanzia: nessuna maggiorazione.</div>';
   const c = fo.conto;
+  if (!fo.suChiamata) {
+    html += '<div class="al2 w buono-fuori-orario-avviso" style="margin:4px 0 0;font-size:12px">⚠️ L\'ora di inizio è fuori orario ma l\'intervento non è su chiamata: ' +
+      'la maggiorazione NON si aggiunge da sola. Se era davvero una chiamata fuori orario, spunta la riga «Maggiorazione intervento fuori orario» nella bozza della fattura.' +
+      (prezziVisibili && c ? ' Proposta: ' + esc(euroBuono(c.maggiorazione)) + '.' : '') + '</div>';
+    return html;
+  }
   if (!prezziVisibili || !c) {
     return html + '<div style="font-size:12px;color:var(--a)">Maggiorazione fuori orario da fatturare (la calcola l\'ufficio: almeno il diritto di uscita × 1,5).</div>';
   }
@@ -1821,10 +1839,10 @@ function rigaMaggiorazioneFuoriOrario(fo, s) {
   if (!fo || fo.garanzia || !fo.conto || !(fo.conto.maggiorazione > 0)) return null;
   const c = fo.conto;
   return {
-    incl: true, origine: 'manuale', fonte_prezzo: 'manuale', ddt_id: null,
+    incl: !!fo.suChiamata, origine: 'manuale', fonte_prezzo: 'manuale', ddt_id: null,
     descrizione: 'Maggiorazione intervento fuori orario (' + nomeFasciaFuoriOrario(c.fascia) + (s && s.data_intervento ? ' del ' + fd(s.data_intervento) : '') + ')',
     quantita: 1, unita_misura: '', prezzo_unitario: c.maggiorazione, prezzoProposto: c.maggiorazione, sconto_perc: 0,
-    nota: 'Proposta dal buono: ' + (c.perc === null ? 'maggiorazione non ancora nelle Regole, vale il minimo' : 'costo operaio × ' + c.perc + '% ÷ ' + c.divisore.toFixed(2)) +
+    nota: (fo.suChiamata ? '' : 'Spunta la riga se l\'intervento era fuori orario su chiamata. ') + 'Proposta dal buono: ' + (c.perc === null ? 'maggiorazione non ancora nelle Regole, vale il minimo' : 'costo operaio × ' + c.perc + '% ÷ ' + c.divisore.toFixed(2)) +
       '; uscita fuori orario mai sotto D × 1,5 (D = ' + euroBuono(c.D) + (c.fonteD === 'sede' ? ', sede' : ', minimo') + '). Il diritto di uscita va in fattura come sempre.'
   };
 }

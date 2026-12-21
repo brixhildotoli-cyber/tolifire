@@ -320,7 +320,7 @@ const euroDa = t => { const m = /€\s*([\d.]+,\d\d)/.exec(t || ''); return m ? 
     ", 'intervento', " + q(titolo) + ", 'aperto', 'normale', (" + q(oggi) + "::date + time " + q(ora) + ") at time zone 'Europe/Rome') returning id").match(/[0-9a-f-]{36}/)[0];
   const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', protocolTimeout: 90000, args: ['--no-first-run', '--disable-features=Translate'] });
   const sessioni = [];
-  let schedaId = null, odlId = null;
+  let schedaId = null, odlId = null, schedaProg = null, odlProg = null;
   const testoDi = (s, id) => s.page.evaluate(x => (document.getElementById(x) || {}).innerText || '', id);
   try {
     // ── Capo tecnico: turno dal Calendario team ──────────────────────
@@ -424,9 +424,24 @@ const euroDa = t => { const m = /€\s*([\d.]+,\d\d)/.exec(t || ''); return m ? 
     await sSeg.page.evaluate(async x => { closeM('m-scheda'); await apriBozzaDaScheda(x); }, schedaId);
     await attendiQuiete(sSeg.stato, 2500);
     const riga = await sSeg.page.evaluate(() => (typeof fatBozza !== 'undefined' && fatBozza && fatBozza.righe || []).filter(r => /Maggiorazione intervento fuori orario/.test(r.descrizione)).map(r => r.incl + '|' + r.prezzo_unitario));
-    if (riga.length === 1 && riga[0] === 'true|' + magg) ok('segreteria: nella bozza della fattura la riga «Maggiorazione intervento fuori orario» (' + magg + ' €, spuntata, da cambiare o togliere)');
+    if (riga.length === 1 && riga[0] === 'true|' + magg) ok('segreteria: intervento su chiamata: nella bozza della fattura la riga «Maggiorazione intervento fuori orario» (' + magg + ' €, SPUNTATA, da cambiare o togliere)');
     else KO('bozza: righe maggiorazione=' + JSON.stringify(riga));
     await sSeg.page.screenshot({ path: path.join(CARTELLA_OUT, 'segreteria-bozza-' + LARGO_SEG + '.png') });
+    await sSeg.page.evaluate(() => closeM('m-fattura'));
+    // Manutenzione ordinaria programmata con l'ora di inizio 07:40 (riempita all'apertura dell'app): solo avviso, riga NON spuntata
+    odlProg = psql(R + "insert into public.ordini_lavoro (cliente_id, tipo, tecnico_id, data_pianificata, sede_id, stato, note_per_tecnico) values (" + q(cliId) + ", 'ordinario_programmato', " + q(tec.id) + ", " + q(oggi) + ", " + q(sedeId) + ", 'completato', 'PROVA F22.8 programmata') returning id").match(/[0-9a-f-]{36}/)[0];
+    schedaProg = psql(R + "insert into public.schede_lavoro (odl_id, tecnico_id, cliente_id, data_intervento, ora_inizio, ora_fine, ore_lavorate, lavori_eseguiti, stato) values (" + q(odlProg) + ", " + q(tec.id) + ", " + q(cliId) + ", " + q(oggi) + ", '07:40', '09:00', 1.3, 'PROVA F22.8 manutenzione programmata', 'approvata') returning id").match(/[0-9a-f-]{36}/)[0];
+    await sSeg.page.evaluate(async x => { await openScheda(x); }, schedaProg);
+    await attendiQuiete(sSeg.stato, 2500);
+    t = await testoDi(sSeg, 'ms-buono');
+    if (/non è su chiamata/.test(t) && /Ora di inizio fuori orario/.test(t) && !/maggiorazione da fatturare/.test(t)) ok('segreteria: buono di una manutenzione programmata iniziata alle 07:40 = solo avviso, niente «maggiorazione da fatturare»');
+    else KO('buono programmata: ' + t.slice(0, 600));
+    await sSeg.page.screenshot({ path: path.join(CARTELLA_OUT, 'segreteria-buono-programmata-' + LARGO_SEG + (SENZA ? '-senza' : '') + '.png') });
+    await sSeg.page.evaluate(async x => { closeM('m-scheda'); await apriBozzaDaScheda(x); }, schedaProg);
+    await attendiQuiete(sSeg.stato, 2500);
+    const rigaProg = await sSeg.page.evaluate(() => (typeof fatBozza !== 'undefined' && fatBozza && fatBozza.righe || []).filter(r => /Maggiorazione intervento fuori orario/.test(r.descrizione)).map(r => r.incl + '|' + /Spunta la riga se/.test(r.nota || '')));
+    if (rigaProg.length === 1 && rigaProg[0] === 'false|true') ok('segreteria: bozza della manutenzione programmata delle 07:40: riga della maggiorazione presente ma NON spuntata («Spunta la riga se l\'intervento era fuori orario su chiamata»)');
+    else KO('bozza programmata: ' + JSON.stringify(rigaProg));
     await sSeg.page.evaluate(() => closeM('m-fattura'));
     // Capo tecnico: niente euro nel buono
     await sCt.page.evaluate(async x => { await openScheda(x); }, schedaId);
@@ -471,6 +486,8 @@ const euroDa = t => { const m = /€\s*([\d.]+,\d\d)/.exec(t || ''); return m ? 
     srv.close();
     try {
       if (schedaId) psql(R + "delete from public.schede_lavoro where id = " + q(schedaId));
+      if (schedaProg) psql(R + "delete from public.schede_lavoro where id = " + q(schedaProg));
+      if (odlProg) psql(R + "delete from public.ordini_lavoro where id = " + q(odlProg));
       psql(R + "delete from public.avvisi where rif_id in (select id::text from public.ticket_clienti where titolo like 'PROVA F22.8%')");
       psql(R + "delete from public.ticket_clienti where titolo like 'PROVA F22.8%'");
       if (odlId) psql(R + "delete from public.ordini_lavoro where id = " + q(odlId));
