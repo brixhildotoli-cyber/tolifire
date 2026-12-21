@@ -74,6 +74,29 @@ poter modificare presidi previsti e preventivo del contratto (oggi solo
 nel rinnovo)? La segreteria deve avere il box in dashboard? Va bene
 "Non rinnovato" anche prima della scadenza (disdetta anticipata)?
 
+Contratto a canone, disdetta e contratto scaduto (F22.5, js/177, sql/361
+DA ESEGUIRE, dettagli in docs/database.md "Dopo sql/361"). Decisioni di
+Toli D1 (tutto su clienti_periodicita), D16, E9.
+- Scheda Periodicità, «💶 Fatturazione del contratto»: modalità a
+  intervento (dal buono) / a canone / misto, canone annuo, rate
+  (mensili…annuali), calcolo = presidi previsti × controlli all'anno ×
+  prezzo + uscite × D (giro fisso: quota di giro; oltre 60 km il
+  calendario del giro), clausole (adeguamento, penale di annullamento,
+  attesa, spese di accesso, quota di giro: avviso giallo se mancano). Sede
+  oltre 300 km: solo una conferma al salvataggio (regola di Erika: l'unico
+  blocco è E9). Scrivono titolare e segreteria; capo tecnico vede solo la
+  modalità; rappresentante legge.
+- Rate del canone (rate_canone) senza buono al salvataggio, avviso al capo
+  tecnico; in «💰 Fatture» gruppo «📋 Da fare» quelle dei prossimi 15
+  giorni con «🧾 Prepara la bozza» (fattura origine 'canone').
+- Disdetta / non rinnovo (D16): i cicli 'pianificato' dopo la fine
+  diventano 'annullato' (anche con la data di fine anticipata); il
+  recupero di sql/58 resta.
+- Contratto scaduto (E9): oltre tolleranza_contratto_gg (30) le
+  manutenzioni programmate non nascono, non si pianificano e non si fissa
+  l'appuntamento (trigger del database); sblocco solo del titolare con
+  motivo (scheda o pagina Decisioni).
+
 Audit dei presidi alla prima manutenzione (F10.2, js/40-audit-presidi.js;
 sql/41-audit-presidi eseguito il 29/10, richiede solo 07, NON richiede 40).
 Con sql/41:

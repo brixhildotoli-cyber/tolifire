@@ -77,6 +77,10 @@ async function savePeriodicita(){
   else{({error}=await db.from('clienti_periodicita').insert(payload));}
   if(error){toast('Errore: '+error.message,'err');return;}
   toast('✅ Periodicità e contratto salvati','ok');
+  // F22.5 (sql/361, js/177): rate del canone (ri)generate dopo il salvataggio
+  if(typeof dopoSalvataggioContratto==='function'){
+    try{ await dopoSalvataggioContratto(currentCliId); }catch(e){ console.warn('Rate del canone:', e); }
+  }
   if(typeof caricaContrattoManutenzione==='function'){
     const {data:salvato}=await db.from('clienti_periodicita').select('*').eq('cliente_id',currentCliId).maybeSingle();
     await caricaContrattoManutenzione(currentCliId, salvato);
@@ -229,8 +233,9 @@ async function loadPrevistaCliente(cliId) {
   });
 
   var mesiKeys = Object.keys(byMese).sort();
-  var colori = {pianificato:'var(--bl)',eseguito:'var(--gl)',saltato:'var(--al)'};
-  var icone = {pianificato:'📅',eseguito:'✅',saltato:'⏭️'};
+  var colori = {pianificato:'var(--bl)',eseguito:'var(--gl)',saltato:'var(--al)',annullato:'var(--bg)'};
+  // F22.5 (sql/361, D16): 'annullato' = ciclo dopo la fine del contratto non rinnovato o disdetto
+  var icone = {pianificato:'📅',eseguito:'✅',saltato:'⏭️',annullato:'🚫'};
 
   preview.style.display = 'block';
   preview.innerHTML = '<div style="font-size:14px;font-weight:600;margin-bottom:12px">📋 Piano interventi generato</div>' +
@@ -241,8 +246,8 @@ async function loadPrevistaCliente(cliId) {
       var label = d.toLocaleDateString('it-IT', {month:'long', year:'numeric'});
       var itemsHtml = items.map(function(c) {
         return '<div style="display:flex;align-items:center;gap:6px;font-size:12px;padding:3px 0">' +
-          icone[c.stato] + ' ' + tpl(c.tipo_presidio) +
-          '<span style="color:var(--m)">(' + c.stato + ')</span></div>';
+          (icone[c.stato] || '•') + ' ' + tpl(c.tipo_presidio) +
+          '<span style="color:var(--m)">(' + (c.stato === 'annullato' ? 'annullato: dopo la fine del contratto' : c.stato) + ')</span></div>';
       }).join('');
       var hasPianificati = items.some(function(c){return c.stato==='pianificato';});
       return '<div style="background:var(--bg);border-radius:var(--rs);padding:12px;border-left:3px solid '+(hasPianificati?'var(--b)':'var(--bo)')+'">' +

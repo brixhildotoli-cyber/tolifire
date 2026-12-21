@@ -33,6 +33,10 @@
 // rinnovo» e nella scheda il riquadro «🏷️ Prezzi del rinnovo» di js/145
 // (titolare con la proposta, rappresentante e segreteria solo lo stato e i
 // prezzi decisi). Senza sql/122 nessuna riga e nessuna richiesta.
+// F22.5 (sql/361, js/177): nella finestra del mancato rinnovo, se il contratto
+// non è ancora finito, la data di fine della disdetta (registra_disdetta_contratto);
+// il database annulla i controlli programmati dopo la fine (D16). Nei Contratti
+// in scadenza «⛔ manutenzioni bloccate» oltre la tolleranza (E9).
 // =====================================================================
 
 const RUOLI_ESITO_RINNOVO = ['titolare', 'segreteria', 'capo_tecnico', 'rappresentante'];
@@ -395,6 +399,15 @@ async function apriRinnovoContratto(cliId, esito) {
   ge('rnc-conferma').textContent = rinnovato ? '✅ Registra il rinnovo' : '❌ Registra il mancato rinnovo';
   ge('rnc-motivo').value = '';
   ge('rnc-nota').value = '';
+  // F22.5 (sql/361): disdetta anticipata con la data di fine (contratto non ancora finito)
+  const boxDisdetta = ge('rnc-disdetta-box');
+  if (boxDisdetta) {
+    const conDisdetta = !rinnovato && typeof canoneContrattoPronto === 'function' && canoneContrattoPronto() && perio.data_fine_contratto > dataLocaleISO();
+    boxDisdetta.style.display = conDisdetta ? '' : 'none';
+    ge('rnc-fine-disdetta').value = '';
+    ge('rnc-fine-disdetta').min = perio.data_inizio_contratto || '';
+    ge('rnc-fine-disdetta').max = perio.data_fine_contratto || '';
+  }
 
   if (rinnovato) {
     ge('rnc-durata').value = perio.durata_contratto === 'quinquennale' ? 'quinquennale' : 'annuale';
@@ -438,8 +451,16 @@ function aggiornaRinnovoContratto(ricalcolaFine) {
     aiuto.style.color = msg ? 'var(--r)' : 'var(--m)';
     btn.disabled = !!msg;
   } else {
-    const ok = ge('rnc-motivo').value.trim().length > 0;
-    aiuto.textContent = ok ? 'Il contratto esce dai contratti in scadenza. Lo storico resta.' : 'Il motivo è obbligatorio.';
+    let ok = ge('rnc-motivo').value.trim().length > 0;
+    const fineDisdetta = ge('rnc-fine-disdetta') && ge('rnc-disdetta-box') && ge('rnc-disdetta-box').style.display !== 'none' ? ge('rnc-fine-disdetta').value : '';
+    let msgDisdetta = '';
+    if (fineDisdetta && (fineDisdetta > r.perio.data_fine_contratto || (r.perio.data_inizio_contratto && fineDisdetta < r.perio.data_inizio_contratto))) {
+      ok = false;
+      msgDisdetta = 'La fine della disdetta va tra il ' + fd(r.perio.data_inizio_contratto) + ' e il ' + fd(r.perio.data_fine_contratto) + '.';
+    }
+    aiuto.textContent = msgDisdetta || (ok ? 'Il contratto esce dai contratti in scadenza. Lo storico resta.' +
+      (typeof canoneContrattoPronto === 'function' && canoneContrattoPronto() ? ' I controlli programmati dopo il ' + fd(fineDisdetta || r.perio.data_fine_contratto) + ' si annullano.' : '')
+      : 'Il motivo è obbligatorio.');
     aiuto.style.color = ok ? 'var(--m)' : 'var(--r)';
     btn.disabled = !ok;
   }
@@ -466,10 +487,16 @@ async function salvaRinnovoContratto() {
     parametri.p_motivo = ge('rnc-motivo').value.trim();
   }
 
+  // F22.5 (sql/361): disdetta con una fine prima di quella del contratto
+  const fineDisdetta = r.esito === 'non_rinnovato' && ge('rnc-disdetta-box') && ge('rnc-disdetta-box').style.display !== 'none' ? ge('rnc-fine-disdetta').value : '';
+  const conDisdetta = !!fineDisdetta && fineDisdetta < r.perio.data_fine_contratto;
+
   btn.disabled = true;
   const testoBtn = btn.textContent;
   btn.textContent = '⏳ Salvataggio...';
-  const { data, error } = await db.rpc('registra_rinnovo_contratto', parametri);
+  const { data, error } = conDisdetta
+    ? await db.rpc('registra_disdetta_contratto', { p_cliente_id: r.cliId, p_data_fine: fineDisdetta, p_motivo: parametri.p_motivo, p_nota: parametri.p_nota })
+    : await db.rpc('registra_rinnovo_contratto', parametri);
   btn.textContent = testoBtn;
   btn.disabled = false;
   if (error) {
@@ -483,7 +510,8 @@ async function salvaRinnovoContratto() {
     toast('✅ Rinnovo registrato: contratto fino al ' + fd(data?.data_fine_contratto) +
       (RUOLI_PIANO_INTERVENTI.includes(ROLE) ? '. Rigenera il piano interventi (Periodicità).' : '. Avvisa il capo tecnico per il piano interventi.'), 'ok');
   } else {
-    toast('Mancato rinnovo registrato', 'ok');
+    toast((conDisdetta ? 'Disdetta registrata: contratto fino al ' + fd(fineDisdetta) : 'Mancato rinnovo registrato') +
+      (data && data.cicli_annullati ? ' · ' + data.cicli_annullati + (data.cicli_annullati === 1 ? ' controllo annullato' : ' controlli annullati') + ' dopo la fine' : ''), 'ok');
   }
 
   if (ge('pg-cliente-detail')?.classList.contains('on') && typeof currentCliId !== 'undefined' && currentCliId === r.cliId) {
@@ -509,6 +537,7 @@ async function caricaContrattiInScadenzaDashboard() {
     .from('clienti_periodicita')
     .select('id, cliente_id, durata_contratto, data_inizio_contratto, data_fine_contratto, presidi_contratto, preventivo_id, contratto_stato, ' +
       (typeof contrattoSogliaPronto === 'function' && contrattoSogliaPronto() ? 'tipo_contratto, valore_annuo, ' : '') + // F16.40 (sql/118)
+      (typeof canoneContrattoPronto === 'function' && canoneContrattoPronto() ? 'sblocco_scaduto_fino_al, ' : '') + // F22.5 (sql/361)
       'clienti(ragione_sociale, rappresentante_id, eliminato_il, referente_telefono, utenti!clienti_rappresentante_id_fkey(nome, cognome)), ' +
       'preventivi!clienti_periodicita_preventivo_id_fkey(numero)')
     .eq('contratto_stato', 'attivo')
@@ -549,6 +578,11 @@ async function caricaContrattiInScadenzaDashboard() {
     if (c.preventivi && c.preventivi.numero !== undefined && c.preventivi.numero !== null) dettagli.push('preventivo n. ' + c.preventivi.numero);
     const valoreAnnuo = testoValoreContrattoScadenza(c); // F16.40
     if (valoreAnnuo) dettagli.push(valoreAnnuo);
+    // F22.5 (sql/361, E9): oltre la tolleranza le manutenzioni programmate sono bloccate
+    if (scad && typeof canoneContrattoPronto === 'function' && canoneContrattoPronto() && -scad.giorni > regolaCanone('tolleranza_contratto_gg')
+        && !(c.sblocco_scaduto_fino_al && c.sblocco_scaduto_fino_al >= dataLocaleISO())) {
+      dettagli.push('⛔ manutenzioni bloccate (oltre ' + regolaCanone('tolleranza_contratto_gg') + ' giorni di tolleranza)');
+    }
     const chi = ROLE === 'rappresentante' ? '' : (c.clienti.rappresentante_id
       ? '<div style="font-size:12px;color:var(--m)">Rappresentante: ' + esc(rapp.trim() || '—') + '</div>'
       : '<div style="font-size:12px;color:var(--r)">Cliente senza rappresentante</div>');

@@ -39,6 +39,10 @@
 //   tipo 'garanzia') non si fatturano: fuori da "Schede da fatturare", niente
 //   "Crea bozza fattura" (workflow e buono), apriBozzaDaScheda si ferma.
 //   Il database rifiuta comunque la fattura (trigger di sql/359).
+// - F22.5 (sql/361): scheda di manutenzione ordinaria di un contratto a
+//   canone o misto: avviso nella bozza (la manutenzione è nelle rate del
+//   canone, js/177). Le bozze delle rate (origine 'canone', senza scheda) si
+//   aprono e si emettono come le altre.
 // =====================================================================
 
 const RUOLI_BOZZE_FATTURA = ['titolare', 'segreteria', 'contabile'];
@@ -289,6 +293,12 @@ async function apriBozzaDaScheda(schedaId) {
     const inContratto = d.periodo && d.periodo.stato === 'attivo' && tipo === 'ordinario_programmato';
     righe.push(rigaManodopera(ore, tariffa, !inContratto,
       inContratto ? 'Manutenzione ordinaria del contratto in vigore: la manodopera di solito è compresa. Spunta la riga se va fatturata.' : ''));
+  }
+  // F22.5 (sql/361): contratto a canone o misto, manutenzione ordinaria = già nelle rate (solo avviso)
+  const modoContratto = d.contratto && d.contratto.modalita_fatturazione;
+  if ((modoContratto === 'canone' || modoContratto === 'misto') && tipo === 'ordinario_programmato') {
+    fatBozza.fuori = (fatBozza.fuori || []).concat([{ chiave: 'canone', testo: 'Contratto ' + (modoContratto === 'misto' ? 'misto (canone più extra)' : 'a canone') +
+      ': la manutenzione ordinaria è già nelle rate del canone. Fattura solo i lavori extra' + (modoContratto === 'canone' ? ', se ci sono.' : '.') }]);
   }
   fatBozza.righe = righe;
   fatBozza.oreScheda = ore;

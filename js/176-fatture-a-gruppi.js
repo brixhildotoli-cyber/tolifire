@@ -11,7 +11,9 @@
 //                   «🧾 Emetti fattura d'anticipo» di js/44), il riquadro di
 //                   js/43 «Schede da fatturare senza bozza» (spostato qui,
 //                   funziona come prima) e il sottogruppo ✏️ In bozza
-//                   (fatture in bozza, apriFattura di js/43);
+//                   (fatture in bozza, apriFattura di js/43); con sql/361
+//                   anche le rate del canone da fatturare entro 15 giorni
+//                   («🧾 Prepara la bozza», js/177);
 //   ✅ Fatte      — fatture e note di credito emesse SENZA rate scadute da
 //                   incassare (ultime 100), col pagamento e lo stato SDI
 //                   (stato_sdi di sql/308: lo scrive solo il collegamento
@@ -267,12 +269,14 @@ async function caricaFattureAGruppi() {
     try { return await f(); } catch (e) { console.warn('Fatture a gruppi (' + cosa + '):', e); return vuoto(rigaErroreFz(cosa, e.message)); }
   };
   const lista = function(err) { return [err]; };
-  const [finali, anticipi, bozze, es] = await Promise.all([
+  const [finali, anticipi, bozze, es, rate] = await Promise.all([
     prendi(fzFattureFinali, 'Fatture finali', lista), prendi(fzAnticipiDaFatturare, 'Anticipi da fatturare', lista),
-    prendi(fzBozze, 'Bozze', lista), prendi(fzEmesseEScadute, 'Fatture emesse', function(err) { return { fatte: [err], scadute: [] }; })
+    prendi(fzBozze, 'Bozze', lista), prendi(fzEmesseEScadute, 'Fatture emesse', function(err) { return { fatte: [err], scadute: [] }; }),
+    // F22.5 (sql/361, js/177): rate del canone da fatturare entro 15 giorni, senza buono
+    typeof fzRateCanone === 'function' ? prendi(fzRateCanone, 'Rate del canone', lista) : Promise.resolve([])
   ]);
   if (giro !== FZ.giro) return;
-  FZ.righe = { dafare: finali.concat(anticipi), bozze: bozze, fatte: es.fatte, scadute: es.scadute };
+  FZ.righe = { dafare: finali.concat(anticipi, rate), bozze: bozze, fatte: es.fatte, scadute: es.scadute };
   const c = ge('fat-gruppi-carica');
   if (c) c.innerHTML = '';
   filtraFattureAGruppi();

@@ -26,6 +26,11 @@ crea_intervento_garanzia; vedi "Dopo sql/359")
 _email_inviata_il, _presa_visione ('firma' | 'email'), _presa_visione_il, _presa_visione_nome, _firma (PNG in data URL),
 _presa_visione_da_nome, _avviso_segreteria_il; la presa visione solo con la RPC registra_presa_visione_nc o con la
 firma al salvataggio; vedi "Dopo sql/360")
+(clienti_periodicita: dopo sql/361, F22.5, DA ESEGUIRE, anche modalita_fatturazione ('intervento' | 'canone' | 'misto'),
+canone_importo, canone_periodicita, canone_dettaglio (jsonb del calcolo), clausole_contratto (jsonb), sblocco_scaduto_fino_al,
+_da, _da_nome, _motivo, _il (lo sblocco solo con la RPC sblocca_contratto_scaduto); cicli_pianificati.stato anche
+'annullato'; fatture.origine anche 'canone'. TABELLA NUOVA rate_canone (rate del canone generate dal contratto, solo
+lettura: si scrive con le RPC genera_rate_canone e crea_bozza_rata_canone); vedi "Dopo sql/361")
 (sedi_cliente: dopo sql/124, F16.46, DA ESEGUIRE, anche km_base, durata_base_min, pedaggi_euro, base_id,
 km_fonte, km_link, km_calcolato_il, km_verificato_da/_nome/_il, sede_provvisoria, zona_giro, accesso_* e
 spese_accesso_euro calcolata; si scrivono solo con la RPC salva_dati_sede; RPC sedi_da_verificare; vedi
@@ -7047,6 +7052,55 @@ NON FATTO: la firma su schermo generica F16.47 (esclusa dal piano): qui una tela
 PDF non si allega da solo alla mail (si scarica a parte).
 ROLLBACK: 360-non-conformita-grave-service-ROLLBACK.sql (editor, contiene drop: si perdono flag, testi, firme e prese
 visione; gli avvisi già nati restano nella campanella).
+
+Dopo sql/361 (F22.5 contratto di manutenzione; la scheda della task riservava sql/190, già usato: numero dato da
+Erika il 21/12; decisioni di Toli D1 (tutto su clienti_periodicita), D16 (piano fermo alla fine del contratto), E9
+(contratto scaduto bloccato dopo 30 giorni, salvo sblocco del titolare); regola di Erika: l'unico blocco è E9, il
+resto avvisi o conferme). DA ESEGUIRE. NON richiede 96, 114, 118, 124, 357-360 (la regola tolleranza_contratto_gg la
+mette se manca, calcola_uscita la usa il sito solo se c'è). Preparato e provato il 21/12 su copie del database
+locale (f2110_base, anche con 96, 114, 124): 361-...-PROVA.sql «PROVA sql/361 OK»; ROLLBACK con lo schema identico
+(pg_dump -s) e riesecuzione; test/contratto-canone.spec.js TUTTO OK con sql/361 e, sulla copia dopo il rollback, senza.
+In produzione: backup (sql/BACKUP.md), ANTEPRIMA in fondo al file, "CONFERMATO DA TOLI: sql/361", il file DALL'EDITOR
+SQL (contiene drop constraint: il server MCP lo rifiuta), poi 361-...-REGISTRO-CANCELLAZIONI.sql, CONTROLLO in fondo
+(atteso colonne 10, vincoli 6, tutti_intervento true, rate 0, policy 1, trigger 3, funzioni 11, interne_chiuse true,
+anon false, origine_canone true, annullato true, regole 2, tolleranza 30). Richiede 07, 40, 46, 58, 62, 65 (si ferma
+da solo). Riga di rate_canone in sql/matrice_permessi.csv.
+COLONNE NUOVE di clienti_periodicita (elenco in cima): trigger trg_clienti_periodicita_canone, le colonne del canone
+le scrivono solo titolare e segreteria (gli altri 42501), quelle dello sblocco solo la RPC. Regole nuove (se mancano):
+tolleranza_contratto_gg 30 (gruppo contratti_prezzi, come sql/96) e giro_fisso_oltre_km 60.
+TABELLA rate_canone: periodicita_id (cascade), cliente_id, numero, periodo_da, periodo_a, importo, stato
+('da_fatturare' | 'fatturata' | 'annullata'), fattura_id, annullata_motivo, _il, creato_da, _nome, creato_il,
+aggiornato_il; una rata viva per periodo. RLS: lettura titolare, segreteria, contabile e rappresentante dei clienti
+visibili; nessuna scrittura diretta (grant solo select). Registro delle azioni.
+Funzioni: contratto_bloccato_calcolo (interna) e RPC contratto_bloccato(p_cliente_id, p_giorno) (titolare,
+segreteria, capo_tecnico, commerciale, contabile, rappresentante dei suoi clienti): bloccato se 'non_rinnovato' e il
+giorno è dopo la fine, o scaduto da oltre tolleranza_contratto_gg, salvo sblocco_scaduto_fino_al >= oggi. Trigger
+trg_ordini_lavoro_contratto_scaduto (before insert or update su ordini_lavoro, solo 'ordinario_programmato' con un
+utente, nascita e pianificazione: data, stato, tecnico, appuntamento): 23514 hint 'contratto_bloccato'; copre anche
+fissa_appuntamento_intervento e il piano mensile; l'editor SQL passa. sblocca_contratto_scaduto(p_cliente_id,
+p_fino_al, p_motivo) solo titolare (fino a un anno; null toglie lo sblocco; chiude le decisioni aperte).
+richiedi_sblocco_contratto(p_cliente_id, p_motivo): avviso 'decisione_sblocco_contratto' al titolare (pagina
+Decisioni). genera_rate_canone(p_cliente_id) (titolare, segreteria): rate dal canone annuo e dalla periodicità tra
+inizio e fine del contratto (arrotondamento che torna al centesimo), annulla le rate da fatturare vecchie, salta i
+periodi già fatturati, avviso 'contratto_canone' al capo tecnico; con modalità 'intervento' annulla le rate da
+fatturare. crea_bozza_rata_canone(p_rata_id, p_aliquota) (titolare, segreteria): bozza in fatture con origine
+'canone' e competenza del periodo (di nuovo se la bozza è stata cancellata o la fattura annullata).
+registra_rinnovo_contratto ridefinita (stessa firma, D16): con 'non_rinnovato' annulla i cicli 'pianificato' dopo
+la fine e le rate da fatturare dopo la fine; il recupero di sql/58 resta. registra_disdetta_contratto(p_cliente_id,
+p_fine, p_motivo, p_note): sposta la fine (tra inizio e fine attuale) e chiama la precedente. emetti_fattura
+ridefinita: anche l'origine 'canone'.
+Sito: js/177 (riquadri perio-canone-box e perio-blocco-box nella scheda Periodicità: modalità, calcolo del canone =
+presidi × cicli × prezzo + uscite × D o quota di giro, D dal calcolo di F16.36 se c'è, giro fisso oltre 60 km con
+calendario, clausole con avviso, sede oltre 300 km = conferma al salvataggio; rate, «🧾 Prepara la bozza»; blocco,
+«🙋 Chiedi lo sblocco al titolare», «🔓 Sblocca»; fzRateCanone per il gruppo «📋 Da fare» di js/176; tipi di avviso e
+decisione), js/08 (rate dopo «Salva periodicità», cicli annullati), js/39 (data di fine della disdetta nell'esito,
+«⛔ manutenzioni bloccate» nei Contratti in scadenza), js/43 (avviso nella bozza da buono di un contratto a canone),
+js/176. Guide info-seg-75, info-ct-72, info-rap-67, info-tit-152. Senza sql/361 nulla cambia (canoneContrattoPronto
+legge la regola giro_fisso_oltre_km).
+NON FATTO (da rimettere in fila): modifica in blocco delle periodicità con registro, differenze sui buoni del capo
+tecnico in visione al titolare, ultima fattura e presidi archiviati alla disdetta, prezzi_contratto (sql/118, D1).
+ROLLBACK: 361-contratto-manutenzione-ROLLBACK.sql (editor, contiene drop: si perdono rate, canoni e sblocchi; i cicli
+'annullato' tornano 'saltato'; l'origine 'canone' resta ammessa se ci sono già fatture canone).
 
 Dopo sql/358 (F22.2 reclami: apertura e prima risposta; la scheda della task riservava sql/187, già usato: numero
 dato da Erika il 21/12; regola di Erika: nessun blocco nuovo; ESEGUITO il 21/12 (CONTROLLO OK): preparato e provato il 21/12 su una copia
