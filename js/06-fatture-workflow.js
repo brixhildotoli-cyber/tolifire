@@ -93,7 +93,7 @@ async function loadWorkflow(){
       <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px">
         <div><div style="font-size:14px;font-weight:600">${esc(s.clienti?.ragione_sociale||'—')}</div>
         <div style="font-size:12px;color:var(--m);margin-top:2px">${esc(s.utenti?s.utenti.nome+' '+s.utenti.cognome:'—')} · ${fd(s.data_intervento)} · ${tl(s.ordini_lavoro?.tipo||'')}</div></div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">${bs(s.stato)} ${s.esito?be(s.esito):''} ${s.intervento_straordinario_richiesto?'<span class="bx berr">⚠ Straord.</span>':''}${s.nc_grave?'<span class="bx berr">🚨 NC grave</span>':''}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${bsScheda(s)} ${s.esito?be(s.esito):''} ${s.intervento_straordinario_richiesto?'<span class="bx berr">⚠ Straord.</span>':''}${s.nc_grave?'<span class="bx berr">🚨 NC grave</span>':''}</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
         <button class="btn sm p" onclick="openScheda('${s.id}')">📄 Gestisci</button>${ROLE==='titolare'?`<button class="btn sm" style="color:var(--r)" onclick="eliminaScheda('${s.id}')">🗑️</button>`:''}
@@ -118,13 +118,44 @@ function wfBtns(s){
   const cc=ROLE==='contabile'||ROLE==='titolare';
   let b='';
   if(s.stato==='firmata'&&cs){b+=`<button class="btn sm p" onclick="chgStato('${s.id}','approvata')">✅ Approva</button><button class="btn sm warn" onclick="chgStato('${s.id}','bozza')">↩ Rimanda</button>`;}
-  if(s.stato==='approvata'&&cs){b+=`<button class="btn sm p" onclick="chgStato('${s.id}','inviata_cliente')">📧 Inviata al cliente</button><button class="btn sm info" onclick="chgStato('${s.id}','da_fatturare')">💜 Passa a fatturazione</button>`;}
-  if(s.stato==='inviata_cliente'&&cs){b+=`<button class="btn sm info" onclick="chgStato('${s.id}','da_fatturare')">💜 Passa a fatturazione</button>`;}
-  if(s.stato==='da_fatturare'&&cc){b+=`<button class="btn sm p" onclick="chgStato('${s.id}','fatturata')">✅ Fatturata</button>`;}
+  // F22.3: scheda di un intervento in garanzia (tipo 'garanzia', solo con
+  // sql/359): niente fatturazione, «✅ Chiudi (in garanzia)» la archivia
+  // nello stato finale delle schede senza passare da «da fatturare».
+  const gar=s.ordini_lavoro&&s.ordini_lavoro.tipo==='garanzia';
+  if(s.stato==='approvata'&&cs){b+=`<button class="btn sm p" onclick="chgStato('${s.id}','inviata_cliente')">📧 Inviata al cliente</button>`+(gar?'':`<button class="btn sm info" onclick="chgStato('${s.id}','da_fatturare')">💜 Passa a fatturazione</button>`);}
+  if(s.stato==='inviata_cliente'&&cs&&!gar){b+=`<button class="btn sm info" onclick="chgStato('${s.id}','da_fatturare')">💜 Passa a fatturazione</button>`;}
+  if(s.stato==='da_fatturare'&&cc&&!gar){b+=`<button class="btn sm p" onclick="chgStato('${s.id}','fatturata')">✅ Fatturata</button>`;}
+  if(gar&&(cs||cc)&&['approvata','inviata_cliente','da_fatturare'].includes(s.stato)){b+=`<button class="btn sm p" data-id="${s.id}" onclick="chiudiSchedaGaranzia(this)">✅ Chiudi (in garanzia)</button>`;}
   return b;
 }
 
+// F22.3: chiude la scheda di un intervento in garanzia. La scheda va nello
+// stato finale che il database ammette ('fatturata', l'archivio delle schede:
+// nessuno stato nuovo), mostrato come «Chiusa (in garanzia)»; la fattura il
+// database la rifiuta comunque (sql/359).
+async function chiudiSchedaGaranzia(btn){
+  if(btn.disabled)return;
+  if(!confirm('Chiudere la scheda dell\'intervento in garanzia? Non si fattura: va nell\'archivio delle schede chiuse.'))return;
+  btn.disabled=true;
+  const id=btn.dataset.id;
+  const {data:s}=await db.from('schede_lavoro').select('id,stato,ordini_lavoro(tipo)').eq('id',id).maybeSingle();
+  if(!s||!s.ordini_lavoro||s.ordini_lavoro.tipo!=='garanzia'){btn.disabled=false;toast('Questa scheda non è di un intervento in garanzia','err');return;}
+  const {data,error}=await db.from('schede_lavoro').update({stato:'fatturata'}).eq('id',id).in('stato',['approvata','inviata_cliente','da_fatturare']).select('id');
+  btn.disabled=false;
+  if(error){toast('Errore: '+error.message,'err');return;}
+  if(!data||!data.length){toast('La scheda è già cambiata: ricarica','err');return;}
+  closeM('m-scheda');toast('🛡️ Scheda chiusa (in garanzia, senza fattura) ✓','ok');loadWorkflow();loadDash();
+}
+
+// Etichetta dello stato della scheda: «fatturata» di una garanzia = chiusa
+function bsScheda(s){
+  if(s&&s.stato==='fatturata'&&s.ordini_lavoro&&s.ordini_lavoro.tipo==='garanzia')return '<span class="bx bok">🛡️ Chiusa (in garanzia)</span>';
+  return bs(s&&s.stato);
+}
+
 async function chgStato(id,stato){
+  // F22.4: non conformità grave senza presa visione = solo una conferma
+  if(stato==='approvata'&&typeof confermaApprovazioneNcGrave==='function'&&!(await confermaApprovazioneNcGrave(id)))return;
   const {error}=await db.from('schede_lavoro').update({stato}).eq('id',id);
   if(error){toast('Errore: '+error.message,'err');return;}
   closeM('m-scheda');toast('Stato aggiornato ✓','ok');loadWorkflow();loadDash();
@@ -144,6 +175,8 @@ async function openScheda(id){
       impDiv.innerHTML='<div style="background:var(--rl,#fef2f2);border-left:3px solid var(--r);padding:10px;border-radius:var(--rs);margin-bottom:10px"><strong>⚠️ Intervento non completato</strong><br><span style="font-size:13px">'+( s.motivo_impossibilitato||'—')+'</span></div>';
     } else { impDiv.style.display='none'; }
   }
+  // F22.4: riquadro della non conformità grave (js/11, colonne di sql/360)
+  if(typeof disegnaNcGraveScheda==='function') disegnaNcGraveScheda(s);
   // Note interne (relazione tecnica) - visibili a capo_tecnico e titolare
   var noteIntDiv = ge('ms-note-interne');
   if(noteIntDiv && esc(s.note_interne) && (ROLE==='capo_tecnico'||ROLE==='titolare'||ROLE==='segreteria')) {
@@ -151,12 +184,8 @@ async function openScheda(id){
     noteIntDiv.innerHTML='<div style="font-size:12px;font-weight:600;color:var(--m);text-transform:uppercase;margin-bottom:6px">📋 Relazione tecnica</div><div style="background:var(--bg);padding:12px;border-radius:var(--rs);font-size:13px;white-space:pre-wrap">'+esc(s.note_interne)+'</div>';
   } else if(noteIntDiv) { noteIntDiv.style.display='none'; }
   ge('ms-anomalie').textContent=esc(s.anomalie_rilevate)||'Nessuna anomalia';
-  ge('ms-wf').innerHTML=WFS.map(st=>`<div class="wf-step ${s.stato===st?'active':WFS.indexOf(s.stato)>WFS.indexOf(st)?'done':'pending'}"><div class="wf-dot ${s.stato===st?'active':WFS.indexOf(s.stato)>WFS.indexOf(st)?'done':'pending'}"></div><span>${WFL[st]}</span></div>`).join('');
+  ge('ms-wf').innerHTML=WFS.map(st=>`<div class="wf-step ${s.stato===st?'active':WFS.indexOf(s.stato)>WFS.indexOf(st)?'done':'pending'}"><div class="wf-dot ${s.stato===st?'active':WFS.indexOf(s.stato)>WFS.indexOf(st)?'done':'pending'}"></div><span>${st==='fatturata'&&s.ordini_lavoro&&s.ordini_lavoro.tipo==='garanzia'?'✅ Chiusa (in garanzia)':WFL[st]}</span></div>`).join('');
   ge('ms-actions').innerHTML=wfBtns(s);
   openM('m-scheda');
-  // F22.4: non conformità grave senza presa visione = solo una conferma
-  if(stato==='approvata'&&typeof confermaApprovazioneNcGrave==='function'&&!(await confermaApprovazioneNcGrave(id)))return;
 }
 
-  // F22.4: riquadro della non conformità grave (js/11, colonne di sql/360)
-  if(typeof disegnaNcGraveScheda==='function') disegnaNcGraveScheda(s);

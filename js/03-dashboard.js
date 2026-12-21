@@ -89,6 +89,7 @@ async function disegnaDashboard(){
     db.from('schede_lavoro').select('id',{count:'exact'}).is('eliminato_il',null).eq('stato','da_fatturare').not('impossibilitato','is',true),
     db.from('clienti').select('id',{count:'exact'}).is('eliminato_il',null).eq('stato','attivo'),
   ]);
+  if(typeof togliGaranzieDalConteggio==='function')await togliGaranzieDalConteggio(fat); // F22.3: le garanzie non si fatturano
   ge('ds1').textContent=o.count||0;
   ge('ds2').textContent=ROLE==='contabile'?fat.count||0:wf.count||0;
   ge('ds3').textContent=fat.count||0;
@@ -579,6 +580,7 @@ async function loadDashTitolare(){
   ])).map(function(s){ return s.status === 'fulfilled' ? s.value : { error: s.reason, count: 0 }; });
 
   function num(r){ return (!r || r.error) ? '—' : (r.count || 0); }
+  if(typeof togliGaranzieDalConteggio==='function')await togliGaranzieDalConteggio(rDaFatt); // F22.3
   ge('tit-k-completati').textContent = num(rCompletati);
   ge('tit-k-pianificati').textContent = num(rPianificati);
   ge('tit-k-ritardo').textContent = num(rRitardo);
@@ -730,6 +732,7 @@ async function loadDashSegreteriaPg(){
   ])).map(function(s){ return s.status === 'fulfilled' ? s.value : { error: s.reason, count: 0 }; });
 
   function num(r){ return (!r || r.error) ? '—' : (r.count || 0); }
+  if(typeof togliGaranzieDalConteggio==='function')await togliGaranzieDalConteggio(rFatturare); // F22.3
   el = ge('seg-k-approvare'); if(el) el.textContent = num(rApprovare);
   el = ge('seg-k-fatturare'); if(el) el.textContent = num(rFatturare);
   el = ge('seg-k-dapianif'); if(el) el.textContent = num(rDaPianif);

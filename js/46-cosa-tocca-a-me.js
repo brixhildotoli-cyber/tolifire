@@ -1088,15 +1088,17 @@ registraFonteToccaAMe({
   conta: async function() {
     const bozze = funzioneEsiste('verificaFattureBozze') ? await verificaFattureBozze() : false;
     if (!bozze || !funzioneEsiste('fattureAttivePerScheda')) {
-      return numeroTAM(contaTAM('schede_lavoro').is('eliminato_il', null).eq('stato', 'da_fatturare')
+      const n = await numeroTAM(contaTAM('schede_lavoro').is('eliminato_il', null).eq('stato', 'da_fatturare')
         .not('impossibilitato', 'is', true), 'schede da fatturare');
+      // F22.3: le schede in garanzia non si fatturano
+      return n && funzioneEsiste('contaSchedeGaranziaDaFatturare') ? Math.max(0, n - (await contaSchedeGaranziaDaFatturare())) : n;
     }
-    const { data, error } = await db.from('schede_lavoro').select('id')
+    const { data, error } = await db.from('schede_lavoro').select('id,ordini_lavoro(tipo)')
       .in('stato', STATI_SCHEDA_FATTURABILE).not('impossibilitato', 'is', true).is('eliminato_il', null).limit(300);
     if (error) { console.warn('Cosa tocca a me (schede da fatturare):', error.message); return null; }
     const gia = await fattureAttivePerScheda((data || []).map(function(s) { return s.id; }));
     if (!gia) return null;
-    return (data || []).filter(function(s) { return !gia[s.id]; }).length;
+    return (data || []).filter(function(s) { return !gia[s.id] && !schedaInGaranzia(s); }).length; // F22.3
   }
 });
 

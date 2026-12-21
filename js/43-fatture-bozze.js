@@ -97,6 +97,25 @@ async function schedeInGaranzia(ids) {
   return ris;
 }
 
+// F22.3: schede in garanzia ferme in «da fatturare» (non si fatturano: si
+// tolgono dai conteggi delle dashboard; 0 senza sql/359)
+async function contaSchedeGaranziaDaFatturare() {
+  try {
+    if (typeof verificaGaranzieDisponibili !== 'function' || !(await verificaGaranzieDisponibili())) return 0;
+    const r = await db.from('schede_lavoro').select('id,ordini_lavoro!inner(tipo)', { count: 'exact', head: true })
+      .is('eliminato_il', null).eq('stato', 'da_fatturare').not('impossibilitato', 'is', true).eq('ordini_lavoro.tipo', 'garanzia');
+    return r.error ? 0 : (r.count || 0);
+  } catch (e) { return 0; }
+}
+
+// Conteggio «da fatturare» senza le schede in garanzia (r = risposta con count)
+async function togliGaranzieDalConteggio(r) {
+  if (!r || r.error || !r.count) return r;
+  const g = await contaSchedeGaranziaDaFatturare();
+  if (g) r.count = Math.max(0, r.count - g);
+  return r;
+}
+
 // true se sql/45 è stato eseguito (colonna origine delle righe).
 async function verificaFattureBozze() {
   if (fattureBozzeAttive !== null) return fattureBozzeAttive;
