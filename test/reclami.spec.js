@@ -276,6 +276,7 @@ async function apriCommessa(s, id) {
 }
 
 const SENZA = CONF.RECLAMI_SENZA === '1';
+let portaleSpento = null; // cliente con il portale già presente ma spento: riattivato solo per la prova
 (async () => {
   fs.mkdirSync(CARTELLA_OUT, { recursive: true });
   const fallimenti = [], righe = [];
@@ -376,8 +377,16 @@ const SENZA = CONF.RECLAMI_SENZA === '1';
         catch (e) { righe.push('console di ' + nome + ': registra_prima_risposta_reclamo rifiutata (' + e.message.slice(0, 60) + ')'); }
       }
       // 5. Portale del cliente (link segreto, anon): il reclamo non si vede
-      const TOKEN_PORTALE = 'provaf222provaf222provaf222provaf222';
-      psql("insert into public.portale_clienti (cliente_id, email, token) values (" + q(cliId) + ", 'provaf222@example.invalid', " + q(TOKEN_PORTALE) + ")");
+      // Il cliente può avere già il portale (vincolo unico su cliente_id): si usa il suo link,
+      // riattivato per la prova se spento e rimesso com'era alla fine; altrimenti una riga di prova.
+      const giaPortale = psql("select token || '|' || coalesce(attivo, false) from public.portale_clienti where cliente_id = " + q(cliId));
+      let TOKEN_PORTALE = 'provaf222provaf222provaf222provaf222';
+      if (giaPortale) {
+        TOKEN_PORTALE = giaPortale.split('|')[0];
+        if (giaPortale.split('|')[1] !== 'true') { portaleSpento = cliId; psql("update public.portale_clienti set attivo = true where cliente_id = " + q(cliId)); }
+      } else {
+        psql("insert into public.portale_clienti (cliente_id, email, token) values (" + q(cliId) + ", 'provaf222@example.invalid', " + q(TOKEN_PORTALE) + ")");
+      }
       const portale = await rest('/rpc/portale_ticket', tokenAnon(), { metodo: 'POST', corpo: { p_token: TOKEN_PORTALE } });
       if ((portale || []).some(x => x.tipo === 'reclamo' || /PROVA F22\.2/.test(x.titolo || ''))) KO('portale: il cliente vede il reclamo');
       else righe.push('portale del cliente (anon, link segreto): ' + (portale || []).length + ' richieste, nessun reclamo');
@@ -399,6 +408,7 @@ const SENZA = CONF.RECLAMI_SENZA === '1';
     await browser.close();
     srv.close();
     try { psql("delete from public.portale_clienti where email = 'provaf222@example.invalid'; delete from public.ticket_clienti where titolo like 'PROVA F22.2%'"); } catch (e) { console.error('pulizia: ' + e.message); }
+    if (portaleSpento) { try { psql("update public.portale_clienti set attivo = false where cliente_id = " + q(portaleSpento)); } catch (e) { console.error('pulizia del portale: ' + e.message); } }
   }
   righe.forEach(r => console.log(r));
   console.log('Schermate: ' + CARTELLA_OUT);
