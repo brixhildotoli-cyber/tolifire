@@ -133,6 +133,8 @@ function htmlAppuntamentoTecnico(o) {
 async function caricaAppuntamentiDaFissare() {
   const box = ge(BOX_APPUNTAMENTI[ROLE] || '');
   if (!box) return;
+  // F22.11 (js/181, sql/366): «🔁 Giri da riconfermare» sopra la lista; senza sql/366 niente
+  if (typeof caricaGiriDaRiconfermare === 'function') caricaGiriDaRiconfermare().catch(function(e) { console.warn('Giri da riconfermare:', e); });
   if (!(await verificaAppuntamentiDisponibile())) { box.innerHTML = ''; return; }
   const { data, error } = await db.from('ordini_lavoro')
     .select('id,numero,tipo,stato,data_pianificata,fascia_oraria,sede_id,tecnico_id,' + COLONNE_APPUNTAMENTO +

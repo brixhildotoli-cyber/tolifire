@@ -386,6 +386,38 @@ regola di Erika: nessun blocco nuovo):
 - NON FATTO: la richiesta dall'audit (solo dal buono); la proposta di sostituzione dei presidi (F22.9, non fatti).
 - Guide info-ct-77, info-seg-80, info-rap-68. Prova test/fuori-contratto-venditore.spec.js.
 
+Giri per zona con riconferma (F22.11, 21/12, js/181 con agganci in js/08 e js/41, decisione in js/60; sql/366 DA ESEGUIRE;
+regola di Erika: nessun blocco nuovo; D12: riconferma al telefono o per mail, il cliente non sceglie dal portale):
+- Piano mensile (titolare e capo tecnico): riquadro «🚐 Giri per zona» in cima con i giri del mese (giorno, zona e comune,
+  tecnico, clienti, 🟢 verde / 🟡 giallo, stato, scadenza della riconferma) e «➕ Nuovo giro». Il giro: giorno, mezza
+  giornata, zona (Z1-Z5 delle sedi o altra etichetta), comune, tecnico, km del percorso reale (tutto il giro), pedaggi,
+  giro fisso, note.
+- Conto (uguale nel sito e nel database): costo della giornata = tecnico + mezzo (metà con la mezza giornata) + km ×
+  costo al km + pedaggi + pasto + 6 € per buono, contro il fatturato previsto dopo le provvigioni. Verde se almeno 4
+  clienti e fatturato ≥ costo ÷ 0,71 (Regole); altrimenti giallo. 10 km, 6 clienti per 240 € = giallo; con 4 clienti
+  dalla lista di attesa (400 €) = verde.
+- Clienti del giro = interventi (tappe): «➕ Aggiungi dalla lista di attesa» (interventi da pianificare o pianificati della
+  stessa zona o dello stesso comune, non in un altro giro; fatturato proposto = canone ÷ uscite del contratto o quota di
+  giro, provvigione proposta 10% ai clienti con contratto e venditore). L'intervento prende giorno e tecnico del giro (con
+  l'appuntamento da fissare come sempre, «📞 Fissa appuntamento» nella riga). Scadenza della tappa = primo controllo del
+  registro dei presidi o fine del contratto (avviso giallo se il giro è oltre). Togliere un cliente non sposta
+  l'intervento.
+- Giallo: avviso con i rimedi (lista di attesa, mezza giornata, spostare entro la prima scadenza, non cliente entrato a
+  quota di giro: D intero o data nuova scritta nella sua accettazione; al cliente con contratto mai D intero per il giro).
+- Riconferma (segreteria, anche capo tecnico e titolare): il giorno lavorativo prima entro le 12, in dashboard «🔁 Giri da
+  riconfermare» (in ritardo in rosso). Per ogni cliente «✅ Il cliente conferma» / «❌ Rinuncia» con chi ha risposto; poi
+  «🔁 Riconferma il giro» (solo conferme, mai blocchi): verde = ✅ confermato; giallo = ⏸️ aspetta il titolare e decisione
+  «🚐 Giro giallo alla riconferma» nella pagina Decisioni (✅ Approva con il motivo = parte; ❌ Rifiuta = da spostare, il
+  giorno lo sceglie l'ufficio) o dalla finestra del giro («✅ Il giro parte» / «📅 Sposta» con il giorno). Nessun giro
+  giallo diventa confermato senza il titolare (le tabelle le scrivono solo le funzioni). Un giro confermato dalla
+  riconferma che diventa giallo dopo una modifica (rinunce, tappe tolte) torna da riconfermare; il giorno cambiato rimette
+  sempre la riconferma.
+- NON FATTO (da decidere): «non parte» vuol dire stato del giro, non nasconde gli interventi al tecnico; giri fissi
+  bimestrali generati da soli dal calendario del contratto (oggi si spunta «giro fisso» e il calendario si legge nella
+  tappa); km del percorso calcolati dalle mappe (si scrivono); invio di mail o SMS di riconferma (D12: telefono o mail
+  dell'ufficio, fuori dal gestionale).
+- Guide info-ct-78, info-seg-81, info-tit-153. Prova test/giri-zona.spec.js.
+
 Buono di lavoro, fattura e ripartenza del ciclo (F10.4, js/42-buono-
 lavoro.js; sql/44-prezzi-contratto ESEGUITO il 30/10, richiede 07 e 40; non
 richiede 41 né 43, li usa se ci sono). Comprende anche la 10.5 della

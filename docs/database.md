@@ -38,6 +38,11 @@ togli_accettazione_listino); avviso urgente 'chiamata_urgente' al capo tecnico d
 (utenti), scritti solo dal database all'arrivo della chiamata; TABELLA NUOVA turni_reperibilita (turni di reperibilità:
 utente, dal, al, nota; scrivono titolare e capo_tecnico, leggono anche segreteria e tecnico); avviso urgente
 'chiamata_reperibile' al reperibile; vedi "Dopo sql/363")
+(TABELLE NUOVE giri e giri_tappe: dopo sql/366, F22.11, DA ESEGUIRE: giri per zona (giorno, mezza giornata, zona, comune,
+tecnico, km del percorso, pedaggi, giro fisso, stato pianificato | confermato | attesa_titolare | da_spostare | annullato,
+riconferma e decisione del titolare) e le loro tappe (un intervento per tappa, fatturato previsto, provvigione, riconferma
+del cliente); leggono titolare, capo_tecnico e segreteria, scrivono SOLO le funzioni di sql/366; decisione 'decisione_giro'
+al titolare; vedi "Dopo sql/366")
 (sedi_cliente: dopo sql/124, F16.46, DA ESEGUIRE, anche km_base, durata_base_min, pedaggi_euro, base_id,
 km_fonte, km_link, km_calcolato_il, km_verificato_da/_nome/_il, sede_provvisoria, zona_giro, accesso_* e
 spese_accesso_euro calcolata; si scrivono solo con la RPC salva_dati_sede; RPC sedi_da_verificare; vedi
@@ -7165,6 +7170,61 @@ la richiesta» tranne al tecnico). Guide info-ct-75, info-seg-78, info-tec-38. S
 reperibile; riga fuori orario, proposta e maggiorazione calcolate dall'ora, nessun errore.
 ROLLBACK: 363-reperibilita-ROLLBACK.sql (editor, contiene drop: si perdono i turni; fascia e reperibile delle chiamate
 copiati nelle note interne, avvisi aperti chiusi «Annullato: sql/363 tolto», regola del sabato tolta se vuota).
+
+Dopo sql/366 (F22.11 giri per zona con riconferma; la scheda della task riservava sql/196, già usato: numero dato dal
+coordinatore il 21/12; regola di Erika: nessun blocco nuovo; D12: la riconferma la fa la segreteria al telefono o per mail,
+il cliente non sceglie dal portale; DA ESEGUIRE: preparato e provato il 21/12 su copie del database locale (f2110_base +
+94, 95, 96, 114, 115, 120, 124, 357-365): 366-giri-zona-riconferma-PROVA.sql «PROVA sql/366 OK» (42 ok); ROLLBACK con lo
+schema identico (pg_dump -s) e riesecuzione; test/giri-zona.spec.js TUTTO OK con sql/366 (capo tecnico a 1280, segreteria
+a 390, titolare, console) e, su una copia senza, con F2211_SENZA=1; matrice dei permessi: righe di giri e giri_tappe senza
+differenze). In produzione: backup (sql/BACKUP.md), ANTEPRIMA in fondo al file, "CONFERMATO DA TOLI: sql/366", il file
+(niente drop né delete: va anche dal server MCP), poi 366-giri-zona-riconferma-REGISTRO-CANCELLAZIONI.sql DALL'EDITOR,
+CONTROLLO in fondo (atteso tabelle 2, rls 2, policy 2, trigger 4, cancellazioni_registrate 2, funzioni 20, interne_chiuse
+true, scrittura_diretta false, anon false, attivo true, giri 0). Richiede 07, 43, 62, 65, 352, utente_effettivo() e
+nome_utente_corrente() (si ferma da solo se mancano); facoltativi 67 (registro), 96 e 114 (regole costo_pasto,
+pratica_ufficio_euro, costo_km_euro: senza, i valori di partenza), 124 (zona_giro della sede: senza, la zona scritta nella
+sede), 361 (canone per la proposta del fatturato), 114 (D della sede per la quota di giro). Il sito si pubblica prima o dopo
+(senza il file: solo il 404 di rpc/giri_attivi).
+TABELLE NUOVE giri (id, data, mezza_giornata, zona (<= 40), comune (<= 80; almeno uno dei due), tecnico_id -> utenti,
+km_percorso (0-5000, tutto il percorso reale), pedaggi_euro, fisso, note, stato, riconfermato_il/_da/_da_nome,
+riconferma_esito verde | giallo, riconferma_margine, riconferma_nota, decisione confermato | spostato, decisione_motivo,
+decisione_da/_da_nome/_il, annullato_motivo, creato_da/_da_nome/_il, aggiornato_il) e giri_tappe (id, giro_id -> giri on
+delete cascade, odl_id -> ordini_lavoro on delete cascade, ordine, fatturato_previsto, provvigione_perc 0-50,
+quota_giro_non_cliente, scelta_non_cliente d_intero | nuova_data, dalla_lista_attesa, riconferma_cliente confermata |
+rinuncia, riconferma_contatto, riconferma_il, riconferma_da_nome, tolta_il/_da_nome/_motivo, creato_*, aggiornato_il; un
+intervento in UNA sola tappa non tolta: indice unico parziale). RLS: lettura titolare (anche l'informatico), capo_tecnico,
+segreteria (ruolo_corrente); NESSUN grant di scrittura agli utenti (da console 42501). Trigger trg_giri_controllo e
+trg_giri_tappe_controllo (nomi e date di chi crea, giro e intervento di una tappa non si cambiano), trg_registro_azioni
+(sql/67, la versione con delete nel -REGISTRO-CANCELLAZIONI). Righe in sql/matrice_permessi.csv.
+CONTO (giro_conto_interno, interna; gemella contoGiro di js/181): costo = costo_operaio_giorno + costo_mezzo_giorno (metà
+con la mezza giornata) + km_percorso × costo_km_euro + pedaggi + costo_pasto (se le ore della giornata, giornata_prezzo_ore o
+la metà, superano pasto_oltre_ore) + pratica_ufficio_euro × clienti; fatturato dopo le provvigioni = Σ fatturato × (1 −
+provvigione %) delle tappe non tolte e senza rinuncia; VERDE se clienti ≥ giro_minimo_clienti e fatturato ≥ costo ÷ (1 −
+margine_minimo_totale), altrimenti GIALLO. Esempio del criterio: 10 km, 6 clienti per 240 € = costo 242,54, soglia 341,61,
+giallo; 10 clienti per 400 € = costo 266,54, soglia 375,41, verde.
+Funzioni (security definer, search_path vuoto, verifica_ruolo titolare, capo_tecnico, segreteria salvo dove scritto):
+salva_giro(p_id, p_dati jsonb) (crea o cambia; giorno o tecnico cambiati = gli interventi del giro passano al giorno e al
+tecnico, solo da_pianificare e pianificati; giorno cambiato = riconferma da rifare, rinunce e conferme dei clienti azzerate,
+decisione aperta chiusa), annulla_giro(p_id, p_motivo) (tappe tolte, interventi con la loro data), aggiungi_tappa_giro(
+p_giro_id, p_odl_id, p_dati) (solo interventi da_pianificare o pianificati; già in questo giro = niente di nuovo, in un
+altro = 23505; l'intervento prende giorno e tecnico del giro: con sql/43 l'appuntamento torna da fissare come sempre),
+salva_tappa_giro(p_tappa_id, p_dati) (fatturato, provvigione, riconferma del cliente con chi e quando, scelta del non
+cliente), togli_tappa_giro(p_tappa_id, p_motivo), riconferma_giro(p_giro_id, p_nota) (verde = confermato e decisione
+chiusa; giallo = attesa_titolare e crea_avviso 'decisione_giro' al titolare, esito obbligatorio, scadenza il giorno del
+giro, una sola aperta; giro senza clienti = 23514), decidi_giro_titolare(p_giro_id, 'conferma' | 'sposta', p_motivo,
+p_nuova_data) SOLO titolare (motivo di almeno 3 caratteri; conferma = confermato; sposta con il giorno = giro e interventi
+al giorno nuovo, riconferma da rifare; senza giorno = da_spostare), calcola_giro, giro_dettaglio (giro, tappe con
+cliente, sede, comune, zona (zona_giro o zona della sede), telefono, email, appuntamento, contratto, scadenza = prima data
+del registro dei presidi o fine del contratto, calendario del giro fisso, D e quota di giro, visita del contratto),
+giri_del_periodo(p_dal, p_al) (al massimo 400 giorni, senza gli annullati), giro_lista_attesa(p_giro_id) (interventi
+da_pianificare o pianificati non in un giro, della stessa zona o dello stesso comune, la zona per prima, al massimo 100),
+giri_attivi(). Interne: giri_controllo, giri_tappe_controllo, giro_regola, giro_conto_interno, giro_ricontrolla (un giro
+confermato dalla riconferma, non dal titolare, che diventa giallo torna pianificato), giro_porta_interventi,
+giro_tappa_info, giro_dettaglio_interno.
+Sito: js/181 (riquadro «🚐 Giri per zona» nel Piano mensile, agganciato in js/08; finestra m-giro creata dal codice; «🔁 Giri
+da riconfermare» in dashboard sopra gli appuntamenti, agganciato in js/41; tipo di decisione 'decisione_giro' in js/60).
+Guide info-ct-78, info-seg-81, info-tit-153. ROLLBACK: 366-giri-zona-riconferma-ROLLBACK.sql (editor, drop: si perdono i
+giri, gli interventi restano con giorno e tecnico; decisioni aperte chiuse «Annullato: sql/366 tolto»).
 
 Dopo sql/365 (F22.10 fuori contratto → richiesta al venditore; la scheda della task riservava sql/195, già usato: numero
 dato dal coordinatore il 21/12; regola di Erika: nessun blocco nuovo; DA ESEGUIRE: preparato e provato il 21/12 su copie del

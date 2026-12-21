@@ -388,6 +388,8 @@ async function loadPianificazioneMensile(anno, mese) {
 
   if(!html) html = '<div class="empty">✅ Nessun intervento pianificato per questo mese</div>';
   el.innerHTML = html;
+  // F22.11 (js/181, sql/366): riquadro «🚐 Giri per zona» in cima; senza sql/366 niente
+  if(typeof disegnaGiriPiano === 'function') disegnaGiriPiano(anno, mese).catch(function(e){ console.warn('Giri per zona:', e); });
 }
 
 async function schedulaOdl(cliId, meseAnno) {
