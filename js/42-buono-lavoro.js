@@ -95,6 +95,13 @@ function nomePresidioBuono(p) {
   return (p.matricola ? p.matricola + ' (' + dove + ')' : dove);
 }
 
+// F22.9: «EX-2 (Estintori, Magazzino): inaccessibile. Locale chiuso a chiave.»
+function testoPresidioNonControllato(p) {
+  const esito = { non_trovato: 'non trovato sul posto', inaccessibile: 'inaccessibile' }[p.stato] || String(p.stato || '');
+  const nota = String(p.note || '').trim();
+  return nomePresidioBuono(p) + ': ' + esito + '.' + (nota ? ' ' + nota + (/[.!?]$/.test(nota) ? '' : '.') : '');
+}
+
 function normalizzaTestoPrezzo(s) {
   return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9]+/g, ' ').trim();
@@ -696,7 +703,7 @@ async function leggiPresidiClienteBuono(cliId) {
   const tutti = [];
   for (let da = 0; da < 10000; da += 1000) {
     const { data, error } = await db.from('impianti')
-      .select('id,tipo,matricola,ubicazione,stato,data_ultimo_controllo')
+      .select('id,tipo,matricola,ubicazione,stato,data_ultimo_controllo,note')
       .eq('cliente_id', cliId).is('eliminato_il', null).order('id').range(da, da + 999);
     if (error) return { errore: error.message, presidi: tutti };
     tutti.push.apply(tutti, data || []);
@@ -839,7 +846,13 @@ async function datiBuonoLavoro(s, perPdf) {
       : 'Ora di inizio fuori orario (' + fuoriOrario.nome + '): se l\'intervento era su chiamata fuori orario, la maggiorazione si fattura (riga da spuntare nella bozza).' });
   }
 
-  return { contratto: contratto, periodo: periodo, diff: diff, fuori: fuori, ddt: ddt, ddtErrore: rd.errore || null, prezzi: prezzi, tipoIntervento: tipoIntervento, sostituiti: sostituiti || [], garanzia: garanzia, fuoriOrario: fuoriOrario };
+  // F22.9: presidi non trovati o inaccessibili (esito del tecnico fuori dall'audit, js/11): stato di
+  // oggi nel registro, finché un controllo nuovo non li rimette a posto. Vanno nel buono del cliente.
+  const nonControllati = presidi.filter(function(p) { return typeof presidioNonControllato === 'function' && presidioNonControllato(p.stato); });
+  // F22.9: presidi controllati in questo intervento (riga da fatturare di js/179)
+  const controllati = presidi.filter(function(p) { return p.data_ultimo_controllo === s.data_intervento && !nonControllati.includes(p); });
+
+  return { contratto: contratto, periodo: periodo, diff: diff, fuori: fuori, ddt: ddt, ddtErrore: rd.errore || null, prezzi: prezzi, tipoIntervento: tipoIntervento, sostituiti: sostituiti || [], garanzia: garanzia, fuoriOrario: fuoriOrario, nonControllati: nonControllati, controllati: controllati };
 }
 
 // ── Finestra della scheda: box "Buono di lavoro" ──────────────────────────
@@ -914,6 +927,14 @@ async function caricaBuonoLavoroScheda(id) {
       '<div style="font-size:11px;color:var(--a);margin-top:3px">Il presidio nuovo va messo nel DDT o in fattura (se non è compreso nel contratto).</div>';
   }
 
+  // F22.9: presidi non controllati (non trovati o inaccessibili), con il testo del tecnico per il cliente
+  if ((d.nonControllati || []).length) {
+    html += titoletto('Presidi non controllati (' + d.nonControllati.length + ')');
+    html += '<ul class="buono-non-controllati" style="margin:0;padding-left:18px;font-size:12px">' +
+      d.nonControllati.map(function(p) { return '<li style="margin-bottom:3px">' + esc(testoPresidioNonControllato(p)) + '</li>'; }).join('') + '</ul>' +
+      '<div style="font-size:11px;color:var(--a);margin-top:3px">Non risultano controllati: vanno ricontrollati con un nuovo appuntamento. Nel PDF del buono il cliente legge questo elenco.</div>';
+  }
+
   // F22.3: intervento in garanzia (causale e costo per l'azienda)
   if (d.garanzia) html += await htmlGaranziaBuono(d.garanzia, s, d.ddt, prezziVisibili);
 
@@ -965,6 +986,8 @@ async function caricaBuonoLavoroScheda(id) {
     (d.garanzia
       ? '<div id="ms-buono-fattura" data-garanzia="1" style="font-size:12px;font-weight:600;color:var(--g);margin-top:3px">🛡️ In garanzia: non si fattura (né il lavoro né il materiale dei DDT).</div>'
       : '<div id="ms-buono-fattura" style="font-size:11px;color:var(--m);margin-top:3px">La fattura si emette fuori dal gestionale finché il modulo Fatture non è pronto.</div>'); // F11.1: con sql/45 js/43 la sostituisce con la bozza
+  // F22.9 (js/179): riga da fatturare proposta (presidi ai prezzi, D o quota di giro, visita minima)
+  if (!d.garanzia && typeof htmlRigaDaFatturareBuono === 'function') html += await htmlRigaDaFatturareBuono(s, d, prezziVisibili);
   // F16.36 (js/139): diritto di uscita solo come proposta, il buono non cambia
   if (typeof htmlDirittoUscitaBuono === 'function') html += htmlDirittoUscitaBuono(s);
 
@@ -1020,6 +1043,14 @@ async function sezioniBuonoLavoroPDF(doc, s, y, M, W) {
   if (d.sostituiti.length) {
     titolo('PRESIDI SOSTITUITI');
     d.sostituiti.forEach(function(x) { testo('- ' + testoSostituzione(x) + '.'); });
+    y += 2;
+  }
+
+  // F22.9: presidi non trovati o inaccessibili, con il testo del tecnico
+  if ((d.nonControllati || []).length) {
+    titolo('PRESIDI NON CONTROLLATI (NON TROVATI O INACCESSIBILI)');
+    d.nonControllati.forEach(function(p) { testo('- ' + testoPresidioNonControllato(p)); });
+    testo('Questi presidi non risultano controllati: vanno ricontrollati con un nuovo appuntamento.');
     y += 2;
   }
 
@@ -1739,9 +1770,10 @@ async function dirittoUscitaSedeFuoriOrario(sedeId, clienteId) {
       typeof calcolaUscita === 'function') {
     const c = calcolaUscita({ km: sede.km_base, durata_min: sede.durata_base_min, tecnici: 1, ore_lavoro: 0, p_uscita: 0, p_lavoro: 0,
       pedaggi: sede.pedaggi_euro ?? null, spese_accesso: sede.spese_accesso_euro ?? 0, materiale: 0 });
-    if (c && !c.errore) return { D: Number(c.diritto_uscita), fonte: 'sede', km: Number(sede.km_base) };
+    // F22.9: anche visita minima e spese di accesso della sede (riga da fatturare, js/179)
+    if (c && !c.errore) return { D: Number(c.diritto_uscita), fonte: 'sede', km: Number(sede.km_base), visita: Number(c.visita_minima), spese: Number(sede.spese_accesso_euro) || 0 };
   }
-  return { D: minimo, fonte: 'minimo', km: null };
+  return { D: minimo, fonte: 'minimo', km: null, visita: null, spese: 0 };
 }
 
 // Il conto della maggiorazione (vedi in testa alla sezione)

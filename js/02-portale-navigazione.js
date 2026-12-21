@@ -117,8 +117,91 @@ async function portaleCaricaDocs() {
     }).join('');
   }
 
+  // F22.9 (sql/364): registro dei controlli dei presidi, sempre aggiornato
+  if(await portaleRegistroAttivo()) {
+    html = '<div id="portale-registro-box" style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:var(--gl);border-radius:var(--rs);margin-bottom:16px;gap:10px;flex-wrap:wrap">' +
+      '<div style="min-width:0"><div style="font-size:13px;font-weight:600">📒 Registro dei controlli</div>' +
+      '<div style="font-size:11px;color:var(--m)">I vostri presidi antincendio con ultimo controllo, prossima scadenza ed esito, e gli interventi eseguiti. Si aggiorna a ogni intervento.</div></div>' +
+      '<button class="btn sm p" id="portale-registro-btn" onclick="scaricaRegistroControlliPortale()">⬇️ Scarica il registro (PDF)</button></div>' + html;
+  }
+
   if(!html) html = '<div style="text-align:center;padding:40px;color:var(--m)">Nessun documento disponibile al momento.<br><span style="font-size:12px">Contatta Toli Fire per informazioni.</span></div>';
   el.innerHTML = html;
+}
+
+// ── F22.9: REGISTRO DEI CONTROLLI (sql/364) ──────────────────────────
+// Senza sql/364 (portale_registro_controlli_attivo assente) niente riquadro.
+var _portaleRegistroAttivo = null;
+async function portaleRegistroAttivo() {
+  if(_portaleRegistroAttivo !== null) return _portaleRegistroAttivo;
+  var r = await dbPublic.rpc('portale_registro_controlli_attivo');
+  _portaleRegistroAttivo = !r.error && r.data === true;
+  return _portaleRegistroAttivo;
+}
+
+var ESITI_REGISTRO_PORTALE = {ok:'Conforme', anomalia:'Anomalia', scaduto:'Scaduto', fuori_servizio:'Fuori servizio', non_trovato:'Non trovato', inaccessibile:'Non accessibile'};
+var ESITI_INTERVENTO_PORTALE = {conforme:'Conforme', conforme_osservazioni:'Con osservazioni', non_conforme:'Non conforme'};
+
+async function scaricaRegistroControlliPortale() {
+  var btn = ge('portale-registro-btn');
+  if(btn && btn.disabled) return; // doppio tocco
+  if(btn) { btn.disabled = true; btn.textContent = '⏳ Preparo il PDF...'; }
+  try {
+    if(typeof caricaLibreriePDF === 'function') await caricaLibreriePDF();
+    var r = await dbPublic.rpc('portale_registro_controlli', {p_token: PORTALE_TOKEN});
+    if(r.error || !r.data) { alert('Registro non disponibile: riprova o contatta Toli Fire.'); return; }
+    var nome = registroControlliPDF(r.data);
+    if(nome) toast('Registro scaricato ✓', 'ok');
+  } catch(e) {
+    console.warn('Registro dei controlli:', e);
+    alert('Non è stato possibile preparare il registro: riprova.');
+  } finally {
+    if(btn) { btn.disabled = false; btn.textContent = '⬇️ Scarica il registro (PDF)'; }
+  }
+}
+
+function registroControlliPDF(d) {
+  var jsPDF = window.jspdf && window.jspdf.jsPDF;
+  if(!jsPDF) { alert('Il PDF non si può generare su questo dispositivo.'); return null; }
+  var doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  var M = 12, y = 16;
+  var dt = function(x) { return x ? new Date(String(x).slice(0,10)+'T00:00:00').toLocaleDateString('it-IT') : '—'; };
+  var tipoNome = function(t) { return (typeof tpl === 'function' ? tpl(t) : t || '—').replace(/^[^A-Za-zÀ-ÿ]+/, ''); };
+  var sedi = {}; (d.sedi || []).forEach(function(s) { sedi[s.id] = [(s.tipo||'').toUpperCase(), s.nome, [s.via, s.civico].filter(Boolean).join(' '), s.citta].filter(Boolean).join(' - '); });
+  var presidi = {}; (d.presidi || []).forEach(function(p) { presidi[p.id] = p; });
+  doc.setFontSize(15); doc.setFont('helvetica', 'bold'); doc.text('Registro dei controlli antincendio', M, y); y += 7;
+  doc.setFontSize(10); doc.setFont('helvetica', 'normal');
+  doc.text('Cliente: ' + (d.ragione_sociale || '—'), M, y); y += 5;
+  doc.text('Aggiornato al ' + new Date(d.generato_il || Date.now()).toLocaleString('it-IT') + ' - Toli Fire', M, y); y += 6;
+  doc.setFont('helvetica', 'bold'); doc.text('PRESIDI', M, y); y += 2;
+  doc.autoTable({
+    startY: y,
+    head: [['Sede', 'Tipo', 'Matricola', 'Ubicazione', 'Ultimo controllo', 'Prossima scadenza', 'Esito']],
+    body: (d.presidi || []).map(function(p) { return [p.sede_id ? (sedi[p.sede_id] || '—') : 'Sede principale', tipoNome(p.tipo), p.matricola || '—', [p.ubicazione, p.piano ? 'piano ' + p.piano : ''].filter(Boolean).join(', ') || '—', dt(p.data_ultimo_controllo), dt(p.data_prossimo_controllo), ESITI_REGISTRO_PORTALE[p.stato] || '—']; }),
+    styles: { fontSize: 7.5, cellPadding: 1.6 }, headStyles: { fillColor: [8, 80, 65], textColor: 255 }, margin: { left: M, right: M }
+  });
+  y = doc.lastAutoTable.finalY + 8;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text('INTERVENTI ESEGUITI', M, y); y += 2;
+  var tipi = {ordinario_programmato:'Manutenzione ordinaria', ordinario_chiamata:'Su chiamata', straordinario:'Straordinario', corso:'Corso antincendio', garanzia:'Intervento in garanzia'};
+  doc.autoTable({
+    startY: y,
+    head: [['Data', 'Rapporto n.', 'Intervento', 'Esito']],
+    body: (d.interventi || []).length ? d.interventi.map(function(x) { return [dt(x.data_intervento), String(x.numero || '—'), tipi[x.tipo] || 'Intervento', ESITI_INTERVENTO_PORTALE[x.esito] || (x.esito ? String(x.esito).replace(/_/g, ' ') : '—')]; }) : [['—', '—', 'Nessun intervento negli ultimi 5 anni', '—']],
+    styles: { fontSize: 8, cellPadding: 1.8 }, headStyles: { fillColor: [8, 80, 65], textColor: 255 }, margin: { left: M, right: M }
+  });
+  y = doc.lastAutoTable.finalY + 8;
+  if((d.controlli || []).length) {
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text('STORICO DEI CONTROLLI DEI PRESIDI', M, y); y += 2;
+    doc.autoTable({
+      startY: y,
+      head: [['Data', 'Presidio', 'Esito']],
+      body: d.controlli.map(function(c) { var p = presidi[c.impianto_id] || {}; return [dt(c.data), [tipoNome(p.tipo), p.matricola, p.ubicazione].filter(Boolean).join(' - ') || '—', ESITI_REGISTRO_PORTALE[c.stato] || '—']; }),
+      styles: { fontSize: 7.5, cellPadding: 1.4 }, headStyles: { fillColor: [8, 80, 65], textColor: 255 }, margin: { left: M, right: M }
+    });
+  }
+  var nome = 'Registro-controlli-' + String(d.ragione_sociale || 'cliente').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) + '-' + dataLocaleISO() + '.pdf';
+  doc.save(nome);
+  return nome;
 }
 
 

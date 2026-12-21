@@ -7164,6 +7164,31 @@ reperibile; riga fuori orario, proposta e maggiorazione calcolate dall'ora, ness
 ROLLBACK: 363-reperibilita-ROLLBACK.sql (editor, contiene drop: si perdono i turni; fascia e reperibile delle chiamate
 copiati nelle note interne, avvisi aperti chiusi «Annullato: sql/363 tolto», regola del sabato tolta se vuota).
 
+Dopo sql/364 (F22.9 buono, fattura e ripartenza del ciclo: REGISTRO DEI CONTROLLI nel portale; la scheda della task riservava
+sql/194, già usato: numero dato dal coordinatore il 21/12; DA ESEGUIRE: preparato e provato il 21/12 su copie del database
+locale (f2110_base + 94, 96, 114, 115, 124, 357-362): 364-registro-controlli-portale-PROVA.sql come supabase_admin «PROVA
+sql/364 OK»; ROLLBACK con lo schema identico (pg_dump -s) e riesecuzione due volte; test/buono-fattura-ripartenza.spec.js
+TUTTO OK con sql/364 (segreteria a 1280 e 390, capo tecnico a 390 e 1280, tecnico a 390, portale) e, su una copia senza,
+con F229_SENZA=1). NESSUNA TABELLA NUOVA, nessuna colonna, nessun dato cambiato (matrice invariata, niente
+-REGISTRO-CANCELLAZIONI). In produzione: backup (sql/BACKUP.md), ANTEPRIMA in fondo al file, "CONFERMATO DA TOLI: sql/364",
+il file (niente drop né delete: va anche dal server MCP), CONTROLLO in fondo (atteso funzioni 2, anon true, attivo true,
+definer true; NOTICE «codice_sbagliato 28000»). Richiede 13 e 53. Il sito si pubblica prima o dopo (senza il file: solo il
+404 di rpc/portale_registro_controlli_attivo nel portale).
+Funzioni: portale_registro_controlli(p_token) (anon e authenticated, security definer, codice del portale di sql/13, 28000
+se non valido o disattivato): ragione sociale, sedi, presidi non eliminati (tipo, matricola, ubicazione, piano, sede, ultimo
+controllo, prossima scadenza, esito di oggi; NIENTE note), controlli dello storico (schede_presidi e schede_manichette degli
+ultimi 5 anni: data ed esito), interventi con il buono firmato (stato firmata, approvata, inviata_cliente, da_fatturare,
+fatturata; niente bozze né interventi non completati; numero, data, tipo, esito). Si legge al momento: il buono firmato
+aggiorna il registro. portale_registro_controlli_attivo() → true.
+Sito: js/02 (portale, scheda Documenti: riquadro «📒 Registro dei controlli» con «⬇️ Scarica il registro (PDF)», PDF con
+jsPDF: presidi, interventi eseguiti, storico dei controlli; doppio tocco ignorato).
+Il resto di F22.9 è senza SQL: esiti 'non_trovato' e 'inaccessibile' di impianti.stato (colonna senza vincolo; js/01 si2 e
+ESITI_PRESIDIO_NON_CONTROLLATO, js/11 tendina «Stato dopo verifica» del passo Presidi fuori dall'audit: il presidio NON
+risulta controllato, date di prima, niente scheda nello storico (js/55), testo delle note nel buono e nel suo PDF (js/42
+«Presidi non controllati»)); riga da fatturare dal buono, visita minima e avviso del buono non chiuso alle 20 (js/179, vedi
+docs/service-manutenzioni.md «Buono, fattura e ripartenza del ciclo (F22.9)»).
+ROLLBACK: 364-registro-controlli-portale-ROLLBACK.sql (editor, drop function; nessun dato perso).
+
 Dopo sql/362 (F22.7 guasti e chiamate; la scheda della task riservava sql/192, già usato: numero dato dal
 coordinatore il 21/12; regola di Erika: nessun blocco nuovo; ESEGUITO il 21/12 via MCP (backup pre362, ANTEPRIMA e CONTROLLO OK): preparato e provato il 21/12 su una copia
 del database locale (f2110_base + 357-361): 362-guasti-chiamate-PROVA.sql come supabase_admin «PROVA sql/362 OK»,

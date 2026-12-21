@@ -340,6 +340,37 @@ reperibile e avviso; regola di Erika: nessun blocco nuovo):
   vera (oggi conta l'ora in cui si registra), tempo di intervento dal contratto.
 - Guide info-ct-75, info-seg-78, info-tec-38. Prova test/reperibilita.spec.js.
 
+Buono, fattura e ripartenza del ciclo (F22.9, 21/12, js/01, js/02, js/11, js/42, js/43, js/55, js/179; sql/364 DA
+ESEGUIRE solo per il registro del portale; regola di Erika: nessun blocco nuovo, nessun importo cambia da solo; T3):
+- Esiti del tecnico fuori dall'audit: «❓ Non trovato sul posto» e «🚫 Inaccessibile» in «Stato dopo verifica» (avviso
+  giallo). Il presidio prende lo stato e il testo delle note, NON le date (non è controllato), niente scheda nello storico.
+  Nel buono (riquadro e PDF del cliente) «Presidi non controllati» con il testo: è lo stato di oggi del registro, finché
+  un controllo nuovo non lo rimette a posto.
+- Riga da fatturare dal buono (js/179, riquadro «💶 Riga da fatturare» per chi vede i prezzi, righe nella bozza di js/43):
+  controlli dei presidi controllati nell'intervento per tipo × prezzo del contratto in vigore (prezzo per controllo di
+  canone_dettaglio, sql/361, o voce del preventivo del contratto che parla del controllo di quel tipo), altrimenti
+  prodotto del catalogo con la fascia attiva (prezzo cliente con contratto / non cliente), mai lo storico; senza prezzo
+  riga non spuntata. Diritto di uscita della sede (calcolaUscita dai km, come F22.8) o, con il giro fisso del contratto e
+  la manutenzione programmata, la visita programmata di zona (quota di giro); sede senza km = minimo, non spuntata.
+  Attesa (quarti d'ora oltre i minuti compresi) e spese di accesso proposte non spuntate; ricambi = righe dei DDT. «Visita
+  minima»: riga calcolata che porta il totale delle righe spuntate alla visita minima della sede, ricalcolata a ogni
+  modifica finché non si scrive un prezzo o si cambia la spunta (20 km, 28 min, non cliente, 2 controlli a 5,20 = 10,40 +
+  80 = 90,40 → 9,60 → 100 €). Contratto a canone o misto con manutenzione programmata: tutto proposto non spuntato.
+  Manodopera non spuntata se i controlli sono già a prezzo per presidio. Diciture per il cliente: «Diritto di uscita
+  (viaggio e mezzo)», «Diritto di uscita: visita programmata di zona (viaggio compreso)», «Visita minima»; avviso giallo
+  nella bozza con pavimento, fascia, quota di giro, integrazione (paroleInterneTesti di js/144). Provvigione per riga:
+  quella di sql/123 all'incasso (le righe «Diritto di uscita…» non ne hanno).
+- Buono non chiuso alle 20 (Cosa tocca a me, calcolo al caricamento, niente pg_cron): tecnico dopo le 20 «🌙 Sono passate
+  le 20: buoni di oggi ancora da chiudere» (interventi pianificati di oggi suoi); capo tecnico «🌙 Buoni non chiusi ieri
+  dai tecnici» (dal giorno lavorativo prima a ieri) con l'elenco (m-buoni-non-chiusi).
+- Ripartenza: come F10.4 (prossimo controllo = data + periodicità, ciclo del mese eseguito, il prossimo nel Piano).
+- Portale: «📒 Registro dei controlli» (PDF) con sql/364.
+- NON FATTI (da rimettere in fila): cartellino del fuori servizio, proposta di sostituzione al rappresentante, estintore
+  sostitutivo e ritiro per revisione con DDT di ritiro e rientro, firma differita via email (accettato dopo 5 giorni
+  lavorativi), differenze dei presidi al commerciale e al rappresentante (11.6), tempi obbligatori di F22.13, foto per
+  singolo presidio. Offline: il salvataggio del tecnico usa le stesse richieste di prima (coda di F15.11).
+- Guide info-tec-39, info-ct-76, info-seg-79. Prova test/buono-fattura-ripartenza.spec.js.
+
 Buono di lavoro, fattura e ripartenza del ciclo (F10.4, js/42-buono-
 lavoro.js; sql/44-prezzi-contratto ESEGUITO il 30/10, richiede 07 e 40; non
 richiede 41 né 43, li usa se ci sono). Comprende anche la 10.5 della

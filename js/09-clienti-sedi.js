@@ -654,7 +654,9 @@ function disegnaCartellePresidi(data) {
         ok: '✅ OK',
         anomalia: '⚠️ Anomalia',
         scaduto: '❌ Scaduta',
-        fuori_servizio: '🔴 Fuori servizio'
+        fuori_servizio: '🔴 Fuori servizio',
+        non_trovato: '❓ Non trovato', // F22.9
+        inaccessibile: '🚫 Inaccessibile'
       }[p.stato] || 'Da verificare')}
     </strong>
   </div>

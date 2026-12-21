@@ -259,6 +259,8 @@ function raccogliStoricoDaSalvare() {
   document.querySelectorAll('#pcl input[type=checkbox][id^="upd-"]:checked').forEach(function(cb) {
     const pid = cb.dataset.pid || cb.id.slice(4);
     if (!pid) return;
+    // F22.9: presidio non trovato o inaccessibile = non controllato, niente scheda nello storico
+    if (typeof presidioNonControllato === 'function' && ge('stato-' + pid) && presidioNonControllato(ge('stato-' + pid).value)) return;
     if (!storicoEsegui.esiti[pid]) storicoEsegui.esiti[pid] = esitiPartenzaPresidio(pid);
     const st = storicoEsegui.esiti[pid];
     presidi.push({

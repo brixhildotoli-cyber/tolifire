@@ -275,6 +275,10 @@ async function apriBozzaDaScheda(schedaId) {
     prezzo_unitario: 0, prezzoProposto: 0,
     nota: 'Descrizione dell\'intervento: completa il prezzo se l\'intervento si fattura, oppure lasciala come riga descrittiva.'
   });
+  // F22.9 (js/179): presidi controllati ai prezzi del contratto o del catalogo (fascia), D o quota di giro
+  const propBuono = typeof righeFatturaDalBuono === 'function' ? await righeFatturaDalBuono(s, d).catch(function(e) { console.warn('Riga da fatturare:', e); return null; }) : null;
+  if (!fatBozza || fatBozza.scheda.id !== schedaId) return;
+  if (propBuono) propBuono.righe.forEach(function(r) { righe.push(r); });
   (d.ddt || []).forEach(function(dd) {
     const altra = giaDdt[dd.id];
     (dd.righe || []).forEach(function(r) {
@@ -291,14 +295,19 @@ async function apriBozzaDaScheda(schedaId) {
   const ore = Number(s.ore_lavorate) || 0;
   if (ore > 0) {
     const inContratto = d.periodo && d.periodo.stato === 'attivo' && tipo === 'ordinario_programmato';
-    righe.push(rigaManodopera(ore, tariffa, !inContratto,
-      inContratto ? 'Manutenzione ordinaria del contratto in vigore: la manodopera di solito è compresa. Spunta la riga se va fatturata.' : ''));
+    // F22.9: controlli già a prezzo per presidio = manodopera proposta ma non spuntata
+    const aPresidio = !!(propBuono && propBuono.presidiSpuntati);
+    righe.push(rigaManodopera(ore, tariffa, !inContratto && !aPresidio,
+      inContratto ? 'Manutenzione ordinaria del contratto in vigore: la manodopera di solito è compresa. Spunta la riga se va fatturata.'
+        : (aPresidio ? 'I controlli sono già a prezzo per presidio: spunta la riga se va fatturata anche la manodopera.' : '')));
   }
   // F22.8 (js/42): intervento fuori orario = riga della maggiorazione (spuntata solo su chiamata; si cambia o si toglie)
   if (typeof rigaMaggiorazioneFuoriOrario === 'function') {
     const rigaMagg = rigaMaggiorazioneFuoriOrario(d.fuoriOrario, s);
     if (rigaMagg) righe.push(rigaMagg);
   }
+  // F22.9 (js/179): attesa e spese di accesso (non spuntate) e visita minima (riga calcolata)
+  if (propBuono && typeof righeFatturaDalBuonoInFondo === 'function') righeFatturaDalBuonoInFondo(propBuono).forEach(function(r) { righe.push(r); });
   // F22.5 (sql/361): contratto a canone o misto, manutenzione ordinaria = già nelle rate (solo avviso)
   const modoContratto = d.contratto && d.contratto.modalita_fatturazione;
   if ((modoContratto === 'canone' || modoContratto === 'misto') && tipo === 'ordinario_programmato') {
@@ -450,21 +459,21 @@ function disegnaRigheFattura() {
         '<div style="margin-top:4px">' + badge + (r.natura_iva === 'N1' ? ' <span class="bx bwarn" style="font-size:10px">N1 esclusa IVA art. 15</span>' : '') + '</div></div>';
     }
     const dis = r.bloccata ? ' disabled' : '';
-    return '<div style="' + stile + '">' +
+    return '<div style="' + stile + '" data-mfat-riga="' + i + '">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px">' +
-        '<label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;margin:0"><input type="checkbox"' + (r.incl ? ' checked' : '') + dis + ' onchange="cambiaRigaFattura(' + i + ',\'incl\',this.checked)"> In fattura</label>' +
+        '<label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;margin:0"><input type="checkbox" data-mfat-incl="' + i + '"' + (r.incl ? ' checked' : '') + dis + ' onchange="cambiaRigaFattura(' + i + ',\'incl\',this.checked)"> In fattura</label>' +
         '<span style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">' + badge +
           (r.origine === 'scheda' || r.origine === 'ddt' ? '' : ' <button class="btn sm" type="button" title="Togli la riga" onclick="togliRigaFattura(' + i + ')">✕</button>') + '</span></div>' +
       '<textarea rows="2" maxlength="1000" style="width:100%;font-size:13px"' + dis + ' oninput="cambiaRigaFattura(' + i + ',\'descrizione\',this.value)">' + esc(r.descrizione) + '</textarea>' +
       '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px;align-items:end">' +
         '<div><div style="font-size:11px;color:var(--m)">Q.tà</div><input type="text" inputmode="decimal" value="' + esc(String(r.quantita).replace('.', ',')) + '"' + dis + ' oninput="cambiaRigaFattura(' + i + ',\'quantita\',this.value)" style="width:100%"></div>' +
         '<div><div style="font-size:11px;color:var(--m)">U.M.</div><input type="text" maxlength="20" value="' + esc(r.unita_misura || '') + '"' + dis + ' oninput="cambiaRigaFattura(' + i + ',\'unita_misura\',this.value)" style="width:100%"></div>' +
-        '<div><div style="font-size:11px;color:var(--m)">Prezzo €</div><input type="text" inputmode="decimal" value="' + esc(String(r.prezzo_unitario).replace('.', ',')) + '"' + dis + ' oninput="cambiaRigaFattura(' + i + ',\'prezzo_unitario\',this.value)" style="width:100%"></div>' +
+        '<div><div style="font-size:11px;color:var(--m)">Prezzo €</div><input type="text" inputmode="decimal" data-mfat-prezzo="' + i + '" value="' + esc(String(r.prezzo_unitario).replace('.', ',')) + '"' + dis + ' oninput="cambiaRigaFattura(' + i + ',\'prezzo_unitario\',this.value)" style="width:100%"></div>' +
         '<div><div style="font-size:11px;color:var(--m)">Sconto %</div><input type="text" inputmode="decimal" value="' + esc(String(r.sconto_perc || 0).replace('.', ',')) + '"' + dis + ' oninput="cambiaRigaFattura(' + i + ',\'sconto_perc\',this.value)" style="width:100%"></div>' +
       '</div>' +
       (ivaN1SplitAttivi ? '<label style="display:flex;align-items:flex-start;gap:6px;font-size:12px;cursor:pointer;margin:6px 0 0"><input type="checkbox" style="width:auto;margin-top:2px"' + (r.natura_iva === 'N1' ? ' checked' : '') + dis + ' onchange="cambiaRigaFattura(' + i + ',\'natura_iva\',this.checked?\'N1\':null)"> Esclusa dall\'IVA (N1, art. 15): spese pagate per conto del cliente, es. diritti VVF o bolli</label>' : '') +
       '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:12px">' +
-        '<span style="color:var(--a)">' + esc(r.nota || '') + '</span>' +
+        '<span style="color:var(--a)" data-mfat-nota="' + i + '">' + esc(r.nota || '') + '</span>' +
         '<span>Totale riga: <strong data-mfat-tot="' + i + '">' + esc(euroBuono(totaleRigaBozza(r))) + '</strong></span></div>' +
     '</div>';
   }).join('');
@@ -493,6 +502,9 @@ function cambiaRigaFattura(i, campo, valore) {
   const r = fatBozza && fatBozza.righe[i];
   if (!r || r.bloccata) return;
   r[campo] = valore;
+  // F22.9 (js/179): la visita minima si ricalcola finché non si scrive il prezzo o si cambia la spunta
+  if (campo === 'prezzo_unitario' && r.calcolata) r.calcolata = false;
+  if (campo === 'incl') r.inclScelto = true;
   if (campo === 'prezzo_unitario' && r.origine !== 'manuale') {
     const p = numeroDaCampo(valore);
     if (!isNaN(p) && Math.abs(p - (Number(r.prezzoProposto) || 0)) >= 0.005) {

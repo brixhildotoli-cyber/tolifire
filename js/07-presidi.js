@@ -308,8 +308,8 @@ async function disegnaSchedaPresidio(id) {
   // sql/257 (js/68): nome del cliente per il tecnico che non legge la sua riga
   if (!p.clienti && typeof nomeClientePresidioTecnico === 'function') p.clienti = nomeClientePresidioTecnico(p.cliente_id);
 
-  const stato = { ok: '✅ OK', anomalia: '⚠️ Anomalia', fuori_servizio: '🔴 Fuori servizio', scaduto: '❌ Scaduto' }[p.stato] || p.stato || 'Non compilato';
-  const coloreStato = { ok: 'var(--g)', anomalia: 'var(--a)', fuori_servizio: 'var(--r)', scaduto: 'var(--r)' }[p.stato] || 'var(--m)';
+  const stato = { ok: '✅ OK', anomalia: '⚠️ Anomalia', fuori_servizio: '🔴 Fuori servizio', scaduto: '❌ Scaduto', non_trovato: '❓ Non trovato (ultimo intervento)', inaccessibile: '🚫 Inaccessibile (ultimo intervento)' }[p.stato] || p.stato || 'Non compilato'; // F22.9
+  const coloreStato = { ok: 'var(--g)', anomalia: 'var(--a)', fuori_servizio: 'var(--r)', scaduto: 'var(--r)', non_trovato: 'var(--a)', inaccessibile: 'var(--a)' }[p.stato] || 'var(--m)';
   const { evidenza, campi } = campiSchedaPresidio(p);
   const controlli = vociControlloSchedaPresidio(p);
 

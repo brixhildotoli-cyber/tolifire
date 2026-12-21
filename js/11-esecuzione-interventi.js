@@ -226,7 +226,7 @@ async function disegnaPassoPresidi(){
       presidi.map(function(p){
         var mesi=mesiTipo||p.periodicita_mesi||0;
         var periLabel=mesi?'ogni '+mesi+' mesi':'periodicità N/D';
-        var statoIcon={ok:'✅',anomalia:'⚠️',scaduto:'❌',fuori_servizio:'🔴'}[p.stato]||'•';
+        var statoIcon=si2(p.stato); // F22.9: anche non trovato e inaccessibile
         return '<div style="background:var(--bg);border-radius:var(--rs);padding:10px;margin-bottom:6px">' +
           '<div style="display:flex;align-items:flex-start;gap:10px">' +
             '<input type="checkbox" id="upd-'+p.id+'" data-mesi="'+mesi+'" style="width:18px;height:18px;accent-color:var(--g);margin-top:3px" onchange="togglePresidioDetail(this)" data-pid="'+p.id+'">' +
@@ -241,20 +241,38 @@ async function disegnaPassoPresidi(){
           '<div id="detail-'+p.id+'" style="display:none;margin-top:10px;border-top:0.5px solid var(--bo);padding-top:10px">' +
             '<div class="fr">' +
               '<div class="f" style="margin:0"><label style="font-size:11px">Stato dopo verifica</label>' +
-                '<select id="stato-'+p.id+'" style="width:100%;font-size:13px">' +
+                '<select id="stato-'+p.id+'" data-pid="'+p.id+'" style="width:100%;font-size:13px" onchange="aggiornaEsitoNonControllato(this.dataset.pid)">' +
                   '<option value="ok"'+(p.stato==='ok'?' selected':'')+'>✅ OK / Conforme</option>' +
                   '<option value="anomalia"'+(p.stato==='anomalia'?' selected':'')+'>⚠️ Anomalia rilevata</option>' +
                   '<option value="fuori_servizio"'+(p.stato==='fuori_servizio'?' selected':'')+'>🔴 Fuori servizio</option>' +
+                  // F22.9: presidio NON controllato (fuori dall'audit). Si parte sempre da un esito di controllo:
+                  // non trovato e inaccessibile valgono solo per questo intervento.
+                  '<option value="non_trovato">❓ Non trovato sul posto</option>' +
+                  '<option value="inaccessibile">🚫 Inaccessibile (non raggiungibile)</option>' +
                 '</select></div>' +
               '<div class="f" style="margin:0"><label style="font-size:11px">Note intervento</label>' +
                 '<input type="text" id="note-'+p.id+'" value="'+(esc(p.note)||'')+'" placeholder="Anomalie, ricambi..." style="font-size:13px"></div>' +
             '</div>' +
+            '<div id="nonctrl-'+p.id+'" class="al2 w" style="display:none;font-size:12px;margin:8px 0 0"></div>' +
           '</div>' +
         '</div>';
       }).join('') +
     '</div>';
   }).join('');
   }).join('');
+}
+
+// F22.9 — Esito «non trovato» o «inaccessibile» (fuori dall'audit): il presidio
+// non si segna controllato (date di prima), il testo delle note va nel buono del
+// cliente. Solo un avviso: nessun obbligo nuovo.
+function aggiornaEsitoNonControllato(pid) {
+  var sel = ge('stato-'+pid), box = ge('nonctrl-'+pid), nota = ge('note-'+pid);
+  if(!sel || !box) return;
+  var non = presidioNonControllato(sel.value);
+  box.style.display = non ? 'block' : 'none';
+  box.innerHTML = non ? '⚠️ <b>' + esc(ESITI_PRESIDIO_NON_CONTROLLATO[sel.value]) + '</b>: il presidio NON risulta controllato (ultima verifica e prossima scadenza restano quelle di prima) e compare nel buono del cliente. ' +
+    'Scrivi nelle note cosa leggerà il cliente (es. «Locale chiuso a chiave, nessuno con le chiavi») e fai una foto con 📷 nel passo Foto.' : '';
+  if(nota) nota.placeholder = non ? 'Testo per il cliente: perché non è stato controllato' : 'Anomalie, ricambi...';
 }
 
 function togglePresidioDetail(el) {
@@ -570,6 +588,11 @@ async function salvaInterventoNormale(){
     const d=new Date(di+'T00:00:00');d.setMonth(d.getMonth()+mesi);
     var nuovoStato = ge('stato-'+pid) ? ge('stato-'+pid).value : 'ok';
     var noteP = ge('note-'+pid) ? ge('note-'+pid).value.trim() : null;
+    // F22.9: non trovato o inaccessibile = non controllato: solo esito e testo, le date restano
+    if(presidioNonControllato(nuovoStato)){
+      await db.from('impianti').update({stato:nuovoStato,note:noteP||null}).eq('id',pid);
+      continue;
+    }
     await db.from('impianti').update({
       data_ultimo_controllo:di,
       data_prossimo_controllo:dataLocaleISO(d),

@@ -905,7 +905,11 @@ function dd2(d){if(!d)return'—';
 function tpl(t){return TIPI_LABEL[t]||t||'—';}
 function tl(t){return{ordinario_programmato:'Manutenzione ordinaria',ordinario_chiamata:'Su chiamata',straordinario:'Straordinario',corso:'Corso antincendio',garanzia:'Intervento in garanzia'}[t]||t||'—';} // garanzia: F22.3, sql/359
 function al2(a){return{polvere_abc:'Polvere ABC',co2:'CO₂',schiuma:'Schiuma',idrico:'Idrico'}[a]||a||'—';}
-function si2(s){return{ok:'✅',anomalia:'⚠️',scaduto:'❌',fuori_servizio:'🔴'}[s]||'•';}
+function si2(s){return{ok:'✅',anomalia:'⚠️',scaduto:'❌',fuori_servizio:'🔴',non_trovato:'❓',inaccessibile:'🚫'}[s]||'•';}
+// F22.9: esiti di un presidio NON controllato (Esegui intervento, js/11): il presidio
+// resta con le date di prima e va nel buono del cliente (js/42) con il testo del tecnico.
+const ESITI_PRESIDIO_NON_CONTROLLATO={non_trovato:'❓ Non trovato',inaccessibile:'🚫 Inaccessibile'};
+function presidioNonControllato(stato){return Object.prototype.hasOwnProperty.call(ESITI_PRESIDIO_NON_CONTROLLATO,stato||'');}
 function bs(s){const m={da_pianificare:'<span class="bx bgray">Da pianificare</span>',pianificato:'<span class="bx bblue">Pianificato</span>',completato:'<span class="bx bok">Completato</span>',bozza:'<span class="bx bgray">Bozza</span>',firmata:'<span class="bx berr">Da approvare</span>',approvata:'<span class="bx bwarn">Approvata</span>',inviata_cliente:'<span class="bx bok">Inviata cliente</span>',da_fatturare:'<span class="bx bpur">Da fatturare</span>',fatturata:'<span class="bx bok">Fatturata</span>',emessa:'<span class="bx bok">Emessa</span>',annullata:'<span class="bx berr">Annullata</span>'};return m[s]||`<span class="bx bgray">${s||'—'}</span>`;}
 // Badge per stato_pagamento di fatture/scadenze
 function bsPag(s){const m={da_pagare:'<span class="bx bgray">Da pagare</span>',in_riba:'<span class="bx bblue">In RIBA</span>',pagata:'<span class="bx bok">Pagata</span>',parzialmente_pagata:'<span class="bx bwarn">Parz. pagata</span>',insoluta:'<span class="bx berr">Insoluta</span>',sollecitata:'<span class="bx berr">Sollecitata</span>',aperta:'<span class="bx bgray">Aperta</span>'};return m[s]||`<span class="bx bgray">${s||'—'}</span>`;}
