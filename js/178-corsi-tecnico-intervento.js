@@ -420,10 +420,14 @@ if (typeof creaInterventoGaranzia === 'function') {
   // eslint-disable-next-line no-global-assign
   creaInterventoGaranzia = async function(btn) {
     const tecnicoId = v('gar-tec');
+    if (btn && btn.dataset.corsiInCorso === '1') return; // doppio tocco: una sola conferma
     if (btn && !btn.disabled && tecnicoId && v('gar-data') && v('gar-causale')) {
-      const { data: t } = await db.from('ticket_clienti').select('cliente_id, sede_id, titolo, descrizione').eq('id', btn.dataset.id).maybeSingle();
-      if (t && t.cliente_id && !(await confermaCorsiTecnicoIntervento({ tecnicoId: tecnicoId, clienteId: t.cliente_id, sedeId: t.sede_id || null,
-        data: v('gar-data'), testi: [t.titolo, t.descrizione, v('gar-nota')] }))) return;
+      btn.dataset.corsiInCorso = '1';
+      try {
+        const { data: t } = await db.from('ticket_clienti').select('cliente_id, sede_id, titolo, descrizione').eq('id', btn.dataset.id).maybeSingle();
+        if (t && t.cliente_id && !(await confermaCorsiTecnicoIntervento({ tecnicoId: tecnicoId, clienteId: t.cliente_id, sedeId: t.sede_id || null,
+          data: v('gar-data'), testi: [t.titolo, t.descrizione, v('gar-nota')] }))) return;
+      } finally { delete btn.dataset.corsiInCorso; }
     }
     return creaInterventoGaranziaSenzaCorsi.apply(this, arguments);
   };
