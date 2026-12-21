@@ -244,7 +244,7 @@ async function portaleCaricaTicket() {
   }
   var stati = {aperto:'🟡 In attesa',in_lavorazione:'🔵 In lavorazione',chiuso:'✅ Risolto'};
   var statiCol = {aperto:'var(--a)',in_lavorazione:'var(--b)',chiuso:'var(--g)'};
-  var tipi = {segnalazione:'🚨 Segnalazione',intervento:'🔧 Richiesta intervento',preventivo:'💼 Richiesta preventivo'};
+  var tipi = {segnalazione:'🚨 Segnalazione',intervento:'🔧 Richiesta intervento',preventivo:'💼 Richiesta preventivo',reclamo:'⚠️ Reclamo'}; // F22.2: con sql/358 i reclami non arrivano al portale
   el.innerHTML = tickets.map(function(t) {
     var dt = new Date(t.creato_il).toLocaleDateString('it-IT');
     var odl = t.ordini_lavoro;

@@ -6966,12 +6966,14 @@ motivo resta in motivo_impossibilitato).
 
 Dopo sql/358 (F22.2 reclami: apertura e prima risposta; la scheda della task riservava sql/187, già usato: numero
 dato da Erika il 21/12; regola di Erika: nessun blocco nuovo; DA ESEGUIRE: preparato e provato il 21/12 su una copia
-del database locale (f2110_base): 358-...-PROVA.sql come supabase_admin «PROVA sql/358 OK», 31 ok, due volte di fila;
+del database locale (f2110_base): 358-...-PROVA.sql come supabase_admin «PROVA sql/358 OK», 34 ok, due volte di fila
+(con la portale_ticket di prima la PROVA fallisce sul controllo del portale, come deve);
 ROLLBACK (reclami tornati segnalazioni con la risposta nelle note) e riesecuzione provati; test/reclami.spec.js
 TUTTO OK con sql/358 e, dopo il rollback, con RECLAMI_SENZA=1). In produzione: backup (sql/BACKUP.md), ANTEPRIMA in
 fondo al file, "CONFERMATO DA TOLI: sql/358", il file (niente drop di dati: alter table, drop/add del vincolo del
 tipo; va anche dal server MCP), CONTROLLO in fondo (atteso colonne 8, vincoli 3, reclamo_nel_vincolo true, trigger 1,
-funzioni 3, trigger_chiuso true, anon false, attivo true, reclami 0). Il sito si pubblica prima o dopo (senza il
+funzioni 3, trigger_chiuso true, anon false, attivo true, reclami 0, portale_senza_reclami true, portale_anon true).
+Il sito si pubblica prima o dopo (senza il
 file: solo il 404 di rpc/reclami_attivo, nessun bottone). Richiede 07, 63 e nome_utente_corrente().
 NESSUNA TABELLA NUOVA (matrice invariata, niente -REGISTRO-CANCELLAZIONI). ticket_clienti: vincolo del tipo con
 'reclamo' (il portale continua a mandare solo segnalazione/intervento/preventivo); COLONNE NUOVE commessa_id
@@ -6987,15 +6989,21 @@ le prima_risposta_* cambiano solo dalla RPC (setting toli.prima_risposta), altri
 registra_prima_risposta_reclamo(p_ticket_id, p_canale, p_testo) (titolare, segreteria, capo_tecnico; solo reclami
 senza risposta; stato aperto -> in_lavorazione), reclami_attivo(). Nessuna funzione per il ritardo: il sito conta
 tipo = reclamo, prima_risposta_il nulla, stato non chiuso, prima_risposta_entro < oggi.
+PORTALE (controllo del 21/12, decisione: i reclami NON si vedono nel portale): create or replace di portale_ticket
+(versione di sql/51, uguale alla produzione e alla copia f2110_base) con in più "and t.tipo <> 'reclamo'"; owner,
+grant (anon, authenticated), security definer e search_path invariati. js/02 ha comunque l'etichetta «⚠️ Reclamo».
 Sito: js/05 (finestre m-reclamo id rcl- e m-reclami-elenco id rce- in index.html; riquadro RECLAMO in «Gestione
 richiesta» con sede, commessa, assegnatario, scadenza e «📞 Registra prima risposta»; Pianifica intervento anche per
 i reclami; chiudere un reclamo senza risposta = conferma; foto in ticket-allegati <cliente>/tickets/<id>/ come il
 portale), js/09 (scheda cliente: «⚠️ Reclamo», «⚠️ Reclamo su questa sede», reclami aperti), js/26 (riquadro
 cmd-reclami nella commessa), js/39 (contratto: «⚠️ Reclamo sul contratto»), js/46 (Cosa tocca a me:
 reclami-senza-risposta del capo tecnico, reclami-in-ritardo del titolare). Guide info-seg-71, info-ct-69,
-info-tit-151. NON FATTO: garanzia dal reclamo (task reclami e garanzie, fase 11), avviso al cliente nel portale.
+info-tit-151. NON FATTO: garanzia dal reclamo (task reclami e garanzie, fase 11). Il reclamo non compare nel portale
+del cliente (decisione del 21/12).
 ROLLBACK: 358-reclami-prima-risposta-ROLLBACK.sql (editor, contiene drop: i reclami tornano «segnalazione» con
-«Reclamo: » nel titolo, scadenza, commessa e prima risposta copiate nelle note interne; colonne e vincolo come prima).
+«Reclamo: » nel titolo, scadenza, commessa e prima risposta copiate nelle note interne, e vanno nel cestino
+(eliminato_il) perché la portale_ticket di sql/51, rimessa uguale, le mostrerebbe al cliente; colonne e vincolo come
+prima; CONTROLLO con portale_come_prima true).
 
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database

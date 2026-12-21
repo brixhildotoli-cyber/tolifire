@@ -3,7 +3,7 @@
 // SOLO DATABASE LOCALE (una copia: SMOKE_REST_URL della copia + SMOKE_DB_NAME=<copia>).
 // La segreteria apre un reclamo dalla commessa (bottone «⚠️ Reclamo»); arriva al capo tecnico (lista delle
 // richieste e Cosa tocca a me); dopo 2 giorni lavorativi senza prima risposta arriva al titolare, che registra
-// la prima risposta; da console Acquisti e tecnico rifiutati dal database.
+// la prima risposta; da console Acquisti e tecnico rifiutati dal database; il portale del cliente non lo mostra.
 // Con RECLAMI_SENZA=1 (database SENZA sql/358): nessun bottone, nessuna riga, nessun errore.
 // Uso: cd test && node reclami.spec.js   (uscita 0 = TUTTO OK)
 
@@ -375,6 +375,12 @@ const SENZA = CONF.RECLAMI_SENZA === '1';
         try { await rest('/rpc/registra_prima_risposta_reclamo', tokenDi(u), { metodo: 'POST', corpo: { p_ticket_id: recId, p_canale: 'email' } }); KO(nome + ': prima risposta da console'); }
         catch (e) { righe.push('console di ' + nome + ': registra_prima_risposta_reclamo rifiutata (' + e.message.slice(0, 60) + ')'); }
       }
+      // 5. Portale del cliente (link segreto, anon): il reclamo non si vede
+      const TOKEN_PORTALE = 'provaf222provaf222provaf222provaf222';
+      psql("insert into public.portale_clienti (cliente_id, email, token) values (" + q(cliId) + ", 'provaf222@example.invalid', " + q(TOKEN_PORTALE) + ")");
+      const portale = await rest('/rpc/portale_ticket', tokenAnon(), { metodo: 'POST', corpo: { p_token: TOKEN_PORTALE } });
+      if ((portale || []).some(x => x.tipo === 'reclamo' || /PROVA F22\.2/.test(x.titolo || ''))) KO('portale: il cliente vede il reclamo');
+      else righe.push('portale del cliente (anon, link segreto): ' + (portale || []).length + ' richieste, nessun reclamo');
       try { await rest('/ticket_clienti?id=eq.' + recId, tokenDi(seg), { metodo: 'PATCH', corpo: { prima_risposta_il: null }, headers: { Prefer: 'return=representation' } }); KO('segreteria: prima risposta cancellata a mano'); }
       catch (e) { righe.push('console della segreteria: update diretto della prima risposta rifiutato'); }
     }
@@ -392,7 +398,7 @@ const SENZA = CONF.RECLAMI_SENZA === '1';
     for (const x of sessioni) { try { if (!x.chiuso) await x.contesto.close(); } catch (e) { /* chiuso */ } }
     await browser.close();
     srv.close();
-    try { psql("delete from public.ticket_clienti where titolo like 'PROVA F22.2%'"); } catch (e) { console.error('pulizia: ' + e.message); }
+    try { psql("delete from public.portale_clienti where email = 'provaf222@example.invalid'; delete from public.ticket_clienti where titolo like 'PROVA F22.2%'"); } catch (e) { console.error('pulizia: ' + e.message); }
   }
   righe.forEach(r => console.log(r));
   console.log('Schermate: ' + CARTELLA_OUT);
