@@ -451,11 +451,11 @@ async function salvaInterventoNormale(){
   if(errMotivo){toast(errMotivo,'err');return;}
   var motivoImp = impossibilitato ? testoMotivoImpossibilitato() : null;
   var motivoCodice = impossibilitato ? v('tc-imp-codice') : null;
-  // F22.1: il codice del motivo solo se c'è sql/357 (colonna motivo_codice)
+  const btn=ge('savebtn');btn.disabled=true;btn.textContent='Salvataggio...';
+  // F22.1: il codice del motivo solo se c'è sql/357 (colonna motivo_codice); dopo aver spento il bottone (niente doppio salvataggio)
   var conCodice = impossibilitato && await verificaRiprogrammareDisponibile();
   var relazioneDettaglio = v('tc-relaz-lavori') || null;
   var relazioneRacc = v('tc-relaz-racc') || null;
-  const btn=ge('savebtn');btn.disabled=true;btn.textContent='Salvataggio...';
   const chkDone=[];document.querySelectorAll('.ci input:checked').forEach(cb=>{chkDone.push(cb.nextElementSibling.textContent);});
   const chkTxt=chkDone.length?'CHECK-LIST:\n'+chkDone.map(t=>'✓ '+t).join('\n'):null;
   const sedeId=v('tc1-sede')||null;
