@@ -829,7 +829,14 @@ async function datiBuonoLavoro(s, perPdf) {
     });
   }
 
-  return { contratto: contratto, periodo: periodo, diff: diff, fuori: fuori, ddt: ddt, ddtErrore: rd.errore || null, prezzi: prezzi, tipoIntervento: tipoIntervento, sostituiti: sostituiti || [], garanzia: garanzia };
+  // F22.8: intervento fuori orario (sera o notte, sabato, festivo): maggiorazione da fatturare
+  const fuoriOrario = await datiFuoriOrarioBuono(s, perPdf, garanzia).catch(function(e) { console.warn('Fuori orario:', e); return null; });
+  if (fuoriOrario && !garanzia) {
+    fuori.push({ chiave: 'fuori_orario', testo: 'Intervento fuori orario (' + fuoriOrario.nome + '): maggiorazione da fatturare' +
+      (fuoriOrario.conto ? ' (' + euroBuono(fuoriOrario.conto.maggiorazione) + ')' : '') + '.' });
+  }
+
+  return { contratto: contratto, periodo: periodo, diff: diff, fuori: fuori, ddt: ddt, ddtErrore: rd.errore || null, prezzi: prezzi, tipoIntervento: tipoIntervento, sostituiti: sostituiti || [], garanzia: garanzia, fuoriOrario: fuoriOrario };
 }
 
 // ── Finestra della scheda: box "Buono di lavoro" ──────────────────────────
@@ -906,6 +913,9 @@ async function caricaBuonoLavoroScheda(id) {
 
   // F22.3: intervento in garanzia (causale e costo per l'azienda)
   if (d.garanzia) html += await htmlGaranziaBuono(d.garanzia, s, d.ddt, prezziVisibili);
+
+  // F22.8: intervento fuori orario e maggiorazione
+  if (d.fuoriOrario) html += htmlFuoriOrarioBuono(d.fuoriOrario, s, prezziVisibili);
 
   // Lavori fuori contratto
   html += titoletto('Lavori fuori contratto (da preventivare o fatturare a parte)');
@@ -1637,4 +1647,184 @@ async function mostraGaranzieCommessa(commessa) {
         ' ' + bs(o.stato) + ' · ' + esc(testoCausaleGaranzia(o.garanzia_causale)) + '</div>';
     }).join('');
   box.appendChild(div);
+}
+
+// =====================================================================
+// F22.8 — INTERVENTO FUORI ORARIO E MAGGIORAZIONE NEL BUONO (reperibilità)
+// Fuori orario = prima delle 8 o dalle 17 di un giorno lavorativo ('notte'),
+// sabato ('sabato'), domenica o festività ('festivo'): gemella di
+// fascia_fuori_orario di sql/363 (festività di js/01). Nel buono vale l'ora
+// di inizio della scheda (data_intervento + ora_inizio); senza ora, la fascia
+// della chiamata collegata all'intervento (ticket_clienti.fuori_orario, solo
+// con sql/363 e per chi legge le richieste).
+// MAGGIORAZIONE CALCOLATA (piano del titolare, modifica prezzi di F22.8):
+//   costo operaio all'ora (costoOrarioRegole di js/136, 1 tecnico, senza
+//   mezzo) × ore della scheda × maggiorazione della fascia (Regole:
+//   maggiorazione_notte_perc, maggiorazione_sabato_perc di sql/363,
+//   maggiorazione_festivi_perc; le dà il consulente del lavoro, vuote =
+//   nessun calcolo) ÷ (1 − margine minimo) (0,71 con il margine del 29%);
+//   l'uscita fuori orario (D + maggiorazione) MAI sotto D × 1,5, con D =
+//   diritto di uscita della sede (calcolaUscita di js/139 dai km e minuti
+//   della sede, sql/124; senza km il diritto di uscita minimo, con avviso).
+//   Maggiorazione = uscita fuori orario − D.
+// Nel buono: riquadro «🌙 Intervento fuori orario» (gli euro solo a chi vede i
+// prezzi) e riga in «Lavori fuori contratto»; nella bozza della fattura
+// (js/43) la riga «Maggiorazione intervento fuori orario» già spuntata, che
+// si cambia o si toglie. Interventi in garanzia: niente maggiorazione.
+// Solo proposte: nessun prezzo salvato cambia da solo.
+// =====================================================================
+const FASCE_FUORI_ORARIO = {
+  notte: { nome: 'sera o notte', regola: 'maggiorazione_notte_perc' },
+  sabato: { nome: 'sabato', regola: 'maggiorazione_sabato_perc' },
+  festivo: { nome: 'domenica o festivo', regola: 'maggiorazione_festivi_perc' }
+};
+const ORARIO_LAVORO = { inizio: '08:00', fine: '17:00' };   // come ore_lav di sql/64
+const RUOLI_LEGGONO_RICHIESTE = ['titolare', 'segreteria', 'capo_tecnico', 'commerciale'];
+
+function nomeFasciaFuoriOrario(f) { return (FASCE_FUORI_ORARIO[f] || {}).nome || f; }
+
+// giorno 'AAAA-MM-GG', ora 'HH:MM' (facoltativa) → 'notte' | 'sabato' | 'festivo' | null
+function fasciaFuoriOrario(giorno, ora) {
+  const d = typeof dataGiornoLavorativo === 'function' ? dataGiornoLavorativo(giorno) : null;
+  if (!d) return null;
+  if (d.getDay() === 0 || dateFestivita().has(dataLocaleISO(d))) return 'festivo';
+  if (d.getDay() === 6) return 'sabato';
+  if (!ora) return null;
+  const hm = String(ora).slice(0, 5);
+  return hm < ORARIO_LAVORO.inizio || hm >= ORARIO_LAVORO.fine ? 'notte' : null;
+}
+function fasciaFuoriOrarioIstante(ts) {
+  const d = new Date(ts);
+  if (isNaN(d)) return null;
+  return fasciaFuoriOrario(dataLocaleISO(d), String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'));
+}
+
+function regolaFuoriOrario(chiave, predefinito) {
+  const riga = typeof REGOLE_STATO !== 'undefined' && REGOLE_STATO.righe ? REGOLE_STATO.righe[chiave] : null;
+  const n = riga ? numeroRegola(riga.valore) : null;
+  return n !== null ? n : (predefinito === undefined ? null : predefinito);
+}
+
+function oreDaOrari(inizio, fine) {
+  if (!inizio || !fine) return 0;
+  const a = String(inizio).slice(0, 5).split(':').map(Number), b = String(fine).slice(0, 5).split(':').map(Number);
+  let m = (b[0] * 60 + b[1]) - (a[0] * 60 + a[1]);
+  if (m < 0) m += 24 * 60;   // oltre la mezzanotte
+  return Math.round(m / 60 * 100) / 100;
+}
+
+// D della sede (o della prima sede del cliente): { D, fonte: 'sede'|'minimo', km }
+async function dirittoUscitaSedeFuoriOrario(sedeId, clienteId) {
+  const minimo = regolaFuoriOrario('diritto_uscita_minimo', 35);
+  let sede = null;
+  try {
+    if (sedeId) {
+      const r = await db.from('sedi_cliente').select('*').eq('id', sedeId).maybeSingle();
+      sede = r.error ? null : r.data;
+    }
+    if (!sede && clienteId) {
+      const r = await db.from('sedi_cliente').select('*').eq('cliente_id', clienteId).order('tipo').limit(5);
+      const sedi = r.error ? [] : (r.data || []);
+      sede = sedi.find(function(s) { return s.km_base !== null && s.km_base !== undefined; }) || sedi[0] || null;
+    }
+  } catch (e) { sede = null; }
+  if (sede && sede.km_base !== null && sede.km_base !== undefined && sede.durata_base_min !== null && sede.durata_base_min !== undefined &&
+      typeof calcolaUscita === 'function') {
+    const c = calcolaUscita({ km: sede.km_base, durata_min: sede.durata_base_min, tecnici: 1, ore_lavoro: 0, p_uscita: 0, p_lavoro: 0,
+      pedaggi: sede.pedaggi_euro ?? null, spese_accesso: sede.spese_accesso_euro ?? 0, materiale: 0 });
+    if (c && !c.errore) return { D: Number(c.diritto_uscita), fonte: 'sede', km: Number(sede.km_base) };
+  }
+  return { D: minimo, fonte: 'minimo', km: null };
+}
+
+// Il conto della maggiorazione (vedi in testa alla sezione)
+function calcolaMaggiorazioneFuoriOrario(fascia, ore, D) {
+  const info = FASCE_FUORI_ORARIO[fascia];
+  if (!info) return null;
+  const r2 = function(x) { return Math.round(x * 100) / 100; };
+  const perc = regolaFuoriOrario(info.regola);
+  const margine = regolaFuoriOrario('margine_minimo_totale', 29);
+  const divisore = Math.max(1 - margine / 100, 0.05);
+  const costoOra = typeof costoOrarioRegole === 'function' ? costoOrarioRegole(1, false)
+    : regolaFuoriOrario('costo_operaio_giorno', 150) / 8;
+  const h = Number(ore) > 0 ? Number(ore) : 1;
+  const calcolata = perc === null ? null : r2(costoOra * h * perc / 100 / divisore);
+  const d = Number(D) || 0;
+  const minimo = r2(d * 1.5);
+  const prezzo = r2(Math.max(d + (calcolata || 0), minimo));
+  return {
+    fascia: fascia, regola: info.regola, perc: perc, ore: h, costoOra: costoOra, divisore: divisore, calcolata: calcolata,
+    D: d, minimo: minimo, prezzo: prezzo, maggiorazione: r2(prezzo - d), minimoApplicato: d + (calcolata || 0) < minimo
+  };
+}
+
+// Proposta per la chiamata (riquadro CHIAMATA di js/05): 1 ora se non si sa
+async function propostaUscitaFuoriOrario(fascia, sedeId, clienteId, ore) {
+  if (typeof caricaRegole === 'function') await caricaRegole(false);
+  const du = await dirittoUscitaSedeFuoriOrario(sedeId, clienteId);
+  const c = calcolaMaggiorazioneFuoriOrario(fascia, ore || 1, du.D);
+  if (!c) return null;
+  c.fonteD = du.fonte; c.km = du.km;
+  return c;
+}
+
+// Dati per il buono (datiBuonoLavoro): null se l'intervento è in orario
+async function datiFuoriOrarioBuono(s, perPdf, garanzia) {
+  let fascia = fasciaFuoriOrario(s.data_intervento, s.ora_inizio);
+  let chiamata = null;
+  if (s.odl_id && RUOLI_LEGGONO_RICHIESTE.includes(ROLE)) {
+    const r = await db.from('ticket_clienti').select('*').eq('odl_id', s.odl_id).is('eliminato_il', null).limit(1);
+    chiamata = r.error ? null : ((r.data || [])[0] || null);
+  }
+  if (!fascia && chiamata && chiamata.fuori_orario) fascia = chiamata.fuori_orario;
+  if (!fascia) return null;
+  const out = { fascia: fascia, nome: nomeFasciaFuoriOrario(fascia), daOra: !!fasciaFuoriOrario(s.data_intervento, s.ora_inizio),
+    chiamata: chiamata, reperibileId: (chiamata && chiamata.reperibile_id) || null, garanzia: !!garanzia, conto: null };
+  if (perPdf || garanzia || !canSeePrezzi()) return out;
+  let sedeId = (s.ordini_lavoro && s.ordini_lavoro.sede_id) || null;
+  if (!sedeId && s.odl_id) {
+    const r = await db.from('ordini_lavoro').select('sede_id').eq('id', s.odl_id).maybeSingle();
+    sedeId = r.error || !r.data ? null : r.data.sede_id;
+  }
+  const ore = Number(s.ore_lavorate) || oreDaOrari(s.ora_inizio, s.ora_fine) || 1;
+  out.conto = await propostaUscitaFuoriOrario(fascia, sedeId || (chiamata && chiamata.sede_id) || null, s.cliente_id, ore);
+  return out;
+}
+
+// Riquadro nel buono
+function htmlFuoriOrarioBuono(fo, s, prezziVisibili) {
+  let html = titoletto('🌙 Intervento fuori orario');
+  const quando = fo.daOra ? 'iniziato ' + fd(s.data_intervento) + ' alle ' + String(s.ora_inizio).slice(0, 5)
+    : (fo.chiamata ? 'chiamata arrivata fuori orario' : fd(s.data_intervento));
+  html += '<div style="font-size:12px">Intervento di <b>' + esc(fo.nome) + '</b> (' + esc(quando) + ')' +
+    (fo.reperibileId ? ' · 📟 reperibile del turno: ' + esc(typeof nomeReperibile === 'function' ? nomeReperibile({ utente_id: fo.reperibileId }) : '') : '') + '.</div>';
+  if (fo.garanzia) return html + '<div style="font-size:12px;color:var(--g)">🛡️ In garanzia: nessuna maggiorazione.</div>';
+  const c = fo.conto;
+  if (!prezziVisibili || !c) {
+    return html + '<div style="font-size:12px;color:var(--a)">Maggiorazione fuori orario da fatturare (la calcola l\'ufficio: almeno il diritto di uscita × 1,5).</div>';
+  }
+  const numero = function(x) { return Number(x).toLocaleString('it-IT', { maximumFractionDigits: 2 }); };
+  html += '<div class="buono-maggiorazione" style="font-size:12px;margin-top:4px;background:var(--al);border-radius:var(--rs);padding:8px">' +
+    '💶 <b>Maggiorazione: ' + esc(euroBuono(c.maggiorazione)) + '</b> → uscita fuori orario ' + esc(euroBuono(c.prezzo)) + ' + IVA' +
+    '<div style="margin-top:3px">' + (c.perc === null
+      ? 'La maggiorazione per «' + esc(nomeFasciaFuoriOrario(c.fascia)) + '» non è ancora nelle Regole (la dà il consulente del lavoro): vale il minimo.'
+      : 'Calcolata: costo operaio ' + esc(euroBuono(c.costoOra)) + '/ora × ' + esc(numero(c.ore)) + ' ore × ' + esc(numero(c.perc)) + '% ÷ ' + esc(numero(c.divisore)) + ' = ' + esc(euroBuono(c.calcolata)) + '.') + '</div>' +
+    '<div>Mai sotto D × 1,5: diritto di uscita ' + (c.fonteD === 'sede' ? 'della sede (' + esc(numero(c.km)) + ' km)' : 'minimo') + ' ' + esc(euroBuono(c.D)) + ' × 1,5 = ' + esc(euroBuono(c.minimo)) +
+      (c.minimoApplicato ? ' (applicato il minimo)' : '') + '.</div>' +
+    (c.fonteD !== 'sede' ? '<div class="al2 w" style="margin:4px 0 0">La sede non ha ancora km e minuti dalla base: usato il diritto di uscita minimo. Controlla.</div>' : '') +
+    '<div style="color:var(--m);margin-top:3px">Nella bozza della fattura c\'è la riga «Maggiorazione intervento fuori orario»: si cambia o si toglie. Il diritto di uscita va in fattura come sempre.</div></div>';
+  return html;
+}
+
+// Riga della bozza della fattura (js/43, apriBozzaDaScheda)
+function rigaMaggiorazioneFuoriOrario(fo, s) {
+  if (!fo || fo.garanzia || !fo.conto || !(fo.conto.maggiorazione > 0)) return null;
+  const c = fo.conto;
+  return {
+    incl: true, origine: 'manuale', fonte_prezzo: 'manuale', ddt_id: null,
+    descrizione: 'Maggiorazione intervento fuori orario (' + nomeFasciaFuoriOrario(c.fascia) + (s && s.data_intervento ? ' del ' + fd(s.data_intervento) : '') + ')',
+    quantita: 1, unita_misura: '', prezzo_unitario: c.maggiorazione, prezzoProposto: c.maggiorazione, sconto_perc: 0,
+    nota: 'Proposta dal buono: ' + (c.perc === null ? 'maggiorazione non ancora nelle Regole, vale il minimo' : 'costo operaio × ' + c.perc + '% ÷ ' + c.divisore.toFixed(2)) +
+      '; uscita fuori orario mai sotto D × 1,5 (D = ' + euroBuono(c.D) + (c.fonteD === 'sede' ? ', sede' : ', minimo') + '). Il diritto di uscita va in fattura come sempre.'
+  };
 }

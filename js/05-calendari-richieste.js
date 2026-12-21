@@ -100,6 +100,8 @@ async function loadCalendarioTeam(){
   }
   var btnAss = ge('cteam-assenza-btn');
   if(btnAss) btnAss.style.display = (assenzeAttive && RUOLI_SEGNANO_ASSENZE.includes(ROLE)) ? '' : 'none';
+  // F22.8: turni di reperibilità del periodo (solo con sql/363)
+  try { await caricaTurniCalendarioTeam(start, end); } catch(e){ console.warn('Turni di reperibilità:', e); }
 
   // Bottoni filtro tecnico
   var bDiv = ge('cteam-btn-tecnici');
@@ -163,14 +165,16 @@ function renderCalTeam(start, end){
     tecniciRighe = found ? [found] : [];
   }
 
+  // F22.8: riepilogo dei turni di reperibilità (vuoto senza sql/363)
+  var riepilogoRep = htmlRiepilogoReperibilita();
   if(_calTeamVista === 'mese'){
-    el.innerHTML = renderCalTeamMese(start, odls);
+    el.innerHTML = riepilogoRep + renderCalTeamMese(start, odls);
   } else {
     // Giorno o Settimana: griglia tecnico × giorno
     var giorni = [];
     var d = new Date(start);
     while(d < end){ giorni.push(new Date(d)); d.setDate(d.getDate()+1); }
-    el.innerHTML = renderCalTeamGriglia(giorni, odls, tecniciRighe);
+    el.innerHTML = riepilogoRep + renderCalTeamGriglia(giorni, odls, tecniciRighe);
   }
 }
 
@@ -198,7 +202,9 @@ function renderCalTeamGriglia(giorni, odls, tecnici){
       });
       // F14.14: assenza del tecnico quel giorno (sql/69)
       var ass = t.id === 'nessuno' ? [] : _calTeamAssenze.filter(function(a){ return a.utente_id === t.id && a.data === ds; });
-      html += '<td class="ct-cal-cell '+(isToday?'today':'')+'">' + ass.map(renderCalTeamAssenza).join('') + dayInts.map(renderCalTeamEv).join('') + '</td>';
+      // F22.8: turno di reperibilità del tecnico quel giorno (sql/363)
+      var rep = t.id === 'nessuno' ? [] : turniDelGiorno(REPERIBILITA.turniTeam.filter(function(x){ return x.utente_id === t.id; }), ds);
+      html += '<td class="ct-cal-cell '+(isToday?'today':'')+'">' + ass.map(renderCalTeamAssenza).join('') + rep.map(function(x){ return htmlTurnoCella(x); }).join('') + dayInts.map(renderCalTeamEv).join('') + '</td>';
     });
     html += '</tr>';
   });
@@ -258,6 +264,9 @@ function renderCalTeamMese(start, odls){
           (RUOLI_SEGNANO_ASSENZE.includes(ROLE) ? ' data-utente="'+esc(a.utente_id)+'" data-giorno="'+esc(a.data)+'" onclick="event.stopPropagation();apriAssenzaPersonale(this.dataset.utente,this.dataset.giorno)"' : '') +
           '>🚫 '+esc(a.nome)+'</div>';
       });
+      // F22.8: reperibili del giorno (con il filtro su un tecnico, solo lui)
+      turniDelGiorno(REPERIBILITA.turniTeam.filter(function(x){ return _calTeamFiltro === 'tutti' || x.utente_id === _calTeamFiltro; }), ds)
+        .forEach(function(x){ html += htmlTurnoCella(x, true); });
       dayInts.slice(0,3).forEach(function(o){
         var tipoCls = {ordinario_programmato:'ev-ord',ordinario_chiamata:'ev-chi',straordinario:'ev-str',corso:'ev-cor'}[o.tipo] || 'ev-ord';
         var ritardo = o.in_ritardo_il ? ' ev-ritardo' : '';
@@ -621,6 +630,9 @@ async function loadCalendarioTecnico() {
         '</div></div>';
     }).join('');
   }
+
+  // F22.8: i miei turni di reperibilità del mese (solo con sql/363)
+  try { await mostraTurniCalendarioTecnico(_calTecAnno, _calTecMese); } catch(e){ console.warn('Turni di reperibilità:', e); }
 
   // Carica richieste in attesa del tecnico
   await loadRichiesteInAttesaTecnico();
@@ -1171,6 +1183,8 @@ async function htmlChiamataTicket(t) {
     ' (dal giorno di arrivo, ' + esc(new Date(t.creato_il).toLocaleDateString('it-IT')) + '). La cambi qui sotto con <b>Priorità</b> e <b>💾 Salva</b>' +
     (attivo ? '; con «Urgente» arriva subito l\'avviso al capo tecnico.' : '.') + '</div>');
   if (st) parti.push('<div class="al2 ' + st.classe + '" style="margin:6px 0 0">' + esc(st.testo) + '</div>');
+  // F22.8: chiamata fuori orario (reperibile e uscita proposta)
+  parti.push(await htmlFuoriOrarioChiamata(t).catch(function(e) { console.warn('Fuori orario:', e); return ''; }));
 
   // Prezzi: contratto o listino
   var ctr = await contrattoChiamata(t.cliente_id, dataLocaleISO());
@@ -1334,6 +1348,319 @@ async function apriElencoChiamate() {
         htmlRigaScadenzaChiamata(t) + '</div>' +
       '<button class="btn sm p" data-id="' + esc(t.id) + '" onclick="closeM(\'m-chiamate\');apriTicket(this.dataset.id)">Gestisci</button></div>';
   }).join('') : '<div style="font-size:13px;color:var(--m)">✅ Nessuna chiamata urgente o in scadenza.</div>';
+}
+
+// ── F22.8 REPERIBILITÀ (turni e chiamate fuori orario; con sql/363) ────────
+// TURNI (tabella turni_reperibilita: utente, dal, al, nota): li scrivono
+// titolare e capo tecnico con «📟 Turno di reperibilità» nel Calendario team
+// (o con un clic sul riquadro «📟 Reperibile»); li leggono anche segreteria e
+// tecnico (il tecnico vede i suoi nel suo calendario). Il database rifiuta
+// gli altri ruoli anche da console. Il reperibile è un tecnico o il capo
+// tecnico. Due turni insieme = solo una conferma (vale quello iniziato per
+// ultimo), nessun blocco.
+// CHIAMATA FUORI ORARIO: una segnalazione o richiesta di intervento arrivata
+// prima delle 8 o dalle 17 dei giorni lavorativi, di sabato, domenica o nelle
+// festività. Con sql/363 il database scrive la fascia (fuori_orario) e il
+// reperibile del turno (reperibile_id) e gli manda l'avviso urgente
+// «chiamata_reperibile» (notifica sul telefono, F14.6); senza turno l'avviso
+// va al capo tecnico. Nel riquadro CHIAMATA: riga «🌙 Chiamata fuori orario»,
+// il reperibile e, per chi vede i prezzi, l'uscita fuori orario proposta
+// (mai sotto il diritto di uscita della sede × 1,5: js/42). Senza sql/363:
+// niente turni né avviso; la riga fuori orario e la proposta si calcolano
+// dall'ora di arrivo, nessun errore.
+const REPERIBILITA = { attivo: null, promessa: null, turniTeam: [], modulo: null };
+const RUOLI_SCRIVONO_TURNI = ['titolare', 'capo_tecnico'];
+const RUOLI_LEGGONO_TURNI = ['titolare', 'capo_tecnico', 'segreteria', 'tecnico'];
+
+// sql/363 eseguito? (reperibilita_attiva; gli altri ruoli non la chiedono)
+function verificaReperibilitaDisponibile() {
+  if (!RUOLI_LEGGONO_TURNI.includes(ROLE)) return Promise.resolve(false);
+  if (REPERIBILITA.attivo !== null) return Promise.resolve(REPERIBILITA.attivo);
+  if (!REPERIBILITA.promessa) {
+    REPERIBILITA.promessa = db.rpc('reperibilita_attiva').then(function(r) {
+      REPERIBILITA.promessa = null;
+      if (!r.error) REPERIBILITA.attivo = r.data === true;
+      else if (r.error.code === 'PGRST202' || r.error.code === '42883' || /reperibilita_attiva/.test(r.error.message || '')) REPERIBILITA.attivo = false;
+      return REPERIBILITA.attivo === true;
+    }, function() { REPERIBILITA.promessa = null; return false; });
+  }
+  return REPERIBILITA.promessa;
+}
+
+// Turni che toccano il periodo [dal, al) (Date o testo); null se non attivi
+async function leggiTurniReperibilita(dal, al, soloMiei) {
+  if (!(await verificaReperibilitaDisponibile())) return null;
+  var q = db.from('turni_reperibilita').select('id,utente_id,dal,al,nota,creato_da_nome,utenti!turni_reperibilita_utente_id_fkey(nome,cognome)')
+    .lt('dal', new Date(al).toISOString()).gt('al', new Date(dal).toISOString()).order('dal');
+  if (soloMiei) q = q.eq('utente_id', ME.id);
+  var r = await q;
+  if (r.error) { console.warn('Turni di reperibilità:', r.error.message); return null; }
+  return r.data || [];
+}
+
+function nomeReperibile(t) {
+  var u = t && t.utenti;
+  if (u && (u.nome || u.cognome)) return ((u.nome || '') + ' ' + (u.cognome || '')).trim();
+  var id = t && (t.utente_id || t.id);
+  var x = (UTENTI || []).find(function(p) { return p.id === id; });
+  return x ? ((x.nome || '') + ' ' + (x.cognome || '')).trim() : 'Reperibile';
+}
+
+function oraBreveTurno(d) { return d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); }
+function dataOraTurno(iso) {
+  var d = new Date(iso);
+  return d.toLocaleDateString('it-IT', { weekday: 'short', day: '2-digit', month: '2-digit' }) + ' ' + oraBreveTurno(d);
+}
+function testoTurnoReperibilita(t) {
+  return nomeReperibile(t) + ': dal ' + dataOraTurno(t.dal) + ' al ' + dataOraTurno(t.al) + (t.nota ? ' · ' + t.nota : '');
+}
+
+// Turni che toccano un giorno (AAAA-MM-GG, ora locale), con gli orari di quel giorno
+function turniDelGiorno(turni, giorno) {
+  var inizio = new Date(giorno + 'T00:00:00'), fine = new Date(giorno + 'T00:00:00');
+  fine.setDate(fine.getDate() + 1);
+  return (turni || []).filter(function(t) { return new Date(t.dal) < fine && new Date(t.al) > inizio; }).map(function(t) {
+    var da = new Date(t.dal), a = new Date(t.al);
+    return { turno: t, orario: (da > inizio ? oraBreveTurno(da) : '00:00') + '-' + (a < fine ? oraBreveTurno(a) : '24:00') };
+  });
+}
+
+// Riquadro «📟 Reperibile» nella cella (clic: cambia o togli, solo chi scrive)
+function htmlTurnoCella(x, breve) {
+  var puo = RUOLI_SCRIVONO_TURNI.includes(ROLE);
+  var stile = breve ? 'background:var(--al);color:var(--a);font-weight:600' : 'background:var(--al);color:var(--a);border-left-color:var(--a)';
+  var clic = puo ? ' data-id="' + esc(x.turno.id) + '" onclick="event.stopPropagation();apriTurnoReperibilita(this.dataset.id)"' : '';
+  if (breve) return '<div class="ctm-month-ev rep-turno" style="' + stile + '" title="' + esc('📟 ' + testoTurnoReperibilita(x.turno)) + '"' + clic + '>📟 ' + esc(nomeReperibile(x.turno)) + '</div>';
+  return '<div class="ct-cal-ev rep-turno" style="' + stile + '" title="' + esc('📟 ' + testoTurnoReperibilita(x.turno)) + '"' + clic + '>' +
+    '<div class="ev-cli">📟 Reperibile</div><div class="ev-meta">' + esc(x.orario) + '</div></div>';
+}
+
+// Riepilogo sopra la griglia del Calendario team (comprende il capo tecnico,
+// che non ha una riga nella griglia)
+function htmlRiepilogoReperibilita() {
+  if (REPERIBILITA.attivo !== true) return '';
+  var turni = REPERIBILITA.turniTeam || [];
+  var puo = RUOLI_SCRIVONO_TURNI.includes(ROLE);
+  return '<div id="cteam-reperibili" style="background:var(--al);border-radius:var(--rs);padding:8px 10px;margin-bottom:10px;font-size:12px;color:var(--a)">' +
+    '<b>📟 Reperibilità in questo periodo:</b> ' +
+    (turni.length ? turni.map(function(t) {
+      return puo ? '<a href="#" data-id="' + esc(t.id) + '" onclick="event.preventDefault();apriTurnoReperibilita(this.dataset.id)" style="color:var(--a)">' + esc(testoTurnoReperibilita(t)) + '</a>'
+        : esc(testoTurnoReperibilita(t));
+    }).join(' · ') : 'nessun turno.' + (puo ? ' Le chiamate fuori orario arrivano al capo tecnico.' : '')) +
+  '</div>';
+}
+
+// Calendario team: turni del periodo (chiamata da loadCalendarioTeam)
+async function caricaTurniCalendarioTeam(start, end) {
+  REPERIBILITA.turniTeam = [];
+  var attivi = await verificaReperibilitaDisponibile();
+  var btn = ge('cteam-reperibilita-btn');
+  if (!btn && attivi && RUOLI_SCRIVONO_TURNI.includes(ROLE) && ge('cteam-btn-tecnici')) {
+    btn = document.createElement('button');
+    btn.className = 'btn';
+    btn.id = 'cteam-reperibilita-btn';
+    btn.textContent = '📟 Turno di reperibilità';
+    btn.onclick = function() { apriTurnoReperibilita(); };
+    var vicino = ge('cteam-assenza-btn');
+    if (vicino && vicino.parentNode) vicino.parentNode.insertBefore(btn, vicino.nextSibling);
+    else ge('cteam-btn-tecnici').parentNode.appendChild(btn);
+  }
+  if (btn) btn.style.display = attivi && RUOLI_SCRIVONO_TURNI.includes(ROLE) ? '' : 'none';
+  if (!attivi) return;
+  REPERIBILITA.turniTeam = (await leggiTurniReperibilita(start, end)) || [];
+}
+
+// Calendario del tecnico: i suoi turni del mese (sopra l'elenco degli interventi)
+async function mostraTurniCalendarioTecnico(anno, mese) {
+  var lista = ge('cal-tec-lista');
+  if (!lista) return;
+  var box = ge('cal-tec-reperibilita');
+  if (!(await verificaReperibilitaDisponibile())) { if (box) box.remove(); return; }
+  var turni = (await leggiTurniReperibilita(new Date(anno, mese, 1), new Date(anno, mese + 1, 1), true)) || [];
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'cal-tec-reperibilita';
+    var card = lista.closest('.card') || lista;
+    card.parentNode.insertBefore(box, card);
+  }
+  box.innerHTML = turni.length
+    ? '<div class="al2 w" style="margin:0 0 10px"><b>📟 I tuoi turni di reperibilità del mese</b>' +
+        turni.map(function(t) { return '<div style="font-size:13px;margin-top:3px">Dal ' + esc(dataOraTurno(t.dal)) + ' al ' + esc(dataOraTurno(t.al)) + (t.nota ? ' · ' + esc(t.nota) : '') + '</div>'; }).join('') +
+        '<div style="font-size:12px;margin-top:4px">Se un cliente chiama fuori orario ti arriva l\'avviso urgente (campanella e notifica sul telefono) con il telefono del cliente.</div></div>'
+    : '';
+}
+
+// ── Finestra «📟 Turno di reperibilità» (creata dal codice) ──
+function finestraTurnoReperibilita() {
+  var m = ge('m-turno-reperibilita');
+  if (m) return m;
+  m = document.createElement('div');
+  m.id = 'm-turno-reperibilita';
+  m.className = 'mbg';
+  m.innerHTML = '<div class="modal" style="max-width:520px"><div class="mh"><span id="rep-titolo">📟 Turno di reperibilità</span> <button class="mx" data-mid="m-turno-reperibilita" onclick="closeM(this.dataset.mid)">✕</button></div>' +
+    '<div class="f"><label for="rep-persona">Chi è reperibile *</label><select id="rep-persona" onchange="controllaTurniSovrapposti()"></select></div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">' +
+      '<button type="button" class="btn sm" onclick="propostaTurnoReperibilita(\'sera\')">🌙 Stasera → domattina</button>' +
+      '<button type="button" class="btn sm" onclick="propostaTurnoReperibilita(\'weekend\')">📅 Fine settimana</button>' +
+      '<button type="button" class="btn sm" onclick="propostaTurnoReperibilita(\'settimana\')">🗓️ Settimana intera</button>' +
+    '</div>' +
+    '<div class="fr"><div class="f"><label for="rep-dal">Dal *</label><input type="datetime-local" id="rep-dal" onchange="controllaTurniSovrapposti()"></div>' +
+      '<div class="f"><label for="rep-al">Al *</label><input type="datetime-local" id="rep-al" onchange="controllaTurniSovrapposti()"></div></div>' +
+    '<div class="f"><label for="rep-nota">Nota (facoltativa)</label><input type="text" id="rep-nota" maxlength="300" placeholder="Es. cambio con Rossi"></div>' +
+    '<div id="rep-sovrapposti"></div>' +
+    '<div class="al2 i" style="margin:0 0 10px">Le chiamate dei clienti che arrivano <b>fuori orario</b> (prima delle 8, dalle 17, sabato, domenica e festivi) nel turno arrivano al reperibile come <b>avviso urgente</b> sul telefono. Fuori dai turni arrivano al capo tecnico.</div>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:8px">' +
+      '<button class="btn" data-mid="m-turno-reperibilita" onclick="closeM(this.dataset.mid)">Annulla</button>' +
+      '<button class="btn" id="rep-togli" style="color:var(--r);display:none" onclick="togliTurnoReperibilita(this)">🗑️ Togli il turno</button>' +
+      '<button class="btn p" id="rep-salva" onclick="salvaTurnoReperibilita(this)">📟 Salva il turno</button>' +
+    '</div></div>';
+  document.body.appendChild(m);
+  m.addEventListener('click', function(e) { if (e.target === this) closeM('m-turno-reperibilita'); });
+  return m;
+}
+
+function valoreDataOraLocale(d) {
+  return dataLocaleISO(d) + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+function propostaTurnoReperibilita(tipo) {
+  var oggi = new Date(); oggi.setHours(0, 0, 0, 0);
+  var dal = new Date(oggi), al = new Date(oggi);
+  if (tipo === 'weekend') {
+    // venerdì di questo fine settimana (oggi se è venerdì; ieri o l'altro ieri nel fine settimana)
+    var dow = oggi.getDay();
+    dal.setDate(oggi.getDate() + (dow === 6 ? -1 : (dow === 0 ? -2 : 5 - dow)));
+    dal.setHours(17, 0, 0, 0);
+    al = new Date(dal); al.setDate(al.getDate() + 3); al.setHours(8, 0, 0, 0);
+  } else if (tipo === 'settimana') {
+    dal = ctmMondayOf(oggi); dal.setHours(8, 0, 0, 0);
+    if (dal < new Date()) dal.setDate(dal.getDate() + 7);
+    al = new Date(dal); al.setDate(al.getDate() + 7);
+  } else {
+    dal.setHours(17, 0, 0, 0);
+    al.setDate(al.getDate() + 1); al.setHours(8, 0, 0, 0);
+  }
+  ge('rep-dal').value = valoreDataOraLocale(dal);
+  ge('rep-al').value = valoreDataOraLocale(al);
+  controllaTurniSovrapposti();
+}
+
+async function apriTurnoReperibilita(id) {
+  if (!RUOLI_SCRIVONO_TURNI.includes(ROLE)) { toast('I turni di reperibilità li mettono il capo tecnico e il titolare', 'err'); return; }
+  if (!(await verificaReperibilitaDisponibile())) { toast('La reperibilità non è ancora attiva', 'err'); return; }
+  finestraTurnoReperibilita();
+  REPERIBILITA.modulo = { id: id || null, sovrapposti: [] };
+  ge('rep-titolo').textContent = id ? '📟 Cambia il turno di reperibilità' : '📟 Nuovo turno di reperibilità';
+  ge('rep-togli').style.display = id ? '' : 'none';
+  ge('rep-salva').disabled = false;
+  ge('rep-nota').value = '';
+  ge('rep-sovrapposti').innerHTML = '';
+  var sel = ge('rep-persona');
+  sel.innerHTML = '<option value="">Caricamento...</option>';
+  openM('m-turno-reperibilita');
+  var [rp, rt] = await Promise.all([
+    db.from('utenti').select('id,nome,cognome,ruolo').in('ruolo', ['tecnico', 'capo_tecnico']).eq('attivo', true).order('cognome').order('nome'),
+    id ? db.from('turni_reperibilita').select('*').eq('id', id).maybeSingle() : Promise.resolve({ data: null })
+  ]);
+  sel.innerHTML = '<option value="">— Scegli il tecnico —</option>' + (rp.data || []).map(function(p) {
+    return '<option value="' + esc(p.id) + '">' + esc((p.cognome || '') + ' ' + (p.nome || '')) + (p.ruolo === 'capo_tecnico' ? ' (capo tecnico)' : '') + '</option>';
+  }).join('');
+  var t = rt.data;
+  if (id && !t) { closeM('m-turno-reperibilita'); toast('Turno non trovato: ricarica il calendario', 'err'); return; }
+  if (t) {
+    sel.value = t.utente_id;
+    ge('rep-dal').value = valoreDataOraLocale(new Date(t.dal));
+    ge('rep-al').value = valoreDataOraLocale(new Date(t.al));
+    ge('rep-nota').value = t.nota || '';
+    controllaTurniSovrapposti();
+  } else {
+    propostaTurnoReperibilita('sera');
+  }
+}
+
+// Altri turni nello stesso periodo: solo un avviso (e una conferma salvando)
+async function controllaTurniSovrapposti() {
+  var box = ge('rep-sovrapposti');
+  var mod = REPERIBILITA.modulo;
+  if (!box || !mod) return;
+  var dal = v('rep-dal'), al = v('rep-al');
+  mod.sovrapposti = [];
+  box.innerHTML = '';
+  if (!dal || !al || al <= dal) return;
+  var turni = (await leggiTurniReperibilita(new Date(dal), new Date(al))) || [];
+  mod.sovrapposti = turni.filter(function(t) { return t.id !== mod.id; });
+  if (mod.sovrapposti.length) {
+    box.innerHTML = '<div class="al2 w" style="margin:0 0 10px">⚠️ Nello stesso periodo: ' + esc(mod.sovrapposti.map(testoTurnoReperibilita).join(' · ')) +
+      '. Con due turni insieme la chiamata va a chi ha il turno iniziato per ultimo.</div>';
+  }
+}
+
+async function salvaTurnoReperibilita(btn) {
+  if (btn.dataset.inCorso === '1') return;
+  var mod = REPERIBILITA.modulo || { id: null };
+  var persona = v('rep-persona'), dal = v('rep-dal'), al = v('rep-al'), nota = (v('rep-nota') || '').trim();
+  if (!persona) { toast('Scegli chi è reperibile', 'err'); return; }
+  if (!dal || !al) { toast('Indica inizio e fine del turno', 'err'); return; }
+  var dDal = new Date(dal), dAl = new Date(al);
+  if (!(dAl > dDal)) { toast('La fine del turno deve essere dopo l\'inizio', 'err'); return; }
+  if (dAl - dDal > 31 * 86400000) { toast('Un turno dura al massimo 31 giorni: dividilo in più turni', 'err'); return; }
+  btn.dataset.inCorso = '1';
+  try {
+    await controllaTurniSovrapposti();
+    if ((mod.sovrapposti || []).length && !confirm('Nello stesso periodo c\'è già: ' + mod.sovrapposti.map(testoTurnoReperibilita).join('; ') +
+        '.\nLe chiamate fuori orario vanno a chi ha il turno iniziato per ultimo. Salvare lo stesso?')) return;
+    var riga = { utente_id: persona, dal: dDal.toISOString(), al: dAl.toISOString(), nota: nota || null };
+    var r = mod.id ? await db.from('turni_reperibilita').update(riga).eq('id', mod.id).select('id')
+      : await db.from('turni_reperibilita').insert(riga).select('id');
+    if (r.error) { toast('Turno non salvato: ' + r.error.message, 'err'); return; }
+    if (!r.data || !r.data.length) { toast('Turno non salvato: non hai il permesso', 'err'); return; }
+    closeM('m-turno-reperibilita');
+    toast('📟 Turno salvato: ' + nomeReperibile({ utente_id: persona }) + ' reperibile dal ' + dataOraTurno(riga.dal) + ' al ' + dataOraTurno(riga.al), 'ok');
+    dopoCambioTurni();
+  } finally { delete btn.dataset.inCorso; }
+}
+
+async function togliTurnoReperibilita(btn) {
+  var mod = REPERIBILITA.modulo;
+  if (!mod || !mod.id || btn.dataset.inCorso === '1') return;
+  if (!confirm('Togliere questo turno di reperibilità?')) return;
+  btn.dataset.inCorso = '1';
+  try {
+    var r = await db.from('turni_reperibilita').delete().eq('id', mod.id).select('id');
+    if (r.error) { toast('Turno non tolto: ' + r.error.message, 'err'); return; }
+    closeM('m-turno-reperibilita');
+    toast(r.data && r.data.length ? 'Turno tolto' : 'Turno già tolto', r.data && r.data.length ? 'ok' : 'warn');
+    dopoCambioTurni();
+  } finally { delete btn.dataset.inCorso; }
+}
+
+function dopoCambioTurni() {
+  var pg = ge('pg-calendario-team');
+  if (pg && pg.classList.contains('on')) loadCalendarioTeam();
+}
+
+// ── Riquadro CHIAMATA: riga della chiamata fuori orario ──
+async function htmlFuoriOrarioChiamata(t) {
+  if (!eChiamata(t) || !t.creato_il || typeof fasciaFuoriOrarioIstante !== 'function') return '';
+  var conSql = Object.prototype.hasOwnProperty.call(t, 'fuori_orario');
+  var fascia = conSql ? t.fuori_orario : fasciaFuoriOrarioIstante(t.creato_il);
+  if (!fascia) return '';
+  var arrivo = new Date(t.creato_il);
+  var parti = ['<div class="chm-fuori-orario" style="font-size:13px;margin-top:8px">🌙 <b>Chiamata fuori orario</b> (' + esc(nomeFasciaFuoriOrario(fascia)) + '): arrivata ' +
+    esc(arrivo.toLocaleDateString('it-IT', { weekday: 'long', day: '2-digit', month: '2-digit' })) + ' alle ' + esc(oraBreveTurno(arrivo)) + '.'];
+  if (conSql && t.reperibile_id) parti.push(' 📟 Reperibile del turno: <b>' + esc(nomeReperibile({ utente_id: t.reperibile_id })) + '</b> (ha ricevuto l\'avviso urgente).');
+  else if (conSql) parti.push(' Nessun reperibile nel turno: l\'avviso urgente è andato al capo tecnico.');
+  parti.push('</div>');
+  if (typeof canSeePrezzi === 'function' && canSeePrezzi() && typeof propostaUscitaFuoriOrario === 'function') {
+    var p = await propostaUscitaFuoriOrario(fascia, t.sede_id, t.cliente_id, 1).catch(function(e) { console.warn('Uscita fuori orario:', e); return null; });
+    if (p) parti.push('<div class="chm-prezzo-fuori-orario" style="font-size:13px;margin-top:4px">💶 Uscita fuori orario proposta: <b>' + esc(euroBuono(p.prezzo)) + '</b> + IVA ' +
+      '(diritto di uscita ' + esc(p.fonteD === 'sede' ? 'della sede' : 'minimo') + ' ' + esc(euroBuono(p.D)) + ', mai sotto D × 1,5 = ' + esc(euroBuono(p.minimo)) + '). ' +
+      'Solo una proposta: il prezzo vero va nel buono e nella fattura.' +
+      (p.fonteD !== 'sede' ? '<div class="al2 w" style="margin:4px 0 0">La sede non ha ancora km e minuti dalla base: usato il diritto di uscita minimo. Controlla.</div>' : '') + '</div>');
+  } else {
+    parti.push('<div style="font-size:12px;color:var(--m);margin-top:4px">L\'uscita fuori orario si fattura con la maggiorazione (almeno il diritto di uscita × 1,5): la calcola l\'ufficio nel buono di lavoro.</div>');
+  }
+  return parti.join('');
 }
 
 // ── F22.2 RECLAMI: APERTURA E PRIMA RISPOSTA (con sql/358) ────────

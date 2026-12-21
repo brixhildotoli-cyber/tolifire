@@ -34,6 +34,10 @@ lettura: si scrive con le RPC genera_rate_canone e crea_bozza_rata_canone); vedi
 (ticket_clienti: dopo sql/362, F22.7, ESEGUITO il 21/12 (CONTROLLO OK), anche accettazione_listino_il, _da_nome, _modo ('firma' | 'email' |
 'pec' | 'whatsapp' | 'allegato' | 'altro'), _nota (solo con le RPC registra_accettazione_listino e
 togli_accettazione_listino); avviso urgente 'chiamata_urgente' al capo tecnico dal database; vedi "Dopo sql/362")
+(ticket_clienti: dopo sql/363, F22.8, DA ESEGUIRE, anche fuori_orario ('notte' | 'sabato' | 'festivo') e reperibile_id
+(utenti), scritti solo dal database all'arrivo della chiamata; TABELLA NUOVA turni_reperibilita (turni di reperibilità:
+utente, dal, al, nota; scrivono titolare e capo_tecnico, leggono anche segreteria e tecnico); avviso urgente
+'chiamata_reperibile' al reperibile; vedi "Dopo sql/363")
 (sedi_cliente: dopo sql/124, F16.46, DA ESEGUIRE, anche km_base, durata_base_min, pedaggi_euro, base_id,
 km_fonte, km_link, km_calcolato_il, km_verificato_da/_nome/_il, sede_provvisoria, zona_giro, accesso_* e
 spese_accesso_euro calcolata; si scrivono solo con la RPC salva_dati_sede; RPC sedi_da_verificare; vedi
@@ -7113,6 +7117,50 @@ NON FATTO (da rimettere in fila): modifica in blocco delle periodicità con regi
 tecnico in visione al titolare, ultima fattura e presidi archiviati alla disdetta, prezzi_contratto (sql/118, D1).
 ROLLBACK: 361-contratto-manutenzione-ROLLBACK.sql (editor, contiene drop: si perdono rate, canoni e sblocchi; i cicli
 'annullato' tornano 'saltato'; l'origine 'canone' resta ammessa se ci sono già fatture canone).
+
+Dopo sql/363 (F22.8 reperibilità; la scheda della task riservava sql/193, già usato: numero dato dal coordinatore il
+21/12; regola di Erika: nessun blocco nuovo; DA ESEGUIRE: preparato e provato il 21/12 su una copia del database locale
+(f2110_base + 357-361 + 96, 114, 115, 124): 363-reperibilita-PROVA.sql come supabase_admin «PROVA sql/363 OK», 53 ok, due
+volte di fila; ROLLBACK e riesecuzione provati; test/reperibilita.spec.js TUTTO OK con sql/363 (capo tecnico a 390 e 1280
+px, segreteria a 1280 e 390, tecnico a 390) e, su una copia dopo il ROLLBACK, con REP_SENZA=1; smoke di segreteria, capo
+tecnico e tecnico TUTTO OK; matrice dei permessi: righe di turni_reperibilita senza differenze). In produzione: backup
+(sql/BACKUP.md), ANTEPRIMA in fondo al file, "CONFERMATO DA TOLI: sql/363", il file (niente drop né delete: va anche dal
+server MCP), poi 363-reperibilita-REGISTRO-CANCELLAZIONI.sql DALL'EDITOR, CONTROLLO in fondo (atteso tabella 1, rls true,
+policy 4, colonne 2, vincolo 1, trigger 4, cancellazioni_registrate 1, funzioni 6, interne_chiuse true, anon false, attivo
+true, turni 0, regola_sabato 1 (0 senza sql/96), fascia_domenica festivo). Il sito si pubblica prima o dopo (senza il file:
+solo il 404 di rpc/reperibilita_attiva). Richiede 07, 63, 65, 352 e nome_utente_corrente(); 67 e 96 facoltativi; non
+richiede 362.
+TABELLA NUOVA turni_reperibilita (id, utente_id -> utenti on delete cascade, dal, al (timestamptz, al > dal, massimo 31
+giorni), nota (<= 300), creato_da, creato_da_nome, creato_il, aggiornato_il): RLS lettura titolare, capo_tecnico,
+segreteria, tecnico; inserimento, modifica e cancellazione titolare e capo_tecnico (ruolo_corrente); trigger
+trg_turni_reperibilita_controllo (il reperibile è un tecnico o capo_tecnico attivo, 22023; chi l'ha creato non si cambia);
+trg_registro_azioni (sql/67, la versione con delete nel -REGISTRO-CANCELLAZIONI); righe in sql/matrice_permessi.csv.
+ticket_clienti: COLONNE NUOVE fuori_orario ('notte' = prima delle 8 o dalle 17 di un giorno lavorativo, 'sabato',
+'festivo' = domenica o festività di sql/63; ora di Roma) e reperibile_id, scritte dal trigger trg_ticket_clienti_reperibile
+(before insert or update) SOLO all'arrivo delle segnalazioni e richieste di intervento (dall'ora creato_il); valori scritti a
+mano ignorati, nelle modifiche restano quelli di prima. Trigger trg_ticket_clienti_reperibile_avviso (after insert or update
+of stato, odl_id, eliminato_il; MAI bloccante): all'arrivo crea l'avviso urgente 'chiamata_reperibile'
+(crea_avviso_urgente_evento di sql/352, notifica ed email di F14.6) al reperibile, con cliente, telefono del referente, sede
+e titolo (il tecnico non legge le richieste); senza turno al ruolo capo_tecnico («Nessun reperibile nel turno»); si chiude
+da solo con «Intervento pianificato», «Richiesta chiusa» o «Richiesta eliminata». Le chiamate arrivate prima del file non
+hanno fascia né avviso. Funzioni: fascia_fuori_orario(timestamptz) (autenticati; gemella fasciaFuoriOrario di js/42),
+reperibile_del_turno(timestamptz) (interna: il turno iniziato per ultimo se due si sovrappongono), reperibilita_attiva().
+REGOLA NUOVA maggiorazione_sabato_perc (gruppo prezzi, vuota, solo se sql/96 c'è).
+Sito: js/05 (Calendario team: «📟 Turno di reperibilità» per titolare e capo tecnico, finestra m-turno-reperibilita creata
+dal codice con «🌙 Stasera → domattina», «📅 Fine settimana», «🗓️ Settimana intera», conferma se due turni si
+sovrappongono, «🗑️ Togli il turno», doppio tocco ignorato; riquadro «📟 Reperibile» nella riga del tecnico e riepilogo dei
+turni sopra la griglia; «📟 I tuoi turni di reperibilità del mese» nel calendario del tecnico; riquadro CHIAMATA: «🌙
+Chiamata fuori orario», reperibile del turno e, per chi vede i prezzi, uscita fuori orario proposta), js/42 (fascia, D della
+sede con calcolaUscita di js/139 dai km e minuti della sede (sql/124; senza km il diritto di uscita minimo con avviso),
+maggiorazione = costo operaio all'ora (costoOrarioRegole) × ore della scheda × maggiorazione della fascia (Regole notte,
+sabato, festivi) ÷ (1 − margine minimo, 0,71), uscita fuori orario = max(D + maggiorazione calcolata, D × 1,5), riga della
+maggiorazione = uscita − D; riquadro «🌙 Intervento fuori orario» nel buono (euro solo a chi vede i prezzi) e riga nei
+lavori fuori contratto; fascia dall'ora di inizio della scheda o dalla chiamata collegata), js/43 (riga «Maggiorazione
+intervento fuori orario» spuntata nella bozza della fattura, origine 'manuale'), js/58 (tipo chiamata_reperibile, «🎫 Apri
+la richiesta» tranne al tecnico). Guide info-ct-75, info-seg-78, info-tec-38. Senza sql/363: niente turni, avviso e
+reperibile; riga fuori orario, proposta e maggiorazione calcolate dall'ora, nessun errore.
+ROLLBACK: 363-reperibilita-ROLLBACK.sql (editor, contiene drop: si perdono i turni; fascia e reperibile delle chiamate
+copiati nelle note interne, avvisi aperti chiusi «Annullato: sql/363 tolto», regola del sabato tolta se vuota).
 
 Dopo sql/362 (F22.7 guasti e chiamate; la scheda della task riservava sql/192, già usato: numero dato dal
 coordinatore il 21/12; regola di Erika: nessun blocco nuovo; ESEGUITO il 21/12 via MCP (backup pre362, ANTEPRIMA e CONTROLLO OK): preparato e provato il 21/12 su una copia

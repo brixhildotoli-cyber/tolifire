@@ -324,6 +324,20 @@ l'avviso urgente e l'accettazione scritta; regola di Erika: solo conferme):
   pianificare» in Cosa tocca a me del capo tecnico (anche senza sql/362).
 - Guide info-ct-74, info-seg-77. Prova test/guasti-chiamate.spec.js.
 
+Reperibilità (F22.8, 21/12, js/05, js/42, js/43, js/58; sql/363 DA ESEGUIRE per turni,
+reperibile e avviso; regola di Erika: nessun blocco nuovo):
+- Turni (turni_reperibilita): titolare e capo tecnico con «📟 Turno di reperibilità»
+  nel Calendario team; segreteria e tecnico li leggono (il tecnico nel suo calendario).
+- Chiamata fuori orario = segnalazione o intervento arrivato prima delle 8, dalle 17,
+  sabato, domenica o festivi: il database sceglie il reperibile del turno e gli manda
+  l'avviso urgente «📟 Chiamata fuori orario» (senza turno al capo tecnico).
+- Maggiorazione nel buono (piano del titolare): costo operaio × maggiorazione notte,
+  sabato o festivo (Regole, dal consulente del lavoro) ÷ 0,71; l'uscita fuori orario
+  mai sotto D × 1,5 (D della sede); riga nella bozza della fattura. Anche senza sql/363.
+- NON FATTO: chiamata al telefono registrata dalla segreteria il giorno dopo con l'ora
+  vera (oggi conta l'ora in cui si registra), tempo di intervento dal contratto.
+- Guide info-ct-75, info-seg-78, info-tec-38. Prova test/reperibilita.spec.js.
+
 Buono di lavoro, fattura e ripartenza del ciclo (F10.4, js/42-buono-
 lavoro.js; sql/44-prezzi-contratto ESEGUITO il 30/10, richiede 07 e 40; non
 richiede 41 né 43, li usa se ci sono). Comprende anche la 10.5 della

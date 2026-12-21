@@ -294,6 +294,11 @@ async function apriBozzaDaScheda(schedaId) {
     righe.push(rigaManodopera(ore, tariffa, !inContratto,
       inContratto ? 'Manutenzione ordinaria del contratto in vigore: la manodopera di solito è compresa. Spunta la riga se va fatturata.' : ''));
   }
+  // F22.8 (js/42): intervento fuori orario = riga della maggiorazione (proposta, si cambia o si toglie)
+  if (typeof rigaMaggiorazioneFuoriOrario === 'function') {
+    const rigaMagg = rigaMaggiorazioneFuoriOrario(d.fuoriOrario, s);
+    if (rigaMagg) righe.push(rigaMagg);
+  }
   // F22.5 (sql/361): contratto a canone o misto, manutenzione ordinaria = già nelle rate (solo avviso)
   const modoContratto = d.contratto && d.contratto.modalita_fatturazione;
   if ((modoContratto === 'canone' || modoContratto === 'misto') && tipo === 'ordinario_programmato') {

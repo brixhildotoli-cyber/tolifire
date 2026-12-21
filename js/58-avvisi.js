@@ -55,7 +55,9 @@ const TIPI_AVVISO = {
   nc_grave: { icona: '🚨', nome: 'Non conformità grave' },
   nc_grave_presa_visione: { icona: '✍️', nome: 'Non conformità grave senza presa visione' },
   // F22.7, sql/362: chiamata (guasto) diventata urgente, al capo tecnico (js/05)
-  chiamata_urgente: { icona: '🔴', nome: 'Chiamata urgente' }
+  chiamata_urgente: { icona: '🔴', nome: 'Chiamata urgente' },
+  // F22.8, sql/363: chiamata fuori orario al reperibile del turno (o al capo tecnico)
+  chiamata_reperibile: { icona: '📟', nome: 'Chiamata fuori orario' }
 };
 
 // Azioni rapide per tipo: stessa funzione della scheda (e stessa RPC).
@@ -101,6 +103,15 @@ registraAzioneRapidaAvviso('lead_nuovo', {
 registraAzioneRapidaAvviso('chiamata_urgente', {
   etichetta: '🎫 Apri la richiesta',
   puo: function(a) { return a.rif_tabella === 'ticket_clienti' && !!a.rif_id && typeof apriTicket === 'function'; },
+  fai: function(a) { closeM('m-avvisi'); return apriTicket(a.rif_id); }
+});
+
+// F22.8 (sql/363): l'avviso della chiamata fuori orario apre la richiesta a chi
+// la legge (capo tecnico, titolare); il tecnico reperibile ha tutto nel testo
+// (cliente, telefono, sede) perché non legge le richieste dei clienti.
+registraAzioneRapidaAvviso('chiamata_reperibile', {
+  etichetta: '🎫 Apri la richiesta',
+  puo: function(a) { return a.rif_tabella === 'ticket_clienti' && !!a.rif_id && typeof apriTicket === 'function' && ROLE !== 'tecnico'; },
   fai: function(a) { closeM('m-avvisi'); return apriTicket(a.rif_id); }
 });
 
