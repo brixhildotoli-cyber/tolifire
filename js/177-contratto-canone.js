@@ -371,6 +371,7 @@ async function completaPayloadCanone(payload) {
   const dateCambiate = (payload.data_inizio_contratto || null) !== (p.data_inizio_contratto || null) || (payload.data_fine_contratto || null) !== (p.data_fine_contratto || null);
   // Le rate si (ri)fanno dopo il salvataggio: canone cambiato, date cambiate
   // con un contratto a canone, o passaggio a intervento (si annullano).
+  CANONE.modo = modo;
   CANONE.generare = !!p.id ? (cambiaCanone || (modo !== 'intervento' && dateCambiate)) : modo !== 'intervento';
   return true;
 }
@@ -382,7 +383,10 @@ async function dopoSalvataggioContratto(cliId) {
   const { data, error } = await db.rpc('genera_rate_canone', { p_cliente_id: cliId });
   if (error) { toast('Rate del canone non generate: ' + error.message, 'err'); return; }
   if (data && data.nuove > 0) toast('✅ ' + data.nuove + (data.nuove === 1 ? ' rata del canone pronta' : ' rate del canone pronte') + ' (avviso al capo tecnico)', 'ok');
-  else if (data && data.annullate > 0) toast('Contratto a intervento: ' + data.annullate + (data.annullate === 1 ? ' rata da fatturare annullata' : ' rate da fatturare annullate'), 'ok');
+  else if (data && data.annullate > 0) toast((CANONE.modo === 'intervento' ? 'Contratto a intervento: ' : 'Canone cambiato: ') + data.annullate + (data.annullate === 1 ? ' rata da fatturare annullata' : ' rate da fatturare annullate'), 'ok');
+  // Già fatturato oltre il canone (es. canone abbassato dopo una rata): solo avviso
+  if (data && Number(data.gia_fatturato) > Number(data.totale_contratto) + 0.005)
+    toast('⚠️ Già fatturato ' + euro(Number(data.gia_fatturato)) + ', più del canone del contratto (' + euro(Number(data.totale_contratto)) + '): valuta una nota di credito', 'warn');
 }
 
 // ── Rate del canone ───────────────────────────────────────────────────────
