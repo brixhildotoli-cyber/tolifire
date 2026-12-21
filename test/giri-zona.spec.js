@@ -438,7 +438,7 @@ const uuid = t => (String(t).match(/[0-9a-f]{8}-[0-9a-f-]{27}/) || [])[0];
       await sSeg.page.evaluate(() => ge('giro-riconferma').click());
       await attendiQuiete(sSeg.stato, 2000);
       const decV = psql("select count(*) || '|' || coalesce(max(case when testo like 'Giro giallo alla riconferma, ora VERDE%440,00%' then 'verde' end), '') from public.avvisi where id > " + avvisoPrima + " and tipo = 'decisione_giro' and stato = 'aperto'");
-      if (/🟢 Giro verde · 5 clienti/.test(t) && giroDb() === 'attesa_titolare|' && decV === '1|verde' && sSeg.stato.dialoghi.some(d => /aspetta il titolare/.test(d)))
+      if (/🟢 Giro verde · 5 clienti/.test(t) && giroDb() === 'attesa_titolare|' && decV === '1|verde' && sSeg.stato.dialoghi.some(d => /già passato dal titolare.*parte solo quando lo approva/.test(d)))
         ok('in attesa del titolare: fatturato alzato fino al 🟢 verde e riconferma = resta al titolare, la decisione aperta ha i numeri nuovi («ora VERDE», 440,00 €)');
       else KO('verde in attesa del titolare: ' + giroDb() + ' ' + decV + ' ' + t + ' ' + JSON.stringify(sSeg.stato.dialoghi));
     }
@@ -486,6 +486,33 @@ const uuid = t => (String(t).match(/[0-9a-f]{8}-[0-9a-f-]{27}/) || [])[0];
       const daSp = await sSeg2.page.evaluate(() => ({ testo: (ge('giro-da-spostare') || {}).innerText || '', bottone: !!ge('giro-riconferma') }));
       if (/Il titolare ha detto di spostarlo: scegli prima il giorno nuovo/.test(daSp.testo) && !daSp.bottone) ok('segreteria: nella finestra il testo «Il titolare ha detto di spostarlo…» al posto di «🔁 Riconferma il giro»');
       else KO('finestra del giro da spostare: ' + JSON.stringify(daSp));
+      // caso B: giorno avanti e indietro sul giorno rifiutato = di nuovo da spostare; giorno nuovo e riconferma = torna al titolare
+      const piuGiorni = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+      const datiG2 = d => ({ p_id: g2.id, p_dati: { data: d, comune: COMUNE + ' bis', km_percorso: '20' } });
+      await rest('/rpc/salva_giro', tokenDi(seg), { metodo: 'POST', corpo: datiG2(piuGiorni(dataGiro, 1)) });
+      await rest('/rpc/salva_giro', tokenDi(seg), { metodo: 'POST', corpo: datiG2(dataGiro) });
+      try { await rest('/rpc/riconferma_giro', tokenDi(seg), { metodo: 'POST', corpo: { p_giro_id: g2.id, p_nota: null } }); KO('caso B: giro riconfermato nel giorno rifiutato'); }
+      catch (e) {
+        if (/Il titolare ha detto di spostarlo/.test(e.message) && psql("select stato || '|' || decisione from public.giri where id = " + q(g2.id)) === 'da_spostare|spostato') ok('caso B: data avanti e indietro sul giorno rifiutato = ancora da spostare, riconferma rifiutata, «spostato» resta');
+        else KO('caso B: ' + e.message);
+      }
+      await rest('/rpc/salva_giro', tokenDi(seg), { metodo: 'POST', corpo: datiG2(piuGiorni(dataGiro, 7)) });
+      await rest('/rpc/riconferma_giro', tokenDi(seg), { metodo: 'POST', corpo: { p_giro_id: g2.id, p_nota: null } });
+      const stB = psql("select g.stato || '|' || g.richiede_titolare || '|' || (select count(*) from public.avvisi a where a.tipo = 'decisione_giro' and a.stato = 'aperto' and a.rif_id = g.id::text) from public.giri g where g.id = " + q(g2.id));
+      if (stB === 'attesa_titolare|true|1') ok('caso B: giorno nuovo e fatturato alto, riconferma = torna al titolare (non parte da solo)'); else KO('caso B dopo il giorno nuovo: ' + stB);
+      // caso C: giro annullato e rifatto con lo stesso intervento = il giro nuovo passa dal titolare
+      await rest('/rpc/annulla_giro', tokenDi(seg), { metodo: 'POST', corpo: { p_id: g2.id, p_motivo: 'lo rifacciamo' } });
+      const g3 = await rest('/rpc/salva_giro', tokenDi(seg), { metodo: 'POST', corpo: { p_id: null, p_dati: { data: dataGiro, comune: COMUNE + ' bis', km_percorso: '20' } } });
+      await rest('/rpc/aggiungi_tappa_giro', tokenDi(seg), { metodo: 'POST', corpo: { p_giro_id: g3.id, p_odl_id: odlX, p_dati: { fatturato_previsto: 5000 } } });
+      const stC = psql("select stato || '|' || richiede_titolare from public.giri where id = " + q(g3.id));
+      let rifC = '';
+      try { await rest('/rpc/riconferma_giro', tokenDi(seg), { metodo: 'POST', corpo: { p_giro_id: g3.id, p_nota: null } }); } catch (e) { rifC = e.message; }
+      if (stC === 'da_spostare|true' && /Il titolare ha detto di spostarlo/.test(rifC)) ok('caso C: giro annullato e rifatto con lo stesso intervento nel giorno rifiutato = da spostare, riconferma rifiutata');
+      else KO('caso C: ' + stC + ' ' + rifC);
+      await sSeg2.page.evaluate(async id => { closeM('m-giro'); await apriGiro(id); }, g3.id);
+      await attendiQuiete(sSeg2.stato, 1500);
+      const daSpC = await sSeg2.page.evaluate(() => ({ testo: (ge('giro-da-spostare') || {}).innerText || '', bottone: !!ge('giro-riconferma') }));
+      if (/scegli prima il giorno nuovo/.test(daSpC.testo) && !daSpC.bottone) ok('caso C: la segreteria vede «Il titolare ha detto di spostarlo…» anche nel giro rifatto'); else KO('caso C finestra: ' + JSON.stringify(daSpC));
     }
 
     // ── 4. Console: ruoli non ammessi ────────────────────────────────

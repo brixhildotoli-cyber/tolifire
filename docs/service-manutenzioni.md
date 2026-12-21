@@ -411,9 +411,11 @@ regola di Erika: nessun blocco nuovo; D12: riconferma al telefono o per mail, il
   «🚐 Giro giallo alla riconferma» nella pagina Decisioni (✅ Approva con il motivo = parte; ❌ Rifiuta = da spostare, il
   giorno lo sceglie l'ufficio: finché non salva il giorno nuovo la riconferma è rifiutata «Il titolare ha detto di spostarlo:
   scegli prima il giorno nuovo», anche alzando il fatturato) o dalla finestra del giro («✅ Il giro parte» / «📅 Sposta» con
-  il giorno). Giro in attesa del titolare riempito fino al verde: la nuova riconferma NON lo conferma, aggiorna i numeri della
-  decisione aperta («ora VERDE») e la lascia al titolare (nessun blocco sulle modifiche delle tappe). Dopo una conferma verde
-  non resta scritto «titolare: spostato». Nessun giro
+  il giorno). Un giro passato dal titolare (richiede_titolare) resta suo finché non preme ✅ Approva, anche dopo ❌ Rifiuta:
+  riempito fino al verde, con il giorno cambiato (la decisione aperta resta aperta, il testo dice «Giorno cambiato dal … al
+  …») o annullato e rifatto con gli stessi interventi, la riconferma NON lo conferma: aggiorna o riapre la decisione («ora
+  VERDE»). I giorni rifiutati restano rifiutati anche tornandoci (giorni_rifiutati). Nessun blocco sulle modifiche delle
+  tappe. Nessun giro
   giallo diventa confermato senza il titolare (le tabelle le scrivono solo le funzioni). Un giro confermato dalla
   riconferma che diventa giallo dopo una modifica (rinunce, tappe tolte) torna da riconfermare; il giorno cambiato rimette
   sempre la riconferma.

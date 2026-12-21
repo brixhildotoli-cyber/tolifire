@@ -7174,13 +7174,13 @@ copiati nelle note interne, avvisi aperti chiusi «Annullato: sql/363 tolto», r
 Dopo sql/366 (F22.11 giri per zona con riconferma; la scheda della task riservava sql/196, già usato: numero dato dal
 coordinatore il 21/12; regola di Erika: nessun blocco nuovo; D12: la riconferma la fa la segreteria al telefono o per mail,
 il cliente non sceglie dal portale; DA ESEGUIRE: preparato e provato il 21/12 su copie del database locale (f2110_base +
-94, 95, 96, 114, 115, 120, 124, 357-365): 366-giri-zona-riconferma-PROVA.sql «PROVA sql/366 OK» (47 ok, dopo le correzioni del controllo); ROLLBACK con lo
+94, 95, 96, 114, 115, 120, 124, 357-365): 366-giri-zona-riconferma-PROVA.sql «PROVA sql/366 OK» (58 ok, con i casi A, B, C del secondo controllo); ROLLBACK con lo
 schema identico (pg_dump -s) e riesecuzione; test/giri-zona.spec.js TUTTO OK con sql/366 (capo tecnico a 1280, segreteria
 a 390, titolare, console) e, su una copia senza, con F2211_SENZA=1; matrice dei permessi: righe di giri e giri_tappe senza
 differenze). In produzione: backup (sql/BACKUP.md), ANTEPRIMA in fondo al file, "CONFERMATO DA TOLI: sql/366", il file
 (niente drop né delete: va anche dal server MCP), poi 366-giri-zona-riconferma-REGISTRO-CANCELLAZIONI.sql DALL'EDITOR,
 CONTROLLO in fondo (atteso tabelle 2, rls 2, policy 2, trigger 4, cancellazioni_registrate 2, funzioni 20, interne_chiuse
-true, scrittura_diretta false, anon false, attivo true, giri 0). Richiede 07, 43, 62, 65, 352, utente_effettivo() e
+true, scrittura_diretta false, anon false, attivo true, giri 0, colonne_titolare 2). Richiede 07, 43, 62, 65, 352, utente_effettivo() e
 nome_utente_corrente() (si ferma da solo se mancano); facoltativi 67 (registro), 96 e 114 (regole costo_pasto,
 pratica_ufficio_euro, costo_km_euro: senza, i valori di partenza), 124 (zona_giro della sede: senza, la zona scritta nella
 sede), 361 (canone per la proposta del fatturato), 114 (D della sede per la quota di giro). Il sito si pubblica prima o dopo
@@ -7192,7 +7192,8 @@ decisione_da/_da_nome/_il, annullato_motivo, creato_da/_da_nome/_il, aggiornato_
 delete cascade, odl_id -> ordini_lavoro on delete cascade, ordine, fatturato_previsto, provvigione_perc 0-50,
 quota_giro_non_cliente, scelta_non_cliente d_intero | nuova_data, dalla_lista_attesa, riconferma_cliente confermata |
 rinuncia, riconferma_contatto, riconferma_il, riconferma_da_nome, tolta_il/_da_nome/_motivo, creato_*, aggiornato_il; un
-intervento in UNA sola tappa non tolta: indice unico parziale). RLS: lettura titolare (anche l'informatico), capo_tecnico,
+intervento in UNA sola tappa non tolta: indice unico parziale). Colonne del giro richiede_titolare (boolean, il giro è
+passato dal titolare: resta dopo ❌ Rifiuta, lo toglie solo ✅ Approva) e giorni_rifiutati (date[], i giorni rifiutati). RLS: lettura titolare (anche l'informatico), capo_tecnico,
 segreteria (ruolo_corrente); NESSUN grant di scrittura agli utenti (da console 42501). Trigger trg_giri_controllo e
 trg_giri_tappe_controllo (nomi e date di chi crea, giro e intervento di una tappa non si cambiano), trg_registro_azioni
 (sql/67, la versione con delete nel -REGISTRO-CANCELLAZIONI). Righe in sql/matrice_permessi.csv.
@@ -7204,18 +7205,24 @@ margine_minimo_totale), altrimenti GIALLO. Esempio del criterio: 10 km, 6 client
 giallo; 10 clienti per 400 € = costo 266,54, soglia 375,41, verde.
 Funzioni (security definer, search_path vuoto, verifica_ruolo titolare, capo_tecnico, segreteria salvo dove scritto):
 salva_giro(p_id, p_dati jsonb) (crea o cambia; giorno o tecnico cambiati = gli interventi del giro passano al giorno e al
-tecnico, solo da_pianificare e pianificati; giorno cambiato = riconferma da rifare, rinunce e conferme dei clienti azzerate,
-decisione aperta chiusa), annulla_giro(p_id, p_motivo) (tappe tolte, interventi con la loro data), aggiungi_tappa_giro(
-p_giro_id, p_odl_id, p_dati) (solo interventi da_pianificare o pianificati; già in questo giro = niente di nuovo, in un
+tecnico, solo da_pianificare e pianificati; giorno cambiato = riconferma da rifare, rinunce e conferme dei clienti azzerate;
+giro senza richiede_titolare: decisione aperta chiusa; con richiede_titolare: segno tenuto, decisione aperta lasciata aperta
+(stato attesa_titolare) con «Giorno cambiato dal … al … (riconferma da rifare).» davanti al testo, giorno in giorni_rifiutati
+= da_spostare), annulla_giro(p_id, p_motivo) (tappe tolte, interventi con la loro data), aggiungi_tappa_giro(
+p_giro_id, p_odl_id, p_dati) (intervento tolto da un giro con richiede_titolare, anche annullato = il giro nuovo prende
+richiede_titolare e i giorni_rifiutati; sul giorno rifiutato diventa da_spostare, se era confermato dalla riconferma torna
+pianificato; solo interventi da_pianificare o pianificati; già in questo giro = niente di nuovo, in un
 altro = 23505; l'intervento prende giorno e tecnico del giro: con sql/43 l'appuntamento torna da fissare come sempre),
 salva_tappa_giro(p_tappa_id, p_dati) (fatturato, provvigione, riconferma del cliente con chi e quando, scelta del non
 cliente), togli_tappa_giro(p_tappa_id, p_motivo), riconferma_giro(p_giro_id, p_nota) (verde = confermato e decisione
 chiusa; giallo = attesa_titolare e crea_avviso 'decisione_giro' al titolare, esito obbligatorio, scadenza il giorno del
-giro, una sola aperta; giro senza clienti = 23514; giro da_spostare = 23514 «Il titolare ha detto di spostarlo: scegli prima
-il giorno nuovo»; giro in attesa_titolare = resta in attesa anche se verde, aggiorna il testo della decisione aperta con i
-numeri nuovi («ora VERDE»); la conferma verde toglie decisione 'spostato'), decidi_giro_titolare(p_giro_id, 'conferma' | 'sposta', p_motivo,
-p_nuova_data) SOLO titolare (motivo di almeno 3 caratteri; conferma = confermato; sposta con il giorno = giro e interventi
-al giorno nuovo, riconferma da rifare; senza giorno = da_spostare), calcola_giro, giro_dettaglio (giro, tappe con
+giro, una sola aperta, richiede_titolare = true; giro senza clienti = 23514; giro da_spostare o giorno in giorni_rifiutati =
+23514 «Il titolare ha detto di spostarlo: scegli prima il giorno nuovo»; giro con richiede_titolare o in attesa_titolare =
+attesa_titolare anche se verde, aggiorna il testo della decisione aperta con i numeri nuovi («ora VERDE») o la ricrea se
+chiusa), decidi_giro_titolare(p_giro_id, 'conferma' | 'sposta', p_motivo,
+p_nuova_data) SOLO titolare (motivo di almeno 3 caratteri; conferma = confermato e richiede_titolare = false, l'unico modo
+di toglierlo; sposta = il giorno va in giorni_rifiutati, richiede_titolare resta; con il giorno (non già rifiutato) = giro
+e interventi al giorno nuovo, riconferma da rifare; senza giorno = da_spostare), calcola_giro, giro_dettaglio (giro, tappe con
 cliente, sede, comune, zona (zona_giro o zona della sede), telefono, email, appuntamento, contratto, scadenza = prima data
 del registro dei presidi o fine del contratto, calendario del giro fisso, D e quota di giro, visita del contratto),
 giri_del_periodo(p_dal, p_al) (al massimo 400 giorni, senza gli annullati), giro_lista_attesa(p_giro_id) (interventi

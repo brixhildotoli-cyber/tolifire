@@ -28,10 +28,12 @@
 //    al cliente con contratto mai D intero per colpa del giro).
 //    «🔁 Riconferma il giro» (il giorno lavorativo prima entro le 12, al
 //    telefono o per mail: D12, il cliente non sceglie dal portale): verde =
-//    confermato; giallo = conferma e va al titolare. Giro in attesa del
-//    titolare: la riconferma aggiorna i numeri della decisione (anche se ora
-//    è verde) senza confermarlo. Giro «da spostare»: niente riconferma
-//    finché non si salva il giorno nuovo. Il titolare dalla
+//    confermato; giallo = conferma e va al titolare. Giro già passato dal
+//    titolare (richiede_titolare, resta anche dopo ❌ e annullando il giro e
+//    rifacendolo con gli stessi interventi): la riconferma manda a lui i
+//    numeri nuovi (anche se ora è verde) senza confermarlo, finché non
+//    approva. Giorno rifiutato (giorni_rifiutati, anche tornandoci): niente
+//    riconferma finché non si salva un giorno nuovo. Il titolare dalla
 //    finestra o dalla pagina Decisioni: «✅ Il giro parte» (motivo) o
 //    «📅 Sposta». «🗑️ Annulla il giro» con il motivo.
 // 3. DASHBOARD (js/41, caricaAppuntamentiDaFissare chiama
@@ -417,9 +419,9 @@ function disegnaGiro() {
       '<div style="font-size:12px;color:var(--m);margin:2px 0 6px">Il giorno lavorativo prima, entro le 12: senti ogni cliente al telefono o per mail e segna se conferma. Il cliente non sceglie l\'orario dal portale.' +
         (daSentire ? ' <b style="color:var(--a)">Da sentire: ' + daSentire + '</b>' : '') + '</div>' +
       '<div style="font-size:12px;margin-bottom:6px">' + testoRiconfermaEntro(g) + '</div>' +
-      (g.stato === 'da_spostare'
-        ? '<div class="al2 w" id="giro-da-spostare" style="margin:0">📅 Il titolare ha detto di spostarlo: scegli prima il giorno nuovo (in alto), premi «💾 Salva il giro» e poi riconferma.</div>'
-        : (scrive ? (g.stato === 'attesa_titolare' ? '<div class="al2 i" style="margin:0 0 6px;font-size:12px">Il giro aspetta il titolare: una nuova riconferma aggiorna i numeri della sua decisione, anche se ora è verde, ma non lo conferma.</div>' : '') +
+      (giornoRifiutatoGiro(g)
+        ? '<div class="al2 w" id="giro-da-spostare" style="margin:0">📅 Il titolare ha detto di spostarlo: scegli prima il giorno nuovo (in alto, diverso dai giorni già rifiutati), premi «💾 Salva il giro» e poi riconferma.</div>'
+        : (scrive ? (passatoDalTitolareGiro(g) ? '<div class="al2 i" style="margin:0 0 6px;font-size:12px">Questo giro è già passato dal titolare: la riconferma manda a lui i numeri nuovi, anche se ora è verde. Parte solo quando lo approva.</div>' : '') +
           '<div class="f"><label for="giro-ric-nota">Nota della riconferma (facoltativa)</label><input type="text" id="giro-ric-nota" maxlength="500" placeholder="Es. sentiti tutti tranne Bianchi, richiamo alle 11"></div>' +
           '<button class="btn p" id="giro-riconferma" onclick="riconfermaGiro(this)">🔁 Riconferma il giro</button>' : '')) +
     '</div>';
@@ -575,11 +577,20 @@ async function aggiungiTappaGiro(k, btn) {
   } finally { GIRI.inCorso = false; if (btn) btn.disabled = false; }
 }
 
+// Giro già passato dal titolare (riconferma gialla, anche se poi rifiutato): decide sempre lui finché non approva
+function passatoDalTitolareGiro(g) {
+  return !!(g && (g.richiede_titolare || g.stato === 'attesa_titolare'));
+}
+// Giorno rifiutato dal titolare (anche tornandoci dopo): niente riconferma
+function giornoRifiutatoGiro(g) {
+  return !!(g && (g.stato === 'da_spostare' || (Array.isArray(g.giorni_rifiutati) && g.giorni_rifiutati.indexOf(g.data) >= 0)));
+}
+
 async function riconfermaGiro(btn) {
   if (GIRI.inCorso || (btn && btn.disabled)) return;
   const g = GIRI.dett;
   if (!g || !g.id) return;
-  if (g.stato === 'da_spostare') { toast('Il titolare ha detto di spostarlo: scegli prima il giorno nuovo', 'err'); return; }
+  if (giornoRifiutatoGiro(g)) { toast('Il titolare ha detto di spostarlo: scegli prima il giorno nuovo', 'err'); return; }
   const f = datiFormGiro();
   const kmSalvati = g.km_percorso === null || g.km_percorso === undefined ? null : Number(g.km_percorso);
   const pedSalvati = Number(g.pedaggi_euro) || 0;
@@ -593,7 +604,7 @@ async function riconfermaGiro(btn) {
   const c = g.conto || contoGiro(g, tappe);
   const avv = [];
   if (daSentire) avv.push(daSentire + ' clienti non sono ancora segnati come sentiti.');
-  if (g.stato === 'attesa_titolare') avv.push('Il giro aspetta il titolare: la riconferma aggiorna i numeri della sua decisione' + (c.colore === 'verde' ? ' (ora è verde)' : '') + ', ma il giro parte solo con la sua conferma.');
+  if (passatoDalTitolareGiro(g)) avv.push('Il giro è già passato dal titolare: la riconferma gli manda i numeri nuovi' + (c.colore === 'verde' ? ' (ora è verde)' : '') + ', ma il giro parte solo quando lo approva.');
   else if (c.colore !== 'verde') avv.push('Il giro è GIALLO: va al titolare (pagina Decisioni) e non parte senza la sua conferma.');
   if (avv.length && !confirm(avv.join('\n\n') + '\n\nRiconfermare lo stesso?')) return;
   GIRI.inCorso = true;
@@ -603,7 +614,7 @@ async function riconfermaGiro(btn) {
     if (error) { toast('Errore: ' + error.message, 'err'); return; }
     const verde = data && data.conto && data.conto.colore === 'verde';
     await dopoModificaGiro(data, data && data.stato === 'confermato' ? '✅ Giro confermato: parte'
-      : (g.stato === 'attesa_titolare' ? (verde ? '⏸️ Ora è verde: la decisione resta al titolare con i numeri nuovi' : '⏸️ Numeri aggiornati nella decisione del titolare')
+      : (passatoDalTitolareGiro(g) ? (verde ? '⏸️ Ora è verde: la decisione resta al titolare con i numeri nuovi' : '⏸️ Numeri aggiornati nella decisione del titolare')
         : '⏸️ Giro giallo: mandato al titolare'));
   } finally { GIRI.inCorso = false; if (btn) btn.disabled = false; }
 }
