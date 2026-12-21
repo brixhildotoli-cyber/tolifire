@@ -10,7 +10,7 @@
 //   impresa e figure della sicurezza (impostazioni), cantiere (sede, referenti,
 //   accessi, orari, note, date: commesse e js/32), lavorazioni (voci e schede
 //   di rilievo: scheda_cantiere_commessa) con le schede rischi validate (sql/157),
-//   personale del faldone (stato_faldone_commessa) con i corsi in vigore e i
+//   personale del faldone (controllo_faldone_commessa) con i corsi in vigore e i
 //   corsi richiesti dalla commessa (js/95, sql/154), subappaltatori (faldone e
 //   ordini di sql/149), mezzi della squadra.
 // Il PDF va nella cartella "faldone" (registra_documento_commessa, sql/29) e la
@@ -108,7 +108,9 @@ async function leggiDatiPosCommessa(commessa) {
     db.from('commesse').select('id, codice, stato, cliente_id, sede_id, ' + colonneCantiere + 'data_inizio, data_fine_prevista, clienti(ragione_sociale, piva, indirizzo, citta)').eq('id', commessa.id).maybeSingle(),
     db.from('impostazioni').select('*').eq('id', 1).maybeSingle(),
     db.rpc('scheda_cantiere_commessa', { p_commessa_id: commessa.id }),
-    db.rpc('stato_faldone_commessa', { p_commessa_id: commessa.id }),
+    // controllo_faldone_commessa (sql/33): stato_faldone_commessa non è chiamabile dal sito
+    // (permesso tolto agli utenti in sql/33): con quella il POS usciva con 0 persone (F21.10)
+    db.rpc('controllo_faldone_commessa', { p_commessa_id: commessa.id }),
     db.from('commesse_squadra_giorni').select('id, data, commesse_squadra_mezzi(mezzo_id, mezzi_attrezzature(nome, tipo, targa_matricola))').eq('commessa_id', commessa.id)
   ]);
   const c = rComm.data || {};
