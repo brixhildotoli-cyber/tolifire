@@ -263,6 +263,40 @@ manutenzioni programmate ancora da pianificare)? (Risposte di Erika del
 29/10 nel punto 8 dei Moduli da costruire: capo tecnico che fissa e ora
 nel portale FATTI; promemoria al cliente da costruire a parte.)
 
+Corsi e visite assegnando un tecnico; chiamate urgenti (F22.6, 21/12,
+js/178-corsi-tecnico-intervento.js, NESSUN SQL; regola di Erika: nessun
+blocco nuovo, quindi come F19.9 SOLO avviso giallo e conferma, anche per gli
+obblighi di legge; il trigger del piano «obblighi di legge = errore» NON è
+fatto, domanda per Toli/Erika):
+- Corsi richiesti dall'intervento, calcolati nel sito: presidi della sede
+  (impianti; senza sede tutti quelli del cliente) con CORSI_PER_PRESIDIO
+  (evacuatore_fumi → lavori_quota) e parole intere (regexParolaCorso di js/95)
+  in note per il tecnico, materiali, note operative, ubicazione e modello dei
+  presidi: PAROLE_CORSI_SERVICE (evacuatore, lucernario, lavori in quota → 
+  lavori_quota; riserva idrica, vasca di accumulo, serbatoio, cisterna, spazio
+  confinato → spazi_confinati) più corsi_catalogo.parole_preventivo (sql/156:
+  PLE, ponteggio, gru…). Solo corsi attivi per le persone.
+- Tecnico: documenti_team_subappalti in vigore (sql/32) validi alla data
+  dell'intervento; visita idoneita_sanitaria scaduta o «non idoneo»
+  (idoneita_persone di sql/153) sempre, visita non registrata solo se
+  l'intervento chiede un corso. Ruoli: titolare, segreteria, capo tecnico.
+- Dove: avviso giallo #mo-corsi-avviso sotto il tecnico della finestra
+  intervento (openEditOdl avvolta, cambio di tecnico, cliente, sede o data) e
+  #ce-corsi-avviso nella finestra del calendario (apriEditOdlCal); conferma
+  «Assegnarlo lo stesso?» in saveOdl, salvaEditOdlCal, ctDrop (prima della
+  conferma di js/41 e di quella di js/03; con Annulla nessuna altra domanda),
+  schedulaOdl, riprogrammaOdlPiano, schedulaRipartenzaPiano, pianificaDaTicket.
+  Solo se il tecnico cambia o l'intervento è nuovo. Non coperto:
+  crea_intervento_garanzia (js/42, RPC).
+- Chiamata urgente: già coperta da sql/43 e sql/50: il capo tecnico fissa
+  l'appuntamento con «📞 Fissa appuntamento» e in «Con chi hai parlato» scrive
+  chi ha confermato al telefono; il tecnico la vede subito. Nessuna
+  prenotazione dal portale (D12).
+- Guide info-ct-73, info-seg-76. Prova test/corsi-tecnico-intervento.spec.js
+  (capo tecnico a 390 px, segreteria, tecnico e rappresentante da console):
+  TUTTO OK il 21/12 su una copia di f2110_base; smoke di segreteria, capo
+  tecnico e tecnico TUTTO OK.
+
 Buono di lavoro, fattura e ripartenza del ciclo (F10.4, js/42-buono-
 lavoro.js; sql/44-prezzi-contratto ESEGUITO il 30/10, richiede 07 e 40; non
 richiede 41 né 43, li usa se ci sono). Comprende anche la 10.5 della
