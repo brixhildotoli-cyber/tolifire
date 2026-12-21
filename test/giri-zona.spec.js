@@ -426,8 +426,21 @@ const uuid = t => (String(t).match(/[0-9a-f]{8}-[0-9a-f-]{27}/) || [])[0];
       else KO('dopo la riconferma gialla: ' + giroDb() + ' decisioni ' + dec);
       if (sSeg.stato.dialoghi.some(d => /Il giro è GIALLO: va al titolare/.test(d))) ok('prima di mandarlo la segreteria legge «Il giro è GIALLO: va al titolare…»'); else KO('dialoghi riconferma gialla: ' + JSON.stringify(sSeg.stato.dialoghi));
       t = await testoDi(sSeg, 'giro-corpo');
-      if (/⏸️ Aspetta il titolare/.test(t) && !/Il giro è giallo: decidi tu/.test(t)) ok('segreteria: «⏸️ Aspetta il titolare», nessun bottone della decisione'); else KO('finestra dopo: ' + t.slice(0, 300));
+      if (/⏸️ Aspetta il titolare/.test(t) && !/aspetta la tua decisione/.test(t)) ok('segreteria: «⏸️ Aspetta il titolare», nessun bottone della decisione'); else KO('finestra dopo: ' + t.slice(0, 300));
       await sSeg.page.screenshot({ path: path.join(CARTELLA_OUT, 'giro-attesa-titolare-390.png') });
+      // in attesa del titolare la segreteria alza il fatturato fino al verde: la riconferma NON conferma da sola
+      for (let k = 0; k < 4; k++) {
+        await sSeg.page.evaluate(n => { const id = document.querySelectorAll('.giro-tappa')[n].dataset.tappa; const i = ge('gt-f-' + id); i.value = '100'; i.dispatchEvent(new Event('change')); }, k);
+        await attendiQuiete(sSeg.stato, 1000);
+      }
+      t = await testoDi(sSeg, 'giro-conto');
+      sSeg.stato.dialoghi.length = 0;
+      await sSeg.page.evaluate(() => ge('giro-riconferma').click());
+      await attendiQuiete(sSeg.stato, 2000);
+      const decV = psql("select count(*) || '|' || coalesce(max(case when testo like 'Giro giallo alla riconferma, ora VERDE%440,00%' then 'verde' end), '') from public.avvisi where id > " + avvisoPrima + " and tipo = 'decisione_giro' and stato = 'aperto'");
+      if (/🟢 Giro verde · 5 clienti/.test(t) && giroDb() === 'attesa_titolare|' && decV === '1|verde' && sSeg.stato.dialoghi.some(d => /aspetta il titolare/.test(d)))
+        ok('in attesa del titolare: fatturato alzato fino al 🟢 verde e riconferma = resta al titolare, la decisione aperta ha i numeri nuovi («ora VERDE», 440,00 €)');
+      else KO('verde in attesa del titolare: ' + giroDb() + ' ' + decV + ' ' + t + ' ' + JSON.stringify(sSeg.stato.dialoghi));
     }
 
     // ── 3. Titolare: pagina Decisioni ────────────────────────────────
@@ -450,6 +463,29 @@ const uuid = t => (String(t).match(/[0-9a-f]{8}-[0-9a-f-]{27}/) || [])[0];
       await attendiQuiete(sTit.stato, 1500);
       t = await testoDi(sTit, 'giro-corpo');
       if (/✅ Confermato/.test(t) && /titolare: parte/.test(t)) ok('titolare: la finestra del giro dice «✅ Confermato · titolare: parte»'); else KO('finestra titolare: ' + t.slice(0, 300));
+      // secondo giro giallo: ❌ Rifiuta = da spostare, poi niente riconferma finché non si sceglie il giorno nuovo
+      const odlX = uuid(psql("insert into public.ordini_lavoro (cliente_id, tipo, stato, note_per_tecnico) values (" + q(clienti[0]) + ", 'ordinario_programmato', 'da_pianificare', " + q(P + ' secondo giro') + ") returning id"));
+      const g2 = await rest('/rpc/salva_giro', tokenDi(ct), { metodo: 'POST', corpo: { p_id: null, p_dati: { data: dataGiro, comune: COMUNE + ' bis', km_percorso: '20' } } });
+      await rest('/rpc/aggiungi_tappa_giro', tokenDi(ct), { metodo: 'POST', corpo: { p_giro_id: g2.id, p_odl_id: odlX, p_dati: { fatturato_previsto: 50 } } });
+      await rest('/rpc/riconferma_giro', tokenDi(seg), { metodo: 'POST', corpo: { p_giro_id: g2.id, p_nota: null } });
+      const idAvv2 = psql("select id from public.avvisi where tipo = 'decisione_giro' and stato = 'aperto' and rif_id = " + q(g2.id));
+      await sTit.page.evaluate(async id => { closeM('m-giro'); await apriDecisione(Number(id), 'rifiuta'); ge('dec-m-motivo').value = 'aspettiamo il giro di marzo'; await confermaDecisione('rifiuta'); }, idAvv2);
+      await attendiQuiete(sTit.stato, 2000);
+      const st2 = psql("select stato || '|' || coalesce(decisione, '') from public.giri where id = " + q(g2.id));
+      if (st2 === 'da_spostare|spostato') ok('titolare: ❌ Rifiuta con il motivo = giro «da spostare»'); else KO('secondo giro dopo il rifiuto: ' + st2);
+      const tappa2 = psql("select id from public.giri_tappe where giro_id = " + q(g2.id));
+      await rest('/rpc/salva_tappa_giro', tokenDi(seg), { metodo: 'POST', corpo: { p_tappa_id: tappa2, p_dati: { fatturato_previsto: 5000 } } });
+      try { await rest('/rpc/riconferma_giro', tokenDi(seg), { metodo: 'POST', corpo: { p_giro_id: g2.id, p_nota: null } }); KO('giro da spostare riconfermato'); }
+      catch (e) {
+        if (/Il titolare ha detto di spostarlo: scegli prima il giorno nuovo/.test(e.message) && psql("select stato from public.giri where id = " + q(g2.id)) === 'da_spostare') ok('giro da spostare con il fatturato alzato: la riconferma è rifiutata «Il titolare ha detto di spostarlo: scegli prima il giorno nuovo»');
+        else KO('riconferma del giro da spostare: ' + e.message);
+      }
+      const sSeg2 = await sessioneCome(browser, url, seg, 390); sessioni.push(sSeg2);
+      await sSeg2.page.evaluate(async id => { await apriGiro(id); }, g2.id);
+      await attendiQuiete(sSeg2.stato, 1500);
+      const daSp = await sSeg2.page.evaluate(() => ({ testo: (ge('giro-da-spostare') || {}).innerText || '', bottone: !!ge('giro-riconferma') }));
+      if (/Il titolare ha detto di spostarlo: scegli prima il giorno nuovo/.test(daSp.testo) && !daSp.bottone) ok('segreteria: nella finestra il testo «Il titolare ha detto di spostarlo…» al posto di «🔁 Riconferma il giro»');
+      else KO('finestra del giro da spostare: ' + JSON.stringify(daSp));
     }
 
     // ── 4. Console: ruoli non ammessi ────────────────────────────────
@@ -480,7 +516,8 @@ const uuid = t => (String(t).match(/[0-9a-f]{8}-[0-9a-f-]{27}/) || [])[0];
       psql(R + "delete from public.avvisi where id > " + avvisoPrima + " and tipo = 'decisione_giro'");
       if (!SENZA) {
         psql(R + "delete from public.giri_tappe where giro_id in (select id from public.giri where comune = " + q(COMUNE) + ")");
-        psql(R + "delete from public.giri where comune = " + q(COMUNE));
+        psql(R + "delete from public.giri_tappe where giro_id in (select id from public.giri where comune = " + q(COMUNE + ' bis') + ")");
+        psql(R + "delete from public.giri where comune in (" + q(COMUNE) + ", " + q(COMUNE + ' bis') + ")");
       }
       psql(R + "delete from public.ordini_lavoro where cliente_id in (" + cl + ")");
       psql(R + "delete from public.sedi_cliente where cliente_id in (" + cl + ")");

@@ -388,7 +388,8 @@ regola di Erika: nessun blocco nuovo):
 
 Giri per zona con riconferma (F22.11, 21/12, js/181 con agganci in js/08 e js/41, decisione in js/60; sql/366 DA ESEGUIRE;
 regola di Erika: nessun blocco nuovo; D12: riconferma al telefono o per mail, il cliente non sceglie dal portale):
-- Piano mensile (titolare e capo tecnico): riquadro «🚐 Giri per zona» in cima con i giri del mese (giorno, zona e comune,
+- Piano mensile (titolare e capo tecnico): riquadro «🚐 Giri per zona» in alto (sotto «Controlli scaduti da ripianificare»,
+  se ci sono) con i giri del mese (giorno, zona e comune,
   tecnico, clienti, 🟢 verde / 🟡 giallo, stato, scadenza della riconferma) e «➕ Nuovo giro». Il giro: giorno, mezza
   giornata, zona (Z1-Z5 delle sedi o altra etichetta), comune, tecnico, km del percorso reale (tutto il giro), pedaggi,
   giro fisso, note.
@@ -408,7 +409,11 @@ regola di Erika: nessun blocco nuovo; D12: riconferma al telefono o per mail, il
   riconfermare» (in ritardo in rosso). Per ogni cliente «✅ Il cliente conferma» / «❌ Rinuncia» con chi ha risposto; poi
   «🔁 Riconferma il giro» (solo conferme, mai blocchi): verde = ✅ confermato; giallo = ⏸️ aspetta il titolare e decisione
   «🚐 Giro giallo alla riconferma» nella pagina Decisioni (✅ Approva con il motivo = parte; ❌ Rifiuta = da spostare, il
-  giorno lo sceglie l'ufficio) o dalla finestra del giro («✅ Il giro parte» / «📅 Sposta» con il giorno). Nessun giro
+  giorno lo sceglie l'ufficio: finché non salva il giorno nuovo la riconferma è rifiutata «Il titolare ha detto di spostarlo:
+  scegli prima il giorno nuovo», anche alzando il fatturato) o dalla finestra del giro («✅ Il giro parte» / «📅 Sposta» con
+  il giorno). Giro in attesa del titolare riempito fino al verde: la nuova riconferma NON lo conferma, aggiorna i numeri della
+  decisione aperta («ora VERDE») e la lascia al titolare (nessun blocco sulle modifiche delle tappe). Dopo una conferma verde
+  non resta scritto «titolare: spostato». Nessun giro
   giallo diventa confermato senza il titolare (le tabelle le scrivono solo le funzioni). Un giro confermato dalla
   riconferma che diventa giallo dopo una modifica (rinunce, tappe tolte) torna da riconfermare; il giorno cambiato rimette
   sempre la riconferma.

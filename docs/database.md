@@ -7174,7 +7174,7 @@ copiati nelle note interne, avvisi aperti chiusi «Annullato: sql/363 tolto», r
 Dopo sql/366 (F22.11 giri per zona con riconferma; la scheda della task riservava sql/196, già usato: numero dato dal
 coordinatore il 21/12; regola di Erika: nessun blocco nuovo; D12: la riconferma la fa la segreteria al telefono o per mail,
 il cliente non sceglie dal portale; DA ESEGUIRE: preparato e provato il 21/12 su copie del database locale (f2110_base +
-94, 95, 96, 114, 115, 120, 124, 357-365): 366-giri-zona-riconferma-PROVA.sql «PROVA sql/366 OK» (42 ok); ROLLBACK con lo
+94, 95, 96, 114, 115, 120, 124, 357-365): 366-giri-zona-riconferma-PROVA.sql «PROVA sql/366 OK» (47 ok, dopo le correzioni del controllo); ROLLBACK con lo
 schema identico (pg_dump -s) e riesecuzione; test/giri-zona.spec.js TUTTO OK con sql/366 (capo tecnico a 1280, segreteria
 a 390, titolare, console) e, su una copia senza, con F2211_SENZA=1; matrice dei permessi: righe di giri e giri_tappe senza
 differenze). In produzione: backup (sql/BACKUP.md), ANTEPRIMA in fondo al file, "CONFERMATO DA TOLI: sql/366", il file
@@ -7211,7 +7211,9 @@ altro = 23505; l'intervento prende giorno e tecnico del giro: con sql/43 l'appun
 salva_tappa_giro(p_tappa_id, p_dati) (fatturato, provvigione, riconferma del cliente con chi e quando, scelta del non
 cliente), togli_tappa_giro(p_tappa_id, p_motivo), riconferma_giro(p_giro_id, p_nota) (verde = confermato e decisione
 chiusa; giallo = attesa_titolare e crea_avviso 'decisione_giro' al titolare, esito obbligatorio, scadenza il giorno del
-giro, una sola aperta; giro senza clienti = 23514), decidi_giro_titolare(p_giro_id, 'conferma' | 'sposta', p_motivo,
+giro, una sola aperta; giro senza clienti = 23514; giro da_spostare = 23514 «Il titolare ha detto di spostarlo: scegli prima
+il giorno nuovo»; giro in attesa_titolare = resta in attesa anche se verde, aggiorna il testo della decisione aperta con i
+numeri nuovi («ora VERDE»); la conferma verde toglie decisione 'spostato'), decidi_giro_titolare(p_giro_id, 'conferma' | 'sposta', p_motivo,
 p_nuova_data) SOLO titolare (motivo di almeno 3 caratteri; conferma = confermato; sposta con il giorno = giro e interventi
 al giorno nuovo, riconferma da rifare; senza giorno = da_spostare), calcola_giro, giro_dettaglio (giro, tappe con
 cliente, sede, comune, zona (zona_giro o zona della sede), telefono, email, appuntamento, contratto, scadenza = prima data
