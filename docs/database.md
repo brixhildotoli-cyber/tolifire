@@ -114,6 +114,9 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
   scrittura solo dalle RPC; vedi "Dopo sql/350")
   Dopo sql/351 (F21.6, ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO come atteso)) anche la dichiarazione parziale: parziale, esclusioni (jsonb), esclusioni_chiuse,
   promemoria mensile e «Visto» del titolare; vedi "Dopo sql/351"
+  Dopo sql/356 (F21.9, DA ESEGUIRE) anche le revisioni: revisione (0 = la prima), motivo, nota, chi e quando;
+  la revisione sostituita resta come riga in archivio con stato «sostituito» e sostituito_da = la riga del
+  documento che continua; uno ATTIVO per commessa e tipo; vedi "Dopo sql/356"
 - progetti_tecnici, progetti_tecnici_allegati, progetti_tecnici_fornitori,
   progetti_tecnici_schede, progetti_tecnici_storico
 - fornitori, fornitore_tipologie, preventivi_fornitori (offerte/richieste
@@ -6571,7 +6574,7 @@ rappresentante, Acquisti, contabile da console; con e senza sql/350). Guide info
 info-tit-145. NON FATTO (da decidere): firma con un servizio FEA collegato (oggi si carica il file firmato fuori dal
 gestionale); invio della PEC dal gestionale (si registra quella mandata); la DiCo senza file generato dal
 gestionale entra nel giro solo se il PDF è nella cartella Chiusura con «DiCo» o «37-08» nel nome; una nuova
-versione dopo «inviato» (oggi il giro finisce lì).
+versione dopo «inviato» (oggi il giro finisce lì; con sql/356, F21.9, c'è la nuova revisione).
 CORREZIONI DEL CONTROLLO (17/12): saldo solo dalle fatture finali vere (tipo_documento 'fattura', stato 'emessa',
 come js/44: niente bozze, annullate, note di credito); matricola solo dalle righe d'ordine DELLA PORTA (funzione
 interna riga_ordine_porta: descrizione con porta/portone/serranda senza maniglione, chiudiporta, serratura, kit e
@@ -6862,6 +6865,64 @@ TIPI_AVVISO preventivo_pdf_esterno (📄). Guide info-com-83, info-tit-148, info
 ROLLBACK: 355-...-ROLLBACK.sql (ha drop: editor SQL): rimette le 4 righe dei controlli, toglie regole dei file,
 trigger, RPC, funzione e le 2 colonne. I PDF già importati restano nelle colonne pdf_esterno_titolare_* (il
 rappresentante li vede ancora) e i file nel bucket.
+
+Dopo sql/356 (F21.9 revisioni del documento finale; la scheda della task riservava sql/237, già usato: numero
+cambiato da Erika, 337 e seguenti sono della Cassa; decisione E1 di Toli, regola di Erika: nessun blocco nuovo sul
+giro; DA ESEGUIRE: preparato e provato il 18/12 su una copia del database locale con 316-329 e 340-355 con i loro
+-REGISTRO-CANCELLAZIONI, come la produzione (356-...-PROVA.sql come supabase_admin: «PROVA sql/356 OK», 61 ok, due
+volte di fila; con sql/356 anche le PROVA di 350 (91 ok), 351 (72 ok) e 353 (67 ok) passano; ROLLBACK provato CON
+revisioni in archivio: schema identico a prima con pg_dump -s, a parte lo Storage finto della prova; riesecuzione
+provata; test/revisioni-documento-finale.spec.js con e senza sql/356). In produzione: backup (sql/BACKUP.md),
+ANTEPRIMA in fondo al file (gia_eseguito false, prerequisiti true, funzioni_uguali 7, doppioni 0),
+"CONFERMATO DA TOLI: sql/356"; il file ha «drop constraint» (vincolo unico e due check allargati): lo esegue Erika
+dall'EDITOR SQL, Claude lancia il CONTROLLO in fondo (atteso colonne 8, vincoli 4, vecchio_unico 0, indice 1,
+passo_revisione true, funzioni 3, filtro 7, interne_chiuse true, anon false, attiva true, archivio 0). Il sito si
+pubblica prima o dopo (senza il file solo il 404 di rpc/revisioni_documento_finale_attiva). Richiede 07, 65, 350,
+351, 353, nome_utente_corrente() e utente_effettivo(); si ferma da solo se le 7 funzioni da ridefinire non sono
+quelle di sql/350-353 (md5 nel file).
+NESSUNA TABELLA NUOVA (matrice dei permessi invariata, niente -REGISTRO-CANCELLAZIONI: il registro delle azioni di
+documenti_finali c'è da sql/350). COLONNE NUOVE documenti_finali.revisione (integer, 0 = la prima), revisione_motivo
+(matricola_errata | dati_cliente | posizioni_prodotti | certificati | richiesta_cliente | altro), revisione_nota,
+revisione_il, revisione_da (FK utenti), revisione_da_nome (perché ESISTE questa revisione), sostituito_da (FK
+documenti_finali on delete cascade: la riga del documento che continua; modello sostituito_da di
+documenti_team_subappalti, sql/32), sostituito_il. Stato nuovo «sostituito» (solo archivio), passo nuovo «revisione»
+nello storico. Vincoli: documenti_finali_revisione_check, documenti_finali_sostituito_check (stato sostituito ⇔
+sostituito_da), documenti_finali_una_per_revisione (commessa, tipo, revisione); il vecchio unique (commessa, tipo)
+diventa l'indice unico parziale documenti_finali_uno_attivo_per_tipo (where sostituito_da is null).
+COME FUNZIONA: il documento ATTIVO tiene sempre la stessa riga (stesso id: storico, scadenze, fascicolo); la nuova
+revisione copia la riga com'era (tutte le colonne, anche quelle di sql/351) in una riga d'archivio «sostituito» con
+il suo storico, poi il documento riparte «in_raccolta» con revisione + 1 e i dati del giro azzerati (PDF, impronta,
+controllo, firma, consegna) e rifà il giro di sql/350; le escluse di una parziale restano aperte sul documento.
+RPC NUOVE (security definer, search_path vuoto, verifica_ruolo, «Entra come» compreso, l'informatico vale come il
+titolare; anon nessun permesso): revisioni_documento_finale_attiva(); nuova_revisione_documento_finale(id, motivo,
+nota) (segreteria, ingegnere, titolare; capo tecnico, tecnico, rappresentante, commerciale, contabile 42501 anche da
+console; solo firmato, da_consegnare, inviato, altrimenti 22023 «si corregge senza revisione»; motivo dalla lista,
+nota di almeno 5 caratteri con «altro», 23514; archivio 22023; commessa annullata 23514; chiesta da chi non è la
+segreteria = avviso documento_finale_revisione alla segreteria). Interna: documento_finale_revisione_json(id).
+RIDEFINITE (solo il filtro sostituito_da is null, versioni di prima nel ROLLBACK): documenti_finali_commessa (righe
+attive con la revisione + «revisioni» dell'archivio, la più recente prima), cambia_stato_documento_finale,
+documenti_finali_scadenze_commessa (la consegna riparte dalla data della revisione, non dalla fine lavori; una
+scadenza già aperta non si sposta) di sql/350; registra_dichiarazione_parziale, dichiarazioni_parziali di sql/351;
+documenti_finali_per_chiusura, giorni_fine_lavori_invio di sql/353. NON toccate (l'archivio «sostituito» non è nei
+loro stati): documenti_finali_da_fare, documenti_da_firmare, firma_documento_finale, registra_invio_documento_finale
+(regola del saldo invariata: con le fatture pagate la consegna della revisione passa senza domande),
+documenti_finali_da_fascicolo, documento_finale_json, regole dello Storage.
+SITO js/175-revisioni-documento-finale.js (dopo js/174): avvolge disegnaStatiDocumentiFinali (bollino «Rev. N»,
+motivo, «🔁 Nuova revisione» per segreteria e titolare sotto un documento firmato, in attesa del saldo o consegnato,
+avviso giallo se il PDF della cartella Chiusura è più vecchio della revisione, «🗄 Revisioni sostituite (N)» con i
+PDF), mandaAlControlloDocFin (con il PDF di prima conferma, nessun blocco) e caricaDaFirmareIngegnere (riga «🔁
+Rev. N: sostituisce…» nei da firmare, «🔁 Nuova revisione» per ingegnere e titolare tra i firmati degli ultimi 30
+giorni); finestra m-docfin-revisione; tipo di avviso documento_finale_revisione; stato sostituito in STATI_DOCFIN.
+js/37: con una revisione > 0 la finestra e il PDF usano il numero della revisione (non più file salvati + 1) e il
+PDF della corretta posa stampa sotto il titolo «REVISIONE N: sostituisce la Rev. N-1, consegnata il …» con il
+motivo. js/172: solo l'attributo data-docfin-firmato sulle righe dei firmati. Guide info-seg-70, info-ing-54. Test
+test/revisioni-documento-finale.spec.js. NON FATTO (da decidere): la Rev. N-1 già pubblicata nel fascicolo del
+cliente (portale) resta lì accanto alla nuova (nessun segno «sostituita» nel portale); la DiCo generata dal motore
+dei PDF stampa il numero della revisione ma non la riga «sostituisce la Rev. …»; l'ingegnere vede il bottone solo
+per i firmati degli ultimi 30 giorni.
+ROLLBACK: 356-...-ROLLBACK.sql (editor: le revisioni in archivio si CANCELLANO, il loro storico torna sul documento
+attivo, il passo «revisione» diventa «indietro»; i PDF restano nella cartella Chiusura; funzioni, vincoli e colonne
+come prima; anteprima nel file).
 
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database

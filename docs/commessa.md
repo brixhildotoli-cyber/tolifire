@@ -1060,6 +1060,18 @@ sola conferma con l'elenco (e l'avviso del firmatario non abilitato), poi la STE
 ogni documento (storico, chi e quando). File di altre versioni o di documenti non spuntati non si caricano. Guida
 info-ing-53. Test test/firma-in-blocco.spec.js.
 
+Revisioni del documento finale (F21.9, js/175 e js/37; sql/356 DA ESEGUIRE; vedi docs/database.md "Dopo sql/356").
+Un documento finale già firmato (o in attesa del saldo, o consegnato) si corregge con «🔁 Nuova revisione» (Rev. 1,
+2…): motivo da una lista (matricola o lotto, dati del cliente o della sede, posizioni o prodotti, certificato,
+richiesta del cliente, altro con la nota). La fanno la segreteria (e il titolare) dal riquadro «📑 Documenti finali»
+della commessa e l'ingegnere (e il titolare) dai «Firmati negli ultimi 30 giorni» del suo «✍️ Da firmare» (avviso
+alla segreteria). La revisione di prima resta in «🗄 Revisioni sostituite» (stato «sostituito», PDF, firma e
+consegna com'erano); il documento riparte «In raccolta» con il bollino «Rev. N» e rifà il giro di F21.5: PDF
+rigenerato (js/37 stampa «REVISIONE N: sostituisce la Rev. N-1…» e il motivo; con il PDF di prima avviso giallo e
+conferma su «📨 Manda al controllo»), controllo, firma («🔁 Rev. N: sostituisce…» nel Da firmare), consegna con la
+regola del saldo di sempre (cliente che ha pagato = nessuna domanda). Prima della firma niente revisione: «Torna in
+raccolta» e «Ritira dalla firma». Guide info-seg-70, info-ing-54. Test test/revisioni-documento-finale.spec.js.
+
 Dichiarazione parziale (F21.6, js/173 e js/37; sql/351 DA ESEGUIRE; vedi docs/database.md "Dopo sql/351"). Nella
 finestra della dichiarazione di corretta posa una posizione P-xx NON spuntata è ESCLUSA: sotto compare il motivo da
 una lista (manca il certificato o la DoP, manca la matricola o il lotto, posa non completata, non ancora posata,

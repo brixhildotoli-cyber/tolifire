@@ -52,6 +52,10 @@
 //   Salvando nella cartella Chiusura l'elenco si registra sul documento
 //   finale (registraEsclusioniDichiarazione di js/173). Senza sql/351 la
 //   finestra e il PDF sono quelli di prima.
+// F21.9 (con sql/356, js/175): REVISIONI del documento finale. Dopo una
+//   «🔁 Nuova revisione» (documento già firmato) la finestra e il PDF usano il
+//   numero della revisione (Rev. 1, 2...) e il PDF stampa sotto il titolo
+//   quale revisione sostituisce e perché. Senza sql/356 come prima.
 // =====================================================================
 
 // F21.6: motivi dell'esclusione di una posizione (stessa lista di sql/351)
@@ -560,6 +564,13 @@ async function apriFinestraDichiarazione(tipo, f) {
       ? (await verificaDichiarazioneParzialeDisponibile().catch(function() { return false; })) === true : false
   };
   const d = dichiarazionePosaAperta;
+  // F21.9 (js/175, con sql/356): nuova revisione del documento finale già
+  // firmato: il numero stampato è quello della revisione (Rev. 1, 2...) e il
+  // PDF dice quale revisione sostituisce e perché. Senza sql/356 come prima.
+  if (typeof leggiRevisioneDocumentoFinale === 'function') {
+    const rev = await leggiRevisioneDocumentoFinale(commessa.id, tipo === 'dico' ? 'dico_37_08' : 'corretta_posa').catch(function() { return null; });
+    if (rev) { d.revisioneDocumento = rev; d.revisione = rev.revisione; }
+  }
   // Lavorazioni con la DiCo (rilevazione, spegnimento + schede con la DiCo)
   const famiglieDico = Object.keys(IMPIANTI_DICO);
   (f.schedeRilievo || []).forEach(function(s) { if (s.documento_finale === 'dico_37_08' && !famiglieDico.includes(s.famiglia)) famiglieDico.push(s.famiglia); });
@@ -1104,6 +1115,17 @@ async function creaPdfDichiarazionePosa() {
   doc.setFontSize(9);
   doc.text('posa in opera di prodotti e sistemi per la protezione antincendio', larghezza / 2, y, { align: 'center' });
   y += 9;
+  // F21.9: revisione che sostituisce quella già firmata (js/175, sql/356)
+  if (d.revisioneDocumento && typeof testoRevisioneDocFinPdf === 'function') {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(150, 80, 0);
+    const righeRevisione = doc.splitTextToSize(testoRevisioneDocFinPdf(d.revisioneDocumento), utile);
+    doc.text(righeRevisione, larghezza / 2, y - 3, { align: 'center' });
+    y += righeRevisione.length * 4 + 1;
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(25, 25, 25);
+  }
 
   function spazio(altezza) {
     if (y + altezza > 272) { doc.addPage(); y = 20; }

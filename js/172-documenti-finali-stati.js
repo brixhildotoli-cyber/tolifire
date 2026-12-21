@@ -457,7 +457,7 @@ async function caricaDaFirmareIngegnere() {
       '</div></div>';
   });
   const fatti = firmati.map(function(r) {
-    return '<div style="font-size:12px;padding:4px 0;border-top:0.5px solid var(--bo)">✅ ' + esc(r.codice || '') + ' · ' + esc(nomeBreveTipoDocFin(r.tipo)) +
+    return '<div style="font-size:12px;padding:4px 0;border-top:0.5px solid var(--bo)" data-docfin-firmato="' + esc(r.id) + '">✅ ' + esc(r.codice || '') + ' · ' + esc(nomeBreveTipoDocFin(r.tipo)) +
       (r.cliente ? ' · ' + esc(r.cliente) : '') + ' · firmato il ' + esc(dataDocFin(r.firmato_il)) + '</div>';
   });
   box.innerHTML = '<div class="card" style="margin-bottom:14px"><div style="font-size:14px;font-weight:700">✍️ Documenti finali da firmare</div>' +

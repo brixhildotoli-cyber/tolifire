@@ -10195,6 +10195,23 @@
       </div>
       <div class="al2 w">Fino all'aggiornamento del database tutto resta come prima: la chiusura chiede la dichiarazione nella cartella Chiusura e la fattura finale.</div>
 
+      <h4 id="info-seg-70">70. 🔁 Nuova revisione di un documento finale (Rev. 1, 2…)</h4>
+      <p>
+        Quando serve: un documento finale è già firmato dall'ingegnere (o già consegnato al cliente) e va corretto, per esempio una matricola sbagliata. Il documento firmato non si cambia: si fa una <b>nuova revisione</b>.
+      </p>
+      <ul>
+        <li>Nella scheda della commessa, riquadro <b>📑 Documenti finali</b>, sotto il documento premi <b>🔁 Nuova revisione</b>. Scegli il <b>motivo</b> dalla lista (con «Altro» scrivi cosa si corregge).</li>
+        <li>La revisione di prima resta in <b>🗄 Revisioni sostituite</b>, con il PDF firmato e la data di consegna. Il documento riparte <b>In raccolta</b> con il bollino <b>Rev. 1</b>.</li>
+        <li>Correggi il dato nel gestionale (es. la matricola nella riga d'ordine della porta) e rigenera la dichiarazione dal suo riquadro: il PDF riporta «REVISIONE 1: sostituisce la Rev. 0…» e il motivo. Finché il PDF è quello di prima vedi un avviso giallo; <b>📨 Manda al controllo</b> chiede conferma.</li>
+        <li>Poi il giro di sempre: il capo tecnico controlla, l'ingegnere firma, tu consegni con <b>📤 Consegna al cliente</b>. Se il cliente ha già pagato tutto la consegna passa senza domande sul saldo.</li>
+        <li>Se la revisione la chiede l'ingegnere ricevi l'avviso «Nuova revisione di un documento finale»: rigenera il PDF corretto.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Commessa 2026-041, dichiarazione consegnata via PEC il 10/12. Il cliente segnala che la porta P-03 ha la matricola 12345, non 12354. Premi <b>🔁 Nuova revisione</b>, motivo «Matricola o lotto da correggere», nota «P-03: 12345». Correggi la matricola, rigeneri la dichiarazione, la mandi al controllo; quando è firmata la consegni al cliente scrivendo che sostituisce la Rev. 0.
+      </div>
+      <div class="al2 w">Prima della firma non serve una revisione: il capo tecnico usa <b>↩️ Torna in raccolta</b> o <b>↩️ Ritira dalla firma</b>. Fino all'aggiornamento del database il bottone non c'è.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -11499,6 +11516,22 @@
         Cinque dichiarazioni di corretta posa di cinque commesse di porte REI, tutte complete. Una sesta ha una differenza di misura ancora da decidere: è senza spunta. <b>Seleziona tutti i pronti (5)</b>, <b>📥 Scarica i selezionati</b>, li firmi in una volta con la chiavetta e con <b>🖊 Carica i firmati</b> scegli i 5 file: «5 documenti firmati ✓» e passano in «Firmati negli ultimi 30 giorni».
       </div>
       <div class="al2 i">Se non risulti firmatario abilitato per qualcuno dei documenti, la conferma unica lo dice: resta scritto «senza abilitazione registrata», come nella firma singola. La consegna al cliente resta della segreteria, dopo il saldo.</div>
+
+      <h4 id="info-ing-54">54. 🔁 Nuova revisione di un documento già firmato</h4>
+      <p>
+        Quando serve: hai già firmato una dichiarazione (o una DiCo) e ti accorgi che c'è un errore, per esempio una matricola sbagliata. Un documento firmato non si cambia: si fa una <b>nuova revisione</b> (Rev. 1, 2…).
+      </p>
+      <ul>
+        <li>Nel riquadro <b>✍️ Documenti finali da firmare</b> apri <b>Firmati negli ultimi 30 giorni</b> e premi <b>🔁 Nuova revisione</b> accanto al documento.</li>
+        <li>Scegli il <b>motivo</b> dalla lista (con «Altro» scrivi cosa si corregge) e premi <b>🔁 Crea la Rev. …</b>.</li>
+        <li>La revisione di prima resta in archivio come «sostituita», con il suo PDF firmato. La segreteria riceve un avviso: rigenera il PDF corretto, il capo tecnico lo controlla e ti torna in <b>✍️ Da firmare</b> con la scritta «🔁 Rev. 1: sostituisce la Rev. 0 già firmata» e il motivo.</li>
+        <li>Lo firmi come sempre con <b>🖊 Carica il firmato</b>. Il PDF della revisione riporta sotto il titolo quale revisione sostituisce e perché.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Commessa 2026-041: la dichiarazione di corretta posa è firmata, ma la porta P-03 ha la matricola 12354 invece di 12345. Premi <b>🔁 Nuova revisione</b>, motivo «Matricola o lotto da correggere», nota «P-03: 12345». Dopo il controllo del capo tecnico trovi la Rev. 1 da firmare.
+      </div>
+      <div class="al2 i">Se il documento non è ancora firmato non serve una revisione: lo respingi con <b>↩️ Respingi</b>. Per i documenti firmati da più di 30 giorni la revisione la fa la segreteria dalla commessa.</div>
 
 <h4>Checklist veloce prima di chiudere la giornata</h4>
 
@@ -15897,6 +15930,7 @@
 <script defer src="js/172-documenti-finali-stati.js?v=202612181548"></script>
 <script defer src="js/173-dichiarazione-parziale.js?v=202612181548"></script>
 <script defer src="js/174-preventivo-pdf-esterno.js?v=202612181548"></script>
+<script defer src="js/175-revisioni-documento-finale.js?v=202612181548"></script>
 <script defer src="js/19-init.js?v=202612181548"></script>
 
 
