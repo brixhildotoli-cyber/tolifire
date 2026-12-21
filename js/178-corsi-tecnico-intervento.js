@@ -6,12 +6,14 @@
 // corsi di legge (regola di Erika: «obbligatorio» = avviso giallo o conferma,
 // nessun blocco nuovo): qui quindi avviso giallo nella finestra e conferma
 // al salvataggio. NESSUN SQL nuovo.
-//   - Corsi richiesti dall'intervento: presidi della sede (evacuatore_fumi →
-//     lavori_quota) e parole intere nelle note dell'intervento e nell'ubicazione
-//     o nel modello dei presidi (riserva idrica, vasca di accumulo, serbatoio,
-//     cisterna → spazi_confinati; evacuatore, lucernario → lavori_quota), più
-//     le parole dei corsi del catalogo (corsi_catalogo.parole_preventivo,
-//     sql/156: PLE, ponteggio, gru…). Solo corsi attivi per le persone.
+//   - Corsi richiesti dall'intervento: presidi della SEDE (senza sede nessun
+//     presidio: evacuatore_fumi → lavori_quota; riserva idrica, vasca di
+//     accumulo, serbatoio, cisterna nell'ubicazione o nel modello SOLO di
+//     pompe antincendio e sprinkler → spazi_confinati) e parole intere nelle
+//     note e nei materiali dell'intervento (le stesse più evacuatore,
+//     lucernario → lavori_quota, e le parole dei corsi del catalogo,
+//     corsi_catalogo.parole_preventivo di sql/156: PLE, ponteggio, gru…).
+//     Solo corsi attivi per le persone.
 //   - Tecnico: documenti in vigore (documenti_team_subappalti, sql/32) validi
 //     alla data dell'intervento; visita di idoneità scaduta o «non idonea»
 //     (idoneita_persone di sql/153) sempre, visita non registrata solo se
@@ -20,8 +22,11 @@
 //     conferma in saveOdl), finestra del calendario (m-cal-edit, js/12),
 //     trascinamento nel calendario settimanale del capo tecnico (ctDrop),
 //     Piano mensile (schedulaOdl, riprogrammaOdlPiano, schedulaRipartenzaPiano)
-//     e richiesta del cliente (pianificaDaTicket). Solo quando il tecnico
-//     cambia (o l'intervento è nuovo).
+//     e «Cambia tecnico» (aggiornaOdlPiano, con Annulla torna il tecnico di
+//     prima), richiesta del cliente (pianificaDaTicket) e intervento in
+//     garanzia (creaInterventoGaranzia, js/42). Solo quando il tecnico cambia
+//     (o l'intervento è nuovo). Il riquadro di m-odl si svuota a ogni
+//     apertura (setModalMode); doppio tocco su «Crea intervento» = una volta.
 // Ruoli: titolare, segreteria, capo tecnico (leggono i documenti del team).
 // Senza sql/32 o con un errore di lettura: nessun avviso, tutto come prima.
 
@@ -31,6 +36,12 @@ const PAROLE_CORSI_SERVICE = {
   lavori_quota: ['evacuatore', 'evacuatori', 'lucernario', 'lucernari', 'lavori in quota', 'in copertura'],
   spazi_confinati: ['riserva idrica', 'riserve idriche', 'vasca di accumulo', 'vasche di accumulo', 'serbatoio', 'serbatoi',
     'cisterna', 'cisterne', 'spazio confinato', 'spazi confinati']
+};
+// Parole cercate nell'ubicazione e nel modello dei presidi: SOLO per i tipi
+// pertinenti (correzione del controllo: un estintore nel «Locale serbatoio
+// gasolio» non chiede gli spazi confinati).
+const PAROLE_PRESIDI_PERTINENTI = {
+  spazi_confinati: { tipi: ['pompa_antincendio', 'sprinkler'], parole: PAROLE_CORSI_SERVICE.spazi_confinati }
 };
 
 function regexParolaCorsoIntervento(parola) {
@@ -69,17 +80,29 @@ async function controllaCorsiTecnicoIntervento(o) {
   const data = o.data || dataLocaleISO();
   const catalogo = await corsiCatalogoIntervento();
 
-  let q = db.from('impianti').select('tipo, ubicazione, modello').eq('cliente_id', o.clienteId);
-  if (o.sedeId) q = q.eq('sede_id', o.sedeId);
-  const rP = await q;
-  const presidi = rP.error ? [] : (rP.data || []);
+  // Presidi solo con la sede: senza sede non si guardano i presidi di tutto il cliente
+  let presidi = [];
+  if (o.sedeId) {
+    const rP = await db.from('impianti').select('tipo, ubicazione, modello').eq('cliente_id', o.clienteId).eq('sede_id', o.sedeId);
+    presidi = rP.error ? [] : (rP.data || []);
+  }
+  // Parole (del Service e del catalogo) solo nelle note e nei materiali dell'intervento
   const testi = (o.testi || []).filter(Boolean).map(String);
-  presidi.forEach(function(p) { if (p.ubicazione) testi.push(String(p.ubicazione)); if (p.modello) testi.push(String(p.modello)); });
 
   const richiesti = {};   // codice → perché
   presidi.forEach(function(p) {
     (CORSI_PER_PRESIDIO[p.tipo] || []).forEach(function(c) {
       if (!richiesti[c]) richiesti[c] = String(tpl(p.tipo)).replace(/^[^\p{L}]+/u, '').toLowerCase() + ' nella sede';
+    });
+  });
+  Object.keys(PAROLE_PRESIDI_PERTINENTI).forEach(function(c) {
+    if (richiesti[c]) return;
+    const regola = PAROLE_PRESIDI_PERTINENTI[c];
+    presidi.filter(function(p) { return regola.tipi.includes(p.tipo); }).some(function(p) {
+      const testo = [p.ubicazione, p.modello].filter(Boolean).join(' ');
+      const trovata = regola.parole.find(function(w) { return regexParolaCorsoIntervento(w).test(testo); });
+      if (trovata) richiesti[c] = '«' + trovata + '» in ' + String(tpl(p.tipo)).replace(/^[^\p{L}]+/u, '').toLowerCase();
+      return !!trovata;
     });
   });
   const codiciParole = Object.keys(PAROLE_CORSI_SERVICE).concat(Object.keys(catalogo).filter(function(c) { return (catalogo[c].parole || []).length; }));
@@ -153,11 +176,11 @@ async function odlPerCorsi(id) {
 }
 
 // ── Avviso giallo nelle finestre (sotto la scelta del tecnico) ──────────
-function htmlAvvisoCorsi(esito, tecnicoId) {
+function htmlAvvisoCorsi(esito, tecnicoId, modificabile) {
   if (!esito || !esito.problemi.length) return '';
   return '🎓 <b>Corsi e visite di ' + esc(nomeTecnicoIntervento(tecnicoId)) + '</b>: ' +
     esito.problemi.map(function(p) { return esc(p.testo); }).join('; ') +
-    '. Puoi assegnarlo lo stesso: ti verrà chiesta conferma.';
+    (modificabile === false ? '.' : '. Puoi assegnarlo lo stesso: ti verrà chiesta conferma.');
 }
 
 let numeroAvvisoCorsi = 0;
@@ -176,7 +199,7 @@ async function aggiornaAvvisoCorsiFinestra(idBox, dopoId, o) {
   let esito = null;
   try { esito = await controllaCorsiTecnicoIntervento(o); } catch (e) { esito = null; }
   if (n !== numeroAvvisoCorsi) return;  // scelta cambiata nel frattempo
-  const html = htmlAvvisoCorsi(esito, o.tecnicoId);
+  const html = htmlAvvisoCorsi(esito, o.tecnicoId, o.modificabile);
   box.innerHTML = html;
   box.style.display = html ? 'block' : 'none';
 }
@@ -197,7 +220,8 @@ async function avvisoCorsiFinestraCalendario(id) {
   if (campo && !campo.id) campo.id = 'ce-tecnico-field';
   return aggiornaAvvisoCorsiFinestra('ce-corsi-avviso', 'ce-tecnico-field', {
     tecnicoId: v('ce-tec'), clienteId: odl.cliente_id, sedeId: (ge('ce-sede') ? v('ce-sede') : odl.sede_id) || null,
-    data: v('ce-data') || null, testi: [v('ce-note'), odl.materiali_da_portare, odl.note_capo_tecnico]
+    data: v('ce-data') || null, testi: [v('ce-note'), odl.materiali_da_portare, odl.note_capo_tecnico],
+    modificabile: !ge('ce-tec').disabled
   });
 }
 
@@ -210,11 +234,32 @@ document.addEventListener('change', function(e) {
   }
 });
 
+// A ogni apertura di m-odl (nuovo, modifica, assegna, tecnico per sé) il
+// riquadro si svuota; openEditOdl lo ricalcola dopo.
+function svuotaAvvisoCorsiFinestra() {
+  numeroAvvisoCorsi++;
+  const box = ge('mo-corsi-avviso');
+  if (box) { box.innerHTML = ''; box.style.display = 'none'; }
+}
+if (typeof setModalMode === 'function') {
+  const setModalModeSenzaCorsi = setModalMode;
+  // eslint-disable-next-line no-global-assign
+  setModalMode = function() {
+    svuotaAvvisoCorsiFinestra();
+    return setModalModeSenzaCorsi.apply(this, arguments);
+  };
+}
+['apriNuovoIntervento', 'openNuovoOdlVuoto', 'apriSchedulazionePersonale'].forEach(function(nome) {
+  if (typeof window[nome] !== 'function') return;
+  const prima = window[nome];
+  window[nome] = function() { svuotaAvvisoCorsiFinestra(); return prima.apply(this, arguments); };
+});
+
 if (typeof openEditOdl === 'function') {
   const openEditOdlSenzaCorsi = openEditOdl;
   // eslint-disable-next-line no-global-assign
   openEditOdl = async function() {
-    if (ge('mo-corsi-avviso')) ge('mo-corsi-avviso').style.display = 'none';
+    svuotaAvvisoCorsiFinestra();
     const r = await openEditOdlSenzaCorsi.apply(this, arguments);
     try { await avvisoCorsiFinestraIntervento(); } catch (e) { console.warn('Corsi del tecnico:', e); }
     return r;
@@ -236,6 +281,12 @@ if (typeof saveOdl === 'function') {
   const saveOdlSenzaCorsi = saveOdl;
   // eslint-disable-next-line no-global-assign
   saveOdl = async function() {
+    // doppio tocco: il secondo si ignora finché il primo non ha finito
+    if (CORSI_INTERVENTO.salvando) return;
+    CORSI_INTERVENTO.salvando = true;
+    try { return await saveOdlConCorsi.apply(this, arguments); } finally { CORSI_INTERVENTO.salvando = false; }
+  };
+  const saveOdlConCorsi = async function() {
     const tecnicoId = v('mo5');
     // il tecnico che crea un intervento per sé non passa di qui (lo assegna a sé il sito)
     if (tecnicoId && v('mo1') && ROLE !== 'tecnico') {
@@ -338,5 +389,42 @@ if (typeof pianificaDaTicket === 'function') {
     if (tecnicoId && data && !(await confermaCorsiTecnicoIntervento({ tecnicoId: tecnicoId, clienteId: cliId, sedeId: sedeId || null, data: data,
       testi: [typeof RECLAMI !== 'undefined' && RECLAMI.aperto && RECLAMI.aperto.id === ticketId ? (RECLAMI.aperto.titolo || '') + ' ' + (RECLAMI.aperto.descrizione || '') : ''] }))) return;
     return pianificaDaTicketSenzaCorsi.apply(this, arguments);
+  };
+}
+
+// Piano mensile, tendina «Cambia tecnico» degli interventi già schedulati
+if (typeof aggiornaOdlPiano === 'function') {
+  const aggiornaOdlPianoSenzaCorsi = aggiornaOdlPiano;
+  // eslint-disable-next-line no-global-assign
+  aggiornaOdlPiano = async function(odlId, campo, valore) {
+    if (campo === 'tecnico_id' && valore) {
+      const prima = await odlPerCorsi(odlId);
+      if (prima && prima.tecnico_id !== valore) {
+        const ok = await confermaCorsiTecnicoIntervento({ tecnicoId: valore, clienteId: prima.cliente_id, sedeId: prima.sede_id,
+          data: prima.data_pianificata, testi: [prima.note_per_tecnico, prima.materiali_da_portare, prima.note_capo_tecnico] });
+        if (!ok) {
+          document.querySelectorAll('select[data-id="' + odlId + '"]').forEach(function(sel) {
+            if (sel.getAttribute('onchange') && sel.getAttribute('onchange').indexOf('tecnico_id') !== -1) sel.value = prima.tecnico_id || '';
+          });
+          return;
+        }
+      }
+    }
+    return aggiornaOdlPianoSenzaCorsi.apply(this, arguments);
+  };
+}
+
+// Intervento in garanzia dal reclamo (js/42, crea_intervento_garanzia)
+if (typeof creaInterventoGaranzia === 'function') {
+  const creaInterventoGaranziaSenzaCorsi = creaInterventoGaranzia;
+  // eslint-disable-next-line no-global-assign
+  creaInterventoGaranzia = async function(btn) {
+    const tecnicoId = v('gar-tec');
+    if (btn && !btn.disabled && tecnicoId && v('gar-data') && v('gar-causale')) {
+      const { data: t } = await db.from('ticket_clienti').select('cliente_id, sede_id, titolo, descrizione').eq('id', btn.dataset.id).maybeSingle();
+      if (t && t.cliente_id && !(await confermaCorsiTecnicoIntervento({ tecnicoId: tecnicoId, clienteId: t.cliente_id, sedeId: t.sede_id || null,
+        data: v('gar-data'), testi: [t.titolo, t.descrizione, v('gar-nota')] }))) return;
+    }
+    return creaInterventoGaranziaSenzaCorsi.apply(this, arguments);
   };
 }

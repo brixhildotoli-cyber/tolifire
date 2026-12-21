@@ -268,14 +268,17 @@ js/178-corsi-tecnico-intervento.js, NESSUN SQL; regola di Erika: nessun
 blocco nuovo, quindi come F19.9 SOLO avviso giallo e conferma, anche per gli
 obblighi di legge; il trigger del piano «obblighi di legge = errore» NON è
 fatto, domanda per Toli/Erika):
-- Corsi richiesti dall'intervento, calcolati nel sito: presidi della sede
-  (impianti; senza sede tutti quelli del cliente) con CORSI_PER_PRESIDIO
-  (evacuatore_fumi → lavori_quota) e parole intere (regexParolaCorso di js/95)
-  in note per il tecnico, materiali, note operative, ubicazione e modello dei
-  presidi: PAROLE_CORSI_SERVICE (evacuatore, lucernario, lavori in quota → 
-  lavori_quota; riserva idrica, vasca di accumulo, serbatoio, cisterna, spazio
-  confinato → spazi_confinati) più corsi_catalogo.parole_preventivo (sql/156:
-  PLE, ponteggio, gru…). Solo corsi attivi per le persone.
+- Corsi richiesti dall'intervento, calcolati nel sito: presidi della SEDE
+  (impianti; senza sede nessun presidio) con CORSI_PER_PRESIDIO
+  (evacuatore_fumi → lavori_quota) e PAROLE_PRESIDI_PERTINENTI (riserva
+  idrica, vasca di accumulo, serbatoio, cisterna nell'ubicazione o nel modello
+  SOLO di pompa_antincendio e sprinkler → spazi_confinati); parole intere
+  (regexParolaCorso di js/95) SOLO in note per il tecnico, materiali e note
+  operative dell'intervento: PAROLE_CORSI_SERVICE (le stesse più evacuatore,
+  lucernario, lavori in quota → lavori_quota) e
+  corsi_catalogo.parole_preventivo (sql/156: PLE, ponteggio, gru…). Così un
+  estintore nel «Locale serbatoio gasolio» non chiede niente (correzione del
+  controllo del 21/12). Solo corsi attivi per le persone.
 - Tecnico: documenti_team_subappalti in vigore (sql/32) validi alla data
   dell'intervento; visita idoneita_sanitaria scaduta o «non idoneo»
   (idoneita_persone di sql/153) sempre, visita non registrata solo se
@@ -285,9 +288,14 @@ fatto, domanda per Toli/Erika):
   #ce-corsi-avviso nella finestra del calendario (apriEditOdlCal); conferma
   «Assegnarlo lo stesso?» in saveOdl, salvaEditOdlCal, ctDrop (prima della
   conferma di js/41 e di quella di js/03; con Annulla nessuna altra domanda),
-  schedulaOdl, riprogrammaOdlPiano, schedulaRipartenzaPiano, pianificaDaTicket.
-  Solo se il tecnico cambia o l'intervento è nuovo. Non coperto:
-  crea_intervento_garanzia (js/42, RPC).
+  schedulaOdl, riprogrammaOdlPiano, schedulaRipartenzaPiano, aggiornaOdlPiano
+  («Cambia tecnico» del Piano: con Annulla la tendina torna al tecnico di
+  prima), pianificaDaTicket, creaInterventoGaranzia (js/42). Solo se il
+  tecnico cambia o l'intervento è nuovo. Il riquadro di m-odl si svuota a
+  ogni apertura (setModalMode avvolta); doppio tocco su «Crea intervento» =
+  il secondo si ignora finché il primo non ha finito (una conferma, un
+  intervento). Calendario in sola lettura: avviso senza «Puoi assegnarlo lo
+  stesso».
 - Chiamata urgente: già coperta da sql/43 e sql/50: il capo tecnico fissa
   l'appuntamento con «📞 Fissa appuntamento» e in «Con chi hai parlato» scrive
   chi ha confermato al telefono; il tecnico la vede subito. Nessuna

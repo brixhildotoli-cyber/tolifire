@@ -6,6 +6,9 @@
 // giallo e conferma (con «Annulla» non si assegna), tecnico con il corso = nessuna domanda; tecnico con la visita
 // «non idoneo» = avviso; finestra del calendario con «vasca di accumulo» nelle note = spazi confinati; trascinamento
 // nel calendario settimanale con la conferma. Segreteria (1280 px): stessa conferma nella finestra dell'intervento.
+// Correzioni: nuovo intervento dopo una modifica (riquadro vuoto), doppio tocco = una conferma, estintori nel «Locale
+// serbatoio gasolio» = nessuna domanda, «Cambia tecnico» del Piano con Annulla, intervento in garanzia, calendario in
+// sola lettura senza «Puoi assegnarlo lo stesso».
 // Appuntamento: il tecnico non vede l'intervento senza appuntamento; la chiamata urgente fissata dal capo tecnico
 // («Con chi hai parlato») sì. Tecnico e rappresentante: fissa_appuntamento_intervento rifiutata dal database.
 // Uso: cd test && SMOKE_REST_URL=http://127.0.0.1:<porta> SMOKE_DB_NAME=<copia> node corsi-tecnico-intervento.spec.js
@@ -326,6 +329,12 @@ const daConsole = (s, codice) => s.page.evaluate(new Function('return (async () 
   const odlB = nuovoOdl('straordinario', 'PROVA F22.6 controllo della vasca di accumulo', conCorso);
   const odlU = nuovoOdl('ordinario_chiamata', 'PROVA F22.6 chiamata urgente: evacuatore bloccato', conCorso);
   const odlD = nuovoOdl('ordinario_programmato', 'PROVA F22.6 da trascinare', null);
+  // sede con estintori in locali che contengono parole dei corsi: nessun corso richiesto
+  const sede2 = psql(R + "insert into public.sedi_cliente (cliente_id, tipo, nome, via, citta) values (" + q(c1) + ", 'operativa', 'PROVA F22.6 officina', 'Via Prova 7', 'Prova') returning id").match(/[0-9a-f-]{36}/)[0];
+  psql(R + "insert into public.impianti (cliente_id, sede_id, tipo, ubicazione) values (" + q(c1) + ',' + q(sede2) + ", 'estintore', 'Locale serbatoio gasolio'), (" + q(c1) + ',' + q(sede2) + ", 'estintore', 'Zona ricarica muletto')");
+  const odlE = psql("insert into public.ordini_lavoro (cliente_id, sede_id, tipo, data_pianificata, stato, note_per_tecnico) values (" + q(c1) + ',' + q(sede2) + ", 'ordinario_programmato', current_date + 7, 'da_pianificare', 'PROVA F22.6 semestrale estintori') returning id").match(/[0-9a-f-]{36}/)[0];
+  const ticket = psql(R + "insert into public.ticket_clienti (cliente_id, sede_id, tipo, titolo, descrizione) values (" + q(c1) + ',' + q(sede) + ", 'intervento', 'PROVA F22.6 reclamo', 'Perdita dalla cisterna della pompa') returning id").match(/[0-9a-f-]{36}/)[0];
+  const quanti = nota => Number(psql('select count(*) from public.ordini_lavoro where note_per_tecnico = ' + q(nota)));
   const tecDi = id => psql('select coalesce(tecnico_id::text, \'\') from public.ordini_lavoro where id = ' + q(id));
   const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', protocolTimeout: 90000, args: ['--no-first-run', '--disable-features=Translate'] });
   const sessioni = [];
@@ -353,6 +362,64 @@ const daConsole = (s, codice) => s.page.evaluate(new Function('return (async () 
     await sCt.page.evaluate(async () => { await saveOdl(); }); await attendiQuiete(sCt.stato, 2000);
     if (!a3 && !sCt.stato.dialoghi.some(d => /Corsi e visite/.test(d)) && tecDi(odlA) === conCorso.id) ok('capo tecnico: tecnico con il corso assegnato senza domande');
     else KO('capo tecnico: tecnico con il corso: avviso=' + a3 + ' dialoghi=' + JSON.stringify(sCt.stato.dialoghi) + ' tecnico=' + tecDi(odlA));
+    // nuovo intervento dopo una modifica con l'avviso: riquadro vuoto
+    await sCt.page.evaluate(async id => { await openEditOdl(id); }, odlD); await attendiQuiete(sCt.stato, 1200);
+    await scegli(sCt, 'mo5', senza.id); await attendiQuiete(sCt.stato, 1200);
+    const prima1 = await avviso(sCt, 'mo-corsi-avviso');
+    await sCt.page.evaluate(async () => { closeM('m-odl'); await apriNuovoIntervento(); }); await attendiQuiete(sCt.stato, 800);
+    const dopo1 = await sCt.page.evaluate(() => { const e = document.getElementById('mo-corsi-avviso'); return e ? e.style.display + '|' + e.innerText : 'assente'; });
+    if (/Lavori in quota/.test(prima1) && /^none\|$/.test(dopo1)) ok('nuovo intervento dopo una modifica: riquadro dei corsi svuotato'); else KO('nuovo intervento: prima=' + prima1 + ' dopo=' + dopo1);
+    // doppio tocco su «Crea intervento»: una sola conferma e un solo intervento
+    await sCt.page.evaluate(async (c, sd, g) => {
+      const imp = (i, x) => { const e = document.getElementById(i); e.value = x; e.dispatchEvent(new Event('change', { bubbles: true })); };
+      imp('mo1', c); await new Promise(r => setTimeout(r, 1500));
+      imp('mo-sede', sd); document.getElementById('mo2').value = 'straordinario'; document.getElementById('mo3').value = g;
+      document.getElementById('mo6').value = 'PROVA F22.6 doppio tocco';
+    }, c1, sede, giorno);
+    await attendiQuiete(sCt.stato, 800);
+    await scegli(sCt, 'mo5', senza.id); await attendiQuiete(sCt.stato, 1000);
+    sCt.stato.dialoghi = []; sCt.stato.rispondiNo = true;
+    await sCt.page.evaluate(async () => { await Promise.all([saveOdl(), saveOdl()]); }); await attendiQuiete(sCt.stato, 1200);
+    const d1 = sCt.stato.dialoghi.filter(d => /Corsi e visite/.test(d)).length;
+    sCt.stato.dialoghi = []; sCt.stato.rispondiNo = false;
+    await sCt.page.evaluate(async () => { await Promise.all([saveOdl(), saveOdl()]); }); await attendiQuiete(sCt.stato, 2000);
+    const d2 = sCt.stato.dialoghi.filter(d => /Corsi e visite/.test(d)).length;
+    if (d1 === 1 && d2 === 1 && quanti('PROVA F22.6 doppio tocco') === 1) ok('doppio tocco su «Crea intervento»: una conferma (Annulla = nessun intervento), poi un solo intervento');
+    else KO('doppio tocco: conferme ' + d1 + '/' + d2 + ' interventi ' + quanti('PROVA F22.6 doppio tocco'));
+    // estintori in «Locale serbatoio gasolio» e «Zona ricarica muletto»: nessuna domanda
+    await sCt.page.evaluate(async id => { await openEditOdl(id); }, odlE); await attendiQuiete(sCt.stato, 1200);
+    await scegli(sCt, 'mo5', senza.id); await attendiQuiete(sCt.stato, 1200);
+    const a6 = await avviso(sCt, 'mo-corsi-avviso');
+    sCt.stato.dialoghi = [];
+    await sCt.page.evaluate(async () => { await saveOdl(); }); await attendiQuiete(sCt.stato, 2000);
+    if (!a6 && !sCt.stato.dialoghi.some(d => /Corsi e visite/.test(d)) && tecDi(odlE) === senza.id) ok('estintori nel «Locale serbatoio gasolio» e nella «Zona ricarica muletto»: nessun corso richiesto');
+    else KO('falso positivo: avviso=' + a6 + ' dialoghi=' + JSON.stringify(sCt.stato.dialoghi));
+    // Piano mensile, «Cambia tecnico» con Annulla: torna il tecnico di prima
+    sCt.stato.dialoghi = []; sCt.stato.rispondiNo = true;
+    const sel = await sCt.page.evaluate(async (id, tec) => {
+      const s = document.createElement('select'); s.setAttribute('data-id', id);
+      s.setAttribute('onchange', "aggiornaOdlPiano(this.dataset.id,'tecnico_id',this.value)");
+      s.innerHTML = '<option value="">— Nessuno —</option><option value="' + tec + '">x</option>'; s.value = tec;
+      document.body.appendChild(s);
+      await aggiornaOdlPiano(id, 'tecnico_id', tec);
+      const val = s.value; s.remove(); return val;
+    }, odlD, senza.id);
+    await attendiQuiete(sCt.stato, 800); sCt.stato.rispondiNo = false;
+    if (sel === '' && tecDi(odlD) === '' && sCt.stato.dialoghi.some(d => /manca Lavori in quota/.test(d))) ok('Piano mensile «Cambia tecnico»: conferma, con Annulla la tendina torna com\'era');
+    else KO('Cambia tecnico: tendina=' + sel + ' tecnico=' + tecDi(odlD) + ' ' + JSON.stringify(sCt.stato.dialoghi));
+    // intervento in garanzia dal reclamo: «cisterna» nel reclamo = spazi confinati
+    sCt.stato.dialoghi = []; sCt.stato.rispondiNo = true;
+    await sCt.page.evaluate(async (t, tec, g) => {
+      const box = document.createElement('div'); box.id = 'prova-garanzia';
+      box.innerHTML = '<input id="gar-data" value="' + g + '"><input id="gar-causale" value="difetto_posa"><input id="gar-nota" value=""><select id="gar-tec"><option value="' + tec + '">x</option></select><button id="gar-btn" data-id="' + t + '"></button>';
+      document.body.appendChild(box);
+      await creaInterventoGaranzia(document.getElementById('gar-btn'));
+      box.remove();
+    }, ticket, conCorso.id, giorno);
+    await attendiQuiete(sCt.stato, 800); sCt.stato.rispondiNo = false;
+    const garRete = sCt.stato.rete.filter(r => /crea_intervento_garanzia/.test(r.dove)).length;
+    if (sCt.stato.dialoghi.some(d => /Spazi confinati/.test(d) && /cisterna/.test(d)) && garRete === 0) ok('intervento in garanzia: conferma dei corsi, con Annulla non si crea');
+    else KO('garanzia: ' + JSON.stringify(sCt.stato.dialoghi) + ' rete=' + garRete);
     // finestra del calendario: «vasca di accumulo» = spazi confinati
     await sCt.page.evaluate(async id => { await apriEditOdlCal(id); }, odlB); await attendiQuiete(sCt.stato, 1200);
     const a4 = await avviso(sCt, 'ce-corsi-avviso');
@@ -391,6 +458,12 @@ const daConsole = (s, codice) => s.page.evaluate(new Function('return (async () 
     await sSeg.page.evaluate(async () => { await saveOdl(); }); await attendiQuiete(sSeg.stato, 1500); sSeg.stato.rispondiNo = false;
     if (/Lavori in quota/.test(a5) && sSeg.stato.dialoghi.some(d => /manca Lavori in quota/.test(d)) && tecDi(odlA) === conCorso.id) ok('segreteria: stesso avviso e stessa conferma');
     else KO('segreteria: avviso=' + a5 + ' dialoghi=' + JSON.stringify(sSeg.stato.dialoghi) + ' tecnico=' + tecDi(odlA));
+    await sSeg.page.evaluate(async id => { await apriEditOdlCal(id); }, odlB); await attendiQuiete(sSeg.stato, 1500);
+    const a7 = await avviso(sSeg, 'ce-corsi-avviso');
+    const soloLettura = await sSeg.page.evaluate(() => !!(document.getElementById('ce-tec') || {}).disabled);
+    if (soloLettura && /Corsi e visite/.test(a7) && !/Puoi assegnarlo/.test(a7)) ok('segreteria: calendario in sola lettura, avviso senza «Puoi assegnarlo lo stesso»');
+    else KO('sola lettura: disabled=' + soloLettura + ' avviso=' + a7);
+    await sSeg.page.evaluate(() => closeM('m-cal-edit'));
     const rS = await daConsole(sSeg, "const r = await db.rpc('fissa_appuntamento_intervento', { p_odl_id: '" + odlA + "', p_giorno: '" + giorno + "', p_ora: '09:30', p_contatto: 'sig.ra Verdi (PROVA F22.6)', p_contattato_il: new Date().toISOString(), p_nota: null }); return r.error ? r.error.message : 'ok';");
     if (rS === 'ok' && (await vedeTec(odlA)) === 1) ok('segreteria: appuntamento fissato, ora il tecnico vede l\'ordinario'); else KO('segreteria: fissa ' + rS);
     // ── Ruoli non ammessi: rifiuto dal database ───────────────────────────
@@ -422,8 +495,9 @@ const daConsole = (s, codice) => s.page.evaluate(new Function('return (async () 
     psql(R + "delete from public.ordini_lavoro where note_per_tecnico like 'PROVA F22.6%'");
     psql(R + 'delete from public.documenti_idoneita where documento_id in (select id from public.documenti_team_subappalti where utente_id in (' + [senza, conCorso, nonIdoneo].map(u => q(u.id)).join(',') + ') and caricato_il > now() - interval \'1 hour\')');
     psql(R + 'delete from public.documenti_team_subappalti where utente_id in (' + [senza, conCorso, nonIdoneo].map(u => q(u.id)).join(',') + ') and caricato_il > now() - interval \'1 hour\'');
-    psql(R + "delete from public.impianti where sede_id in (select id from public.sedi_cliente where nome = 'PROVA F22.6 capannone')");
-    psql(R + "delete from public.sedi_cliente where nome = 'PROVA F22.6 capannone'");
+    psql(R + "delete from public.ticket_clienti where titolo = 'PROVA F22.6 reclamo'");
+    psql(R + "delete from public.impianti where sede_id in (select id from public.sedi_cliente where nome like 'PROVA F22.6 %')");
+    psql(R + "delete from public.sedi_cliente where nome like 'PROVA F22.6 %'");
   }
   righe.forEach(r => console.log('ok  ' + r));
   fallimenti.forEach(r => console.log('FALLITO ' + r));
