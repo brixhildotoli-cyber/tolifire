@@ -189,3 +189,18 @@ della console di titolare, Acquisti e ingegnere; alla fine esegue il ROLLBACK
 di sql/84 (anche se la prova si ferma a metà). Prova del database:
 `sql/84-migrazione-progetti-preventivi-aperti-PROVA.sql` (dalla cartella sql/,
 progetti di prova, tutto in una transazione annullata).
+
+## Collaudo del primo rilascio (F21.10)
+
+`node collaudo-primo-rilascio.spec.js`, SOLO su una copia del database uguale
+alla produzione (backup con gli sql eseguiti in produzione) con il suo
+PostgREST: `SMOKE_REST_URL=http://127.0.0.1:<porta della copia>
+SMOKE_DB_NAME=<copia>`. Fa il giro completo di una commessa (G1-G12: rilievo
+porte, preventivo, accettazione, anticipo, commessa, ordine, squadra con i
+corsi, POS, faldone, cantiere, documento finale, fattura finale e chiusura)
+e i 10 casi anomali (A1-A10), entrando come l'utente di ogni ruolo. Una riga
+per passo (`OK` / `KO` con il motivo / `--` non provato), esiti anche in
+`<risultati>/esiti.json`; ultima riga `ESITO: TUTTO OK` (uscita 0). Toglie da
+solo i dati del cliente di prova «PROVA F21.10…» (`COLLAUDO_TIENI_DATI=1` per
+lasciarli e guardarli dal sito). Riconosce sql/356 se c'è. Esiti e verbale in
+`docs/collaudo-primo-rilascio.md`.
