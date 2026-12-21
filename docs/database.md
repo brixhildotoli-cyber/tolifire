@@ -6913,9 +6913,14 @@ avviso giallo se il PDF della cartella Chiusura è più vecchio della revisione,
 PDF), mandaAlControlloDocFin (con il PDF di prima conferma, nessun blocco) e caricaDaFirmareIngegnere (riga «🔁
 Rev. N: sostituisce…» nei da firmare, «🔁 Nuova revisione» per ingegnere e titolare tra i firmati degli ultimi 30
 giorni); finestra m-docfin-revisione; tipo di avviso documento_finale_revisione; stato sostituito in STATI_DOCFIN.
-js/37: con una revisione > 0 la finestra e il PDF usano il numero della revisione (non più file salvati + 1) e il
-PDF della corretta posa stampa sotto il titolo «REVISIONE N: sostituisce la Rev. N-1, consegnata il …» con il
-motivo. js/172: solo l'attributo data-docfin-firmato sulle righe dei firmati. Guide info-seg-70, info-ing-54. Test
+js/37: con una revisione > 0 il numero stampato nella finestra e nel PDF (anche «Documento rev.» della DiCo) è
+max(file salvati + 1, numero stampato sul PDF sostituito + 1): la prima versione NON si rinumera e la correzione ha
+sempre un numero più alto di quello che il cliente ha in mano (prima stampata «Rev. 2» = correzione «Rev. 3»). Il
+numero e la data stampati sul sostituito si ricavano dal suo PDF controllato (documento_id della riga d'archivio):
+posizione tra i file salvati con lo stesso prefisso e giorno di caricamento. Il PDF della corretta posa stampa sotto
+il titolo «REVISIONE 3: sostituisce la Rev. 2 del …, consegnata il …» con il motivo (senza quel PDF: «la versione
+precedente»). La revisione interna del database (bollino «Rev. 1» nel gestionale) conta solo le correzioni dopo la
+firma. js/172: solo l'attributo data-docfin-firmato sulle righe dei firmati. Guide info-seg-70, info-ing-54. Test
 test/revisioni-documento-finale.spec.js. NON FATTO (da decidere): la Rev. N-1 già pubblicata nel fascicolo del
 cliente (portale) resta lì accanto alla nuova (nessun segno «sostituita» nel portale); la DiCo generata dal motore
 dei PDF stampa il numero della revisione ma non la riga «sostituisce la Rev. …»; l'ingegnere vede il bottone solo

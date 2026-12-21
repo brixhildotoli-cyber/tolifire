@@ -1067,7 +1067,7 @@ richiesta del cliente, altro con la nota). La fanno la segreteria (e il titolare
 della commessa e l'ingegnere (e il titolare) dai «Firmati negli ultimi 30 giorni» del suo «✍️ Da firmare» (avviso
 alla segreteria). La revisione di prima resta in «🗄 Revisioni sostituite» (stato «sostituito», PDF, firma e
 consegna com'erano); il documento riparte «In raccolta» con il bollino «Rev. N» e rifà il giro di F21.5: PDF
-rigenerato (js/37 stampa «REVISIONE N: sostituisce la Rev. N-1…» e il motivo; con il PDF di prima avviso giallo e
+rigenerato (js/37 stampa un numero sempre più alto di quello del PDF sostituito, «REVISIONE 3: sostituisce la Rev. 2 del …» come stampata, e il motivo; con il PDF di prima avviso giallo e
 conferma su «📨 Manda al controllo»), controllo, firma («🔁 Rev. N: sostituisce…» nel Da firmare), consegna con la
 regola del saldo di sempre (cliente che ha pagato = nessuna domanda). Prima della firma niente revisione: «Torna in
 raccolta» e «Ritira dalla firma». Guide info-seg-70, info-ing-54. Test test/revisioni-documento-finale.spec.js.

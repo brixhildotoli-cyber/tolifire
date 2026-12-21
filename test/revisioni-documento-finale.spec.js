@@ -14,8 +14,10 @@
 //     «🗄 Revisioni sostituite (1)» con la Rev. 0 consegnata, avviso giallo
 //     «ancora quello della Rev. 0»; «📨 Manda al controllo» chiede conferma
 //     (Annulla = resta in raccolta, nessun blocco);
-//  2. Segreteria: la dichiarazione si apre come «revisione 1», il PDF stampa
-//     «REVISIONE 1: sostituisce la Rev. 0, consegnata il …» e il motivo;
+//  2. Segreteria: la prima dichiarazione era stata rigenerata (il cliente ha
+//     la «Rev. 2»): la correzione si apre come «revisione 3», il PDF stampa
+//     «Rev. 3» e «REVISIONE 3: sostituisce la Rev. 2 del …, consegnata il …»
+//     con il motivo (numero e data come stampati, mai «Rev. 0»);
 //     «Genera e salva» → avviso giallo sparito, manda al controllo;
 //  3. Capo tecnico: manda alla firma (giro di sempre);
 //  4. Ingegnere: in «✍️ Da firmare» «🔁 Rev. 1: sostituisce la Rev. 0 già
@@ -362,7 +364,7 @@ async function rpcCome(u, funzione, corpo) {
   const tec = primo('tecnico'), rap = primo('rappresentante'), com = primo('commerciale'), cont = primo('contabile');
   if (!ing || !ct || !seg) fermati('servono ingegnere, capo tecnico e segreteria attivi');
 
-  const ID = { cli: uuid(), prevA: uuid(), prevB: uuid(), a: uuid(), b: uuid(), aPdf: uuid(), aFirm: uuid(), bPdf: uuid(), bFirm: uuid(), dA: uuid(), dB: uuid(), fAnt: uuid(), fFin: uuid() };
+  const ID = { aBozza: uuid(), cli: uuid(), prevA: uuid(), prevB: uuid(), a: uuid(), b: uuid(), aPdf: uuid(), aFirm: uuid(), bPdf: uuid(), bFirm: uuid(), dA: uuid(), dB: uuid(), fAnt: uuid(), fFin: uuid() };
   const pathA = ID.a + '/chiusura/1_Dichiarazione_messa_in_opera_2099-971_PROVA.pdf';
   const pathAF = ID.a + '/chiusura/2_FIRMATO_dmo971.pdf';
   const pathB = ID.b + '/chiusura/1_Dichiarazione_messa_in_opera_2099-972_PROVA.pdf';
@@ -396,6 +398,7 @@ async function rpcCome(u, funzione, corpo) {
       (${q(ID.fAnt)}, '2099/9711', 2099, 9711, ${q(ID.cli)}, ${q(ID.a)}, ${q(ID.prevA)}, 1000, 1220, 'emessa', 'fattura', 'anticipo', 'pagata', false),
       (${q(ID.fFin)}, '2099/9712', 2099, 9712, ${q(ID.cli)}, ${q(ID.a)}, null, 2000, 2440, 'emessa', 'fattura', 'finale', 'pagata', false);
     insert into public.commesse_documenti (id, commessa_id, cartella, nome_file, storage_path, caricato_da, caricato_da_nome, dimensione, tipo_mime, caricato_il) values
+      (${q(ID.aBozza)}, ${q(ID.a)}, 'chiusura', 'Dichiarazione_messa_in_opera_2099-971_PROVA_prima.pdf', ${q(ID.a + '/chiusura/0_prima.pdf')}, ${q(seg.id)}, 'Prova', 50, 'application/pdf', now() - interval '8 days'),
       (${q(ID.aPdf)}, ${q(ID.a)}, 'chiusura', 'Dichiarazione_messa_in_opera_2099-971_PROVA.pdf', ${q(pathA)}, ${q(seg.id)}, 'Prova', ${Buffer.byteLength(pdfA)}, 'application/pdf', now() - interval '6 days'),
       (${q(ID.aFirm)}, ${q(ID.a)}, 'chiusura', 'FIRMATO_dmo971.pdf', ${q(pathAF)}, ${q(ing.id)}, 'Ingegnere Prova', 900, 'application/pdf', now() - interval '5 days'),
       (${q(ID.bPdf)}, ${q(ID.b)}, 'chiusura', 'Dichiarazione_messa_in_opera_2099-972_PROVA.pdf', ${q(pathB)}, ${q(seg.id)}, 'Prova', ${Buffer.byteLength(pdfB)}, 'application/pdf', now() - interval '3 days'),
@@ -465,11 +468,11 @@ async function rpcCome(u, funzione, corpo) {
       if (bottone || /Nuova revisione|Revisioni sostituite/.test(b1) || !/Consegnato al cliente/.test(b1)) KO('senza sql/356, riquadro: ' + b1.slice(0, 500));
       else righe.push('senza sql/356: riquadro «📑 Documenti finali» come prima (Consegnato al cliente), nessun «🔁 Nuova revisione»');
       const f = await apriDichiarazione(s1);
-      if (!f.aperta || !/revisione 2$/.test(f.sotto)) KO('senza sql/356, dichiarazione: ' + JSON.stringify(f));
+      if (!f.aperta || !/revisione 3$/.test(f.sotto)) KO('senza sql/356, dichiarazione: ' + JSON.stringify(f));
       else righe.push('senza sql/356: dichiarazione «' + f.sotto.split(' · ').pop() + '» come prima (file salvati + 1)');
       const p0 = await pdfFinestra(s1);
-      if (!p0 || /REVISIONE 1/.test(p0.testo) || !/Rev\. 2 del/.test(p0.testo)) KO('senza sql/356, PDF: ' + (p0 && p0.testo.slice(0, 300)));
-      else righe.push('senza sql/356: PDF con «Rev. 2 del …» e nessuna riga di revisione sostituita');
+      if (!p0 || /REVISIONE \d/.test(p0.testo) || !/Rev\. 3 del/.test(p0.testo)) KO('senza sql/356, PDF: ' + (p0 && p0.testo.slice(0, 300)));
+      else righe.push('senza sql/356: PDF con «Rev. 3 del …» (due file salvati + 1, come prima) e nessuna riga di revisione sostituita');
       erroriJs(s1, 'segreteria'); erroriRete(s1, 'segreteria');
       await chiudi(s1);
       const s6 = await entra(ing);
@@ -507,11 +510,13 @@ async function rpcCome(u, funzione, corpo) {
       // 2. dichiarazione Rev. 1
       const f = await apriDichiarazione(s1);
       const p1 = await pdfFinestra(s1);
+      // la prima dichiarazione era stata rigenerata: il cliente ha la «Rev. 2» (secondo file salvato)
       const data0 = new Date(Date.now() - 3 * 86400000).toLocaleDateString('it-IT');
-      const attese = ['REVISIONE 1: sostituisce la Rev. 0, consegnata il ' + data0, 'Matricola o lotto da correggere', 'P-03: matricola 12345', 'Rev. 1 del'];
+      const data2 = new Date(Date.now() - 6 * 86400000).toLocaleDateString('it-IT');
+      const attese = ['REVISIONE 3: sostituisce la Rev. 2 del ' + data2 + ', consegnata il ' + data0, 'Matricola o lotto da correggere', 'P-03: matricola 12345', 'Rev. 3 del'];
       const mancano = p1 ? attese.filter(x => !p1.testo.replace(/\n/g, ' ').includes(x)) : attese;
-      if (!f.aperta || !/revisione 1$/.test(f.sotto) || mancano.length) KO('2. dichiarazione Rev. 1: ' + JSON.stringify({ f, mancano, testo: p1 && p1.testo.slice(0, 600) }));
-      else righe.push('2. segreteria: dichiarazione «revisione 1», PDF con «REVISIONE 1: sostituisce la Rev. 0, consegnata il ' + data0 + '…» e il motivo');
+      if (!f.aperta || !/revisione 3$/.test(f.sotto) || mancano.length || /REVISIONE 1|Rev\. 0/.test(p1 ? p1.testo : '')) KO('2. dichiarazione Rev. 1: ' + JSON.stringify({ f, mancano, testo: p1 && p1.testo.slice(0, 600) }));
+      else righe.push('2. segreteria: la consegnata era stampata «Rev. 2» (prima rigenerata) → dichiarazione «revisione 3», PDF «Rev. 3 del …» con «REVISIONE 3: sostituisce la Rev. 2 del ' + data2 + ', consegnata il ' + data0 + '…» e il motivo (nessuna «Rev. 0»)');
       await clic(s1, '#dmo-salva');
       await attendiQuiete(s1.stato, 3000);
       const b3 = await box(s1);

@@ -54,8 +54,9 @@
 //   finestra e il PDF sono quelli di prima.
 // F21.9 (con sql/356, js/175): REVISIONI del documento finale. Dopo una
 //   «🔁 Nuova revisione» (documento già firmato) la finestra e il PDF usano il
-//   numero della revisione (Rev. 1, 2...) e il PDF stampa sotto il titolo
-//   quale revisione sostituisce e perché. Senza sql/356 come prima.
+//   numero stampato sempre più alto di quello del PDF sostituito e il PDF
+//   stampa sotto il titolo quale revisione sostituisce e perché. Senza
+//   sql/356 come prima.
 // =====================================================================
 
 // F21.6: motivi dell'esclusione di una posizione (stessa lista di sql/351)
@@ -565,11 +566,14 @@ async function apriFinestraDichiarazione(tipo, f) {
   };
   const d = dichiarazionePosaAperta;
   // F21.9 (js/175, con sql/356): nuova revisione del documento finale già
-  // firmato: il numero stampato è quello della revisione (Rev. 1, 2...) e il
-  // PDF dice quale revisione sostituisce e perché. Senza sql/356 come prima.
+  // firmato: il numero stampato resta quello di sempre (file salvati + 1) ma
+  // sempre più alto di quello stampato sul PDF sostituito; il PDF dice quale
+  // revisione sostituisce (numero e data come stampati) e perché. Senza
+  // sql/356 come prima.
   if (typeof leggiRevisioneDocumentoFinale === 'function') {
-    const rev = await leggiRevisioneDocumentoFinale(commessa.id, tipo === 'dico' ? 'dico_37_08' : 'corretta_posa').catch(function() { return null; });
-    if (rev) { d.revisioneDocumento = rev; d.revisione = rev.revisione; }
+    const rev = await leggiRevisioneDocumentoFinale(commessa.id, tipo === 'dico' ? 'dico_37_08' : 'corretta_posa', f.documenti, prefisso, d.revisione)
+      .catch(function() { return null; });
+    if (rev) { d.revisioneDocumento = rev; d.revisione = Math.max(Number(d.revisione) || 1, rev.numero); }
   }
   // Lavorazioni con la DiCo (rilevazione, spegnimento + schede con la DiCo)
   const famiglieDico = Object.keys(IMPIANTI_DICO);

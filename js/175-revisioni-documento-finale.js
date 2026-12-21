@@ -65,31 +65,52 @@ function dataRevDocFin(t) { return t ? new Date(t).toLocaleDateString('it-IT') :
 
 // Revisione del documento attivo di una commessa (per il PDF di js/37):
 // null senza sql/356 o con la revisione 0.
-async function leggiRevisioneDocumentoFinale(commessaId, tipo) {
+// Il NUMERO STAMPATO non è la revisione interna del database: prima di F21.9
+// il PDF stampava «file salvati + 1» (una dichiarazione rigenerata porta già
+// «Rev. 2»). Quindi:
+//   - numero stampato sul documento sostituito = posizione del suo PDF tra i
+//     file salvati con lo stesso prefisso (ordine di caricamento), data =
+//     giorno in cui è stato salvato (la data di emissione stampata);
+//   - numero della correzione = max(file salvati + 1, sostituito + 1): sempre
+//     più alto di quello che il cliente ha già in mano.
+// documenti = file della commessa, prefisso = prefisso dei file generati,
+// numeroFile = file salvati + 1 (il numero di sempre di js/37).
+async function leggiRevisioneDocumentoFinale(commessaId, tipo, documenti, prefisso, numeroFile) {
   if (!commessaId || !(await verificaRevisioniDocFinDisponibili())) return null;
   const { data, error } = await db.from('documenti_finali')
-    .select('id, revisione, revisione_motivo, revisione_nota, sostituito_da, firmato_il, inviato_il')
+    .select('id, revisione, revisione_motivo, revisione_nota, sostituito_da, documento_id, firmato_il, inviato_il')
     .eq('commessa_id', commessaId).eq('tipo', tipo);
   if (error) { console.warn('Revisione del documento finale:', error.message); return null; }
   const righe = data || [];
   const attivo = righe.find(function(r) { return !r.sostituito_da; });
   if (!attivo || !(Number(attivo.revisione) > 0)) return null;
   const prima = righe.find(function(r) { return r.sostituito_da && Number(r.revisione) === Number(attivo.revisione) - 1; }) || null;
+  const salvati = (documenti || []).filter(function(x) {
+    return x.cartella === 'chiusura' && prefisso && String(x.nome_file || '').indexOf(prefisso) === 0;
+  }).sort(function(a, b) { return String(a.caricato_il || '').localeCompare(String(b.caricato_il || '')) || String(a.id).localeCompare(String(b.id)); });
+  const pos = prima && prima.documento_id ? salvati.findIndex(function(x) { return x.id === prima.documento_id; }) : -1;
+  const stampataNumero = pos >= 0 ? pos + 1 : null;
+  const stampataIl = pos >= 0 ? salvati[pos].caricato_il : null;
+  const base = Number(numeroFile) || salvati.length + 1;
   return {
     revisione: Number(attivo.revisione), motivo: attivo.revisione_motivo, nota: attivo.revisione_nota || '',
-    sostituita: Number(attivo.revisione) - 1,
+    numero: stampataNumero ? Math.max(base, stampataNumero + 1) : base,
+    sostituitaNumero: stampataNumero, sostituitaIl: stampataIl,
     sostituitaConsegnataIl: prima ? prima.inviato_il : null,
     sostituitaFirmataIl: prima ? prima.firmato_il : null
   };
 }
 
-// Riga stampata nel PDF della dichiarazione (js/37)
+// Riga stampata nel PDF della dichiarazione (js/37): numero e data COME
+// STAMPATI sul documento sostituito (senza il suo PDF: «la versione precedente»)
 function testoRevisioneDocFinPdf(rev) {
   if (!rev) return '';
+  const quale = rev.sostituitaNumero ? 'la Rev. ' + rev.sostituitaNumero + (rev.sostituitaIl ? ' del ' + dataRevDocFin(rev.sostituitaIl) : '')
+    : 'la versione precedente';
   const quando = rev.sostituitaConsegnataIl ? ', consegnata il ' + dataRevDocFin(rev.sostituitaConsegnataIl)
     : (rev.sostituitaFirmataIl ? ', firmata il ' + dataRevDocFin(rev.sostituitaFirmataIl) : '');
   const motivo = testoMotivoRevisioneDocFin({ revisione_motivo: rev.motivo, revisione_nota: rev.nota });
-  return 'REVISIONE ' + rev.revisione + ': sostituisce la Rev. ' + rev.sostituita + quando + ', che non è più valida.' +
+  return 'REVISIONE ' + rev.numero + ': sostituisce ' + quale + quando + ', che non è più valida.' +
     (motivo ? ' Motivo: ' + motivo + '.' : '');
 }
 
