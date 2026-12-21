@@ -26,7 +26,7 @@ crea_intervento_garanzia; vedi "Dopo sql/359")
 _email_inviata_il, _presa_visione ('firma' | 'email'), _presa_visione_il, _presa_visione_nome, _firma (PNG in data URL),
 _presa_visione_da_nome, _avviso_segreteria_il; la presa visione solo con la RPC registra_presa_visione_nc o con la
 firma al salvataggio; vedi "Dopo sql/360")
-(clienti_periodicita: dopo sql/361, F22.5, DA ESEGUIRE, anche modalita_fatturazione ('intervento' | 'canone' | 'misto'),
+(clienti_periodicita: dopo sql/361, F22.5, ESEGUITO il 21/12 (con il REGISTRO, CONTROLLO OK), anche modalita_fatturazione ('intervento' | 'canone' | 'misto'),
 canone_importo, canone_periodicita, canone_dettaglio (jsonb del calcolo), clausole_contratto (jsonb), sblocco_scaduto_fino_al,
 _da, _da_nome, _motivo, _il (lo sblocco solo con la RPC sblocca_contratto_scaduto); cicli_pianificati.stato anche
 'annullato'; fatture.origine anche 'canone'. TABELLA NUOVA rate_canone (rate del canone generate dal contratto, solo
@@ -7056,7 +7056,7 @@ visione; gli avvisi già nati restano nella campanella).
 Dopo sql/361 (F22.5 contratto di manutenzione; la scheda della task riservava sql/190, già usato: numero dato da
 Erika il 21/12; decisioni di Toli D1 (tutto su clienti_periodicita), D16 (piano fermo alla fine del contratto), E9
 (contratto scaduto bloccato dopo 30 giorni, salvo sblocco del titolare); regola di Erika: l'unico blocco è E9, il
-resto avvisi o conferme). DA ESEGUIRE. NON richiede 96, 114, 118, 124, 357-360 (la regola tolleranza_contratto_gg la
+resto avvisi o conferme). ESEGUITO il 21/12 dall editor con il -REGISTRO-CANCELLAZIONI (backup pre361, ANTEPRIMA e CONTROLLO OK). NON richiede 96, 114, 118, 124, 357-360 (la regola tolleranza_contratto_gg la
 mette se manca, calcola_uscita la usa il sito solo se c'è). Preparato e provato il 21/12 su copie del database
 locale (f2110_base, anche con 96, 114, 124): 361-...-PROVA.sql «PROVA sql/361 OK»; ROLLBACK con lo schema identico
 (pg_dump -s) e riesecuzione; test/contratto-canone.spec.js TUTTO OK con sql/361 e, sulla copia dopo il rollback, senza.
