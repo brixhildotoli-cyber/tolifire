@@ -4,9 +4,11 @@ Collaudo del giro completo di una commessa e di 10 casi anomali, uno per
 ruolo, prima della pubblicazione del primo rilascio. Due parti:
 
 1. **Prova automatica** (fatta il 21/12/2026): un programma entra nel sito come
-   ciascun ruolo e fa i passaggi con i bottoni e le funzioni del sito, su una
-   copia del database uguale alla produzione. Esito nella colonna «Prova
-   automatica».
+   ciascun ruolo, con i permessi veri di quel ruolo, su una copia del database
+   uguale alla produzione. Una parte dei passaggi usa le finestre e le funzioni
+   delle pagine del sito, molti altri chiamano direttamente le funzioni del
+   database che i bottoni usano (elenco sotto, in «Limiti»). Esito nella
+   colonna «Prova automatica».
 2. **Prova con le persone vere** (da fare): ogni persona fa i suoi passaggi sul
    progetto di prova, seguendo lo stesso ordine. Chi guarda scrive nella
    colonna «Con le persone» *passa* oppure *non passa: perché*.
@@ -24,9 +26,31 @@ Il titolare firma in fondo solo quando tutte le righe passano con le persone
   capo tecnico, tecnico, ingegnere, titolare). Il ruolo contabile non si usa.
 - Cliente di prova «PROVA F21.10 Condominio Arno», 2 porte REI 60 (P-01, P-02)
   e un noleggio PLE. Alla fine i dati di prova si tolgono da soli.
-- Limiti della prova automatica: il login e l'archivio dei file (PDF, foto)
-  sono simulati, email/PEC non partono davvero, le notifiche sul telefono non
-  si provano. Per questo serve la prova con le persone.
+- Limiti della prova automatica (per questo serve la prova con le persone):
+  - il login e l'archivio dei file (PDF, foto) sono simulati, email e PEC non
+    partono davvero, le notifiche sul telefono non si provano;
+  - passano dalle finestre e dalle funzioni delle pagine: cliente, progetto e
+    invio (G1), preventivo, PDF e invio (G2), esito del cliente (G3), anticipo e
+    accredito (G4), squadra del giorno con il controllo dei corsi (G7), POS:
+    genera, approva, carica il firmato, invia (G8), documento finale: manda al
+    controllo, manda alla firma, carica il firmato (G11), «Omologazioni da
+    vedere» e «✓ Visto» (A3), «Documenti da sollecitare» (A7);
+  - chiamano direttamente le funzioni del database (le stesse dei bottoni, con
+    l'utente del ruolo): scheda porte e posizioni del rilievo (G1), offerta del
+    fornitore (G2), ordine, «Materiali ordinati», «Presa in carico» (G6),
+    caposquadra (G7), date, voci e consegna del faldone (G9), conferma e arrivo
+    dell'ordine, DoP, checklist di posa, giornale, fine lavori (G10), caricamento
+    della dichiarazione (G11), fattura finale, pagamenti, consegna e chiusura
+    (G12), e tutti i casi A1, A2, A4-A10;
+  - dati di partenza scritti come amministratore, senza passare dal sito: il
+    patentino PLE del tecnico (G7), il tecnico nel personale del faldone (G8),
+    formazione e idoneità del tecnico (G9), la commessa «In corso» dei casi
+    A2, A4, A7 e la commessa appena nata del caso A5 (scritte con i trigger
+    spenti, con il loro preventivo);
+  - alla fine la prova toglie tutto quello che ha creato (anche avvisi, fatture,
+    righe collegate e file dell'archivio finto): i conteggi di tutte le tabelle
+    prima e dopo coincidono. Resta solo il registro delle azioni
+    (registro_azioni), che tiene traccia anche del collaudo.
 - Per rifarla: `test/collaudo-primo-rilascio.spec.js` (istruzioni in testa al
   file e in `test/README.md`). Esito atteso: «ESITO: TUTTO OK».
 
@@ -64,8 +88,8 @@ A5 usa una terza commessa appena nata.
 |---|---|---|---|---|
 | A1 | tecnico | Fermo: cliente assente all'arrivo (attesa 30 minuti), avviso al capo tecnico | passa: fermo registrato; avvisi a: capo_tecnico,segreteria,titolare | |
 | A2 | capo_tecnico | Extra in cantiere: lavoro extra chiesto dal cliente, progetto della variante al rappresentante e avviso ad Acquisti | passa: lavoro extra registrato; progetto della variante per il rappresentante (1 inviato_a_commerciale); avvisi a: commerciale | |
-| A3 | commerciale | Posizione bloccata: all'arrivo il capo tecnico segna l'omologazione diversa, Acquisti la trova in «Omologazioni da vedere» e la segna vista | passa: omologazione diversa segnata all'arrivo; Acquisti la vede e la segna «✓ Visto»; l'ingegnere non la vede (righe lette: 0) | |
-| A4 | commerciale | Materiale in ritardo: ordine con arrivo previsto passato e non arrivato, segnalato in commessa | passa: ordine con arrivo previsto 3 giorni fa: la commessa mostra il ritardo | |
+| A3 | commerciale | Posizione bloccata: all'arrivo il capo tecnico segna l'omologazione diversa, Acquisti la trova in «Omologazioni da vedere» e la segna vista | passa: omologazione diversa segnata all'arrivo; Acquisti la vede e la segna «✓ Visto»; l'ingegnere non la vede (righe dell'ordine lette: 0, elenco vuoto o non disponibile) | |
+| A4 | commerciale | Materiale in ritardo: ordine con arrivo previsto passato e non arrivato, segnalato in commessa | passa: ordine con arrivo previsto 3 giorni fa: la sua riga nella commessa dice «arrivo previsto 18/12/2026 (in ritardo)» | |
 | A5 | rappresentante | Annullamento del cliente: il rappresentante non può annullare, il titolare annulla con il motivo | passa: rappresentante rifiutato (solo il titolare annulla); titolare: commessa annullata con il motivo | |
 | A6 | capo_tecnico | Infortunio di prova in cantiere: avviso urgente a titolare e segreteria | passa: infortunio registrato; avvisi a: capo_tecnico(urgente),segreteria(urgente),titolare(urgente) | |
 | A7 | commerciale | Certificato mancante: materiale arrivato 4 giorni fa senza DoP, il capo tecnico lo vede in commessa e Acquisti tra i documenti da sollecitare | passa: capo tecnico: «📑 Documenti: 0 su 1 riga con la DoP … ⚠️ manca la DoP»; Acquisti: tra i «documenti da sollecitare» | |
@@ -275,9 +299,10 @@ motivo per cui si pubblica lo stesso.
 | F24.8 | Scheda cliente e scheda sede complete | Da fare | Dal cliente di prova si apre in un tocco un suo preventivo e una sua commessa; cambiando il referente della sede la commessa aperta mostra il nuovo e il capo_tecnico riceve l'avviso. Inoltre: modificando la ZTL dalla scheda… | |
 | F24.9 | Collaudo telefono | Da fare | Lo smoke test Playwright in viewport 360×740 passa sulle 7 schermate senza scroll orizzontale. | |
 
-In breve: 109 fatte, 14 da fare, 13 bloccate (quasi tutte in attesa di un
-SQL o di una decisione), 1 in corso (questo collaudo), 4 del vecchio piano
-senza una task nuova (da chiarire).
+In breve, 141 righe: 109 fatte (98 del piano nuovo e 11 del vecchio piano),
+14 da fare, 13 bloccate (quasi tutte in attesa di un SQL o di una decisione),
+1 in corso (questo collaudo), 4 del vecchio piano senza una task nuova (da
+chiarire).
 
 ## Firma
 

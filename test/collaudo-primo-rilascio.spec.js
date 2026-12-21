@@ -58,6 +58,8 @@ function leggiEnv(file) {
 const PDF_PROVA = '%PDF-1.4\n% PROVA F21.10 collaudo\n%%EOF\n';
 // Storage finto con memoria: chi scarica un file riceve i byte caricati (per le impronte delle firme)
 const FILE_CARICATI = new Map();
+// righe di storage.objects (archivio finto) scritte dalla prova: tolte da pulisci()
+const FILE_STORAGE_PROVA = [];
 const CONF = Object.assign({}, leggiEnv(process.env.SMOKE_ENV_FILE || '.smoke-locale.env'), process.env);
 const CHROME = CONF.SMOKE_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const CARTELLA_OUT = CONF.SMOKE_RISULTATI || path.join(os.tmpdir(), 'toli-collaudo-primo-rilascio');
@@ -197,6 +199,7 @@ async function rispostaLocale(req, url, stato) {
       const c = verifica((h.authorization || '').replace(/^Bearer\s+/i, ''));
       const bucket = m[2].split('/')[0], nome = m[2].split('/').slice(1).join('/');
       psqlAdmin(`insert into storage.objects (bucket_id, name, owner_id, metadata) values ('${bucket}', '${nome.replace(/'/g, "''")}', '${c && c.sub}', '{"size":"1234","mimetype":"application/pdf"}')`);
+      FILE_STORAGE_PROVA.push([bucket, nome]);
       return json(200, { Key: m[2], Id: crypto.randomUUID() });
     }
     if (metodo === 'DELETE') {
@@ -896,8 +899,17 @@ function deve(cond, msg) { if (!cond) throw new Error(msg); }
       deve(vista === 'true', '«✓ Visto» non registrato');
       const i = await entra(ing); i.ruolo = 'ingegnere';
       const legge = await i.page.evaluate(async id => { const r = await db.from('ordini_fornitori_voci').select('id').eq('id', id); return r.error ? 'errore' : String((r.data || []).length); }, v);
+      // l'ingegnere non la vede: né la riga dell'ordine né l'elenco «Omologazioni da vedere»
+      const elencoIng = await i.page.evaluate(async () => {
+        if (typeof apriOmologazioniDaVedere !== 'function') return '';
+        try { await apriOmologazioniDaVedere(); } catch (e) { return ''; }
+        await new Promise(r => setTimeout(r, 1200));
+        const m = document.getElementById('m-omologazioni'); return m && m.offsetParent !== null ? m.innerText : '';
+      });
       await chiudiS(i);
-      return 'omologazione diversa segnata all\'arrivo; Acquisti la vede e la segna «✓ Visto»; l\'ingegnere non la vede (righe lette: ' + legge + ')';
+      deve(legge === '0' || legge === 'errore', 'l\'ingegnere legge la riga dell\'ordine con l\'omologazione diversa (righe: ' + legge + ')');
+      deve(!/Porta REI 60/.test(elencoIng), 'l\'ingegnere vede la porta in «Omologazioni da vedere»');
+      return 'omologazione diversa segnata all\'arrivo; Acquisti la vede e la segna «✓ Visto»; l\'ingegnere non la vede (righe dell\'ordine lette: ' + legge + ', elenco vuoto o non disponibile)';
     });
     // A4 Acquisti: materiale in ritardo
     await passo('A4', 'commerciale', 'Materiale in ritardo: ordine con arrivo previsto passato e non arrivato, segnalato in commessa', [], async () => {
@@ -908,10 +920,12 @@ function deve(cond, msg) { if (!cond) throw new Error(msg); }
         p_voci: [{ descrizione: 'Maniglioni antipanico (collaudo ritardo)', unita_misura: 'pz', quantita: 2, prezzo_unitario: 90 }], p_luogo_consegna: 'Cantiere', p_note: ETICHETTA + ' ritardo', p_allegato_path: null, p_allegato_nome: null });
       deve(!r.errore, 'ordine: ' + r.errore);
       await apriCommessa(a, comm3);
-      const t = await a.page.evaluate(() => document.body.innerText);
+      // la riga dell'ordine (js/27, div[data-ordine-id]) deve dire «(in ritardo)»
+      const t = await a.page.evaluate(id => { const e = document.querySelector('div[data-ordine-id="' + id + '"]:not(.documenti-arrivo)'); return e ? e.innerText.replace(/\s+/g, ' ') : ''; }, r.data);
       await chiudiS(a);
-      deve(/ritardo|in ritardo|scadut/i.test(t), 'nessun segnale di ritardo nella commessa per Acquisti');
-      return 'ordine con arrivo previsto 3 giorni fa: la commessa mostra il ritardo';
+      deve(t, 'la riga dell\'ordine non è nella commessa');
+      deve(/\(in ritardo\)/.test(t), 'la riga dell\'ordine non dice «(in ritardo)»: ' + t.slice(0, 200));
+      return 'ordine con arrivo previsto 3 giorni fa: la sua riga nella commessa dice «' + (t.match(/[^·]*\(in ritardo\)/) || [''])[0].trim() + '»';
     });
     // A5 rappresentante: il cliente annulla (lo decide il titolare)
     await passo('A5', 'rappresentante', 'Annullamento del cliente: il rappresentante non può annullare, il titolare annulla con il motivo', [], async () => {
@@ -1037,17 +1051,72 @@ function euroTxt(n) { return Number(n || 0).toLocaleString('it-IT', { minimumFra
 // Pulizia: tutto quello che riguarda il cliente di prova (solo copie del database)
 function pulisci(ID) {
   if (!ID.cli) return;
-  psqlAdmin(`set session_replication_role = replica;
-  do $$ declare r record; c uuid := ${q(ID.cli)}; begin
-    for r in select table_name, column_name from information_schema.columns
-             where table_schema = 'public' and column_name in ('commessa_id', 'preventivo_id', 'progetto_tecnico_id', 'cliente_id')
-               and table_name in (select table_name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE')
-             order by case column_name when 'commessa_id' then 1 when 'preventivo_id' then 2 when 'progetto_tecnico_id' then 3 else 4 end loop
-      execute format('delete from public.%I where %I in (select id from public.commesse where cliente_id = $1 union select id from public.preventivi where cliente_id = $1 union select id from public.progetti_tecnici where cliente_id = $1 union select $1)', r.table_name, r.column_name) using c;
+  // Tutto quello che nasce dal cliente di prova, seguendo i collegamenti fino in fondo:
+  // chiavi esterne (fattura_id, ordine_id, giorno_id, progetto_id, avviso_id...), colonne
+  // *_id con il nome della tabella anche senza chiave esterna, e i riferimenti generici
+  // (avvisi.rif_id, domande.rif_id, scadenze.oggetto_id, avvisi.scadenza_id). Poi si
+  // cancella in modalità replica (i trigger non ripartono). Resta solo registro_azioni
+  // (registro delle azioni: chi ha fatto cosa, anche nel collaudo).
+  psqlAdmin(`do $$ declare
+    c uuid := ${q(ID.cli)}; r record; n int; k int;
+  begin
+    create temp table if not exists coll_righe (tab text, id text, primary key (tab, id)) on commit drop;
+    insert into coll_righe values ('clienti', c::text);
+    insert into coll_righe select 'documenti_team_subappalti', id::text from public.documenti_team_subappalti where nota = ${q(ETICHETTA)} on conflict do nothing;
+    insert into coll_righe select 'calendario_personale', id::text from public.calendario_personale where coalesce(descrizione, titolo, '') ilike '%(collaudo)%' on conflict do nothing;
+    loop
+      n := 0;
+      for r in
+        with collegamenti as (
+          -- chiavi esterne a una colonna
+          select cl.relname::text as figlia, a.attname::text as colonna, pl.relname::text as madre
+          from pg_constraint k
+          join pg_class cl on cl.oid = k.conrelid join pg_namespace ns on ns.oid = cl.relnamespace and ns.nspname = 'public'
+          join pg_class pl on pl.oid = k.confrelid join pg_namespace np on np.oid = pl.relnamespace and np.nspname = 'public'
+          join pg_attribute a on a.attrelid = k.conrelid and a.attnum = k.conkey[1]
+          where k.contype = 'f' and array_length(k.conkey, 1) = 1
+          union
+          -- colonne con il nome della tabella, anche senza chiave esterna
+          select c2.table_name, c2.column_name, m.madre
+          from information_schema.columns c2
+          join (values ('cliente_id', 'clienti'), ('commessa_id', 'commesse'), ('preventivo_id', 'preventivi'),
+                       ('progetto_tecnico_id', 'progetti_tecnici'), ('progetto_id', 'progetti_tecnici'), ('fattura_id', 'fatture'),
+                       ('ordine_id', 'ordini_fornitori'), ('giorno_id', 'commesse_squadra_giorni'), ('avviso_id', 'avvisi'),
+                       ('domanda_id', 'domande')) m(colonna, madre) on m.colonna = c2.column_name
+          where c2.table_schema = 'public'
+          union
+          -- riferimenti generici: con la tabella scritta (rif_tabella) o con un uuid (unico ovunque)
+          select 'avvisi', 'rif_id', null union select 'domande', 'rif_id', null union select 'scadenze', 'oggetto_id', null
+          union select 'avvisi', 'scadenza_id', 'scadenze' union select 'domande', 'scadenza_id', 'scadenze'
+        )
+        select distinct k.figlia, k.colonna, k.madre from collegamenti k
+        join information_schema.columns ci on ci.table_schema = 'public' and ci.table_name = k.figlia and ci.column_name = 'id'
+        join information_schema.tables t on t.table_schema = 'public' and t.table_name = k.figlia and t.table_type = 'BASE TABLE'
+        where k.madre is null or exists (select 1 from coll_righe x where x.tab = k.madre)
+      loop
+        execute format('insert into coll_righe select %L, f.id::text from public.%I f where f.%I::text in (select x.id from coll_righe x where %s) on conflict do nothing',
+          r.figlia, r.figlia, r.colonna,
+          case when r.madre is not null then format('x.tab = %L', r.madre)
+               when r.figlia = 'scadenze' then 'length(x.id) = 36 or x.tab = f.oggetto_tipo'
+               else 'length(x.id) = 36 or x.tab = f.rif_tabella' end);
+        get diagnostics k = row_count; n := n + k;
+      end loop;
+      exit when n = 0;
     end loop;
-    delete from public.commesse where cliente_id = c; delete from public.preventivi where cliente_id = c;
-    delete from public.progetti_tecnici where cliente_id = c; delete from public.clienti where id = c;
-  end $$;
-  delete from public.documenti_team_subappalti where nota = ${q(ETICHETTA)};
-  delete from public.calendario_personale where coalesce(descrizione, titolo, '') ilike '%(collaudo)%';`);
+    perform set_config('session_replication_role', 'replica', true);
+    for r in select tab, array_agg(id) as ids from coll_righe where tab <> 'registro_azioni' group by tab loop
+      execute format('delete from public.%I where id::text = any($1)', r.tab) using r.ids;
+    end loop;
+    -- tabelle senza colonna id: per collegamento
+    for r in select c2.table_name, c2.column_name, m.madre from information_schema.columns c2
+             join (values ('cliente_id', 'clienti'), ('commessa_id', 'commesse'), ('preventivo_id', 'preventivi'), ('progetto_tecnico_id', 'progetti_tecnici'),
+                          ('progetto_id', 'progetti_tecnici'), ('fattura_id', 'fatture'), ('ordine_id', 'ordini_fornitori'), ('giorno_id', 'commesse_squadra_giorni')) m(colonna, madre) on m.colonna = c2.column_name
+             join information_schema.tables t on t.table_schema = 'public' and t.table_name = c2.table_name and t.table_type = 'BASE TABLE'
+             where c2.table_schema = 'public'
+               and not exists (select 1 from information_schema.columns z where z.table_schema = 'public' and z.table_name = c2.table_name and z.column_name = 'id') loop
+      execute format('delete from public.%I where %I::text in (select id from coll_righe where tab = %L)', r.table_name, r.column_name, r.madre);
+    end loop;
+  end $$;`);
+  // archivio dei file finto: le righe scritte dalla prova
+  for (const [bucket, nome] of FILE_STORAGE_PROVA) psqlAdmin(`delete from storage.objects where bucket_id = ${q(bucket)} and name = ${q(nome)}`);
 }
