@@ -1032,6 +1032,35 @@ registraFonteToccaAMe({
   }
 });
 
+// F22.4 — Non conformità gravi (js/11, sql/360) senza la presa visione del
+// responsabile dell'attività: il tecnico le sue, il rappresentante quelle dei
+// suoi clienti (le regole del database), capo tecnico e titolare tutte. La
+// segreteria dal giorno dopo (con l'avviso urgente del database).
+registraFonteToccaAMe({
+  id: 'nc-grave-senza-presa-visione', ruoli: ['capo_tecnico', 'rappresentante', 'tecnico', 'titolare'], icona: '🚨', priorita: 15,
+  livello: 'urgente',
+  titolo: 'Non conformità gravi senza presa visione del responsabile',
+  vai: function() { if (funzioneEsiste('apriElencoNcGrave')) apriElencoNcGrave(); },
+  conta: async function() {
+    if (!funzioneEsiste('verificaNcGraveDisponibile') || !(await verificaNcGraveDisponibile())) return null;
+    return numeroTAM(contaTAM('schede_lavoro').eq('nc_grave', true).is('nc_grave_presa_visione', null).is('eliminato_il', null),
+      'non conformità gravi');
+  }
+});
+
+registraFonteToccaAMe({
+  id: 'nc-grave-giorno-dopo', ruoli: ['segreteria'], icona: '🚨', priorita: 15, livello: 'urgente',
+  titolo: 'Non conformità gravi senza presa visione da ieri o prima: chiedila al responsabile',
+  vai: function() { if (funzioneEsiste('apriElencoNcGrave')) apriElencoNcGrave(); },
+  conta: async function() {
+    if (!funzioneEsiste('verificaNcGraveDisponibile') || !(await verificaNcGraveDisponibile())) return null;
+    if (funzioneEsiste('avvisaNcGraveGiornoDopo')) avvisaNcGraveGiornoDopo();
+    const oggi = new Date(dataLocaleISO() + 'T00:00:00').toISOString();
+    return numeroTAM(contaTAM('schede_lavoro').eq('nc_grave', true).is('nc_grave_presa_visione', null).is('eliminato_il', null)
+      .lt('creato_il', oggi), 'non conformità gravi del giorno dopo');
+  }
+});
+
 // ── Schede di lavoro e fatturazione ─────────────────────────────────
 registraFonteToccaAMe({
   id: 'schede-da-approvare', ruoli: ['segreteria', 'titolare'], icona: '✍️',

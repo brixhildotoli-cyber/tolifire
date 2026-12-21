@@ -232,6 +232,11 @@ async function stampaRapportoIntervento(schedaId) {
     doc.setTextColor(30,30,30);
   }
 
+  // ── NON CONFORMITÀ GRAVE (F22.4, sql/360) ─
+  if(s.nc_grave) {
+    try { y = sezioneNcGravePDF(doc, s, y, M, W); } catch(e) { console.warn('Non conformità grave nel PDF:', e); }
+  }
+
   // ── FIRMA ─────────────────────────────────
   if(y > 240) { doc.addPage(); y = 20; }
   y = Math.max(y, 230);
@@ -251,6 +256,136 @@ async function stampaRapportoIntervento(schedaId) {
   var nomeFile = 'Rapporto_' + (s.data_intervento||'').replace(/-/g,'') + '_' + (s.clienti?.ragione_sociale||'cliente').substring(0,15).replace(/\s/g,'_') + '.pdf';
   doc.save(nomeFile);
   toast('✅ PDF rapporto scaricato', 'ok');
+}
+
+// ── F22.4 — NON CONFORMITÀ GRAVE (sql/360) ───────────────────
+// Riquadro rosso con cosa ha trovato il tecnico, la proposta di intervento e
+// la presa visione del responsabile dell'attività (nome, data e ora, firma).
+// Usato nel rapporto di intervento e nel modulo di comunicazione qui sotto.
+function sezioneNcGravePDF(doc, s, y, M, W) {
+  var larg = W - M*2;
+  doc.setFontSize(9);
+  var testo = doc.splitTextToSize(String(s.nc_grave_testo || ''), larg - 6);
+  var prop = s.nc_grave_proposta ? doc.splitTextToSize('Proposta di intervento: ' + s.nc_grave_proposta, larg - 6) : [];
+  var alt = 10 + testo.length*4 + (prop.length ? prop.length*4 + 2 : 0) + 4;
+  if(y + alt > 270) { doc.addPage(); y = 20; }
+  doc.setFillColor(254, 226, 226);
+  doc.rect(M, y, larg, alt, 'F');
+  doc.setDrawColor(192, 57, 43); doc.setLineWidth(0.6);
+  doc.line(M, y, M, y + alt);
+  doc.setTextColor(150, 0, 0); doc.setFont('helvetica','bold'); doc.setFontSize(10);
+  doc.text('NON CONFORMITÀ GRAVE', M + 3, y + 6);
+  doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(30, 30, 30);
+  doc.text(testo, M + 3, y + 11);
+  var yy = y + 11 + testo.length*4;
+  if(prop.length) { doc.setFont('helvetica','bold'); doc.text(prop, M + 3, yy + 1); doc.setFont('helvetica','normal'); }
+  y += alt + 4;
+  doc.setFontSize(8); doc.setTextColor(80, 80, 80);
+  var pv;
+  if(s.nc_grave_presa_visione) {
+    var quando = s.nc_grave_presa_visione_il ? new Date(s.nc_grave_presa_visione_il) : null;
+    pv = 'Presa visione ' + (s.nc_grave_presa_visione === 'firma' ? 'con firma' : 'per email') + ' di ' + (s.nc_grave_presa_visione_nome || '') +
+      (quando ? ' il ' + quando.toLocaleDateString('it-IT') + ' alle ' + quando.toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit'}) : '');
+  } else pv = 'Presa visione del responsabile dell\'attività: non ancora registrata.';
+  doc.text(pv, M, y);
+  y += 5;
+  doc.setTextColor(30, 30, 30);
+  return y;
+}
+
+// Modulo di comunicazione al responsabile dell'attività. arg = id della
+// scheda, oppure i dati della scheda in compilazione (datiNcGraveTecnico di js/11).
+async function stampaModuloNcGrave(arg) {
+  if (!(await preparaPDF())) return;
+  var s, cliente = '', indirizzo = '', tecnico = '';
+  if (typeof arg === 'string') {
+    try { s = await leggiNcGrave(arg, true); } catch(e) { toast('Errore caricamento scheda: ' + e.message, 'err'); return; }
+    if (!s || !s.nc_grave) { toast('Questa scheda non ha una non conformità grave', 'err'); return; }
+    var c = s.clienti || {};
+    cliente = c.ragione_sociale || '';
+    indirizzo = [c.indirizzo_fattura, c.citta_fattura || c.citta].filter(Boolean).join(', ');
+    tecnico = s.utenti ? (s.utenti.nome || '') + ' ' + (s.utenti.cognome || '') : '';
+  } else {
+    s = arg || {};
+    if (String(s.nc_grave_testo || '').trim().length < 5) { toast('Scrivi prima cosa hai trovato', 'err'); return; }
+    cliente = s.cliente || ''; tecnico = s.tecnico || '';
+  }
+  var ri = await db.from('impostazioni').select('*').eq('id',1).maybeSingle();
+  var az = ri.data || {};
+  var { jsPDF } = window.jspdf;
+  var doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  var W = 210, M = 15;
+  var dataInt = s.data_intervento ? new Date(s.data_intervento + 'T00:00:00').toLocaleDateString('it-IT') : '—';
+
+  doc.setFillColor(8, 80, 65);
+  doc.rect(0, 0, W, 35, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(18); doc.setFont('helvetica','bold');
+  doc.text('TOLI FIRE', M, 14);
+  doc.setFontSize(9); doc.setFont('helvetica','normal');
+  doc.text(az.ragione_sociale || 'TOLI S.R.L.', M, 20);
+  doc.text('P.I. ' + (az.piva || '02490980501'), M, 25);
+  doc.text((az.indirizzo || 'VIA ARCHIMEDE BELLATALLA 98') + ', ' + (az.citta || 'PISA'), M, 30);
+  doc.setFontSize(11); doc.setFont('helvetica','bold');
+  doc.text('COMUNICAZIONE DI', W - M, 13, {align:'right'});
+  doc.text('NON CONFORMITÀ GRAVE', W - M, 19, {align:'right'});
+  doc.setFontSize(9); doc.setFont('helvetica','normal');
+  if (s.numero) doc.text('Scheda N° ' + s.numero, W - M, 25, {align:'right'});
+  doc.text('Intervento del ' + dataInt, W - M, 30, {align:'right'});
+
+  var y = 44;
+  doc.setTextColor(30, 30, 30);
+  doc.setFontSize(10);
+  var dest = doc.splitTextToSize('Spett.le ' + (cliente || '—') + (indirizzo ? ' — ' + indirizzo : '') +
+    '\nAlla c.a. del responsabile dell\'attività' + (s.nc_grave_responsabile ? ': ' + s.nc_grave_responsabile : ''), W - M*2);
+  doc.text(dest, M, y);
+  y += dest.length*5 + 4;
+  doc.setFontSize(9);
+  var intro = doc.splitTextToSize('Durante l\'intervento di manutenzione antincendio del ' + dataInt +
+    (tecnico.trim() ? ', eseguito dal tecnico ' + tecnico.trim() + ',' : '') +
+    ' è stata rilevata la seguente non conformità grave, che compromette l\'efficacia dei presidi antincendio e la sicurezza delle persone:', W - M*2);
+  doc.text(intro, M, y);
+  y += intro.length*4 + 3;
+  y = sezioneNcGravePDF(doc, s, y, M, W) + 2;
+  doc.setFontSize(9); doc.setTextColor(30, 30, 30);
+  var racc = doc.splitTextToSize('Si raccomanda di provvedere al ripristino al più presto. Fino al ripristino è necessario adottare misure ' +
+    'alternative (ad esempio sorveglianza, segnalazione del presidio fuori servizio, informazione ai lavoratori e agli addetti antincendio) ' +
+    'e annotare la non conformità nel registro dei controlli antincendio. TOLI FIRE resta a disposizione per l\'intervento proposto.', W - M*2);
+  if (y + racc.length*4 > 225) { doc.addPage(); y = 20; }
+  doc.text(racc, M, y);
+  y += racc.length*4 + 10;
+
+  // Presa visione
+  if (y > 225) { doc.addPage(); y = 20; }
+  doc.setFont('helvetica','bold'); doc.setFontSize(10);
+  doc.text('PER PRESA VISIONE — il responsabile dell\'attività', M, y);
+  doc.setFont('helvetica','normal'); doc.setFontSize(9);
+  y += 7;
+  var quando = s.nc_grave_presa_visione_il ? new Date(s.nc_grave_presa_visione_il) : null;
+  doc.text('Nome: ' + (s.nc_grave_presa_visione_nome || s.nc_grave_responsabile || '______________________________'), M, y);
+  doc.text('Data e ora: ' + (quando ? quando.toLocaleDateString('it-IT') + ' ' + quando.toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit'}) : '____________________'), W/2 + 5, y);
+  y += 6;
+  if (s.nc_grave_presa_visione === 'firma' && s.nc_grave_firma) {
+    try { doc.addImage(s.nc_grave_firma, 'PNG', M, y, 70, 26, undefined, 'FAST'); } catch(e) { console.warn('Firma nel PDF:', e); }
+    y += 28;
+  } else if (s.nc_grave_presa_visione === 'email') {
+    doc.text('Presa visione ricevuta per email' + (s.nc_grave_email ? ' (' + s.nc_grave_email + ')' : '') + '.', M, y + 4);
+    y += 10;
+  } else {
+    y += 18;
+  }
+  doc.setDrawColor(180,180,180); doc.setLineWidth(0.3);
+  doc.line(M, y, M + 70, y);
+  doc.line(W - M - 70, y, W - M, y);
+  doc.setFontSize(8); doc.setTextColor(120,120,120);
+  doc.text('Firma del responsabile', M, y + 4);
+  doc.text('Il tecnico TOLI FIRE: ' + tecnico.trim(), W - M - 70, y + 4);
+  doc.setFontSize(7);
+  doc.text('Documento generato il ' + new Date().toLocaleDateString('it-IT') + ' — ' + (az.ragione_sociale||'Toli Fire') + ' — P.I. ' + (az.piva||'02490980501') +
+    (s._anteprima ? ' — ANTEPRIMA (scheda non ancora salvata)' : ''), W/2, 290, {align:'center'});
+  var nomeFile = 'Non_conformita_grave_' + (s.data_intervento||'').replace(/-/g,'') + '_' + (cliente||'cliente').substring(0,15).replace(/\s/g,'_') + '.pdf';
+  doc.save(nomeFile);
+  toast('✅ Modulo di non conformità grave scaricato', 'ok');
 }
 
 // ── PDF RELAZIONE PORTE REI ───────────────────────────────────

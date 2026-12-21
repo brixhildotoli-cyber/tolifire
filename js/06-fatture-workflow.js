@@ -93,7 +93,7 @@ async function loadWorkflow(){
       <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px">
         <div><div style="font-size:14px;font-weight:600">${esc(s.clienti?.ragione_sociale||'—')}</div>
         <div style="font-size:12px;color:var(--m);margin-top:2px">${esc(s.utenti?s.utenti.nome+' '+s.utenti.cognome:'—')} · ${fd(s.data_intervento)} · ${tl(s.ordini_lavoro?.tipo||'')}</div></div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">${bs(s.stato)} ${s.esito?be(s.esito):''} ${s.intervento_straordinario_richiesto?'<span class="bx berr">⚠ Straord.</span>':''}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${bs(s.stato)} ${s.esito?be(s.esito):''} ${s.intervento_straordinario_richiesto?'<span class="bx berr">⚠ Straord.</span>':''}${s.nc_grave?'<span class="bx berr">🚨 NC grave</span>':''}</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
         <button class="btn sm p" onclick="openScheda('${s.id}')">📄 Gestisci</button>${ROLE==='titolare'?`<button class="btn sm" style="color:var(--r)" onclick="eliminaScheda('${s.id}')">🗑️</button>`:''}
@@ -154,5 +154,9 @@ async function openScheda(id){
   ge('ms-wf').innerHTML=WFS.map(st=>`<div class="wf-step ${s.stato===st?'active':WFS.indexOf(s.stato)>WFS.indexOf(st)?'done':'pending'}"><div class="wf-dot ${s.stato===st?'active':WFS.indexOf(s.stato)>WFS.indexOf(st)?'done':'pending'}"></div><span>${WFL[st]}</span></div>`).join('');
   ge('ms-actions').innerHTML=wfBtns(s);
   openM('m-scheda');
+  // F22.4: non conformità grave senza presa visione = solo una conferma
+  if(stato==='approvata'&&typeof confermaApprovazioneNcGrave==='function'&&!(await confermaApprovazioneNcGrave(id)))return;
 }
 
+  // F22.4: riquadro della non conformità grave (js/11, colonne di sql/360)
+  if(typeof disegnaNcGraveScheda==='function') disegnaNcGraveScheda(s);

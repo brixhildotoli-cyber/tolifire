@@ -50,7 +50,10 @@ const TIPI_AVVISO = {
   preventivo_da_approvare: { icona: '🧾', nome: 'Preventivo da approvare' },
   preventivo_da_far_approvare: { icona: '📨', nome: 'Preventivo da far approvare al cliente' },
   preventivo_accettato: { icona: '✅', nome: 'Preventivo accettato dal cliente' },
-  variante_accettata: { icona: '🔁', nome: 'Variante accettata dal cliente' }
+  variante_accettata: { icona: '🔁', nome: 'Variante accettata dal cliente' },
+  // F22.4, sql/360: non conformità grave dal tecnico (js/11)
+  nc_grave: { icona: '🚨', nome: 'Non conformità grave' },
+  nc_grave_presa_visione: { icona: '✍️', nome: 'Non conformità grave senza presa visione' }
 };
 
 // Azioni rapide per tipo: stessa funzione della scheda (e stessa RPC).
@@ -81,6 +84,15 @@ registraAzioneRapidaAvviso('lead_nuovo', {
       await new Promise(function(ok) { setTimeout(ok, 150); });
     }
   }
+});
+
+// F22.4 (sql/360): l'avviso della non conformità grave apre la sua finestra (js/11)
+['nc_grave', 'nc_grave_presa_visione'].forEach(function(tipo) {
+  registraAzioneRapidaAvviso(tipo, {
+    etichetta: '🚨 Apri la non conformità',
+    puo: function(a) { return a.rif_tabella === 'schede_lavoro' && !!a.rif_id && typeof apriNcGrave === 'function'; },
+    fai: function(a) { closeM('m-avvisi'); return apriNcGrave(a.rif_id); }
+  });
 });
 
 // ── Disponibilità e lettura ─────────────────────────────────────────

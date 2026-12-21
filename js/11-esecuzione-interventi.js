@@ -73,7 +73,7 @@ function mostraInfoSede() {
   }
 }
 
-function tnav(n){for(let i=0;i<5;i++){ge('ts'+i).classList.toggle('on',i===n);ge('tsb'+i).style.background=i===n?'rgba(255,255,255,.9)':i<n?'rgba(255,255,255,.6)':'rgba(255,255,255,.3)';}ge('tsl').textContent=TL[n];if(n===1)buildCKL();if(n===3)loadPC();if(n===4)buildRiep();}
+function tnav(n){for(let i=0;i<5;i++){ge('ts'+i).classList.toggle('on',i===n);ge('tsb'+i).style.background=i===n?'rgba(255,255,255,.9)':i<n?'rgba(255,255,255,.6)':'rgba(255,255,255,.3)';}ge('tsl').textContent=TL[n];if(n===1)buildCKL();if(n===2)mostraNcGraveTecnico();if(n===3)loadPC();if(n===4)buildRiep();}
 function tnext(from){
   // Passo Presidi con l'audit: tutti i presidi compilati (js/40).
   if(from===3&&!auditPassoPresidiCompleto())return;
@@ -87,6 +87,8 @@ function tnext(from){
     }
   }
   if(from===1) mostraRelazioneBox();
+  // F22.4: con la spunta "Non conformità grave" serve il testo
+  if(from===2){var errNc=erroreNcGraveTecnico();if(errNc){toast(errNc,'err');return;}}
   tnav(from+1);
 }
 function tprev(from){tnav(from-1);}
@@ -282,7 +284,9 @@ function buildRiep(){const ce=ge('tc1'),cn=ce.options[ce.selectedIndex]?.text||'
   <span style="color:var(--m)">Esito</span><strong>${v('tc13').replace(/_/g,' ')}</strong>
   </div>${v('tc14')==='true'?'<div><span class="bx berr">⚠ Intervento straordinario richiesto</span></div>':''}</div>`;
   // Con l'audit: riga "🔎 Audit presidi" (js/40).
-  aggiungiAuditRiepilogo();}
+  aggiungiAuditRiepilogo();
+  // F22.4: presa visione della non conformità grave
+  aggiornaPresaVisioneTecnico();}
 
 // F2.1 — Avviso che resta a video finché l'utente non preme "Ho capito"
 // (non si chiude cliccando fuori). corpoHtml deve essere già passato da esc().
@@ -435,6 +439,9 @@ async function decidiUscitaAVuoto(schedaId, decisione) {
 // l'audit (js/40) o come sempre (salvaInterventoNormale), infine si scrivono
 // le schede nello storico (js/55).
 async function salvaInt(){
+  // F22.4: testo della non conformità grave e conferma se manca la firma
+  // (prima dell'audit, così annullando non si salva niente)
+  if(!controlloNcGravePrimaDiSalvare()) return;
   const raccolta = raccogliStoricoDaSalvare();
   const r = auditAttivoSuScheda() && !schedaImpossibilitata() ? await salvaInterventoConAudit() : await salvaInterventoNormale();
   await dopoSalvataggioStoricoIntervento(raccolta);
@@ -520,6 +527,9 @@ async function salvaInterventoNormale(){
   // F22.1: con il codice il database propone al titolare l'uscita a vuoto
   // (cliente assente con appuntamento fissato per quel giorno).
   if(conCodice) rigaScheda.motivo_codice = motivoCodice;
+  // F22.4: non conformità grave (solo con sql/360: la spunta c'è solo allora)
+  const conNcGrave = ncGraveSceltaTecnico();
+  if(conNcGrave) Object.assign(rigaScheda, campiNcGraveScheda());
   const {data:schedaData,error:e2}=await db.from('schede_lavoro').insert(rigaScheda).select().single();
   var scheda = schedaData || {};
   if(e2){
@@ -579,9 +589,12 @@ async function salvaInterventoNormale(){
   ['tc-odl','tc1','tc5','tc6','tc10','tc12','tc16','tc17','tc18','tc-relaz-lavori','tc-relaz-racc','tc-imp-motivo','tc-imp-codice'].forEach(id=>{const el=ge(id);if(el)el.value='';});
   var impCb = ge('tc-impossibilitato'); if(impCb){impCb.checked=false; toggleImpossibilitato(); aggiornaMotivoImpossibilitato();}
   var relBox = ge('tc-relazione-box'); if(relBox) relBox.style.display='none';
+  azzeraNcGraveTecnico();
   tnav(0);gotoPage('dashboard');document.querySelectorAll('.nb')[0]?.classList.add('on');document.querySelectorAll('.nb').forEach((t,i)=>{if(i>0)t.classList.remove('on');});
 
   ripristinaPosizionePagina();
+  // F22.4: finestra della non conformità grave (modulo PDF, email)
+  if(conNcGrave) dopoSalvataggioNcGrave(scheda);
 }
 
 // ── SAVE ──────────────────────────────────────────────────────
@@ -804,3 +817,437 @@ async function saveUser(){
 }
 
 
+
+// ── F22.4 — NON CONFORMITÀ GRAVE (sql/360) ────────────────────────────────
+// Il tecnico segna sulla scheda una non conformità grave (porta REI che non
+// chiude, idrante senza pressione, centrale in guasto): il database manda
+// subito un avviso urgente al capo tecnico e al rappresentante del cliente
+// con la proposta di intervento. Il responsabile dell'attività prende
+// visione del modulo (PDF di js/04) firmando sul telefono o per email; senza
+// presa visione la scheda si salva lo stesso (nessun blocco) ma la non
+// conformità resta aperta e dal giorno dopo lo sa la segreteria.
+// Senza sql/360 nessun riquadro: tutto come prima.
+const NCG = { attiva: null, firma: null, firmaPer: '', segni: 0, giornoDopoFatto: false, scheda: null };
+const NC_GRAVE_ESEMPI = ['Porta REI che non chiude', 'Idrante senza pressione', 'Centrale di rivelazione in guasto',
+  'Estintore scarico o mancante', 'Uscita di emergenza bloccata', 'Impianto sprinkler fuori servizio'];
+const COLONNE_NC_GRAVE = 'id,numero,data_intervento,cliente_id,tecnico_id,odl_id,esito,stato,creato_il,nc_grave,nc_grave_testo,' +
+  'nc_grave_proposta,nc_grave_responsabile,nc_grave_email,nc_grave_email_inviata_il,nc_grave_presa_visione,nc_grave_presa_visione_il,' +
+  'nc_grave_presa_visione_nome,nc_grave_presa_visione_da_nome,nc_grave_avviso_segreteria_il';
+const EMAIL_NC_VALIDA = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+async function verificaNcGraveDisponibile() {
+  if (NCG.attiva !== null) return NCG.attiva;
+  try {
+    const { data, error } = await db.rpc('nc_grave_attiva');
+    if (!error) NCG.attiva = data === true;
+    else if (error.code === 'PGRST202' || error.code === '42883' || /nc_grave_attiva/.test(error.message || '')) NCG.attiva = false;
+    else return false;
+  } catch (e) { return false; }
+  return NCG.attiva;
+}
+
+// Ruoli che registrano la presa visione (gli stessi di registra_presa_visione_nc)
+function puoRegistrareNcGrave() {
+  return ['titolare', 'capo_tecnico', 'segreteria', 'tecnico', 'rappresentante'].includes(ROLE);
+}
+
+// ── Scheda del tecnico ──
+async function mostraNcGraveTecnico() {
+  const card = ge('tc-nc-card');
+  if (!card) return;
+  const attiva = await verificaNcGraveDisponibile();
+  card.style.display = attiva ? 'block' : 'none';
+  const esempi = ge('tc-nc-esempi');
+  if (attiva && esempi && !esempi.innerHTML) {
+    esempi.innerHTML = NC_GRAVE_ESEMPI.map(function(t, i) {
+      return '<button type="button" class="btn sm" onclick="aggiungiEsempioNcGrave(' + i + ')">' + esc(t) + '</button>';
+    }).join('');
+  }
+}
+
+function toggleNcGrave() {
+  const cb = ge('tc-nc-grave'), box = ge('tc-nc-box');
+  if (box) box.style.display = cb && cb.checked ? 'block' : 'none';
+  if (cb && cb.checked && v('tc13') === 'conforme') ge('tc13').value = 'non_conforme_urgente';
+}
+
+function aggiungiEsempioNcGrave(i) {
+  const t = ge('tc-nc-testo');
+  if (!t || !NC_GRAVE_ESEMPI[i]) return;
+  t.value = t.value.trim() ? t.value.trim() + '; ' + NC_GRAVE_ESEMPI[i] : NC_GRAVE_ESEMPI[i] + ': ';
+  t.focus();
+}
+
+function ncGraveSceltaTecnico() {
+  const cb = ge('tc-nc-grave');
+  return NCG.attiva === true && !!cb && cb.checked;
+}
+
+function erroreNcGraveTecnico() {
+  if (!ncGraveSceltaTecnico()) return '';
+  if ((v('tc-nc-testo') || '').trim().length < 5) return 'Non conformità grave: scrivi cosa hai trovato';
+  const email = (v('tc-nc-email') || '').trim();
+  if (email && !EMAIL_NC_VALIDA.test(email)) return 'Non conformità grave: l\'email del responsabile non è valida';
+  return '';
+}
+
+// Passo Chiusura (buildRiep): riquadro della presa visione
+async function aggiornaPresaVisioneTecnico() {
+  const box = ge('tc-nc-presa');
+  if (!box) return;
+  const scelta = ncGraveSceltaTecnico();
+  box.style.display = scelta ? 'block' : 'none';
+  if (!scelta) return;
+  aggiornaStatoFirmaTecnico();
+  // responsabile ed email proposti dal referente del cliente
+  const cid = v('tc1');
+  if (cid && (!v('tc-nc-resp') || !v('tc-nc-email'))) {
+    const { data } = await db.from('clienti').select('referente_nome,referente_email').eq('id', cid).maybeSingle();
+    if (data) {
+      if (!v('tc-nc-resp') && (data.referente_nome || v('tc18'))) ge('tc-nc-resp').value = data.referente_nome || v('tc18');
+      if (!v('tc-nc-email') && data.referente_email) ge('tc-nc-email').value = data.referente_email;
+    }
+  }
+}
+
+function aggiornaStatoFirmaTecnico() {
+  const el = ge('tc-nc-firma-stato');
+  if (!el) return;
+  el.innerHTML = NCG.firma
+    ? '<span style="color:var(--g);font-weight:600">✅ Firmato da ' + esc(NCG.firma.nome) + ' alle ' +
+      esc(NCG.firma.ora.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })) + '</span>' +
+      ' <button type="button" class="btn sm" onclick="NCG.firma=null;aggiornaStatoFirmaTecnico()">Togli la firma</button>'
+    : '<span class="al2 w" style="display:block;margin:0">Il responsabile non ha ancora firmato.</span>';
+}
+
+// Dati del modulo dalla scheda in compilazione (anteprima del PDF)
+function datiNcGraveTecnico() {
+  const ce = ge('tc1'), te = ge('tc5');
+  const tecnico = te && te.value && te.options[te.selectedIndex] ? te.options[te.selectedIndex].text
+    : (typeof ME !== 'undefined' && ME ? ((ME.nome || '') + ' ' + (ME.cognome || '')).trim() : '');
+  return {
+    _anteprima: true,
+    cliente: ce && ce.value && ce.options[ce.selectedIndex] ? ce.options[ce.selectedIndex].text : '',
+    tecnico: tecnico,
+    data_intervento: v('tc3') || dataLocaleISO(),
+    nc_grave_testo: (v('tc-nc-testo') || '').trim(),
+    nc_grave_proposta: (v('tc-nc-proposta') || '').trim(),
+    nc_grave_responsabile: (v('tc-nc-resp') || '').trim(),
+    nc_grave_email: (v('tc-nc-email') || '').trim(),
+    nc_grave_presa_visione: NCG.firma ? 'firma' : null,
+    nc_grave_presa_visione_nome: NCG.firma ? NCG.firma.nome : null,
+    nc_grave_presa_visione_il: NCG.firma ? NCG.firma.ora.toISOString() : null,
+    nc_grave_firma: NCG.firma ? NCG.firma.dataUrl : null
+  };
+}
+
+// Colonne da aggiungere alla scheda salvata (salvaInterventoNormale)
+function campiNcGraveScheda() {
+  const d = datiNcGraveTecnico();
+  const r = {
+    nc_grave: true,
+    nc_grave_testo: d.nc_grave_testo,
+    nc_grave_proposta: d.nc_grave_proposta || null,
+    nc_grave_responsabile: d.nc_grave_responsabile || null,
+    nc_grave_email: EMAIL_NC_VALIDA.test(d.nc_grave_email) ? d.nc_grave_email : null
+  };
+  // la data e "registrata da" le mette il database
+  if (NCG.firma) Object.assign(r, { nc_grave_presa_visione: 'firma', nc_grave_presa_visione_nome: NCG.firma.nome, nc_grave_firma: NCG.firma.dataUrl });
+  return r;
+}
+
+// Prima di salvare (salvaInt): testo obbligatorio solo con la spunta;
+// senza firma solo una conferma (la scheda si salva lo stesso).
+function controlloNcGravePrimaDiSalvare() {
+  if (!ncGraveSceltaTecnico()) return true;
+  const err = erroreNcGraveTecnico();
+  if (err) { toast(err, 'err'); return false; }
+  if (!NCG.firma) {
+    return confirm('Il responsabile dell\'attività non ha firmato la presa visione della non conformità grave.\n\n' +
+      'La scheda si salva, ma la non conformità resta aperta: dopo il salvataggio puoi mandargli il modulo per email; ' +
+      'dal giorno dopo, senza presa visione, lo sa la segreteria.\n\nSalvare lo stesso?');
+  }
+  return true;
+}
+
+function azzeraNcGraveTecnico() {
+  ['tc-nc-testo', 'tc-nc-proposta', 'tc-nc-resp', 'tc-nc-email'].forEach(function(id) { const el = ge(id); if (el) el.value = ''; });
+  const cb = ge('tc-nc-grave'); if (cb) cb.checked = false;
+  NCG.firma = null;
+  toggleNcGrave();
+  const box = ge('tc-nc-presa'); if (box) box.style.display = 'none';
+}
+
+// Dopo il salvataggio: finestra della non conformità (PDF, email)
+function dopoSalvataggioNcGrave(scheda) {
+  if (!scheda || !scheda.id) return;
+  toast('🚨 Non conformità grave salvata: avviso urgente al capo tecnico e al rappresentante.', 'ok');
+  apriNcGrave(scheda.id);
+}
+
+// ── Firma sul telefono (tela) ──
+function apriFirmaNc(schedaId) {
+  NCG.firmaPer = schedaId || '';
+  const nome = schedaId ? (v('ncg-resp') || '') : (v('tc-nc-resp') || '');
+  if (!schedaId && !nome.trim()) { toast('Scrivi prima il nome del responsabile dell\'attività', 'err'); const el = ge('tc-nc-resp'); if (el) el.focus(); return; }
+  ge('ncf-nome').value = nome;
+  const ok = ge('ncf-ok'); if (ok) ok.disabled = false;
+  openM('m-nc-firma');
+  preparaTelaFirmaNc();
+}
+
+function preparaTelaFirmaNc() {
+  const tela = ge('ncf-tela');
+  if (!tela) return;
+  const ctx = tela.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, tela.width, tela.height);
+  ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#111111';
+  NCG.segni = 0;
+  if (tela._ncPronta) return;
+  tela._ncPronta = true;
+  let disegna = false, ultimo = null;
+  const punto = function(e) {
+    const r = tela.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * tela.width / r.width, y: (e.clientY - r.top) * tela.height / r.height };
+  };
+  tela.addEventListener('pointerdown', function(e) {
+    e.preventDefault();
+    disegna = true; ultimo = punto(e);
+    try { tela.setPointerCapture(e.pointerId); } catch (_) {}
+    ctx.beginPath(); ctx.arc(ultimo.x, ultimo.y, 1.5, 0, Math.PI * 2); ctx.fillStyle = '#111111'; ctx.fill();
+    NCG.segni++;
+  });
+  tela.addEventListener('pointermove', function(e) {
+    if (!disegna) return;
+    e.preventDefault();
+    const p = punto(e);
+    ctx.beginPath(); ctx.moveTo(ultimo.x, ultimo.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+    ultimo = p; NCG.segni++;
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function(t) { tela.addEventListener(t, function() { disegna = false; }); });
+}
+
+function cancellaFirmaNc() { preparaTelaFirmaNc(); }
+
+async function confermaFirmaNc() {
+  const nome = (v('ncf-nome') || '').trim();
+  if (nome.length < 2) { toast('Scrivi il nome di chi firma', 'err'); return; }
+  if (NCG.segni < 5) { toast('Manca la firma: firma con il dito nel riquadro bianco', 'err'); return; }
+  const dataUrl = ge('ncf-tela').toDataURL('image/png');
+  if (!NCG.firmaPer) {
+    NCG.firma = { dataUrl: dataUrl, nome: nome, ora: new Date() };
+    if (!v('tc-nc-resp')) ge('tc-nc-resp').value = nome;
+    aggiornaStatoFirmaTecnico();
+    closeM('m-nc-firma');
+    toast('✅ Firma presa: si salva con la scheda', 'ok');
+    return;
+  }
+  const ok = ge('ncf-ok'); if (ok) ok.disabled = true;
+  const { error } = await db.rpc('registra_presa_visione_nc', { p_scheda_id: NCG.firmaPer, p_modo: 'firma', p_nome: nome, p_firma: dataUrl, p_email: null });
+  if (ok) ok.disabled = false;
+  if (error) { toast('Firma non salvata: ' + error.message, 'err'); return; }
+  closeM('m-nc-firma');
+  toast('✅ Presa visione registrata con la firma', 'ok');
+  await caricaNcGrave(NCG.firmaPer);
+  if (typeof aggiornaToccaAMePiuTardi === 'function') aggiornaToccaAMePiuTardi();
+}
+
+// ── Finestra della non conformità (tutti i ruoli che la vedono) ──
+async function apriNcGrave(schedaId) {
+  if (!schedaId) return;
+  if (!(await verificaNcGraveDisponibile())) { toast('Funzione non ancora attiva', 'err'); return; }
+  closeM('m-nc-grave-elenco');
+  openM('m-nc-grave');
+  await caricaNcGrave(schedaId);
+}
+
+async function leggiNcGrave(schedaId, conFirma) {
+  const { data, error } = await db.from('schede_lavoro')
+    .select(COLONNE_NC_GRAVE + (conFirma ? ',nc_grave_firma' : '') +
+      ',clienti(ragione_sociale,referente_nome,referente_email,indirizzo_fattura,citta_fattura,citta),utenti!schede_lavoro_tecnico_id_fkey(nome,cognome)')
+    .eq('id', schedaId).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+async function caricaNcGrave(schedaId) {
+  const box = ge('ncg-corpo');
+  if (!box) return;
+  box.innerHTML = '<div style="color:var(--m);font-size:13px">Caricamento…</div>';
+  let s;
+  try { s = await leggiNcGrave(schedaId, true); } catch (e) { box.innerHTML = '<div class="al2 w">Non riesco a leggere la scheda: ' + esc(e.message) + '</div>'; return; }
+  if (!s || !s.nc_grave) { box.innerHTML = '<div class="al2 i">Questa scheda non ha (più) una non conformità grave.</div>'; return; }
+  NCG.scheda = s;
+  const cli = s.clienti || {};
+  const tec = s.utenti ? (s.utenti.nome || '') + ' ' + (s.utenti.cognome || '') : '';
+  const id = esc(s.id);
+  let html = '<div style="font-weight:700">' + esc(cli.ragione_sociale || '—') + '</div>' +
+    '<div style="font-size:12px;color:var(--m);margin-bottom:8px">Intervento del ' + esc(fd(s.data_intervento)) +
+      (tec.trim() ? ' · tecnico ' + esc(tec) : '') + (s.numero ? ' · scheda #' + esc(s.numero) : '') + '</div>' +
+    '<div style="background:var(--rl,#fef2f2);border-left:3px solid var(--r);padding:8px 10px;border-radius:var(--rs);font-size:13px;margin-bottom:8px">' +
+      '<b style="color:var(--r)">Cosa ha trovato il tecnico</b><br><span style="white-space:pre-wrap">' + esc(s.nc_grave_testo) + '</span>' +
+      (s.nc_grave_proposta ? '<br><b>Proposta di intervento:</b> <span style="white-space:pre-wrap">' + esc(s.nc_grave_proposta) + '</span>' : '') +
+    '</div>';
+  if (s.nc_grave_presa_visione) {
+    html += '<div class="al2 i" style="margin-bottom:8px">✅ Presa visione ' + (s.nc_grave_presa_visione === 'firma' ? 'con la firma' : 'per email') +
+      ' di <b>' + esc(s.nc_grave_presa_visione_nome || '') + '</b> il ' + esc(dataOraNc(s.nc_grave_presa_visione_il)) +
+      (s.nc_grave_presa_visione_da_nome ? ' <span style="color:var(--m)">(registrata da ' + esc(s.nc_grave_presa_visione_da_nome) + ')</span>' : '') +
+      (s.nc_grave_firma ? '<br><img src="' + esc(s.nc_grave_firma) + '" alt="Firma" style="max-width:220px;background:#fff;border:1px solid var(--bo);border-radius:4px;margin-top:6px">' : '') + '</div>';
+  } else {
+    html += '<div class="al2 w" style="margin-bottom:8px">Manca la presa visione del responsabile dell\'attività: la non conformità resta aperta.' +
+      (s.nc_grave_email_inviata_il ? '<br>✉️ Comunicazione mandata a ' + esc(s.nc_grave_email || '') + ' il ' + esc(dataOraNc(s.nc_grave_email_inviata_il)) + ': aspetta la risposta.' : '') +
+      (s.nc_grave_avviso_segreteria_il ? '<br>🔔 Avviso alla segreteria mandato il ' + esc(dataOraNc(s.nc_grave_avviso_segreteria_il)) + '.' : '') + '</div>';
+    if (puoRegistrareNcGrave()) {
+      html += '<div class="g2">' +
+        '<div class="f"><label>Responsabile dell\'attività</label><input type="text" id="ncg-resp" maxlength="200" value="' + esc(s.nc_grave_responsabile || cli.referente_nome || '') + '"></div>' +
+        '<div class="f"><label>Email del responsabile</label><input type="email" id="ncg-email" maxlength="200" value="' + esc(s.nc_grave_email || cli.referente_email || '') + '"></div></div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">' +
+          '<button type="button" class="btn sm p" data-id="' + id + '" onclick="apriFirmaNc(this.dataset.id)">✍️ Firma sul telefono</button>' +
+          '<button type="button" class="btn sm" data-id="' + id + '" onclick="mandaEmailNcGrave(this, this.dataset.id)">✉️ Manda per email</button>' +
+          '<button type="button" class="btn sm" data-id="' + id + '" onclick="presaVisioneEmailNcGrave(this, this.dataset.id)">✔️ Presa visione ricevuta per email</button>' +
+        '</div>';
+    }
+  }
+  html += '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+    '<button type="button" class="btn sm" data-id="' + id + '" onclick="stampaModuloNcGrave(this.dataset.id)">📄 Scarica il modulo (PDF)</button>' +
+    (s.odl_id && typeof openEditOdl === 'function' && ['titolare', 'capo_tecnico'].includes(ROLE)
+      ? '<button type="button" class="btn sm" data-id="' + esc(s.odl_id) + '" onclick="closeM(\'m-nc-grave\');openEditOdl(this.dataset.id)">Apri intervento</button>' : '') +
+    (!s.nc_grave_presa_visione && ['titolare', 'capo_tecnico'].includes(ROLE)
+      ? '<button type="button" class="btn sm" style="color:var(--r)" data-id="' + id + '" onclick="togliNcGrave(this, this.dataset.id)">Togli la non conformità</button>' : '') +
+    '</div>';
+  box.innerHTML = html;
+}
+
+function dataOraNc(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return d.toLocaleDateString('it-IT') + ' alle ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+}
+
+function testoMailNcGrave(s) {
+  const cli = (s.clienti && s.clienti.ragione_sociale) || s.cliente || '';
+  const resp = (v('ncg-resp') || s.nc_grave_responsabile || '').trim();
+  return {
+    oggetto: 'Comunicazione di non conformità grave — ' + cli + ' — ' + fd(s.data_intervento),
+    corpo: (resp ? 'Gentile ' + resp + ',' : 'Gentile responsabile,') + '\n\n' +
+      'durante l\'intervento di manutenzione antincendio del ' + fd(s.data_intervento) + ' presso ' + cli +
+      ' il nostro tecnico ha rilevato la seguente NON CONFORMITÀ GRAVE:\n\n' + (s.nc_grave_testo || '') + '\n\n' +
+      (s.nc_grave_proposta ? 'Proposta di intervento: ' + s.nc_grave_proposta + '\n\n' : '') +
+      'La situazione compromette la sicurezza antincendio dell\'attività: va risolta al più presto e, fino al ripristino, ' +
+      'vanno adottate misure alternative (es. sorveglianza, segnalazione del presidio fuori servizio, informazione ai lavoratori).\n\n' +
+      'Le chiediamo di rispondere a questa email per presa visione.\n\nCordiali saluti\nTOLI FIRE'
+  };
+}
+
+// Apre la mail già scritta nel programma di posta del dispositivo (come js/50).
+// A parte, così le prove automatiche la sostituiscono e non aprono la posta vera.
+function apriMailNcGrave(href) { window.location.href = href; }
+
+async function mandaEmailNcGrave(btn, schedaId) {
+  const s = NCG.scheda;
+  const email = (v('ncg-email') || '').trim();
+  if (!s || s.id !== schedaId) return;
+  if (!EMAIL_NC_VALIDA.test(email)) { toast('Scrivi un\'email valida del responsabile', 'err'); const el = ge('ncg-email'); if (el) el.focus(); return; }
+  if (btn) btn.disabled = true;
+  const { error } = await db.rpc('registra_presa_visione_nc', { p_scheda_id: schedaId, p_modo: 'email_inviata', p_nome: (v('ncg-resp') || '').trim() || null, p_firma: null, p_email: email });
+  if (btn) btn.disabled = false;
+  if (error) { toast('Non registrato: ' + error.message, 'err'); return; }
+  const t = testoMailNcGrave(s);
+  apriMailNcGrave('mailto:' + encodeURIComponent(email) + '?subject=' + encodeURIComponent(t.oggetto) + '&body=' + encodeURIComponent(t.corpo));
+  toast('✉️ Mail pronta: quando il responsabile risponde premi «Presa visione ricevuta per email»', 'ok');
+  await caricaNcGrave(schedaId);
+}
+
+async function presaVisioneEmailNcGrave(btn, schedaId) {
+  const nome = (v('ncg-resp') || '').trim();
+  if (nome.length < 2) { toast('Scrivi il nome di chi ha risposto alla mail', 'err'); const el = ge('ncg-resp'); if (el) el.focus(); return; }
+  if (!confirm('Registrare la presa visione per email di ' + nome + '?')) return;
+  if (btn) btn.disabled = true;
+  const email = (v('ncg-email') || '').trim();
+  const { error } = await db.rpc('registra_presa_visione_nc', { p_scheda_id: schedaId, p_modo: 'email', p_nome: nome, p_firma: null, p_email: EMAIL_NC_VALIDA.test(email) ? email : null });
+  if (btn) btn.disabled = false;
+  if (error) { toast('Non registrato: ' + error.message, 'err'); return; }
+  toast('✅ Presa visione registrata', 'ok');
+  await caricaNcGrave(schedaId);
+  if (typeof aggiornaToccaAMePiuTardi === 'function') aggiornaToccaAMePiuTardi();
+}
+
+async function togliNcGrave(btn, schedaId) {
+  if (!confirm('Togliere la non conformità grave da questa scheda (segnata per errore)? Gli avvisi già mandati restano da chiudere a mano.')) return;
+  if (btn) btn.disabled = true;
+  const { error } = await db.from('schede_lavoro').update({ nc_grave: false }).eq('id', schedaId);
+  if (btn) btn.disabled = false;
+  if (error) { toast('Non tolta: ' + error.message, 'err'); return; }
+  toast('Non conformità grave tolta', 'ok');
+  closeM('m-nc-grave');
+  if (typeof aggiornaToccaAMePiuTardi === 'function') aggiornaToccaAMePiuTardi();
+}
+
+// ── Elenco (Cosa tocca a me) ──
+async function apriElencoNcGrave() {
+  if (!(await verificaNcGraveDisponibile())) { toast('Funzione non ancora attiva', 'err'); return; }
+  openM('m-nc-grave-elenco');
+  const box = ge('ncg-elenco');
+  box.innerHTML = '<div style="color:var(--m);font-size:13px">Caricamento…</div>';
+  const dal = aggiungiGiorniISO(dataLocaleISO(), -30);
+  const sel = COLONNE_NC_GRAVE + ',clienti(ragione_sociale)';
+  const [rAperte, rViste] = await Promise.all([
+    db.from('schede_lavoro').select(sel).eq('nc_grave', true).is('nc_grave_presa_visione', null).is('eliminato_il', null)
+      .order('creato_il', { ascending: true }).limit(100),
+    db.from('schede_lavoro').select(sel).eq('nc_grave', true).not('nc_grave_presa_visione', 'is', null).is('eliminato_il', null)
+      .gte('data_intervento', dal).order('data_intervento', { ascending: false }).limit(30)
+  ]);
+  if (rAperte.error) { box.innerHTML = '<div class="al2 w">Non riesco a leggere le non conformità: ' + esc(rAperte.error.message) + '</div>'; return; }
+  const riga = function(s, aperta) {
+    return '<div class="card" style="margin-bottom:8px;padding:10px">' +
+      '<div style="font-weight:700">' + esc((s.clienti && s.clienti.ragione_sociale) || '—') +
+        ' <span style="color:var(--m);font-weight:400;font-size:12px">· ' + esc(fd(s.data_intervento)) + '</span></div>' +
+      '<div style="font-size:12px;margin:2px 0 6px">' + esc(String(s.nc_grave_testo || '').slice(0, 160)) + '</div>' +
+      '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' +
+        (aperta ? '<span class="bx berr">Senza presa visione</span>' + (s.nc_grave_email_inviata_il ? ' <span class="bx bwarn">✉️ Mail mandata</span>' : '')
+                : '<span class="bx bok">Presa visione ' + esc(s.nc_grave_presa_visione === 'firma' ? 'firmata' : 'per email') + '</span>') +
+        '<button type="button" class="btn sm p" data-id="' + esc(s.id) + '" onclick="apriNcGrave(this.dataset.id)">🚨 Apri</button></div></div>';
+  };
+  const aperte = rAperte.data || [], viste = rViste.data || [];
+  box.innerHTML = (aperte.length ? aperte.map(function(s) { return riga(s, true); }).join('')
+      : '<div style="font-size:13px;color:var(--m);margin-bottom:8px">✅ Nessuna non conformità grave senza presa visione.</div>') +
+    (viste.length ? '<div style="font-size:12px;font-weight:700;color:var(--m);margin:12px 0 4px">Con presa visione, ultimi 30 giorni</div>' +
+      viste.map(function(s) { return riga(s, false); }).join('') : '');
+}
+
+// Segreteria: il giorno dopo l'avviso (lo fa anche pg_cron); una volta per sessione
+async function avvisaNcGraveGiornoDopo() {
+  if (NCG.giornoDopoFatto || !['segreteria', 'capo_tecnico', 'titolare'].includes(ROLE)) return;
+  if (!(await verificaNcGraveDisponibile())) return;
+  NCG.giornoDopoFatto = true;
+  const { error } = await db.rpc('avvisa_nc_grave_senza_presa_visione');
+  if (error) console.warn('Avviso del giorno dopo delle non conformità gravi:', error.message);
+}
+
+// ── Scheda in segreteria (openScheda di js/06) ──
+function disegnaNcGraveScheda(s) {
+  const box = ge('ms-nc-grave');
+  if (!box) return;
+  if (!s || !s.nc_grave) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.style.display = 'block';
+  box.innerHTML = '<div style="background:var(--rl,#fef2f2);border-left:3px solid var(--r);padding:10px;border-radius:var(--rs);margin-bottom:10px">' +
+    '<strong style="color:var(--r)">🚨 Non conformità grave</strong> ' +
+    (s.nc_grave_presa_visione ? '<span class="bx bok">Presa visione di ' + esc(s.nc_grave_presa_visione_nome || '') + '</span>'
+                              : '<span class="bx berr">Senza presa visione</span>') +
+    '<div style="font-size:13px;margin-top:4px;white-space:pre-wrap">' + esc(s.nc_grave_testo || '') + '</div>' +
+    (s.nc_grave_proposta ? '<div style="font-size:12px;margin-top:2px"><b>Proposta:</b> ' + esc(s.nc_grave_proposta) + '</div>' : '') +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' +
+      '<button type="button" class="btn sm" data-id="' + esc(s.id) + '" onclick="closeM(\'m-scheda\');apriNcGrave(this.dataset.id)">🚨 Apri la non conformità</button>' +
+      '<button type="button" class="btn sm" data-id="' + esc(s.id) + '" onclick="stampaModuloNcGrave(this.dataset.id)">📄 Modulo (PDF)</button></div></div>';
+}
+
+// Approvazione in segreteria (chgStato di js/06): senza presa visione solo
+// una conferma, mai un blocco.
+async function confermaApprovazioneNcGrave(schedaId) {
+  if (NCG.attiva !== true) return true;
+  const { data } = await db.from('schede_lavoro').select('nc_grave,nc_grave_presa_visione').eq('id', schedaId).maybeSingle();
+  if (!data || !data.nc_grave || data.nc_grave_presa_visione) return true;
+  return confirm('Questa scheda ha una non conformità grave SENZA la presa visione del responsabile dell\'attività.\n\n' +
+    'Puoi approvarla lo stesso: la non conformità resta aperta finché non registri la presa visione.\n\nApprovare?');
+}

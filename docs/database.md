@@ -22,6 +22,10 @@ _canale, _testo (solo con la RPC registra_prima_risposta_reclamo); vedi "Dopo sq
 (ordini_lavoro: dopo sql/359, F22.3, DA ESEGUIRE (dopo sql/358), tipo anche 'garanzia' (intervento in garanzia,
 senza fattura), commessa_id, reclamo_id (ticket_clienti), garanzia_causale, garanzia_nota; RPC
 crea_intervento_garanzia; vedi "Dopo sql/359")
+(schede_lavoro: dopo sql/360, F22.4, DA ESEGUIRE, anche nc_grave, nc_grave_testo, _proposta, _responsabile, _email,
+_email_inviata_il, _presa_visione ('firma' | 'email'), _presa_visione_il, _presa_visione_nome, _firma (PNG in data URL),
+_presa_visione_da_nome, _avviso_segreteria_il; la presa visione solo con la RPC registra_presa_visione_nc o con la
+firma al salvataggio; vedi "Dopo sql/360")
 (sedi_cliente: dopo sql/124, F16.46, DA ESEGUIRE, anche km_base, durata_base_min, pedaggi_euro, base_id,
 km_fonte, km_link, km_calcolato_il, km_verificato_da/_nome/_il, sede_provvisoria, zona_giro, accesso_* e
 spese_accesso_euro calcolata; si scrivono solo con la RPC salva_dati_sede; RPC sedi_da_verificare; vedi
@@ -7004,6 +7008,45 @@ nascosta 'garanzia' nei tipi di m-odl e del tecnico, così aprire un intervento 
 Guide info-ct-70, info-seg-72. NON FATTO: togliere o cambiare la garanzia dal sito (si fa solo da database, titolare).
 ROLLBACK: 359-reclami-garanzie-dopo-chiusura-ROLLBACK.sql (editor, contiene drop: gli interventi in garanzia tornano
 «su chiamata» con causale, commessa e reclamo nelle note del capo tecnico, e tornano fatturabili: controllarli).
+Dopo sql/360 (F22.4 non conformità grave nel Service; la scheda della task riservava sql/189, già usato: numero
+dato da Erika il 21/12; regola di Erika: nessun blocco nuovo; DA ESEGUIRE, NON richiede 357-359: preparato e provato
+il 21/12 su una copia del database locale (f2110_base): 360-...-PROVA.sql «PROVA sql/360 OK» due volte di fila;
+ROLLBACK con lo schema identico (pg_dump -s) e riesecuzione; test/non-conformita-grave.spec.js TUTTO OK con sql/360
+(anche con 357-359 eseguiti) e, sulla copia dopo il rollback, con NC_GRAVE_SENZA=1). In produzione: backup
+(sql/BACKUP.md), ANTEPRIMA in fondo al file (richiesti true, gia_eseguito false, pg_cron true), "CONFERMATO DA TOLI:
+sql/360", il file (niente drop: va anche dal server MCP), CONTROLLO in fondo (atteso colonne 12, vincoli 6, trigger 2,
+funzioni 6, interne_chiuse true, anon false, attivo true, nc_vecchie 0, lavoro_cron 1). Richiede 07, 65, 352 e
+nome_utente_corrente, utente_effettivo, cliente_visibile (si ferma da solo). NESSUNA TABELLA NUOVA (matrice invariata,
+niente -REGISTRO-CANCELLAZIONI); policy di schede_lavoro invariate. COLONNE NUOVE di schede_lavoro (elenco in cima).
+Trigger trg_schede_lavoro_nc_grave (before insert or update): nc_grave vuole il testo (>= 5 caratteri, vincolo);
+all'insert la presa visione vale solo come 'firma' con l'immagine (data e "registrata da" dal database), il resto si
+toglie; all'update le colonne della presa visione, dell'email mandata e dell'avviso del giorno dopo cambiano solo dalle
+funzioni (setting toli.nc_grave), altrimenti 42501; dopo la presa visione testo, proposta e responsabile non si
+cambiano; togliere nc_grave solo titolare e capo tecnico e solo senza presa visione. Trigger
+trg_schede_lavoro_nc_grave_avvisi (after insert or update of nc_grave, nc_grave_presa_visione, MAI bloccante):
+avviso URGENTE 'nc_grave' (crea_avviso_urgente_evento di sql/352, una volta per scheda e destinatario, rif
+schede_lavoro) al ruolo capo_tecnico e al rappresentante_id del cliente, con testo e proposta di intervento; alla
+presa visione chiude l'avviso 'nc_grave_presa_visione' della segreteria (quelli di capo tecnico e rappresentante
+restano: la proposta va gestita). nc_grave_avvisi_giorno_dopo() (interna): avviso URGENTE
+'nc_grave_presa_visione' al ruolo segreteria per ogni non conformità salvata nei giorni prima (ora italiana) senza
+presa visione, una volta (nc_grave_avviso_segreteria_il); pg_cron toli_nc_grave_giorno_dopo alle 7:15 UTC (se
+pg_cron c'è) e il sito quando la segreteria apre Cosa tocca a me. RPC registra_presa_visione_nc(p_scheda_id, p_modo
+'firma' | 'email' | 'email_inviata', p_nome, p_firma, p_email) (titolare, capo_tecnico, segreteria, tecnico solo le
+sue schede, rappresentante solo i clienti visibili; Acquisti, ingegnere, contabile 42501),
+avvisa_nc_grave_senza_presa_visione() (titolare, capo_tecnico, segreteria), nc_grave_attiva().
+Sito: js/11 (spunta «🚨 Non conformità grave» nel passo Anomalie con esempi, testo e proposta; passo Chiusura
+«Presa visione del responsabile»: nome, email, «✍️ Firma sul telefono» = finestra m-nc-firma con la tela, «📄 Vedi il
+modulo (PDF)»; senza firma una conferma; dopo il salvataggio finestra m-nc-grave con PDF, «✉️ Manda per email»
+(mailto come js/50, apriMailNcGrave), «✔️ Presa visione ricevuta per email», «Togli la non conformità»; elenco
+m-nc-grave-elenco), js/04 (stampaModuloNcGrave: modulo di comunicazione con firma, nome, data e ora;
+sezioneNcGravePDF anche nel rapporto di intervento), js/06 (bollino «🚨 NC grave» nel workflow, riquadro ms-nc-grave
+nella scheda, conferma approvando senza presa visione), js/46 (nc-grave-senza-presa-visione per capo tecnico,
+rappresentante, tecnico, titolare; nc-grave-giorno-dopo per la segreteria), js/58 (tipi nc_grave e
+nc_grave_presa_visione con «🚨 Apri la non conformità»). Guide info-tec-37, info-ct-71, info-rap-66, info-seg-73.
+NON FATTO: la firma su schermo generica F16.47 (esclusa dal piano): qui una tela semplice solo per questo modulo; il
+PDF non si allega da solo alla mail (si scarica a parte).
+ROLLBACK: 360-non-conformita-grave-service-ROLLBACK.sql (editor, contiene drop: si perdono flag, testi, firme e prese
+visione; gli avvisi già nati restano nella campanella).
 
 Dopo sql/358 (F22.2 reclami: apertura e prima risposta; la scheda della task riservava sql/187, già usato: numero
 dato da Erika il 21/12; regola di Erika: nessun blocco nuovo; DA ESEGUIRE: preparato e provato il 21/12 su una copia

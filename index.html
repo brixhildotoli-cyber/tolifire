@@ -2428,6 +2428,19 @@
           <div class="f"><label>Raccomandazioni / interventi futuri</label><textarea id="tc-relaz-racc" style="min-height:60px" placeholder="Es: Sostituire estintore X entro 6 mesi, verificare impianto idrico..."></textarea></div>
         </div>
         <div class="f"><label>Esito *</label><select id="tc13"><option value="conforme">✅ Conforme</option><option value="conforme_osservazioni">⚠️ Conforme con osservazioni</option><option value="non_conforme">❌ Non conforme</option><option value="non_conforme_urgente">🚨 Non conforme — URGENTE</option></select></div>
+        <!-- F22.4 — NON CONFORMITÀ GRAVE (js/11, solo con sql/360: senza, il riquadro resta nascosto) -->
+        <div id="tc-nc-card" style="display:none;border-left:3px solid var(--r);background:var(--rl,#fef2f2);padding:10px;border-radius:var(--rs);margin-bottom:12px">
+          <div style="display:flex;align-items:center;gap:10px">
+            <input type="checkbox" id="tc-nc-grave" onchange="toggleNcGrave()" style="width:18px;height:18px;accent-color:var(--r)">
+            <label for="tc-nc-grave" style="font-size:13px;font-weight:700;color:var(--r);cursor:pointer">🚨 Non conformità grave (pericolo da segnalare subito)</label>
+          </div>
+          <div id="tc-nc-box" style="display:none;margin-top:8px">
+            <div style="font-size:12px;color:var(--m);margin-bottom:6px">Il capo tecnico e il rappresentante ricevono subito un avviso urgente; il responsabile dell'attività prende visione del modulo nel passo Chiusura.</div>
+            <div id="tc-nc-esempi" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"></div>
+            <div class="f"><label>Cosa hai trovato *</label><textarea id="tc-nc-testo" maxlength="2000" style="min-height:70px;border-color:var(--r)" placeholder="es. Porta REI del magazzino al piano terra che non chiude: chiudiporta rotto"></textarea></div>
+            <div class="f" style="margin:0"><label>Proposta di intervento</label><textarea id="tc-nc-proposta" maxlength="2000" style="min-height:50px" placeholder="es. Sostituzione del chiudiporta e prova di chiusura"></textarea></div>
+          </div>
+        </div>
         <div class="f"><label>Intervento straordinario?</label><select id="tc14" onchange="ge('sbox').style.display=this.value=='true'?'block':'none'"><option value="false">No</option><option value="true">Sì</option></select></div>
         <div id="sbox" style="display:none">
           <div class="f"><label>Urgenza</label><select id="tc15"><option value="immediata_48h">🚨 Immediata</option><option value="entro_30gg">⚠️ Entro 30 giorni</option><option value="prossima_manutenzione">📅 Prossima manutenzione</option></select></div>
@@ -2451,6 +2464,20 @@
       <div class="card"><div style="font-size:14px;font-weight:600;margin-bottom:14px">Riepilogo e chiusura</div><div id="triepilogo"></div></div>
       <div class="f"><label>Ora fine</label><input type="time" id="tc17"></div>
       <div class="f"><label>Nome firmatario cliente</label><input type="text" id="tc18"></div>
+      <!-- F22.4 — presa visione della non conformità grave (js/11) -->
+      <div class="card" id="tc-nc-presa" style="display:none;border-left:3px solid var(--r)">
+        <div style="font-size:14px;font-weight:700;color:var(--r);margin-bottom:6px">🚨 Presa visione del responsabile dell'attività</div>
+        <div style="font-size:12px;color:var(--m);margin-bottom:8px">Fai firmare il modulo di non conformità grave sul telefono. Se il responsabile non c'è, scrivi la sua email: dopo il salvataggio si apre la mail da mandargli.</div>
+        <div class="g2">
+          <div class="f"><label>Responsabile dell'attività *</label><input type="text" id="tc-nc-resp" maxlength="200" placeholder="Nome e cognome"></div>
+          <div class="f"><label>Email del responsabile</label><input type="email" id="tc-nc-email" maxlength="200" placeholder="nome@azienda.it"></div>
+        </div>
+        <div id="tc-nc-firma-stato" style="font-size:13px;margin-bottom:8px"></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn sm p" onclick="apriFirmaNc('')">✍️ Firma sul telefono</button>
+          <button type="button" class="btn sm" onclick="stampaModuloNcGrave(datiNcGraveTecnico())">📄 Vedi il modulo (PDF)</button>
+        </div>
+      </div>
       <div class="al2 i">La scheda sarà inviata alla segreteria per approvazione.</div>
       <button class="btn p" style="width:100%;justify-content:center;padding:13px;font-size:14px" id="savebtn" onclick="salvaInt()">Salva e chiudi intervento ✓</button>
       <button class="btn" style="width:100%;margin-top:8px;justify-content:center" onclick="tprev(4)">← Indietro</button>
@@ -3914,6 +3941,21 @@
         Preventivo n. 245 per Condominio Aurora: apri il PDF, lo fai firmare all'amministratore, poi <b>Accettato</b> con il PDF firmato e anticipo «importo 1.500 €».
       </div>
       <div class="al2 i">Fino all'aggiornamento del database tutto funziona come prima.</div>
+
+      <h4 id="info-rap-66">66. 🚨 Non conformità grave da un tuo cliente</h4>
+      <p>
+        Quando serve: il tecnico ha trovato da un tuo cliente un problema grave (porta REI che non chiude, idrante senza pressione, centrale in guasto). Ti arriva subito un <b>avviso urgente</b> con cosa ha trovato e la <b>proposta di intervento</b>: è il momento di proporre il lavoro al cliente.
+      </p>
+      <ul>
+        <li>Dall'avviso premi <b>🚨 Apri la non conformità</b>: con <b>📄 Scarica il modulo (PDF)</b> hai il modulo di comunicazione.</li>
+        <li>Se il responsabile dell'attività non ha ancora preso visione, scrivi la sua email e premi <b>✉️ Manda per email</b>: si apre la mail già scritta. Quando risponde premi <b>✔️ Presa visione ricevuta per email</b>.</li>
+        <li>In <b>Cosa tocca a me</b> trovi <b>Non conformità gravi senza presa visione del responsabile</b> dei tuoi clienti.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Avviso: «Non conformità grave da Condominio Aurora: centrale di rivelazione in guasto. Proposta: sostituzione della scheda di zona». Chiami l'amministratore, gli mandi il modulo per email e prepari con Acquisti il preventivo.
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database non ci sono non conformità gravi.</div>
       </div>
 
       <h4>Regole pratiche</h4>
@@ -5901,6 +5943,23 @@
 
 <div class="al2 i">Se in alto leggi che vedi solo i clienti dei tuoi interventi, il database non è ancora aggiornato: la pagina funziona lo stesso, con meno clienti.</div>
 
+      <h4 id="info-tec-37">37. 🚨 Non conformità grave: porta REI che non chiude, idrante senza pressione, centrale in guasto</h4>
+      <p>
+        Quando serve: durante l'intervento trovi un problema che mette in pericolo le persone e va segnalato subito al cliente e in azienda, non solo scritto nelle anomalie.
+      </p>
+      <ul>
+        <li>Nel passo <b>Anomalie</b>, sotto <b>Esito</b>, spunta <b>🚨 Non conformità grave</b>. Tocca un esempio (<b>Porta REI che non chiude</b>, <b>Idrante senza pressione</b>, <b>Centrale di rivelazione in guasto</b>…) o scrivi tu in <b>Cosa hai trovato</b>, poi la <b>Proposta di intervento</b>.</li>
+        <li>Nel passo <b>Chiusura</b> compare <b>🚨 Presa visione del responsabile dell'attività</b>: scrivi il nome, premi <b>✍️ Firma sul telefono</b> e fai firmare con il dito, poi <b>✓ Conferma firma</b>. Con <b>📄 Vedi il modulo (PDF)</b> mostri il modulo prima di farlo firmare.</li>
+        <li>Se il responsabile non c'è, scrivi la sua <b>email</b>: dopo <b>Salva e chiudi intervento</b> si apre la finestra della non conformità con <b>✉️ Manda per email</b> (si apre la mail già scritta).</li>
+        <li>Al salvataggio il capo tecnico e il rappresentante del cliente ricevono subito un <b>avviso urgente</b> con quello che hai scritto.</li>
+        <li>Se il responsabile firma più tardi, apri la non conformità da <b>Cosa tocca a me</b> e premi <b>✍️ Firma sul telefono</b>.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Manutenzione alla Rossi Srl: la porta REI del magazzino non chiude. Spunti <b>🚨 Non conformità grave</b>, tocchi <b>Porta REI che non chiude</b>, aggiungi «chiudiporta rotto», proposta «sostituire il chiudiporta». In Chiusura scrivi «Mario Rossi», lui firma sul telefono e salvi.
+      </div>
+      <div class="al2 w">Senza presa visione la scheda si salva lo stesso, ma la non conformità resta aperta: dal giorno dopo la segreteria riceve l'avviso per chiederla. Fino all'aggiornamento del database il riquadro non c'è.</div>
+
 
       <h4>Regole pratiche</h4>
 
@@ -6921,6 +6980,23 @@
         Commessa 2026-041 chiusa a ottobre, a dicembre il cliente segnala che la porta REI del magazzino non si chiude. Nel reclamo scegli venerdì, il tecnico Marco, <b>Errore di installazione o di posa</b>, nota «Regolare il chiudiporta», e premi <b>🛡️ Crea intervento in garanzia</b>.
       </div>
       <div class="al2 w">Un intervento in garanzia non si fattura: la segreteria non trova la scheda tra quelle da fatturare e il database rifiuta la fattura. Per ogni reclamo c'è un solo intervento in garanzia aperto. Se la commessa non è ancora chiusa il riquadro te lo segnala (di solito il lavoro si finisce dentro la commessa), ma puoi crearlo lo stesso. Fino all'aggiornamento del database il riquadro non c'è.</div>
+
+      <h4 id="info-ct-71">71. 🚨 Non conformità grave dal tecnico</h4>
+      <p>
+        Quando serve: un tecnico ha trovato un problema grave (porta REI che non chiude, idrante senza pressione, centrale in guasto) e lo ha segnato nella scheda. Ti arriva subito un <b>avviso urgente</b> (anche come notifica sul telefono) con cosa ha trovato e la <b>proposta di intervento</b>.
+      </p>
+      <ul>
+        <li>Dall'avviso premi <b>🚨 Apri la non conformità</b>: vedi testo, proposta, responsabile dell'attività e se ha già preso visione.</li>
+        <li>Organizza l'intervento con il rappresentante (preventivo) o pianificalo tu, poi chiudi l'avviso con <b>✓ Fatto</b>.</li>
+        <li>Se il responsabile ha risposto alla mail, premi <b>✔️ Presa visione ricevuta per email</b> e scrivi chi ha risposto. Se lo vedi di persona usa <b>✍️ Firma sul telefono</b>.</li>
+        <li>In <b>Cosa tocca a me</b> trovi <b>Non conformità gravi senza presa visione del responsabile</b> con l'elenco.</li>
+        <li>Segnata per errore? Nella finestra c'è <b>Togli la non conformità</b> (solo tu e il titolare, finché il responsabile non ha preso visione).</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Avviso urgente: «Non conformità grave da Rossi Srl: idrante UNI 45 senza pressione. Proposta: verifica della rete e della pompa». Apri la non conformità, chiami il cliente e pianifichi l'intervento straordinario per domani.
+      </div>
+      <div class="al2 w">Testo e proposta firmati non si cambiano più. Fino all'aggiornamento del database non ci sono non conformità gravi.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -10334,6 +10410,37 @@
       <div class="al2 w">Il database rifiuta la fattura di un intervento in garanzia e le righe con il suo DDT. Se pensi che vada fatturato lo stesso, parlane con il titolare. Fino all'aggiornamento del database non ci sono interventi in garanzia.</div>
 
 <h4>Regole pratiche</h4>
+      <h4 id="info-seg-73">73. 🚨 Non conformità grave senza presa visione</h4>
+      <p>
+        Quando serve: il tecnico ha segnato una non conformità grave (porta REI che non chiude, idrante senza pressione, centrale in guasto) e il responsabile dell'attività non ha ancora preso visione del modulo. Dal giorno dopo ti arriva un <b>avviso urgente</b> e in <b>Cosa tocca a me</b> la riga <b>Non conformità gravi senza presa visione da ieri o prima</b>.
+      </p>
+      <ul>
+        <li>Apri la non conformità (dall'avviso o dall'elenco): vedi cosa ha trovato il tecnico, la proposta e se la mail è già partita.</li>
+        <li>Scrivi l'email del responsabile e premi <b>✉️ Manda per email</b>; quando risponde premi <b>✔️ Presa visione ricevuta per email</b> e scrivi chi ha risposto. L'avviso si chiude da solo.</li>
+        <li>Nella scheda del workflow la non conformità ha il bollino <b>🚨 NC grave</b> e il riquadro con <b>📄 Modulo (PDF)</b>.</li>
+        <li>Approvando una scheda con la non conformità ancora senza presa visione il sito ti chiede conferma: puoi approvarla, ma la non conformità resta aperta.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Avviso: «Non conformità grave del 20/12 da Rossi Srl senza presa visione del responsabile». Apri, scrivi mario.rossi@rossisrl.it, premi <b>✉️ Manda per email</b>. Il giorno dopo Mario risponde «ricevuto»: premi <b>✔️ Presa visione ricevuta per email</b> con «Mario Rossi».
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database non ci sono non conformità gravi.</div>
+
+      <h4 id="info-seg-74">74. 💰 Pagina Fatture a gruppi: da fare, fatte, scadute</h4>
+      <p>
+        Quando serve: vuoi sapere in un posto solo cosa c'è da fatturare. Apri <b>💰 Fatture</b>: in alto c'è la ricerca (cliente, numero, commessa) e sotto i gruppi, come nei Progetti tecnici. Le liste lunghe mostrano le prime 5: il resto con <b>▾ Mostra tutti</b>. Un gruppo vuoto non compare.
+      </p>
+      <ul>
+        <li><b>📋 Da fare</b>: le <b>fatture finali</b> delle commesse in fine lavori (<b>📁 Apri la commessa</b> e lì <b>🧾 Emetti fattura finale</b>), gli <b>anticipi</b> dei preventivi accettati ancora senza fattura (<b>🧾 Emetti fattura d'anticipo</b>), il riquadro <b>🧾 Schede da fatturare senza bozza</b> (<b>🧾 Crea bozza</b>, come prima) e il sottogruppo <b>✏️ In bozza</b> con le bozze da completare ed emettere (<b>✏️ Apri la bozza</b>).</li>
+        <li><b>✅ Fatte</b>: le ultime fatture e note di credito emesse, con il pagamento e lo stato SDI (lo scrive il collegamento con Aruba: finché non c'è leggi «esito non ancora arrivato»).</li>
+        <li><b>⏰ Scadute</b>: una riga per fattura con rate scadute e non pagate (anche insolute o sollecitate), con quanto c'è da incassare. Le rate in RiBa aspettano l'esito della banca e non sono qui. Con <b>📣 Insoluti e solleciti</b> vai al riquadro dove registri il sollecito.</li>
+        <li>Sotto i gruppi restano come prima <b>💶 Scadenze e incassi</b>, le <b>RiBa</b> e <b>insoluti e solleciti</b>. L'elenco completo con i filtri (bozze, emesse, annullate, note di credito) è in <b>▾ Tutte le fatture con i filtri</b>, in fondo.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Scrivi «Rossi» nella ricerca: vedi la scheda da fatturare di Rossi Srl in <b>Da fare</b>, la sua fattura di ottobre in <b>Fatte</b> e quella di settembre in <b>Scadute</b> «da 20 giorni, da incassare € 1.220,00».
+      </div>
+
 
       <ul>
         <li>Registra pagamenti e accrediti solo dopo averli visti in banca.</li>
@@ -13525,6 +13632,36 @@
 </div>
 
 <!-- F22.2 — RECLAMI (js/05, solo con sql/358): apertura del reclamo e elenco di quelli senza prima risposta -->
+<!-- F22.4 — NON CONFORMITÀ GRAVE (js/11, solo con sql/360): finestra della non conformità, firma sul telefono, elenco -->
+<div class="mbg" id="m-nc-grave">
+  <div class="modal" style="max-width:600px">
+    <button class="x" onclick="closeM('m-nc-grave')">×</button>
+    <h3>🚨 Non conformità grave</h3>
+    <div id="ncg-corpo"></div>
+  </div>
+</div>
+<div class="mbg" id="m-nc-firma">
+  <div class="modal" style="max-width:640px">
+    <button class="x" onclick="closeM('m-nc-firma')">×</button>
+    <h3>✍️ Firma per presa visione</h3>
+    <div style="font-size:13px;color:var(--m);margin-bottom:8px">Il responsabile dell'attività firma con il dito nel riquadro bianco. La firma va nel modulo con nome, data e ora.</div>
+    <div class="f"><label>Nome di chi firma *</label><input type="text" id="ncf-nome" maxlength="200"></div>
+    <canvas id="ncf-tela" width="600" height="220" style="width:100%;height:auto;background:#fff;border:2px dashed var(--bo);border-radius:var(--rs);touch-action:none;cursor:crosshair"></canvas>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;justify-content:flex-end">
+      <button type="button" class="btn sm" onclick="cancellaFirmaNc()">🧽 Cancella</button>
+      <button type="button" class="btn sm p" id="ncf-ok" onclick="confermaFirmaNc()">✓ Conferma firma</button>
+    </div>
+  </div>
+</div>
+<div class="mbg" id="m-nc-grave-elenco">
+  <div class="modal" style="max-width:600px">
+    <button class="x" onclick="closeM('m-nc-grave-elenco')">×</button>
+    <h3>🚨 Non conformità gravi</h3>
+    <div style="font-size:13px;color:var(--m);margin-bottom:8px">Prima quelle senza presa visione del responsabile, poi quelle degli ultimi 30 giorni.</div>
+    <div id="ncg-elenco"></div>
+  </div>
+</div>
+
 <div class="mbg" id="m-reclamo">
   <div class="modal" style="max-width:560px">
     <button class="x" onclick="closeM('m-reclamo')">×</button>
@@ -15031,6 +15168,7 @@
   <div id="ms-info" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px"></div>
   <div id="ms-impossibilitato" style="display:none"></div>
   <div style="font-size:12px;font-weight:600;color:var(--m);text-transform:uppercase;margin-bottom:6px">Lavori eseguiti</div>
+  <div id="ms-nc-grave" style="display:none"></div>
   <div id="ms-lavori" style="background:var(--bg);padding:12px;border-radius:var(--rs);font-size:13px;margin-bottom:14px;white-space:pre-wrap;max-height:200px;overflow-y:auto"></div>
   <div style="font-size:12px;font-weight:600;color:var(--m);text-transform:uppercase;margin-bottom:6px">Anomalie</div>
   <div id="ms-anomalie" style="background:var(--bg);padding:12px;border-radius:var(--rs);font-size:13px;margin-bottom:14px"></div>
