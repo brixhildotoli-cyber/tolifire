@@ -31,7 +31,7 @@ canone_importo, canone_periodicita, canone_dettaglio (jsonb del calcolo), clauso
 _da, _da_nome, _motivo, _il (lo sblocco solo con la RPC sblocca_contratto_scaduto); cicli_pianificati.stato anche
 'annullato'; fatture.origine anche 'canone'. TABELLA NUOVA rate_canone (rate del canone generate dal contratto, solo
 lettura: si scrive con le RPC genera_rate_canone e crea_bozza_rata_canone); vedi "Dopo sql/361")
-(ticket_clienti: dopo sql/362, F22.7, DA ESEGUIRE, anche accettazione_listino_il, _da_nome, _modo ('firma' | 'email' |
+(ticket_clienti: dopo sql/362, F22.7, ESEGUITO il 21/12 (CONTROLLO OK), anche accettazione_listino_il, _da_nome, _modo ('firma' | 'email' |
 'pec' | 'whatsapp' | 'allegato' | 'altro'), _nota (solo con le RPC registra_accettazione_listino e
 togli_accettazione_listino); avviso urgente 'chiamata_urgente' al capo tecnico dal database; vedi "Dopo sql/362")
 (sedi_cliente: dopo sql/124, F16.46, DA ESEGUIRE, anche km_base, durata_base_min, pedaggi_euro, base_id,
@@ -7115,7 +7115,7 @@ ROLLBACK: 361-contratto-manutenzione-ROLLBACK.sql (editor, contiene drop: si per
 'annullato' tornano 'saltato'; l'origine 'canone' resta ammessa se ci sono già fatture canone).
 
 Dopo sql/362 (F22.7 guasti e chiamate; la scheda della task riservava sql/192, già usato: numero dato dal
-coordinatore il 21/12; regola di Erika: nessun blocco nuovo; DA ESEGUIRE: preparato e provato il 21/12 su una copia
+coordinatore il 21/12; regola di Erika: nessun blocco nuovo; ESEGUITO il 21/12 via MCP (backup pre362, ANTEPRIMA e CONTROLLO OK): preparato e provato il 21/12 su una copia
 del database locale (f2110_base + 357-361): 362-guasti-chiamate-PROVA.sql come supabase_admin «PROVA sql/362 OK»,
 43 ok, due volte di fila; ROLLBACK (accettazioni copiate nelle note interne, avvisi aperti chiusi) e riesecuzione
 provati; test/guasti-chiamate.spec.js TUTTO OK con sql/362 (capo tecnico a 390 e 1280 px, segreteria a 1280 e 390)
