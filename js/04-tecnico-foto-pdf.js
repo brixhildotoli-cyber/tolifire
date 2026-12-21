@@ -141,7 +141,7 @@ async function stampaRapportoIntervento(schedaId) {
   doc.text(tecNome, W - M - 55, y + 11);
   doc.setFont('helvetica','normal');
   doc.setFontSize(9);
-  var tipoLabel = {ordinario_programmato:'Manutenzione ordinaria',ordinario_chiamata:'Su chiamata',straordinario:'Straordinario',corso:'Corso'}[s.ordini_lavoro?.tipo] || '—';
+  var tipoLabel = {ordinario_programmato:'Manutenzione ordinaria',ordinario_chiamata:'Su chiamata',straordinario:'Straordinario',corso:'Corso',garanzia:'Intervento in garanzia'}[s.ordini_lavoro?.tipo] || '—';
   doc.text(tipoLabel, W - M - 55, y + 17);
 
   y += 27;

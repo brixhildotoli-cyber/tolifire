@@ -2367,7 +2367,7 @@
         <div class="f"><label>Cliente *</label><select id="tc1" onchange="loadSediTec()"><option value="">Seleziona...</option></select></div>
         <div class="f"><label>📍 Sede intervento</label><select id="tc1-sede" onchange="mostraInfoSede()"><option value="">Sede principale (indirizzo del cliente)</option></select></div>
         <div id="tc-sede-info" style="display:none;background:var(--bl);border-radius:var(--rs);padding:10px;font-size:13px;margin-top:-8px"></div>
-        <div class="f"><label>Tipo intervento *</label><select id="tc2" onchange="mostraRelazioneBox()"><option value="ordinario_programmato">Manutenzione ordinaria programmata</option><option value="ordinario_chiamata">Intervento su chiamata</option><option value="straordinario">Straordinario</option><option value="corso">Corso antincendio</option></select></div>
+        <div class="f"><label>Tipo intervento *</label><select id="tc2" onchange="mostraRelazioneBox()"><option value="ordinario_programmato">Manutenzione ordinaria programmata</option><option value="ordinario_chiamata">Intervento su chiamata</option><option value="straordinario">Straordinario</option><option value="corso">Corso antincendio</option><option value="garanzia" hidden disabled>Intervento in garanzia</option></select></div>
         <div class="fr"><div class="f"><label>Data *</label><input type="date" id="tc3"></div><div class="f"><label>Ora inizio</label><input type="time" id="tc4"></div></div>
         <div class="f" id="tc5-field"><label>Tecnico assegnato</label><select id="tc5"><option value="">Seleziona...</option></select></div>
         <div class="f"><label>Note per il tecnico</label><textarea id="tc6" style="min-height:60px"></textarea>
@@ -6905,6 +6905,22 @@
         Reclamo di martedì «Estintore del piano 1 senza cartellino». Mercoledì chiami il referente, <b>Come hai risposto</b>: Telefono, <b>Cosa hai detto</b>: «Passa il tecnico venerdì mattina», premi <b>📞 Registra prima risposta</b> e pianifichi l'intervento per venerdì.
       </div>
       <div class="al2 w">Dopo 2 giorni lavorativi senza prima risposta registrata il reclamo va anche al titolare (la riga diventa rossa con «oltre i 2 giorni lavorativi»). La risposta registrata non si cambia.</div>
+      <h4 id="info-ct-70">70. 🛡️ Reclamo su un lavoro finito: intervento in garanzia, senza fattura</h4>
+      <p>
+        Quando serve: il reclamo riguarda un lavoro già consegnato (commessa chiusa) e va rifatto o sistemato a spese nostre: un chiudiporta montato male, una compartimentazione lasciata aperta, un presidio difettoso appena fornito.
+      </p>
+      <ul>
+        <li>Apri il reclamo con <b>Gestisci</b>: sotto <b>📅 Pianifica intervento</b> c'è il riquadro <b>🛡️ Intervento in garanzia (senza fattura)</b>. Se la commessa del reclamo è chiusa lo vedi scritto in verde.</li>
+        <li>Scegli <b>Data intervento</b>, <b>Tecnico</b> e <b>Perché è in garanzia</b> (difetto del materiale, errore di installazione o di posa, lavoro non completato, cortesia verso il cliente, altro), scrivi la <b>Nota per il tecnico</b> e premi <b>🛡️ Crea intervento in garanzia</b>.</li>
+        <li>L'intervento prende cliente, sede e commessa dal reclamo, che passa <b>In lavorazione</b>. Poi segue la strada di tutti: appuntamento della segreteria, tecnico, scheda, DDT.</li>
+        <li>Nel buono di lavoro c'è il riquadro <b>🛡️ Intervento in garanzia</b> con la causale e il <b>costo per l'azienda</b> (ore × tariffa oraria più il materiale dei DDT, per chi vede i prezzi). Non compare tra i lavori fuori contratto.</li>
+        <li>Nella scheda della commessa, sotto i reclami, trovi l'elenco <b>🛡️ Interventi in garanzia</b>.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Commessa 2026-041 chiusa a ottobre, a dicembre il cliente segnala che la porta REI del magazzino non si chiude. Nel reclamo scegli venerdì, il tecnico Marco, <b>Errore di installazione o di posa</b>, nota «Regolare il chiudiporta», e premi <b>🛡️ Crea intervento in garanzia</b>.
+      </div>
+      <div class="al2 w">Un intervento in garanzia non si fattura: la segreteria non trova la scheda tra quelle da fatturare e il database rifiuta la fattura. Per ogni reclamo c'è un solo intervento in garanzia aperto. Se la commessa non è ancora chiusa il riquadro te lo segnala (di solito il lavoro si finisce dentro la commessa), ma puoi crearlo lo stesso. Fino all'aggiornamento del database il riquadro non c'è.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -10302,6 +10318,20 @@
         Lunedì chiama Rossi Srl: la porta REI del magazzino resta aperta. Dalla commessa 2026-041 premi <b>⚠️ Reclamo</b>, scrivi «Porta REI del magazzino non si chiude da sola» e premi <b>⚠️ Apri il reclamo</b>: la risposta va data entro mercoledì.
       </div>
       <div class="al2 w">Il reclamo è interno: il cliente non lo vede nel suo portale, la risposta gliela dai tu (telefono, email…). Se dopo 2 giorni lavorativi la prima risposta non è registrata, il reclamo arriva al titolare. Chiudere un reclamo senza prima risposta chiede conferma. Fino all'aggiornamento del database i bottoni non ci sono.</div>
+      <h4 id="info-seg-72">72. 🛡️ Intervento in garanzia: niente fattura</h4>
+      <p>
+        Quando serve: un reclamo riguarda un lavoro già finito (commessa chiusa) e va sistemato a spese nostre. Di solito lo decide il capo tecnico, ma puoi farlo anche tu: apri il reclamo con <b>Gestisci</b> e usa il riquadro <b>🛡️ Intervento in garanzia (senza fattura)</b>, con <b>Data intervento</b>, <b>Tecnico</b>, <b>Perché è in garanzia</b> e la nota, poi premi <b>🛡️ Crea intervento in garanzia</b>.
+      </p>
+      <ul>
+        <li>L'intervento ti arriva in <b>Appuntamenti da fissare</b> come tutti gli altri: l'appuntamento con il cliente lo fissi tu.</li>
+        <li>Quando la scheda del tecnico è approvata <b>non</b> compare tra le <b>Schede da fatturare</b>: in fondo alla spiegazione c'è scritto quante schede in garanzia sono fuori elenco. Nel workflow, al posto di <b>🧾 Crea bozza fattura</b>, c'è <b>🛡️ In garanzia: non si fattura</b>.</li>
+        <li>Nel buono di lavoro vedi causale, commessa, reclamo e il costo per l'azienda.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Scheda approvata di Rossi Srl con «Intervento in garanzia»: non devi fare la bozza né mandare la fattura; anche il chiudiporta nuovo del DDT è a carico nostro.
+      </div>
+      <div class="al2 w">Il database rifiuta la fattura di un intervento in garanzia e le righe con il suo DDT. Se pensi che vada fatturato lo stesso, parlane con il titolare. Fino all'aggiornamento del database non ci sono interventi in garanzia.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -14952,7 +14982,7 @@
     <div class="mo-section-title">Dati intervento</div>
     <div class="f"><label>Cliente *</label><select id="mo1" onchange="loadSediForOdl();calcolaPresidiSede(v('mo1'),v('mo-sede'),'mo-presidi-preview')"><option value="">Seleziona...</option></select></div>
     <div class="f"><label>Sede / Indirizzo intervento</label><select id="mo-sede" onchange="calcolaPresidiSede(v('mo1'),v('mo-sede'),'mo-presidi-preview')"><option value="">Sede principale / da definire</option></select></div>
-    <div class="f"><label>Tipo *</label><select id="mo2"><option value="ordinario_programmato">Manutenzione ordinaria</option><option value="ordinario_chiamata">Su chiamata</option><option value="straordinario">Straordinario</option><option value="corso">Corso</option></select></div>
+    <div class="f"><label>Tipo *</label><select id="mo2"><option value="ordinario_programmato">Manutenzione ordinaria</option><option value="ordinario_chiamata">Su chiamata</option><option value="straordinario">Straordinario</option><option value="corso">Corso</option><option value="garanzia" hidden disabled>Intervento in garanzia</option></select></div>
     <div class="f"><label>Note generali</label><textarea id="mo6" style="min-height:50px" placeholder="Es. periodicità mensile, intervento da richiesta cliente..."></textarea></div>
     <div style="margin:14px 0 8px;font-size:11px;font-weight:700;color:var(--m);text-transform:uppercase;letter-spacing:.05em">📦 Cosa preparare per il tecnico</div>
     <div class="f"><label>Materiali da portare <span style="font-weight:400;color:var(--m);font-size:11px">(di solito compilato da chi accetta il lavoro)</span></label><textarea id="mo-materiali" style="min-height:60px" placeholder="Es. 2 estintori CO2 5kg, 1 manichetta UNI 45, ricariche..."></textarea></div>

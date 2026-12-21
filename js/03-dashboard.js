@@ -412,7 +412,7 @@ function tecTipoCls(tipo){
   return {ordinario_programmato:'tipo-ord', ordinario_chiamata:'tipo-chi', straordinario:'tipo-str', corso:'tipo-cor'}[tipo] || 'tipo-ord';
 }
 function tecTipoLabel(tipo){
-  return {ordinario_programmato:'🔧 Manutenzione', ordinario_chiamata:'📞 Su chiamata', straordinario:'⚡ Straordinario', corso:'📚 Corso'}[tipo] || tipo || '—';
+  return {ordinario_programmato:'🔧 Manutenzione', ordinario_chiamata:'📞 Su chiamata', straordinario:'⚡ Straordinario', corso:'📚 Corso', garanzia:'🛡️ Garanzia'}[tipo] || tipo || '—';
 }
 function tecOrario(o){
   if(o.fascia_oraria) return o.fascia_oraria;
@@ -959,7 +959,7 @@ async function ctLoadListaDaPianificare(){
     if(o.in_ritardo_il) urg = 'urg-ritardo';
     else if(o.tipo === 'straordinario' || o.tipo === 'ordinario_chiamata') urg = 'urg-tipo';
     var cli = o.clienti?.ragione_sociale || '—';
-    var tipoLabel = {ordinario_programmato:'Manutenzione',ordinario_chiamata:'Su chiamata',straordinario:'Straordinario',corso:'Corso'}[o.tipo] || o.tipo || '—';
+    var tipoLabel = {ordinario_programmato:'Manutenzione',ordinario_chiamata:'Su chiamata',straordinario:'Straordinario',corso:'Corso',garanzia:'Garanzia'}[o.tipo] || o.tipo || '—';
     var tipoCls = {ordinario_programmato:'tipo-ord',ordinario_chiamata:'tipo-chi',straordinario:'tipo-str',corso:'tipo-cor'}[o.tipo] || 'tipo-ord';
     var tags = '<span class="ct-odl-tag '+tipoCls+'">'+esc(tipoLabel)+'</span>';
     if(o.in_ritardo_il) tags += '<span class="ct-odl-tag in-ritardo">⏰ In ritardo</span>';

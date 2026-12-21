@@ -30,6 +30,9 @@
 //      g) righe dei DDT dell'intervento senza voce corrispondente nel
 //         preventivo del contratto (solo per chi vede i prezzi e se il
 //         contratto ha il preventivo collegato).
+//      F22.3 (sql/359): l'intervento IN GARANZIA (ordini_lavoro.tipo
+//      'garanzia') non segue a), b), c) e g): non si fattura. Restano d),
+//      e) e f), che sono lavori NUOVI da proporre al cliente.
 //    - MATERIALE E PREZZI: righe dei DDT; per chi vede i prezzi
 //      (RUOLI_PREZZI di js/14) l'origine del prezzo di ogni riga.
 //    - FATTURAZIONE: lo stato della scheda nel workflow che esiste già
@@ -749,6 +752,8 @@ async function datiBuonoLavoro(s, perPdf) {
   const presidi = rp.presidi || [];
   const tipoIntervento = (ro && ro.data && ro.data.tipo) || null;
   const periodo = statoContrattoAlGiorno(contratto, giorno);
+  // F22.3: intervento in garanzia (c'è solo con sql/359): causale, commessa, reclamo
+  const garanzia = tipoIntervento === 'garanzia' ? await datiGaranziaIntervento(s.odl_id) : null;
 
   // Differenze presidi per tipo
   const diff = { disponibile: false, fonte: null, righe: [], nonTrovati: [], senzaNumeri: false, trovati: {} };
@@ -784,7 +789,9 @@ async function datiBuonoLavoro(s, perPdf) {
 
   // Lavori fuori contratto (regola in testa al file)
   const fuori = [];
-  if (periodo.stato === 'assente') {
+  if (garanzia) {
+    // F22.3: in garanzia, nessuna regola del contratto (a, b, c, g)
+  } else if (periodo.stato === 'assente') {
     fuori.push({ chiave: 'contratto', testo: 'Cliente senza contratto di manutenzione: l\'intervento si fattura a parte (a consuntivo).' });
   } else if (periodo.stato !== 'attivo') {
     const etichetta = { scaduto: 'contratto scaduto il ' + fd(periodo.fine), non_rinnovato: 'contratto non rinnovato (finito il ' + fd(periodo.fine) + ')', non_iniziato: 'contratto in vigore dal ' + fd(periodo.inizio) }[periodo.stato];
@@ -808,7 +815,7 @@ async function datiBuonoLavoro(s, perPdf) {
     fuori.push({ chiave: 'straordinario', testo: 'Intervento straordinario richiesto dal tecnico' + (s.urgenza_straordinario ? ' (urgenza: ' + String(s.urgenza_straordinario).replace(/_/g, ' ') + ')' : '') + (s.descrizione_intervento_necessario ? ': ' + s.descrizione_intervento_necessario : '') + '.' });
   }
   const ddt = rd.ddt || [];
-  if (prezzi && prezzi.preventivo && (prezzi.voci || []).length) {
+  if (!garanzia && prezzi && prezzi.preventivo && (prezzi.voci || []).length) {
     ddt.forEach(function(d) {
       d.righe.forEach(function(r) { r._fonte = fontePrezzoRiga(r, prezzi); });
       const fuoriDdt = d.righe.filter(function(r) { return r._fonte && r._fonte.tipo === 'fuori'; });
@@ -822,7 +829,7 @@ async function datiBuonoLavoro(s, perPdf) {
     });
   }
 
-  return { contratto: contratto, periodo: periodo, diff: diff, fuori: fuori, ddt: ddt, ddtErrore: rd.errore || null, prezzi: prezzi, tipoIntervento: tipoIntervento, sostituiti: sostituiti || [] };
+  return { contratto: contratto, periodo: periodo, diff: diff, fuori: fuori, ddt: ddt, ddtErrore: rd.errore || null, prezzi: prezzi, tipoIntervento: tipoIntervento, sostituiti: sostituiti || [], garanzia: garanzia };
 }
 
 // ── Finestra della scheda: box "Buono di lavoro" ──────────────────────────
@@ -897,6 +904,9 @@ async function caricaBuonoLavoroScheda(id) {
       '<div style="font-size:11px;color:var(--a);margin-top:3px">Il presidio nuovo va messo nel DDT o in fattura (se non è compreso nel contratto).</div>';
   }
 
+  // F22.3: intervento in garanzia (causale e costo per l'azienda)
+  if (d.garanzia) html += await htmlGaranziaBuono(d.garanzia, s, d.ddt, prezziVisibili);
+
   // Lavori fuori contratto
   html += titoletto('Lavori fuori contratto (da preventivare o fatturare a parte)');
   html += d.fuori.length
@@ -938,8 +948,10 @@ async function caricaBuonoLavoroScheda(id) {
     da_fatturare: '💜 Da fatturare: buono e DDT sono pronti per il contabile.',
     fatturata: '✅ Fatturato.'
   }[s.stato] || ('Stato: ' + String(s.stato || '—').replace(/_/g, ' '));
-  html += '<div style="font-size:12px">' + bs(s.stato) + ' ' + esc(testoStato) + '</div>' +
-    '<div id="ms-buono-fattura" style="font-size:11px;color:var(--m);margin-top:3px">La fattura si emette fuori dal gestionale finché il modulo Fatture non è pronto.</div>'; // F11.1: con sql/45 js/43 la sostituisce con la bozza
+  html += '<div style="font-size:12px">' + bs(s.stato) + ' ' + esc(d.garanzia ? 'Intervento in garanzia: il buono si controlla e si approva come gli altri.' : testoStato) + '</div>' +
+    (d.garanzia
+      ? '<div id="ms-buono-fattura" data-garanzia="1" style="font-size:12px;font-weight:600;color:var(--g);margin-top:3px">🛡️ In garanzia: non si fattura (né il lavoro né il materiale dei DDT).</div>'
+      : '<div id="ms-buono-fattura" style="font-size:11px;color:var(--m);margin-top:3px">La fattura si emette fuori dal gestionale finché il modulo Fatture non è pronto.</div>'); // F11.1: con sql/45 js/43 la sostituisce con la bozza
   // F16.36 (js/139): diritto di uscita solo come proposta, il buono non cambia
   if (typeof htmlDirittoUscitaBuono === 'function') html += htmlDirittoUscitaBuono(s);
 
@@ -1455,4 +1467,174 @@ async function schedulaRipartenzaPiano(cliId) {
   toast('✅ Intervento schedulato' + (tecId ? ' e assegnato al tecnico' : '') + (n ? ' · collegati ' + n + (n === 1 ? ' controllo' : ' controlli') + ' del piano' : ''), 'ok');
   const oggi = new Date();
   await loadPianificazioneMensile(oggi.getFullYear(), oggi.getMonth() + 1);
+}
+
+// =====================================================================
+// F22.3 — RECLAMI E GARANZIE DOPO LA CHIUSURA (con sql/359, dopo sql/358).
+// Dal reclamo (finestra «Gestione richiesta» di js/05) titolare, segreteria
+// e capo tecnico creano un INTERVENTO IN GARANZIA: ordine di lavoro di tipo
+// 'garanzia' con la commessa e la sede del reclamo, la causale (perché è in
+// garanzia) e una nota; RPC crea_intervento_garanzia, che collega il reclamo
+// e lo mette in lavorazione. Poi l'intervento segue la strada di tutti
+// (appuntamento della segreteria, tecnico, scheda, DDT), ma:
+// - buono di lavoro: fuori dalla regola "fuori contratto" (datiBuonoLavoro)
+//   e riquadro «🛡️ Intervento in garanzia» con causale e COSTO PER
+//   L'AZIENDA (ore della scheda × tariffa oraria di Impostazioni + materiale
+//   dei DDT, solo per chi vede i prezzi);
+// - fatture (js/43): niente bozza, niente "Crea bozza fattura"; il database
+//   rifiuta comunque la fattura (trigger di sql/359);
+// - commessa: elenco degli interventi in garanzia nel riquadro dei reclami.
+// Senza sql/359 nessun riquadro e nessuna richiesta in più: tutto come prima.
+// =====================================================================
+const GARANZIE = { attivo: null };
+const RUOLI_GARANZIA = ['titolare', 'segreteria', 'capo_tecnico'];
+const CAUSALI_GARANZIA = {
+  difetto_materiale: 'Difetto del materiale fornito',
+  difetto_installazione: 'Errore di installazione o di posa',
+  lavoro_incompleto: 'Lavoro non completato o da sistemare',
+  cortesia: 'Cortesia verso il cliente (non dovuta)',
+  altro: 'Altro (scrivi il motivo)'
+};
+
+// sql/359 eseguito? (garanzie_attivo; senza, niente garanzie)
+async function verificaGaranzieDisponibili() {
+  if (GARANZIE.attivo !== null) return GARANZIE.attivo;
+  try {
+    const r = await db.rpc('garanzie_attivo');
+    if (!r.error) GARANZIE.attivo = r.data === true;
+    else if (r.error.code === 'PGRST202' || r.error.code === '42883' || /garanzie_attivo/.test(r.error.message || '')) GARANZIE.attivo = false;
+    else return false;
+  } catch (e) { return false; }
+  return GARANZIE.attivo;
+}
+
+function puoGestireGaranzie() {
+  return RUOLI_GARANZIA.includes(ROLE);
+}
+
+function testoCausaleGaranzia(c) {
+  return CAUSALI_GARANZIA[c] ? CAUSALI_GARANZIA[c].replace(/ \(scrivi il motivo\)$/, '') : (c || '—');
+}
+
+// Causale, nota, commessa e reclamo di un intervento in garanzia
+async function datiGaranziaIntervento(odlId) {
+  const vuoto = { causale: null, nota: null, commessa: null, reclamo: null };
+  if (!odlId) return vuoto;
+  const r = await db.from('ordini_lavoro').select('garanzia_causale,garanzia_nota,commessa_id,reclamo_id').eq('id', odlId).maybeSingle();
+  if (r.error || !r.data) return vuoto;
+  const [rc, rt] = await Promise.all([
+    r.data.commessa_id ? db.from('commesse').select('codice,titolo,stato').eq('id', r.data.commessa_id).maybeSingle() : Promise.resolve({ data: null }),
+    r.data.reclamo_id ? db.from('ticket_clienti').select('titolo').eq('id', r.data.reclamo_id).maybeSingle() : Promise.resolve({ data: null })
+  ]);
+  return { causale: r.data.garanzia_causale, nota: r.data.garanzia_nota, commessa: (rc && rc.data) || null,
+    commessaId: r.data.commessa_id, reclamo: (rt && rt.data) || null };
+}
+
+// Riquadro nel buono di lavoro (m-scheda)
+async function htmlGaranziaBuono(g, s, ddt, prezziVisibili) {
+  let html = titoletto('🛡️ Intervento in garanzia (senza fattura)');
+  html += '<div style="font-size:12px;line-height:1.6">Causale: <b>' + esc(testoCausaleGaranzia(g.causale)) + '</b>' +
+    (g.nota ? ' · ' + esc(g.nota) : '') +
+    (g.commessa ? '<br>📁 Commessa ' + esc([g.commessa.codice, g.commessa.titolo].filter(Boolean).join(' · ')) +
+      (g.commessa.stato === 'chiusa' ? ' (chiusa)' : '') : '') +
+    (g.reclamo ? '<br>⚠️ Reclamo: ' + esc(g.reclamo.titolo || '') : '') + '</div>';
+  if (prezziVisibili) {
+    const ore = Number(s.ore_lavorate) || 0;
+    const tariffa = typeof leggiTariffaOraria === 'function' ? await leggiTariffaOraria() : null;
+    const materiale = (ddt || []).reduce(function(t, x) { return t + (Number(x.totale) || 0); }, 0);
+    const manodopera = tariffa ? ore * tariffa : 0;
+    html += '<div style="font-size:12px;margin-top:4px">💶 Costo per l\'azienda: <b>' + esc(euroBuono(manodopera + materiale)) + '</b> + IVA ' +
+      '<span style="color:var(--m)">(manodopera ' + esc(String(ore)) + ' h' + (tariffa ? ' × ' + esc(euroBuono(tariffa)) : ': tariffa oraria non impostata in Impostazioni') +
+      ' · materiale dei DDT ' + esc(euroBuono(materiale)) + ')</span></div>';
+  }
+  return html;
+}
+
+// ── Finestra «Gestione richiesta» (js/05): riquadro della garanzia ──────
+async function htmlGaranziaReclamo(t) {
+  if (!t || t.tipo !== 'reclamo' || !puoGestireGaranzie() || !(await verificaGaranzieDisponibili())) return '';
+  const [rg, rc] = await Promise.all([
+    db.from('ordini_lavoro').select('id,numero,data_pianificata,stato,garanzia_causale')
+      .eq('reclamo_id', t.id).eq('tipo', 'garanzia').is('eliminato_il', null).order('creato_il', { ascending: false }),
+    t.commessa_id ? db.from('commesse').select('codice,stato').eq('id', t.commessa_id).maybeSingle() : Promise.resolve({ data: null })
+  ]);
+  const interventi = rg.data || [];
+  const aperto = interventi.find(function(o) { return !['completato', 'annullato'].includes(o.stato || ''); });
+  let html = '<div style="background:var(--bg);border-radius:var(--rs);padding:14px;margin-top:14px;border-left:3px solid var(--g)">' +
+    '<div style="font-size:13px;font-weight:600;margin-bottom:8px;color:var(--g)">🛡️ Intervento in garanzia (senza fattura)</div>';
+  if (interventi.length) {
+    html += interventi.map(function(o) {
+      return '<div style="font-size:12px;padding:3px 0">Intervento n. ' + esc(o.numero ?? '—') + (o.data_pianificata ? ' del ' + esc(fd(o.data_pianificata)) : '') +
+        ' ' + bs(o.stato) + ' · ' + esc(testoCausaleGaranzia(o.garanzia_causale)) + '</div>';
+    }).join('');
+  }
+  if (aperto || t.stato === 'chiuso') return html + '</div>';
+  const c = rc.data;
+  if (c && c.stato === 'chiusa') {
+    html += '<div class="al2 ok" style="margin-bottom:8px">Commessa ' + esc(c.codice || '') + ' chiusa: il lavoro da rifare è in garanzia, senza fattura.</div>';
+  } else if (c) {
+    html += '<div class="al2 w" style="margin-bottom:8px">La commessa ' + esc(c.codice || '') + ' non è ancora chiusa: di solito il lavoro si completa dentro la commessa. Puoi creare lo stesso l\'intervento in garanzia.</div>';
+  } else {
+    html += '<div class="al2 w" style="margin-bottom:8px">Il reclamo non ha una commessa collegata: l\'intervento in garanzia resterà collegato solo al reclamo e al cliente.</div>';
+  }
+  const tecnici = (typeof UTENTI !== 'undefined' ? UTENTI : []).filter(function(u) { return ['tecnico', 'capo_tecnico'].includes(u.ruolo) && u.attivo !== false; });
+  html += '<div class="fr">' +
+      '<div class="f" style="margin:0"><label for="gar-data" style="font-size:11px">Data intervento</label><input type="date" id="gar-data"></div>' +
+      '<div class="f" style="margin:0"><label for="gar-tec" style="font-size:11px">Tecnico</label><select id="gar-tec" style="width:100%"><option value="">— Seleziona —</option>' +
+        tecnici.map(function(u) { return '<option value="' + esc(u.id) + '">' + esc(u.nome) + ' ' + esc(u.cognome) + '</option>'; }).join('') + '</select></div>' +
+    '</div>' +
+    '<div class="f" style="margin:8px 0 0"><label for="gar-causale" style="font-size:11px">Perché è in garanzia</label><select id="gar-causale"><option value="">— Scegli la causale —</option>' +
+      Object.keys(CAUSALI_GARANZIA).map(function(k) { return '<option value="' + k + '">' + esc(CAUSALI_GARANZIA[k]) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="f" style="margin:8px 0 0"><label for="gar-nota" style="font-size:11px">Nota per il tecnico</label><input type="text" id="gar-nota" maxlength="1000" placeholder="es. Chiudiporta della porta REI montato male"></div>' +
+    '<button class="btn p" style="margin-top:8px;width:100%" data-id="' + esc(t.id) + '" onclick="creaInterventoGaranzia(this)">🛡️ Crea intervento in garanzia</button>' +
+    '<div style="font-size:11px;color:var(--m);margin-top:6px">Il costo (ore e materiale) resta a carico dell\'azienda: si vede nel buono di lavoro con la causale.</div>';
+  return html + '</div>';
+}
+
+async function creaInterventoGaranzia(btn) {
+  if (btn.disabled) return;
+  const id = btn.dataset.id;
+  const data = v('gar-data'), causale = v('gar-causale'), nota = (v('gar-nota') || '').trim();
+  if (!data) { toast('Scegli la data dell\'intervento', 'err'); return; }
+  if (!causale) { toast('Scegli perché l\'intervento è in garanzia', 'err'); return; }
+  if (causale === 'altro' && nota.length < 3) { toast('Con «Altro» scrivi il motivo nella nota', 'err'); ge('gar-nota').focus(); return; }
+  btn.disabled = true;
+  const r = await db.rpc('crea_intervento_garanzia', { p_reclamo_id: id, p_data: data, p_tecnico_id: v('gar-tec') || null, p_causale: causale, p_nota: nota || null });
+  if (r.error) { btn.disabled = false; toast('Errore: ' + r.error.message, 'err'); return; }
+  toast('✅ Intervento in garanzia creato: segue la strada degli altri, senza fattura', 'ok');
+  closeM('m-ticket');
+  if (typeof dopoModificaReclamo === 'function') dopoModificaReclamo();
+  if (typeof loadDash === 'function') loadDash();
+  if (ge('pg-interventi') && ge('pg-interventi').classList.contains('on')) loadOdl();
+  await apriTicket(id);
+}
+
+// ── Scheda della commessa: interventi in garanzia nel riquadro dei reclami ─
+if (typeof caricaReclamiCommessa === 'function') {
+  const caricaReclamiCommessaPrimaGaranzie = caricaReclamiCommessa;
+  caricaReclamiCommessa = async function(commessa) {
+    const r = await caricaReclamiCommessaPrimaGaranzie.apply(this, arguments);
+    try { await mostraGaranzieCommessa(commessa); } catch (e) { console.warn('Garanzie della commessa:', e); }
+    return r;
+  };
+}
+
+async function mostraGaranzieCommessa(commessa) {
+  const box = ge('cmd-reclami');
+  if (!box || !commessa || !commessa.id || !(await verificaGaranzieDisponibili())) return;
+  const r = await db.from('ordini_lavoro').select('id,numero,data_pianificata,stato,garanzia_causale')
+    .eq('commessa_id', commessa.id).eq('tipo', 'garanzia').is('eliminato_il', null).order('creato_il', { ascending: false }).limit(20);
+  const lista = r.data || [];
+  const vecchio = ge('cmd-garanzie');
+  if (vecchio) vecchio.remove();
+  if (!lista.length) return;
+  const div = document.createElement('div');
+  div.id = 'cmd-garanzie';
+  div.style.marginTop = '8px';
+  div.innerHTML = '<div style="font-size:12px;font-weight:700;color:var(--g)">🛡️ Interventi in garanzia (' + lista.length + ', senza fattura)</div>' +
+    lista.map(function(o) {
+      return '<div style="font-size:12px;padding:3px 0">Intervento n. ' + esc(o.numero ?? '—') + (o.data_pianificata ? ' del ' + esc(fd(o.data_pianificata)) : '') +
+        ' ' + bs(o.stato) + ' · ' + esc(testoCausaleGaranzia(o.garanzia_causale)) + '</div>';
+    }).join('');
+  box.appendChild(div);
 }

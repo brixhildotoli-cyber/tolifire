@@ -35,6 +35,10 @@
 //   F11.2). Creando la bozza la scheda approvata o inviata passa "da
 //   fatturare". "Elimina bozza" (elimina_bozza_fattura) la toglie e la
 //   scheda torna fatturabile.
+// - F22.3 (sql/359): le schede degli interventi IN GARANZIA (ordini_lavoro
+//   tipo 'garanzia') non si fatturano: fuori da "Schede da fatturare", niente
+//   "Crea bozza fattura" (workflow e buono), apriBozzaDaScheda si ferma.
+//   Il database rifiuta comunque la fattura (trigger di sql/359).
 // =====================================================================
 
 const RUOLI_BOZZE_FATTURA = ['titolare', 'segreteria', 'contabile'];
@@ -75,6 +79,22 @@ function totaleRigaBozza(r) {
 function testoFatturaBreve(f) {
   if (!f) return '';
   return f.numero ? 'n. ' + f.numero : 'bozza del ' + (f.creato_il ? fd(dataLocaleISO(new Date(f.creato_il))) : '');
+}
+
+// F22.3: scheda di un intervento in garanzia (con ordini_lavoro(tipo) letto)
+function schedaInGaranzia(s) {
+  return !!(s && s.ordini_lavoro && s.ordini_lavoro.tipo === 'garanzia');
+}
+
+// Schede in garanzia tra quelle date: { schedaId: true } (vuoto senza sql/359)
+async function schedeInGaranzia(ids) {
+  const ris = {};
+  if (!ids.length || typeof verificaGaranzieDisponibili !== 'function' || !(await verificaGaranzieDisponibili())) return ris;
+  const r = await leggiABlocchi(ids, function(b) {
+    return db.from('schede_lavoro').select('id,ordini_lavoro(tipo)').in('id', b);
+  });
+  r.righe.forEach(function(s) { if (schedaInGaranzia(s)) ris[s.id] = true; });
+  return ris;
 }
 
 // true se sql/45 è stato eseguito (colonna origine delle righe).
@@ -152,10 +172,12 @@ async function caricaSchedeDaFatturare() {
   if (error) { box.style.display = 'none'; return; }
   const gia = await fattureAttivePerScheda((data || []).map(function(s) { return s.id; }));
   if (!gia) { box.style.display = 'none'; return; }
-  const libere = (data || []).filter(function(s) { return !gia[s.id]; });
+  const inGaranzia = (data || []).filter(function(s) { return !gia[s.id] && schedaInGaranzia(s); }).length; // F22.3
+  const libere = (data || []).filter(function(s) { return !gia[s.id] && !schedaInGaranzia(s); });
   const aperto = box.querySelector('details') ? box.querySelector('details').open : libere.length > 0 && libere.length <= 10;
   let html = '<details' + (aperto ? ' open' : '') + '><summary style="cursor:pointer;font-size:14px;font-weight:600">🧾 Schede da fatturare senza bozza (' + libere.length + ')</summary>' +
-    '<div style="font-size:12px;color:var(--m);margin:6px 0 8px">Schede di lavoro approvate, inviate al cliente o da fatturare. La bozza propone le righe dal buono di lavoro: intervento, DDT e manodopera.</div>';
+    '<div style="font-size:12px;color:var(--m);margin:6px 0 8px">Schede di lavoro approvate, inviate al cliente o da fatturare. La bozza propone le righe dal buono di lavoro: intervento, DDT e manodopera.' +
+    (inGaranzia ? ' 🛡️ ' + inGaranzia + (inGaranzia === 1 ? ' scheda di un intervento in garanzia non è in elenco: non si fattura.' : ' schede di interventi in garanzia non sono in elenco: non si fatturano.') : '') + '</div>';
   if (!libere.length) {
     html += '<div class="empty" style="padding:10px">Nessuna scheda in attesa di fattura</div>';
   } else {
@@ -192,6 +214,7 @@ async function apriBozzaDaScheda(schedaId) {
   if (error || !s) { toast('Scheda non trovata: ricarica la pagina', 'err'); return; }
   if (s.eliminato_il || s.impossibilitato) { toast('Questa scheda non si fattura (eliminata o intervento non completato)', 'err'); return; }
   if (!STATI_SCHEDA_FATTURABILE.includes(s.stato)) { toast('La scheda si fattura quando è approvata, inviata al cliente o da fatturare', 'err'); return; }
+  if (schedaInGaranzia(s)) { toast('🛡️ Intervento in garanzia: non si fattura', 'err'); return; }
 
   closeM('m-scheda');
   fatBozza = { id: null, scheda: s, clienteId: s.cliente_id, cliente: (s.clienti && s.clienti.ragione_sociale) || '—', righe: [], modificabile: true, prezzi: null, tariffa: null, fuori: [] };
@@ -599,9 +622,17 @@ async function decoraWorkflowBozze() {
   if (!carte.length) return;
   const gia = await fattureAttivePerScheda(carte.map(function(c) { return c.id; }));
   if (!gia) return;
+  const garanzia = await schedeInGaranzia(carte.map(function(c) { return c.id; })); // F22.3
   carte.forEach(function(c) {
     if (c.azioni.querySelector('.btn-bozza-fattura')) return;
     const f = gia[c.id];
+    if (!f && garanzia[c.id]) {
+      const tag = document.createElement('span');
+      tag.className = 'bx bok btn-bozza-fattura';
+      tag.textContent = '🛡️ In garanzia: non si fattura';
+      c.azioni.appendChild(tag);
+      return;
+    }
     const btn = document.createElement('button');
     btn.className = 'btn sm btn-bozza-fattura' + (f ? '' : ' info');
     btn.dataset.id = f ? f.id : c.id;
@@ -622,8 +653,9 @@ caricaBuonoLavoroScheda = async function(id) {
 async function mostraFatturaNelBuono(schedaId) {
   const el = ge('ms-buono-fattura');
   if (!el || !(await verificaFattureBozze())) return;
-  const { data: s } = await db.from('schede_lavoro').select('id,stato,impossibilitato').eq('id', schedaId).maybeSingle();
+  const { data: s } = await db.from('schede_lavoro').select('id,stato,impossibilitato,ordini_lavoro(tipo)').eq('id', schedaId).maybeSingle();
   if (!s || s.impossibilitato) return;
+  if (schedaInGaranzia(s)) return; // F22.3: resta la riga «🛡️ In garanzia: non si fattura» del buono (js/42)
   const gia = await fattureAttivePerScheda([schedaId]);
   if (!gia || !ge('m-scheda').classList.contains('on')) return;
   const f = gia[schedaId];

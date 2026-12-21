@@ -19,6 +19,9 @@ _nota, _deciso_da_nome, _deciso_il; le uscita_vuoto_* le scrive solo il database
 (ticket_clienti: dopo sql/358, F22.2, DA ESEGUIRE, tipo anche 'reclamo', commessa_id, contratto_id
 (clienti_periodicita), aperto_da_nome, prima_risposta_entro (la scrive il database), prima_risposta_il, _da_nome,
 _canale, _testo (solo con la RPC registra_prima_risposta_reclamo); vedi "Dopo sql/358")
+(ordini_lavoro: dopo sql/359, F22.3, DA ESEGUIRE (dopo sql/358), tipo anche 'garanzia' (intervento in garanzia,
+senza fattura), commessa_id, reclamo_id (ticket_clienti), garanzia_causale, garanzia_nota; RPC
+crea_intervento_garanzia; vedi "Dopo sql/359")
 (sedi_cliente: dopo sql/124, F16.46, DA ESEGUIRE, anche km_base, durata_base_min, pedaggi_euro, base_id,
 km_fonte, km_link, km_calcolato_il, km_verificato_da/_nome/_il, sede_provvisoria, zona_giro, accesso_* e
 spese_accesso_euro calcolata; si scrivono solo con la RPC salva_dati_sede; RPC sedi_da_verificare; vedi
@@ -6964,6 +6967,44 @@ segreteria; come i fermi di sql/178); riga nel report del venerdì con F24.2.
 ROLLBACK: 357-stato-riprogrammare-ROLLBACK.sql (editor, contiene drop: si perdono codici e decisioni, il testo del
 motivo resta in motivo_impossibilitato).
 
+Dopo sql/359 (F22.3 reclami e garanzie dopo la chiusura; la scheda della task riservava sql/188, già usato: numero
+dato da Erika il 21/12; regola di Erika: nessun blocco nuovo sui flussi di prima; DA ESEGUIRE, DOPO sql/358: preparato
+e provato il 21/12 su una copia del database locale (f2110_base + 357 + 358): 359-...-PROVA.sql come supabase_admin
+«PROVA sql/359 OK»; ROLLBACK e riesecuzione provati; test/garanzie.spec.js TUTTO OK con sql/359 e, dopo il rollback,
+con GARANZIE_SENZA=1). In produzione: backup (sql/BACKUP.md), sql/358, ANTEPRIMA in fondo al file, "CONFERMATO DA
+TOLI: sql/359", il file (niente drop di dati: alter table e create; va anche dal server MCP), CONTROLLO in fondo
+(atteso colonne 4, vincoli 3, trigger 3, funzioni 6, trigger_chiusi true, anon false, attivo true, garanzie 0). Il
+sito si pubblica prima o dopo (senza il file: solo il 404 di rpc/garanzie_attivo, nessun riquadro). Richiede 07, 45,
+358. NESSUNA TABELLA NUOVA (matrice invariata, niente -REGISTRO-CANCELLAZIONI). ordini_lavoro: tipo 'garanzia' (la
+colonna non ha vincolo sui tipi); COLONNE NUOVE commessa_id (commesse, on delete set null), reclamo_id
+(ticket_clienti, on delete set null), garanzia_causale (difetto_materiale | difetto_installazione |
+lavoro_incompleto | cortesia | altro; obbligatoria per il tipo garanzia, vincolo ordini_lavoro_garanzia_check),
+garanzia_nota (<= 1000, obbligatoria con «altro»). Trigger trg_ordini_lavoro_garanzia (before insert or update,
+funzione ordini_lavoro_garanzia chiusa agli utenti): tipo garanzia (messo o tolto), causale, nota, commessa_id e
+reclamo_id solo titolare, segreteria, capo_tecnico (42501; il tecnico aggiorna i suoi interventi come prima);
+commessa e reclamo dello stesso cliente, reclamo di tipo reclamo (22023); tolto il tipo garanzia causale e nota si
+svuotano; un intervento già in una fattura attiva non diventa garanzia (23514). SENZA FATTURA: trigger
+trg_fatture_no_garanzia (fatture tipo_documento fattura sulla scheda di un intervento in garanzia, 23514; le note di
+credito restano libere) e trg_fatture_righe_no_garanzia (righe di una fattura con ordini_lavoro_id, scheda_lavoro_id
+o ddt_id di un intervento in garanzia, 23514); funzione interna odl_in_garanzia(odl, scheda, ddt). RPC
+crea_intervento_garanzia(p_reclamo_id, p_data, p_tecnico_id, p_causale, p_nota) (titolare, segreteria,
+capo_tecnico): reclamo non chiuso, tecnico attivo (tecnico o capo_tecnico); crea l'intervento 'garanzia'
+pianificato con cliente, sede e commessa del reclamo e reclamo_id, collega ticket_clienti.odl_id e mette il reclamo
+in_lavorazione; un solo intervento in garanzia aperto (non completato/annullato) per reclamo (22023, anche col doppio
+tocco). garanzie_attivo(). L'appuntamento con il cliente segue sql/43/50 come per tutti gli interventi.
+COSTO CON CAUSALE: nessuna colonna; il costo per l'azienda (ore della scheda × tariffa_oraria_standard + totale
+dei DDT dell'intervento) lo calcola il buono di lavoro (js/42), solo per chi vede i prezzi.
+Sito: js/42 (riquadro «🛡️ Intervento in garanzia (senza fattura)» in «Gestione richiesta» del reclamo, con avviso se
+la commessa non è chiusa o manca; buono di lavoro: fuori dalle regole a, b, c, g del "fuori contratto", riquadro con
+causale, commessa, reclamo e costo, «🛡️ In garanzia: non si fattura»; scheda della commessa: elenco cmd-garanzie),
+js/43 (Schede da fatturare senza le schede in garanzia, con il loro numero; apriBozzaDaScheda si ferma; nel workflow
+«🛡️ In garanzia: non si fattura» al posto di «Crea bozza fattura»), js/05 (aggancio in apriTicket), js/01/03/04
+(etichetta del tipo), js/55 (Apri schede manutenzione ordinaria non cambia il tipo garanzia), index.html (opzione
+nascosta 'garanzia' nei tipi di m-odl e del tecnico, così aprire un intervento in garanzia non ne cambia il tipo).
+Guide info-ct-70, info-seg-72. NON FATTO: togliere o cambiare la garanzia dal sito (si fa solo da database, titolare).
+ROLLBACK: 359-reclami-garanzie-dopo-chiusura-ROLLBACK.sql (editor, contiene drop: gli interventi in garanzia tornano
+«su chiamata» con causale, commessa e reclamo nelle note del capo tecnico, e tornano fatturabili: controllarli).
+
 Dopo sql/358 (F22.2 reclami: apertura e prima risposta; la scheda della task riservava sql/187, già usato: numero
 dato da Erika il 21/12; regola di Erika: nessun blocco nuovo; DA ESEGUIRE: preparato e provato il 21/12 su una copia
 del database locale (f2110_base): 358-...-PROVA.sql come supabase_admin «PROVA sql/358 OK», 34 ok, due volte di fila
@@ -6998,7 +7039,7 @@ i reclami; chiudere un reclamo senza risposta = conferma; foto in ticket-allegat
 portale), js/09 (scheda cliente: «⚠️ Reclamo», «⚠️ Reclamo su questa sede», reclami aperti), js/26 (riquadro
 cmd-reclami nella commessa), js/39 (contratto: «⚠️ Reclamo sul contratto»), js/46 (Cosa tocca a me:
 reclami-senza-risposta del capo tecnico, reclami-in-ritardo del titolare). Guide info-seg-71, info-ct-69,
-info-tit-151. NON FATTO: garanzia dal reclamo (task reclami e garanzie, fase 11). Il reclamo non compare nel portale
+info-tit-151. Garanzia dal reclamo: F22.3, sql/359. Il reclamo non compare nel portale
 del cliente (decisione del 21/12).
 ROLLBACK: 358-reclami-prima-risposta-ROLLBACK.sql (editor, contiene drop: i reclami tornano «segnalazione» con
 «Reclamo: » nel titolo, scadenza, commessa e prima risposta copiate nelle note interne, e vanno nel cestino

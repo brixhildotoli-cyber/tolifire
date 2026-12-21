@@ -460,7 +460,8 @@ function apriManutenzioneOrdinaria() {
   if (!v('tc1')) { toast('Seleziona prima il cliente', 'err'); return; }
   if (!v('tc3')) { toast('Inserisci la data della verifica', 'err'); return; }
   const tipo = ge('tc2');
-  if (tipo && tipo.value !== 'ordinario_programmato' && [...tipo.options].some(function(o) { return o.value === 'ordinario_programmato'; })) {
+  // F22.3: l'intervento in garanzia resta in garanzia (il tecnico non può cambiarne il tipo)
+  if (tipo && tipo.value !== 'ordinario_programmato' && tipo.value !== 'garanzia' && [...tipo.options].some(function(o) { return o.value === 'ordinario_programmato'; })) {
     tipo.value = 'ordinario_programmato';
     if (typeof mostraRelazioneBox === 'function') mostraRelazioneBox();
   }

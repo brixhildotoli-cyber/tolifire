@@ -388,7 +388,8 @@ cantieri da avviare e in corso, giornale da compilare (giorni di
 squadra degli ultimi 7 giorni senza giornale; servono sql/35 e 37),
 materiali in ritardo e in arrivo (7 giorni), lavori extra, audit,
 controlli da ripianificare, periodici del mese, ticket (con sql/358, F22.2,
-anche "Reclami dei clienti senza prima risposta"), documenti team.
+anche "Reclami dei clienti senza prima risposta"; con sql/359, F22.3, dal reclamo
+«🛡️ Crea intervento in garanzia», senza fattura), documenti team.
 Segreteria = anticipi, sede del cantiere, faldoni (passo 10), commesse da
 chiudere (passo 12), appuntamenti, ticket, schede da approvare, buoni da
 fatturare, bozze di fattura, anagrafiche da completare, RIBA, insoluti e

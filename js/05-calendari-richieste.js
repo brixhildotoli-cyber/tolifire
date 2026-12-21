@@ -917,6 +917,8 @@ async function apriTicket(id) {
   // F22.2: reclamo (sql/358): collegamenti e prima risposta al cliente
   RECLAMI.aperto = null;
   var htmlReclamo = t.tipo === 'reclamo' ? await htmlReclamoTicket(t) : '';
+  // F22.3: intervento in garanzia dal reclamo (js/42, con sql/359; senza, vuoto)
+  var htmlGaranzia = (t.tipo === 'reclamo' && typeof htmlGaranziaReclamo === 'function') ? await htmlGaranziaReclamo(t).catch(function(e) { console.warn('Garanzia del reclamo:', e); return ''; }) : '';
 
   var allegatHtml = allegati.length ? allegati.map(function(a){
     return '<button class="btn sm" data-path="'+esc(a.storage_path)+'" data-nome="'+esc(a.nome_file)+'" onclick="scaricaAllegato(this.dataset.path,this.dataset.nome)">📎 '+esc(a.nome_file)+'</button>';
@@ -959,6 +961,7 @@ async function apriTicket(id) {
         '<button class="btn p" style="margin-top:8px;width:100%" data-tid="'+t.id+'" data-cid="'+t.cliente_id+'" data-sid="'+(t.sede_id||'')+'" onclick="pianificaDaTicket(this.dataset.tid,this.dataset.cid,this.dataset.sid)">✅ Crea ordine di lavoro e pianifica</button>' +
       '</div>'
     : '') +
+    htmlGaranzia +
     '<div style="display:flex;gap:8px;margin-top:16px">' +
       '<button class="btn" data-mid="m-ticket" onclick="closeM(this.dataset.mid)">Chiudi</button>' +
       '<button class="btn p" data-id="'+t.id+'" onclick="salvaTicket(this.dataset.id)">💾 Salva</button>' +
