@@ -541,6 +541,8 @@ const CONTA_TUTTE = "select string_agg(t || '=' || n, ',' order by t) from (sele
       "delete from public.progetti_tecnici_schede where id = " + q(sch || VUOTO),
       "delete from public.commesse_squadra_persone where giorno_id = " + q(giorno || VUOTO),
       "delete from public.commesse_squadra_giorni where id = " + q(giorno || VUOTO),
+      // Invii (richiesta urgente «saltato») degli avvisi tolti qui sopra (es. del progetto del lavoro extra): con replica la FK non li ferma
+      "delete from public.avvisi_invii i where i.creato_il >= " + q(avvio) + " and i.avviso_id is not null and not exists (select 1 from public.avvisi a where a.id = i.avviso_id)",
       "update public.commesse set stato = " + q(statoPrima) + " where id = " + q(comm)
     ];
     for (const x of pulizia) { try { psql("set session_replication_role = replica; " + x, 'supabase_admin'); } catch (e) { console.error('pulizia: ' + e.message); } }

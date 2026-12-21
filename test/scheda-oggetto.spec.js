@@ -24,6 +24,7 @@ const os = require('os');
 const http = require('http');
 const crypto = require('crypto');
 const puppeteer = require('puppeteer-core');
+const { rpcAttivaMancante } = require('./filtro-rete');
 
 const TEST = __dirname;
 const REPO = path.resolve(TEST, '..');
@@ -401,8 +402,8 @@ async function provaRuolo(browser, ruolo, utente, titolare, url) {
       await attendiQuiete(stato, 800);
       await page.screenshot({ path: path.join(CARTELLA_OUT, 'preventivo-' + ruolo + '-' + LARGHEZZA + '.png'), fullPage: true });
     }
-    stato.rete.filter(e => e.status >= 500 || /does not exist|could not find/i.test(e.msg)).forEach(e => KO('database: ' + e.metodo + ' ' + e.dove.split('?')[0] + ' → ' + e.status + ' ' + e.msg));
-    stato.rete.filter(e => e.status < 500 && !/does not exist|could not find/i.test(e.msg)).forEach(e => esito.righe.push('avviso rete: ' + e.metodo + ' ' + e.dove.split('?')[0] + ' → ' + e.status + ' ' + e.msg));
+    stato.rete.filter(e => !rpcAttivaMancante(e) && (e.status >= 500 || /does not exist|could not find/i.test(e.msg))).forEach(e => KO('database: ' + e.metodo + ' ' + e.dove.split('?')[0] + ' → ' + e.status + ' ' + e.msg));
+    stato.rete.filter(e => rpcAttivaMancante(e) || e.status < 500 && !/does not exist|could not find/i.test(e.msg)).forEach(e => esito.righe.push('avviso rete: ' + e.metodo + ' ' + e.dove.split('?')[0] + ' → ' + e.status + ' ' + e.msg));
   } catch (e) {
     KO('errore dello script: ' + e.message.split('\n')[0]);
     try { await page.screenshot({ path: path.join(CARTELLA_OUT, 'errore-' + ruolo + '.png') }); } catch (e2) { /* niente */ }

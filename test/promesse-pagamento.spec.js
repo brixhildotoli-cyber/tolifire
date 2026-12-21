@@ -11,6 +11,7 @@ const os = require('os');
 const http = require('http');
 const crypto = require('crypto');
 const puppeteer = require('puppeteer-core');
+const { rpcAttivaMancante } = require('./filtro-rete');
 
 const TEST = __dirname;
 const REPO = path.resolve(TEST, '..');
@@ -241,8 +242,8 @@ const { spawnSync } = require('child_process');
 const CONTAINER = CONF.SMOKE_DB_CONTAINER || 'toli-smoke-db';
 // SMOKE_REST_URL di una copia (diverso da .smoke-locale.env) senza SMOKE_DB_NAME: psql scriverebbe nel database principale
 if (!CONF.SMOKE_DB_NAME && process.env.SMOKE_REST_URL && process.env.SMOKE_REST_URL !== leggiEnv(process.env.SMOKE_ENV_FILE || '.smoke-locale.env').SMOKE_REST_URL) { console.error('TEST NON AVVIATO: SMOKE_REST_URL punta a una copia, serve anche SMOKE_DB_NAME=<copia>'); process.exit(2); }
-function psql(sql) {
-  const r = spawnSync(process.env.DOCKER || 'docker', ['exec', CONTAINER, 'psql', '-U', 'postgres', '-d', CONF.SMOKE_DB_NAME || 'postgres', '-v', 'ON_ERROR_STOP=1', '-Atc', sql],
+function psql(sql, utente) {
+  const r = spawnSync(process.env.DOCKER || 'docker', ['exec', CONTAINER, 'psql', '-U', utente || 'postgres', '-d', CONF.SMOKE_DB_NAME || 'postgres', '-v', 'ON_ERROR_STOP=1', '-Atc', sql],
     { encoding: 'utf8', env: Object.assign({}, process.env, { PATH: process.env.PATH + ':' + path.join(os.homedir(), '.docker/bin') }) });
   if (r.status !== 0) throw new Error('psql: ' + (r.stderr || r.stdout).trim().slice(0, 300));
   return r.stdout.trim();
@@ -282,8 +283,25 @@ async function sessioneCome(browser, url, u, largo) {
   BACK.perEmail = {}; BACK.perId = {};
   utenti.forEach(u => { BACK.perEmail[String(u.email).toLowerCase()] = u; BACK.perId[u.id] = u; });
   const seg = utenti.find(u => u.ruolo === 'segreteria'), cont = utenti.find(u => u.ruolo === 'contabile'), ct = utenti.find(u => u.ruolo === 'capo_tecnico');
-  const r = psql("select f.id || '|' || s.id from public.fatture f join public.fatture_scadenze s on s.fattura_id = f.id where f.stato = 'emessa' limit 1").split('|');
-  const fat = r[0], rata = r[1];
+  // Una rata NON pagata di una fattura emessa (la promessa ha senso solo lì). Se il database non ne ha (es. la copia
+  // della produzione ha una sola fattura, già pagata), la prova ne crea una sua, copia di quella emessa, e alla fine la toglie.
+  let r = psql("select f.id || '|' || s.id from public.fatture f join public.fatture_scadenze s on s.fattura_id = f.id where f.stato = 'emessa' and f.eliminato_il is null " +
+    "and s.stato in ('aperta', 'sollecitata', 'insoluta') and f.stato_pagamento <> 'pagata' order by s.data_scadenza limit 1");
+  let fatturaProva = null;
+  if (!r) {
+    const base = psql("select id from public.fatture where stato = 'emessa' and eliminato_il is null and tipo_documento = 'fattura' order by creato_il limit 1");
+    if (!base) fermati("nel database manca una fattura emessa da copiare");
+    const prog = Number(psql("select coalesce(max(progressivo), 0) + 900 from public.fatture where anno = 2099"));
+    fatturaProva = psql("set session_replication_role = replica; create temp table x_f as select * from public.fatture where id = " + q(base) + "; " +
+      "update x_f set id = gen_random_uuid(), numero = 'PROVA-PROM-' || " + prog + ", anno = 2099, progressivo = " + prog + ", stato_pagamento = 'da_pagare', data_pagamento = null, " +
+      "pdf_url = null, scheda_lavoro_id = null, contestata = false, contestata_motivo = null, contestata_da = null, contestata_da_nome = null, contestata_il = null, creato_il = now(); " +
+      "insert into public.fatture select * from x_f returning id", 'supabase_admin').match(/[0-9a-f]{8}-[0-9a-f-]{27}/)[0];
+    psql("set session_replication_role = replica; insert into public.fatture_scadenze (fattura_id, numero_rata, data_scadenza, importo, stato) " +
+      "select " + q(fatturaProva) + ", 1, current_date + 30, coalesce(nullif(totale, 0), 100), 'aperta' from public.fatture where id = " + q(fatturaProva), 'supabase_admin');
+    r = psql("select f.id || '|' || s.id from public.fatture f join public.fatture_scadenze s on s.fattura_id = f.id where f.id = " + q(fatturaProva));
+    righe.push('nessuna rata aperta nel database: creata la fattura di prova PROVA-PROM-' + prog + ' con una rata aperta (tolta alla fine)');
+  }
+  const [fat, rata] = r.split('|');
   const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', protocolTimeout: 90000, args: ['--no-first-run', '--disable-features=Translate'] });
   const sessioni = [];
   const rigaRata = (s) => s.page.evaluate(id => (document.querySelector('#mfat-emessa [data-scadenza-id="' + id + '"]') || {}).innerText || '', rata);
@@ -332,7 +350,7 @@ async function sessioneCome(browser, url, u, largo) {
     catch (e) { righe.push('console del capo tecnico: rifiutata (' + e.message.slice(0, 40) + ')'); }
     for (const x of sessioni) {
       if (x.stato.erroriJs.length) KO('errori JavaScript: ' + x.stato.erroriJs.join(' | '));
-      const rete = x.stato.rete.filter(r => !/_attiv[oie]$|stati_fornitore_controlli|elimina_richiesta_acquisto|emetti_nota_credito_parziale/.test(r.dove) && !/storage\.objects/.test(r.msg || '') && (r.status >= 500 || /does not exist|Could not find/i.test(r.msg)));
+      const rete = x.stato.rete.filter(r => !rpcAttivaMancante(r) && !/_attiv[oie]$|stati_fornitore_controlli|elimina_richiesta_acquisto|emetti_nota_credito_parziale/.test(r.dove) && !/storage\.objects/.test(r.msg || '') && (r.status >= 500 || /does not exist|Could not find/i.test(r.msg)));
       if (rete.length) KO('errori del database: ' + rete.map(r => r.metodo + ' ' + r.dove + ' ' + r.status + ' ' + r.msg).join(' | '));
     }
   } catch (e) {
@@ -342,6 +360,11 @@ async function sessioneCome(browser, url, u, largo) {
     await browser.close();
     srv.close();
     try { psql("delete from public.fatture_promesse_pagamento where scadenza_id = " + q(rata)); } catch (e) { console.error('pulizia: ' + e.message); }
+    if (fatturaProva) {
+      for (const x of ["delete from public.fatture_scadenze where fattura_id = " + q(fatturaProva), "delete from public.fatture where id = " + q(fatturaProva)]) {
+        try { psql("set session_replication_role = replica; " + x, 'supabase_admin'); } catch (e) { console.error('pulizia: ' + e.message); }
+      }
+    }
   }
   righe.forEach(r => console.log(r));
   console.log('Schermate: ' + CARTELLA_OUT);

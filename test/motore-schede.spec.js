@@ -32,6 +32,7 @@ const os = require('os');
 const http = require('http');
 const crypto = require('crypto');
 const puppeteer = require('puppeteer-core');
+const { rpcAttivaMancante } = require('./filtro-rete');
 
 const TEST = __dirname;
 const REPO = path.resolve(TEST, '..');
@@ -499,7 +500,7 @@ async function scrivi(s, id, testo) {
     for (const s of sessioni.filter(x => !x.chiuso)) await chiudi(s);
     for (const s of sessioni) {
       if (s.stato.erroriJs.length) KO('errori JavaScript: ' + s.stato.erroriJs.join(' | '));
-      const rete = s.stato.rete.filter(r => r.status >= 500 || /does not exist|Could not find/i.test(r.msg) && !/schede_migrate_motore|invio_dopo_visita_attivo|sconto_rappresentante_attivo/.test(r.msg) /* F15.6, F15.15, sql/258: 404 voluti */ && !(SENZA && /motore_schede_attivo/.test(r.dove + r.msg)));
+      const rete = s.stato.rete.filter(r => !rpcAttivaMancante(r, SENZA ? null : /motore_schede_attivo/) && (r.status >= 500 || /does not exist|Could not find/i.test(r.msg) && !/schede_migrate_motore|invio_dopo_visita_attivo|sconto_rappresentante_attivo/.test(r.msg) /* F15.6, F15.15, sql/258: 404 voluti */ && !(SENZA && /motore_schede_attivo/.test(r.dove + r.msg))));
       if (rete.length) KO('errori del database: ' + rete.map(r => r.metodo + ' ' + r.dove + ' ' + r.status + ' ' + r.msg).join(' | '));
     }
   } catch (e) {

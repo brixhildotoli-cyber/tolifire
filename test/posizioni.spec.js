@@ -29,6 +29,7 @@ const os = require('os');
 const http = require('http');
 const crypto = require('crypto');
 const puppeteer = require('puppeteer-core');
+const { rpcAttivaMancante } = require('./filtro-rete');
 
 const TEST = __dirname;
 const REPO = path.resolve(TEST, '..');
@@ -470,7 +471,7 @@ const testoPosizioni = (s, id) => s.page.evaluate(id => { const b = document.get
     for (const s of sessioni) {
       if (s.stato.erroriJs.length) KO('errori JavaScript: ' + s.stato.erroriJs.join(' | '));
       // i rifiuti provati dalla console (4xx) sono voluti: contano solo 5xx e colonne/funzioni mancanti
-      const rete = s.stato.rete.filter(r => r.status >= 500 || /does not exist|Could not find/i.test(r.msg) && !/schede_migrate_motore/.test(r.msg) /* F15.6: 404 voluto senza sql/80 */ && !(SENZA && /progetti_tecnici_posizioni/.test(r.dove + r.msg)));
+      const rete = s.stato.rete.filter(r => !rpcAttivaMancante(r) && (r.status >= 500 || /does not exist|Could not find/i.test(r.msg) && !/schede_migrate_motore/.test(r.msg) /* F15.6: 404 voluto senza sql/80 */ && !(SENZA && /progetti_tecnici_posizioni/.test(r.dove + r.msg))));
       if (rete.length) KO('errori del database: ' + rete.map(r => r.metodo + ' ' + r.dove + ' ' + r.status + ' ' + r.msg).join(' | '));
     }
   } catch (e) {
