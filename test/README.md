@@ -204,3 +204,39 @@ per passo (`OK` / `KO` con il motivo / `--` non provato), esiti anche in
 solo i dati del cliente di prova «PROVA F21.10…» (`COLLAUDO_TIENI_DATI=1` per
 lasciarli e guardarli dal sito). Riconosce sql/356 se c'è. Esiti e verbale in
 `docs/collaudo-primo-rilascio.md`.
+
+## Prove vecchie sulla copia della produzione (21/12)
+
+Le prove si lanciano anche su una copia del database uguale alla produzione
+(`create database <copia> template <copia di base>` e un PostgREST sulla copia:
+`SMOKE_REST_URL=http://127.0.0.1:<porta> SMOKE_DB_NAME=<copia>`, mai postgres).
+Cose comuni a più prove:
+
+- `filtro-rete.js` (`rpcAttivaMancante`): il 404 di una funzione
+  `…_attivo/_attiva/_attivi/_attive` (il suo SQL non è eseguito, il sito
+  nasconde la parte nuova) non conta come errore del database;
+- `storage-prova.js` (`creaStorageProva`): sulla copia `storage.objects` c'è,
+  con le regole vere, e alcune funzioni controllano che il file esista
+  (`registra_pdf_preventivo_cliente`, `imposta_pdf_esterno_preventivo`): i
+  caricamenti del sito diventano righe di `storage.objects` (tolte alla fine).
+  Usato da sconto-per-voce, sconto-rappresentante, preventivo-pdf-esterno;
+  link-caricamento aggiunge (e poi toglie) la sola regola dei file di sql/182
+  se manca.
+
+Opzioni di singole prove:
+
+- `finestre-dashboard-fotografia.spec.js`: la fotografia di riferimento si fa
+  nello stesso giro col codice di `FOTOGRAFIA_RIFERIMENTO` (predefinito `HEAD`,
+  con `git archive`) e si confronta con il sito di adesso: niente più
+  differenze per il giorno o per i dati. Il vecchio confronto col file
+  `fotografie/finestre-dashboard.json` con `FOTOGRAFIA=file` (o `=nuova` per
+  rifarlo), valido solo sullo stesso database e nello stesso giorno;
+- `campi-fiscali-fatture.spec.js`: con `CAMPI_FISCALI_TOGLI_308=1` (solo su
+  una copia) toglie sql/308 col ROLLBACK prima della prova e lo rimette alla
+  fine;
+- `genera-voci-modello.spec.js`: esegue sql/311 sulla copia se manca (ROLLBACK
+  alla fine); il sito di prima serve solo con `GENERA_SENZA_SQL=1` (se manca
+  `GENERA_SITO_PRIMA`, `git archive HEAD`);
+- `promesse-pagamento.spec.js` e `anticipo-paga-il.spec.js`: senza una rata
+  aperta adatta nel database creano una fattura di prova (numero
+  `PROVA-PROM-…` / `PROVA-ANT-…`, anno 2099) e alla fine la tolgono.

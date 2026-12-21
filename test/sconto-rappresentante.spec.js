@@ -25,6 +25,8 @@ const os = require('os');
 const http = require('http');
 const crypto = require('crypto');
 const puppeteer = require('puppeteer-core');
+const { creaStorageProva } = require('./storage-prova');
+const { rpcAttivaMancante } = require('./filtro-rete');
 
 const TEST = __dirname;
 const REPO = path.resolve(TEST, '..');
@@ -42,6 +44,8 @@ function leggiEnv(file) {
   return out;
 }
 const CONF = Object.assign({}, leggiEnv(process.env.SMOKE_ENV_FILE || '.smoke-locale.env'), process.env);
+// storage.objects della copia della produzione: i caricamenti diventano righe (tolte alla fine), vedi storage-prova.js
+const STORAGE = creaStorageProva(CONF);
 const CHROME = CONF.SMOKE_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const CARTELLA_OUT = CONF.SMOKE_RISULTATI || path.join(os.tmpdir(), 'toli-sconto-rappresentante');
 const CORE = fs.readFileSync(path.join(SITO, 'js/01-core.js'), 'utf8');
@@ -159,8 +163,16 @@ async function rispostaLocale(req, url, stato) {
     const m = /^\/storage\/v1\/object\/(list|sign|public|authenticated|info)?\/?(.*)$/.exec(p);
     if (metodo === 'POST' && m && m[1] === 'list') return json(200, []);
     if (metodo === 'POST' && m && m[1] === 'sign') return json(200, m[2].includes('/') ? { signedURL: '/object/sign/' + m[2] + '?token=smoke' } : firmeInBloccoProva(m[2], req.postData()));
-    if ((metodo === 'POST' || metodo === 'PUT') && m && !m[1]) { stato.caricamenti.push(m[2]); return json(200, { Key: m[2], Id: crypto.randomUUID() }); }
-    if (metodo === 'DELETE') return json(200, []);
+    if ((metodo === 'POST' || metodo === 'PUT') && m && !m[1]) {
+      stato.caricamenti.push(m[2]);
+      const chi = verifica((h.authorization || '').replace(/^Bearer\s+/i, ''));
+      try { STORAGE.registra(m[2], chi && chi.sub, { mimetype: h['content-type'] || 'application/pdf', size: 1234 }); } catch (e) { return json(400, { statusCode: '403', error: 'Unauthorized', message: e.message.slice(0, 200) }); }
+      return json(200, { Key: m[2], Id: crypto.randomUUID() });
+    }
+    if (metodo === 'DELETE') {
+      try { const c = JSON.parse(req.postData() || '{}'); if (m && m[2] && Array.isArray(c.prefixes)) STORAGE.togli(m[2].replace(/\/$/, ''), c.prefixes); } catch (e) { /* corpo non leggibile */ }
+      return json(200, []);
+    }
     return json(400, { statusCode: '404', error: 'not_found', message: 'Object not found (smoke test locale)' });
   }
   if (p.startsWith('/functions/v1')) return json(200, {});
@@ -433,7 +445,7 @@ async function apriMieiPreventivi(s) {
 
     for (const s of sessioni) {
       if (s.stato.erroriJs.length) KO('errori JavaScript (' + s.stato.erroriJs.join(' | ') + ')');
-      const rete = s.stato.rete.filter(x => (x.status >= 500 || /does not exist|Could not find/i.test(x.msg)) &&
+      const rete = s.stato.rete.filter(x => !rpcAttivaMancante(x) && (x.status >= 500 || /does not exist|Could not find/i.test(x.msg)) &&
         !(SENZA && /sconto_rappresentante_attivo/.test(x.dove + x.msg)) && !/elenco_clienti_presidi_tecnico/.test(x.dove) &&
         !/sconto_per_voce_attivo/.test(x.dove) && // sql/309: domanda del sito, 404 senza sql/309
         !/preventivo_pdf_esterno_attiva/.test(x.dove)); // sql/355 (js/174): 404 senza sql/355
@@ -445,6 +457,7 @@ async function apriMieiPreventivi(s) {
     for (const s of sessioni) { try { if (!s.chiuso) await s.contesto.close(); } catch (e) { /* già chiuso */ } }
     await browser.close();
     srv.close();
+    try { STORAGE.pulisci(); } catch (e) { KO('pulizia di storage.objects: ' + e.message); }
     try {
       psql('delete from public.preventivi where id = ' + q(preventivoId));
       psql('delete from public.progetti_tecnici where id = ' + q(progettoId));

@@ -37,6 +37,7 @@ const os = require('os');
 const http = require('http');
 const crypto = require('crypto');
 const puppeteer = require('puppeteer-core');
+const { creaStorageProva } = require('./storage-prova');
 
 const TEST = __dirname;
 const REPO = path.resolve(TEST, '..');
@@ -53,6 +54,8 @@ function leggiEnv(file) {
   return out;
 }
 const CONF = Object.assign({}, leggiEnv(process.env.SMOKE_ENV_FILE || '.smoke-locale.env'), process.env);
+// storage.objects della copia della produzione: i caricamenti diventano righe (tolte alla fine), vedi storage-prova.js
+const STORAGE = creaStorageProva(CONF);
 const CHROME = CONF.SMOKE_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const CARTELLA_OUT = CONF.PDFEST_RISULTATI || CONF.SMOKE_RISULTATI || path.join(os.tmpdir(), 'toli-preventivo-pdf-esterno');
 const CORE = fs.readFileSync(path.join(SITO, 'js/01-core.js'), 'utf8');
@@ -216,8 +219,16 @@ async function rispostaLocale(req, url, stato) {
     const m = /^\/storage\/v1\/object\/(list|sign|public|authenticated|info)?\/?(.*)$/.exec(p);
     if (metodo === 'POST' && m && m[1] === 'list') return json(200, []);
     if (metodo === 'POST' && m && m[1] === 'sign') return json(200, m[2].includes('/') ? { signedURL: '/object/sign/' + m[2] + '?token=smoke' } : firmeInBloccoProva(m[2], req.postData()));
-    if ((metodo === 'POST' || metodo === 'PUT') && m && !m[1]) { stato.caricamenti.push(m[2]); return json(200, { Key: m[2], Id: crypto.randomUUID() }); }
-    if (metodo === 'DELETE') return json(200, []);
+    if ((metodo === 'POST' || metodo === 'PUT') && m && !m[1]) {
+      stato.caricamenti.push(m[2]);
+      const chi = verifica((h.authorization || '').replace(/^Bearer\s+/i, ''));
+      try { STORAGE.registra(m[2], chi && chi.sub, { mimetype: h['content-type'] || 'application/pdf', size: 1234 }); } catch (e) { return json(400, { statusCode: '403', error: 'Unauthorized', message: e.message.slice(0, 200) }); }
+      return json(200, { Key: m[2], Id: crypto.randomUUID() });
+    }
+    if (metodo === 'DELETE') {
+      try { const c = JSON.parse(req.postData() || '{}'); if (m && m[2] && Array.isArray(c.prefixes)) STORAGE.togli(m[2].replace(/\/$/, ''), c.prefixes); } catch (e) { /* corpo non leggibile */ }
+      return json(200, []);
+    }
     return json(400, { statusCode: '404', error: 'not_found', message: 'Object not found (smoke test locale)' });
   }
   // Edge Function: nessuna serve a questa prova (404)
@@ -625,7 +636,7 @@ async function scegliPdf(s, file) {
       psqlAdmin(`create schema if not exists storage; create table storage.objects (id uuid default gen_random_uuid(), bucket_id text, name text, owner_id text, metadata jsonb, created_at timestamptz default now()); grant all on storage.objects to public;`);
       storageCreato = true;
     }
-    psqlAdmin(`insert into storage.objects (bucket_id, name) values ('preventivi-documenti', '${prev}/accettazione/firmato.pdf');`);
+    STORAGE.registra('preventivi-documenti/' + prev + '/accettazione/firmato.pdf', null, { mimetype: 'application/pdf', size: 1234 });
     if (T) {
       const troppo = await rpcConsole(sr, 'accetta_preventivo', { p_preventivo_id: prev, p_allegato_path: prev + '/accettazione/firmato.pdf', p_allegato_nome: 'firmato.pdf', p_anticipo_richiesto: true, p_anticipo_tipo: 'importo', p_anticipo_valore: 20000 });
       if (!troppo.errore) KO(N + 'rappresentante: Accettato con anticipo 20.000 € oltre il totale passato: ' + JSON.stringify(troppo));
@@ -651,8 +662,8 @@ async function scegliPdf(s, file) {
     else righe.push(N + 'segreteria: fattura d\'anticipo 1.500 € senza il limite del totale, link al PDF');
     erroriJs(ss, 'segreteria'); erroriRete(ss, 'segreteria');
     await chiudi(ss);
-    // storage.objects finta tolta subito: con la tabella imposta_pdf_esterno_preventivo
-    // cerca il file (il caricamento della prova non lo scrive) e il giro dopo fallirebbe
+    // storage.objects finta tolta subito (database senza storage): con la tabella imposta_pdf_esterno_preventivo
+    // cerca il file e il giro dopo fallirebbe. Sulla copia della produzione la tabella c'è e i caricamenti la scrivono.
     if (storageCreato) { psqlAdmin('drop table if exists storage.objects'); storageCreato = false; }
   }
 
@@ -693,6 +704,7 @@ async function scegliPdf(s, file) {
     await browser.close();
     srv.close();
     if (storageCreato) { try { psqlAdmin('drop table if exists storage.objects'); } catch (e) { KO('storage.objects finta non tolta: ' + e.message); } }
+    try { STORAGE.pulisci(); } catch (e) { KO('pulizia di storage.objects: ' + e.message); }
   }
   righe.forEach(r => console.log('ok: ' + r));
   if (fallimenti.length) { fallimenti.forEach(f => console.log('KO: ' + f)); console.log('ESITO: ' + fallimenti.length + ' PROBLEMI'); process.exit(1); }

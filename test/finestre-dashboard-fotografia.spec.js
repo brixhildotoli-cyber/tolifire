@@ -3,10 +3,15 @@
 // Per ogni ruolo: la dashboard dopo l'ingresso (loadDash / loadDashRappresentante); per titolare, capo
 // tecnico e segreteria anche la finestra di un intervento esistente (openEditOdl: audit, appuntamento,
 // ritardo), la finestra "Nuovo intervento" aperta subito dopo (openM: riquadri nascosti) e la finestra
-// DDT. Confronta con test/fotografie/finestre-dashboard.json. Le dashboard dipendono dai dati del
-// database locale: la fotografia si rifà con il codice di riferimento subito prima di cambiarlo.
+// DDT. Le dashboard dipendono dai dati del database e dal giorno (scadenze, ritardi): la fotografia di
+// riferimento si fa NELLO STESSO GIRO, sullo stesso database, con il codice di riferimento (git archive di
+// FOTOGRAFIA_RIFERIMENTO, predefinito HEAD = l'ultimo commit), poi la stessa fotografia col sito di adesso
+// (cartella del repository, con le modifiche non ancora salvate): uguali ogni giorno, su ogni copia.
 // SOLO DATABASE LOCALE. Uso: cd test && node finestre-dashboard-fotografia.spec.js
-//   FOTOGRAFIA=nuova node finestre-dashboard-fotografia.spec.js   → rifà la fotografia
+//   FOTOGRAFIA_RIFERIMENTO=<commit> node finestre-dashboard-fotografia.spec.js → confronto con quel commit
+//   FOTOGRAFIA=file node finestre-dashboard-fotografia.spec.js  → confronto col file test/fotografie/finestre-dashboard.json
+//     (vale solo sullo stesso database e nello stesso giorno in cui è stato fatto)
+//   FOTOGRAFIA=nuova node finestre-dashboard-fotografia.spec.js → rifà quel file
 'use strict';
 
 const fs = require('fs');
@@ -19,6 +24,7 @@ const puppeteer = require('puppeteer-core');
 const TEST = __dirname;
 const REPO = path.resolve(TEST, '..');
 const SITO = path.resolve(process.env.SMOKE_SITO_DIR || REPO);
+const SITO_ADESSO = SITO;
 
 function leggiEnv(file) {
   const p = path.isAbsolute(file) ? file : path.join(TEST, file);
@@ -73,7 +79,8 @@ function sessione(u) {
 
 // ── Sito servito in locale (cartella del repository, solo lettura) ─────
 const TIPI = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon' };
-function avviaSito() {
+function avviaSito(cartella) {
+  const SITO = cartella || SITO_ADESSO;
   return new Promise(ok => {
     const srv = http.createServer((req, res) => {
       let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -341,10 +348,14 @@ async function finestra(s) {
   const odlId = (psql("select set_config('toli.audit_presidi', 'si', true); insert into public.ordini_lavoro (cliente_id, sede_id, tecnico_id, tipo, stato, data_pianificata, note_per_tecnico, audit_presidi, audit_presidi_nota) values (" + q(cliId) + ", " + q(sedeId) + ", " + q(tec.id) + ", 'ordinario_programmato', 'pianificato', '2026-11-10', 'nota di prova', true, 'audit di prova') returning id").match(/[0-9a-f]{8}-[0-9a-f-]{27}/) || [''])[0];
   const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', protocolTimeout: 120000, args: ['--no-first-run', '--disable-features=Translate'] });
   const sessioni = [];
-  const foto = { dashboard: {}, finestre: {} };
-  try {
+  // Modo predefinito: fotografia di riferimento fatta adesso col codice di FOTOGRAFIA_RIFERIMENTO
+  const MODO_FILE = CONF.FOTOGRAFIA === 'file' || CONF.FOTOGRAFIA === 'nuova';
+  const RIF = CONF.FOTOGRAFIA_RIFERIMENTO || 'HEAD';
+  let fotoRif = null, srvRif = null, cartellaRif = null;
+  async function fotografa(urlSito, chi) {
+    const foto = { dashboard: {}, finestre: {} };
     for (const ruolo of Object.keys(perRuolo).sort()) {
-      const s = await sessioneCome(browser, url, perRuolo[ruolo], 1280); sessioni.push(s);
+      const s = await sessioneCome(browser, urlSito, perRuolo[ruolo], 1280); sessioni.push(s);
       await attendiQuiete(s.stato, 3000, 30000);
       foto.dashboard[ruolo] = norm(await s.page.evaluate(() => ({
         pagina: (document.querySelector('.page.on') || {}).id || null,
@@ -373,20 +384,39 @@ async function finestra(s) {
         await s.page.evaluate(() => closeM('m-ddt'));
         foto.finestre[ruolo] = f;
       }
-      if (s.stato.erroriJs.length) KO(ruolo + ': errori JavaScript: ' + s.stato.erroriJs.join(' | '));
+      if (s.stato.erroriJs.length) KO(chi + ', ' + ruolo + ': errori JavaScript: ' + s.stato.erroriJs.join(' | '));
       await chiudi(s);
-      righe.push(ruolo + ': dashboard' + (foto.finestre[ruolo] ? ', finestra intervento, nuovo intervento, DDT' : ''));
+      if (chi === 'adesso') righe.push(ruolo + ': dashboard' + (foto.finestre[ruolo] ? ', finestra intervento, nuovo intervento, DDT' : ''));
     }
+    return foto;
+  }
+  let foto = { dashboard: {}, finestre: {} };
+  try {
+    if (!MODO_FILE) {
+      cartellaRif = fs.mkdtempSync(path.join(os.tmpdir(), 'toli-finestre-rif-'));
+      const ga = require('child_process').spawnSync('bash', ['-c', 'git -C "$1" archive "$2" | tar -x -C "$3"', '_', REPO, RIF, cartellaRif], { encoding: 'utf8' });
+      if (ga.status !== 0 || !fs.existsSync(path.join(cartellaRif, 'index.html'))) throw new Error('git archive ' + RIF + ': ' + (ga.stderr || '').slice(0, 200));
+      srvRif = await avviaSito(cartellaRif);
+      fotoRif = await fotografa('http://127.0.0.1:' + srvRif.address().port + '/index.html', 'riferimento ' + RIF);
+    }
+    foto = await fotografa(url, 'adesso');
   } catch (e) {
     KO('interrotto: ' + e.message + ' ' + String(e.stack).split('\n').slice(1, 4).join(' '));
   } finally {
     for (const x of sessioni) { try { if (!x.chiuso) await x.contesto.close(); } catch (e) { /* chiuso */ } }
     await browser.close();
-    srv.close();
+    srv.close(); if (srvRif) srvRif.close();
+    if (cartellaRif) { try { fs.rmSync(cartellaRif, { recursive: true, force: true }); } catch (e) { /* cartella temporanea */ } }
     try { pulisci(); } catch (e) { console.error('pulizia: ' + e.message); }
   }
   fs.writeFileSync(path.join(CARTELLA_OUT, 'finestre-ora.json'), JSON.stringify(foto, null, 1));
-  if (!fallimenti.length) {
+  if (fotoRif) fs.writeFileSync(path.join(CARTELLA_OUT, 'finestre-riferimento.json'), JSON.stringify(fotoRif, null, 1));
+  if (!fallimenti.length && !MODO_FILE) {
+    const diff = [];
+    confronta(JSON.parse(JSON.stringify(fotoRif)), JSON.parse(JSON.stringify(foto)), 'foto', diff);
+    if (diff.length) diff.forEach(d => KO('DIVERSO dal codice di ' + RIF + ': ' + d));
+    else righe.push('uguale alla fotografia del codice di ' + RIF + ' fatta in questo giro (' + Object.keys(foto.dashboard).length + ' dashboard, ' + Object.keys(foto.finestre).length + ' ruoli con le finestre)');
+  } else if (!fallimenti.length) {
     if (CONF.FOTOGRAFIA === 'nuova' || !fs.existsSync(FOTO)) {
       fs.mkdirSync(path.dirname(FOTO), { recursive: true });
       fs.writeFileSync(FOTO, JSON.stringify(foto, null, 1));

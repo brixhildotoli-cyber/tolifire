@@ -337,13 +337,23 @@ const RPC = (s, nome, par) => s.page.evaluate(async (n, p) => { const r = await 
   const documenti = () => psql("select count(*) from public.commesse_documenti where commessa_id = " + q(comm));
   const R = "set session_replication_role = replica; ";
   const daAssegnare = () => psql("select count(*) from public.foto_link_caricamento where commessa_id = " + q(comm) + " and stato = 'da_assegnare'");
-  let storageFinto = false;
+  let storageFinto = false, regolaAggiunta = false, storageAvvio = null;
+  const REGOLA_FOTO = "create policy foto_link_caricamento on storage.objects as permissive for insert to anon with check (bucket_id = 'commesse-documenti' and public.foto_link_caricabile(name, metadata))";
   try {
-    if (psql("select to_regclass('storage.objects') is null", 'supabase_admin') !== 't') throw new Error('nel database locale c\'è già storage.objects (avanzo di un\'altra prova): toglierlo');
-    psql("create table storage.objects (id uuid default gen_random_uuid(), bucket_id text, name text, owner_id text, metadata jsonb, created_at timestamptz default now(), unique (bucket_id, name)); " +
-      "alter table storage.objects enable row level security; grant usage on schema storage to anon, authenticated; grant select, insert, update, delete on storage.objects to anon, authenticated; grant select on storage.objects to postgres; " +
-      "create policy foto_link_caricamento on storage.objects as permissive for insert to anon with check (bucket_id = 'commesse-documenti' and public.foto_link_caricabile(name, metadata))", 'supabase_admin');
-    storageFinto = true;
+    if (psql("select to_regclass('storage.objects') is null", 'supabase_admin') === 't') {
+      // database locale dal backup, senza storage: tabella finta con la sola regola di sql/182 (tolta alla fine)
+      psql("create table storage.objects (id uuid default gen_random_uuid(), bucket_id text, name text, owner_id text, metadata jsonb, created_at timestamptz default now(), unique (bucket_id, name)); " +
+        "alter table storage.objects enable row level security; grant usage on schema storage to anon, authenticated; grant select, insert, update, delete on storage.objects to anon, authenticated; grant select on storage.objects to postgres; " +
+        REGOLA_FOTO, 'supabase_admin');
+      storageFinto = true;
+    } else {
+      // copia della produzione: storage.objects c'è con le regole vere. La regola dei file di sql/182 manca se sql/182
+      // è stato eseguito quando la tabella non c'era (raise notice): la prova la aggiunge e alla fine la toglie.
+      storageAvvio = psql("select now()::text", 'supabase_admin');
+      if (psql("select count(*) from pg_policy where polrelid = 'storage.objects'::regclass and polname = 'foto_link_caricamento'", 'supabase_admin') === '0') {
+        psql(REGOLA_FOTO, 'supabase_admin'); regolaAggiunta = true;
+      }
+    }
     psql(R + "update public.commesse set stato = 'in_corso' where id = " + q(comm), 'supabase_admin');
     rossi = id36(psql(R + "insert into public.subappaltatori (ragione_sociale, partita_iva) values ('PROVA LINK Rossi Srl', 'PROVA1820011') returning id", 'supabase_admin'));
     sch = id36(psql(R + "insert into public.progetti_tecnici_schede (progetto_tecnico_id, famiglia, numero, dati, stato) values (" + q(prog) + ", 'porte_rei', 95, '{\"nome_scheda\":\"Prova link\"}', 'completata') returning id", 'supabase_admin'));
@@ -523,6 +533,8 @@ const RPC = (s, nome, par) => s.page.evaluate(async (n, p) => { const r = await 
     ];
     for (const x of pulizia) { try { psql(R + x, 'supabase_admin'); } catch (e) { console.error('pulizia: ' + e.message); } }
     if (storageFinto) { try { psql('drop table storage.objects', 'supabase_admin'); } catch (e) { console.error('pulizia: ' + e.message); } }
+    if (storageAvvio) { try { psql("delete from storage.objects where bucket_id = 'commesse-documenti' and created_at >= " + q(storageAvvio), 'supabase_admin'); } catch (e) { console.error('pulizia: ' + e.message); } }
+    if (regolaAggiunta) { try { psql('drop policy foto_link_caricamento on storage.objects', 'supabase_admin'); } catch (e) { console.error('pulizia: ' + e.message); } }
     try {
       const dopo = psql(CONTA_TUTTE, 'supabase_admin');
       const mp = Object.fromEntries(prima.split(',').map(x => x.split('='))), md = Object.fromEntries(dopo.split(',').map(x => x.split('=')));
