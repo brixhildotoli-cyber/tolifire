@@ -946,6 +946,8 @@ async function caricaBuonoLavoroScheda(id) {
   html += d.fuori.length
     ? '<ul style="margin:0;padding-left:18px;font-size:12px">' + d.fuori.map(function(f) { return '<li style="margin-bottom:3px">' + esc(f.testo) + '</li>'; }).join('') + '</ul>'
     : '<div style="font-size:12px;color:var(--g)">✓ Nessun lavoro fuori contratto.</div>';
+  // F22.10 (js/180, sql/365): «📨 Manda al venditore» = progetto in bozza per il rappresentante del cliente
+  if (typeof htmlRichiestaVenditoreBuono === 'function') html += await htmlRichiestaVenditoreBuono(s, d).catch(function(e) { console.warn('Richiesta al venditore:', e); return ''; });
 
   // Materiale e prezzi (DDT)
   html += titoletto('Materiale fornito (DDT dell\'intervento)');

@@ -143,6 +143,8 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
   documento che continua; uno ATTIVO per commessa e tipo; vedi "Dopo sql/356"
 - progetti_tecnici, progetti_tecnici_allegati, progetti_tecnici_fornitori,
   progetti_tecnici_schede, progetti_tecnici_storico
+  (progetti_tecnici: dopo sql/365, F22.10, DA ESEGUIRE, anche scheda_lavoro_id = buono di lavoro da cui nasce la
+  richiesta al venditore, scritta solo da crea_progetto_da_buono; vedi "Dopo sql/365")
 - fornitori, fornitore_tipologie, preventivi_fornitori (offerte/richieste
   ai fornitori), preventivi_fornitori_allegati
 - pipeline_crm (trattative), lead_sito, appuntamenti_commerciali
@@ -7163,6 +7165,34 @@ la richiesta» tranne al tecnico). Guide info-ct-75, info-seg-78, info-tec-38. S
 reperibile; riga fuori orario, proposta e maggiorazione calcolate dall'ora, nessun errore.
 ROLLBACK: 363-reperibilita-ROLLBACK.sql (editor, contiene drop: si perdono i turni; fascia e reperibile delle chiamate
 copiati nelle note interne, avvisi aperti chiusi «Annullato: sql/363 tolto», regola del sabato tolta se vuota).
+
+Dopo sql/365 (F22.10 fuori contratto → richiesta al venditore; la scheda della task riservava sql/195, già usato: numero
+dato dal coordinatore il 21/12; regola di Erika: nessun blocco nuovo; DA ESEGUIRE: preparato e provato il 21/12 su copie del
+database locale (f2110_base + 357-364): 365-fuori-contratto-richiesta-venditore-PROVA.sql come supabase_admin «PROVA sql/365
+OK», 34 ok, due volte di fila; ROLLBACK e riesecuzione provati; test/fuori-contratto-venditore.spec.js TUTTO OK con sql/365
+(capo tecnico a 390, segreteria e titolare a 1280, rappresentante a 390, console) e, su una copia senza, con F2210_SENZA=1;
+smoke di segreteria, capo tecnico e rappresentante TUTTO OK). NESSUNA TABELLA NUOVA (matrice invariata, niente
+-REGISTRO-CANCELLAZIONI: progetti_tecnici ha già trg_registro_azioni). In produzione: backup (sql/BACKUP.md), ANTEPRIMA in
+fondo al file, "CONFERMATO DA TOLI: sql/365", il file (niente drop né delete: va anche dal server MCP), CONTROLLO in fondo
+(atteso colonna 1, indice 1, trigger 1, funzioni 4, trigger_chiuso true, anon false, attivo true, progetti_collegati 0).
+Richiede 07, 65. Il sito si pubblica prima o dopo (senza il file: solo il 404 di rpc/fuori_contratto_venditore_attivo
+aprendo un buono con lavori fuori contratto).
+Dati: progetti_tecnici.scheda_lavoro_id (uuid → schede_lavoro, on delete set null, indice parziale); trigger
+trg_progetti_tecnici_scheda_origine (BEFORE INSERT OR UPDATE OF scheda_lavoro_id: collegarla a mano = 42501, toglierla sì).
+Funzioni: crea_progetto_da_buono(p_scheda_id, p_lavori, p_note) (titolare, capo_tecnico, segreteria; security definer):
+progetto in BOZZA per clienti.rappresentante_id (cliente senza venditore o venditore non attivo = 23514 con il messaggio),
+tipologia 'Altro', titolo «Fuori contratto – buono n. X del …: <prima riga>», descrizione con i lavori scelti, anomalie,
+intervento necessario e urgenza del tecnico, note dell'ufficio, numero di foto (schede_foto del buono o del suo intervento)
+e chi l'ha mandata; una richiesta aperta per buono (stato diverso da archiviato: la restituisce con gia_creato = true);
+avvisi crea_avviso 'fuori_contratto' al venditore e 'fuori_contratto_prezzo' al ruolo commerciale (Acquisti), rif
+progetti_tecnici, mai bloccanti. richiesta_venditore_buono(p_scheda_id) (stessi ruoli): venditore del cliente, foto,
+richieste fatte dal buono (anche per il capo tecnico, che non legge progetti_tecnici). fuori_contratto_venditore_attivo().
+Le policy di progetti_tecnici non cambiano: il venditore legge il progetto e le foto con le regole di sempre
+(rappresentante_gestito; schede_lavoro, schede_foto e foto-interventi per cliente_visibile).
+Sito: js/180 (riquadro «📨 Richiesta al venditore» nel buono, finestra m-fuori-venditore, «🧾 Dal buono di lavoro» con le foto
+nella scheda del progetto, bollino «🧾 Dal buono» nell'elenco), agganci in js/42 e js/17. Guide info-ct-77, info-seg-80,
+info-rap-68. ROLLBACK: 365-fuori-contratto-richiesta-venditore-ROLLBACK.sql (editor, drop: i progetti restano, perdono solo il
+collegamento al buono, scritto anche nella descrizione).
 
 Dopo sql/364 (F22.9 buono, fattura e ripartenza del ciclo: REGISTRO DEI CONTROLLI nel portale; la scheda della task riservava
 sql/194, già usato: numero dato dal coordinatore il 21/12; DA ESEGUIRE: preparato e provato il 21/12 su copie del database

@@ -1574,7 +1574,7 @@ async function loadPaginaProgetti() {
         <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
           <div>
             <div style="font-size:14px;font-weight:700">
-              ${esc(p.titolo || 'Progetto tecnico')}
+              ${esc(p.titolo || 'Progetto tecnico')}${p.scheda_lavoro_id ? ' <span class="bx bwarn" style="font-size:10px">🧾 Dal buono</span>' : ''}
             </div>
 
             <div style="font-size:12px;color:var(--m);margin-top:3px">
@@ -3416,6 +3416,7 @@ if (btnModifica) {
     </div>
 
     <div id="pd-attesa-urgenza"></div>
+    <div id="pd-buono-origine"></div>
 
     ${(progettoConSmistamento() ? ['bozza', 'da_integrare'] : ['bozza', 'da_integrare', 'pronto_per_preventivo'])
         .includes(progetto.stato) && progettoSopraSoglia(progetto) ? `
@@ -3446,6 +3447,8 @@ if (btnModifica) {
   // F15.19: urgenza (sql/89) e giorni di attesa in verifica tecnica (js/16)
   // Richiesta di Erika del 24/11: rappresentante e chi ha creato il progetto
   mostraAutoreProgetto(progetto).catch(function(e) { console.warn('Autore del progetto:', e); });
+  // F22.10 (js/180, sql/365): progetto nato dal buono di lavoro, con le foto del tecnico
+  if (typeof mostraBuonoOrigineProgetto === 'function') mostraBuonoOrigineProgetto(progetto).catch(function(e) { console.warn('Buono di origine:', e); });
   if (typeof mostraAttesaUrgenzaProgetto === 'function') await mostraAttesaUrgenzaProgetto(progetto, 'pd-attesa-urgenza');
 
   // F14.16: intestazione, "Cosa puoi fare", Collegati e Storico (js/63).

@@ -371,6 +371,21 @@ ESEGUIRE solo per il registro del portale; regola di Erika: nessun blocco nuovo,
   singolo presidio. Offline: il salvataggio del tecnico usa le stesse richieste di prima (coda di F15.11).
 - Guide info-tec-39, info-ct-76, info-seg-79. Prova test/buono-fattura-ripartenza.spec.js.
 
+Fuori contratto → richiesta al venditore (F22.10, 21/12, js/180 con agganci in js/42 e js/17; sql/365 DA ESEGUIRE;
+regola di Erika: nessun blocco nuovo):
+- Nel buono (ms-buono), sotto «Lavori fuori contratto», riquadro «📨 Richiesta al venditore» per titolare, capo tecnico e
+  segreteria quando ci sono lavori fuori contratto o anomalie del tecnico. «📨 Manda al venditore»: finestra con i lavori
+  (spuntati quelli nuovi: presidi in più, da sostituire o riparare, straordinario, materiale fuori contratto; non spuntati
+  quelli della fattura dell'intervento: senza contratto, fuori periodo, tipo, fuori orario), nota facoltativa. Nasce un
+  progetto in BOZZA per il venditore del cliente (clienti.rappresentante_id), come il lavoro extra di sql/38, con le note e
+  le foto del tecnico; avvisi al venditore e ad Acquisti (prezzo). Doppio tocco = una richiesta. Cliente senza venditore:
+  avviso giallo, nessun bottone. Il buono poi dice «✅ Mandata a …» con lo stato; «📂 Apri il progetto» solo al titolare
+  (la segreteria non ha la pagina dei progetti, il capo tecnico non li legge).
+- Il venditore trova il progetto tra le Bozze (bollino «🧾 Dal buono»), nella scheda il riquadro «🧾 Dal buono di lavoro»
+  con anomalie e foto del tecnico; lo completa e lo manda avanti come ogni progetto (nessun passaggio cambiato).
+- NON FATTO: la richiesta dall'audit (solo dal buono); la proposta di sostituzione dei presidi (F22.9, non fatti).
+- Guide info-ct-77, info-seg-80, info-rap-68. Prova test/fuori-contratto-venditore.spec.js.
+
 Buono di lavoro, fattura e ripartenza del ciclo (F10.4, js/42-buono-
 lavoro.js; sql/44-prezzi-contratto ESEGUITO il 30/10, richiede 07 e 40; non
 richiede 41 né 43, li usa se ci sono). Comprende anche la 10.5 della
