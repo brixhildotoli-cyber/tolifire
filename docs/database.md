@@ -31,6 +31,9 @@ canone_importo, canone_periodicita, canone_dettaglio (jsonb del calcolo), clauso
 _da, _da_nome, _motivo, _il (lo sblocco solo con la RPC sblocca_contratto_scaduto); cicli_pianificati.stato anche
 'annullato'; fatture.origine anche 'canone'. TABELLA NUOVA rate_canone (rate del canone generate dal contratto, solo
 lettura: si scrive con le RPC genera_rate_canone e crea_bozza_rata_canone); vedi "Dopo sql/361")
+(ticket_clienti: dopo sql/362, F22.7, DA ESEGUIRE, anche accettazione_listino_il, _da_nome, _modo ('firma' | 'email' |
+'pec' | 'whatsapp' | 'allegato' | 'altro'), _nota (solo con le RPC registra_accettazione_listino e
+togli_accettazione_listino); avviso urgente 'chiamata_urgente' al capo tecnico dal database; vedi "Dopo sql/362")
 (sedi_cliente: dopo sql/124, F16.46, DA ESEGUIRE, anche km_base, durata_base_min, pedaggi_euro, base_id,
 km_fonte, km_link, km_calcolato_il, km_verificato_da/_nome/_il, sede_provvisoria, zona_giro, accesso_* e
 spese_accesso_euro calcolata; si scrivono solo con la RPC salva_dati_sede; RPC sedi_da_verificare; vedi
@@ -7110,6 +7113,39 @@ NON FATTO (da rimettere in fila): modifica in blocco delle periodicità con regi
 tecnico in visione al titolare, ultima fattura e presidi archiviati alla disdetta, prezzi_contratto (sql/118, D1).
 ROLLBACK: 361-contratto-manutenzione-ROLLBACK.sql (editor, contiene drop: si perdono rate, canoni e sblocchi; i cicli
 'annullato' tornano 'saltato'; l'origine 'canone' resta ammessa se ci sono già fatture canone).
+
+Dopo sql/362 (F22.7 guasti e chiamate; la scheda della task riservava sql/192, già usato: numero dato dal
+coordinatore il 21/12; regola di Erika: nessun blocco nuovo; DA ESEGUIRE: preparato e provato il 21/12 su una copia
+del database locale (f2110_base + 357-361): 362-guasti-chiamate-PROVA.sql come supabase_admin «PROVA sql/362 OK»,
+43 ok, due volte di fila; ROLLBACK (accettazioni copiate nelle note interne, avvisi aperti chiusi) e riesecuzione
+provati; test/guasti-chiamate.spec.js TUTTO OK con sql/362 (capo tecnico a 390 e 1280 px, segreteria a 1280 e 390)
+e, su una copia senza il file, con GUASTI_SENZA=1; smoke di segreteria, capo tecnico e tecnico TUTTO OK). In
+produzione: backup (sql/BACKUP.md), ANTEPRIMA in fondo al file, "CONFERMATO DA TOLI: sql/362", il file (niente drop
+né delete: va anche dal server MCP), CONTROLLO in fondo (atteso colonne 4, vincoli 2, trigger 2, funzioni 5,
+trigger_chiusi true, anon false, attivo true, accettazioni 0). Il sito si pubblica prima o dopo (senza il file: solo
+il 404 di rpc/guasti_chiamate_attivo). Richiede 07, 65, 352 e nome_utente_corrente(); non richiede 358-361.
+NESSUNA TABELLA NUOVA (matrice invariata, niente -REGISTRO-CANCELLAZIONI). ticket_clienti: COLONNE NUOVE
+accettazione_listino_il, _da_nome, _modo, _nota (<= 500): accettazione scritta dei prezzi del listino da parte del
+cliente senza contratto di manutenzione; le scrive solo registra_accettazione_listino(p_ticket_id, p_modo, p_nota)
+(titolare, segreteria, capo_tecnico; una volta, poi 22023) e le toglie solo togli_accettazione_listino(p_ticket_id)
+(titolare, segreteria), setting toli.accettazione_listino; cambiate a mano = 42501 (trigger
+trg_ticket_clienti_accettazione_listino, before insert or update; nell'insert vengono svuotate). Trigger
+trg_ticket_clienti_chiamata_urgente_avviso (after insert or update of priorita, stato, odl_id, eliminato_il, tipo; MAI
+bloccante): una segnalazione o richiesta di intervento che DIVENTA urgente senza intervento collegato crea l'avviso
+urgente 'chiamata_urgente' al ruolo capo_tecnico (crea_avviso_urgente_evento di sql/352, rif ticket_clienti); si
+chiude da solo (chiudi_avvisi_evento) con «Intervento pianificato», «Richiesta chiusa», «Richiesta eliminata» o «Non
+più urgente». Le chiamate già urgenti prima del file non ricevono l'avviso. RPC guasti_chiamate_attivo().
+NESSUNA SCADENZA NEL DATABASE: i tempi li calcola il sito (js/05 scadenzaChiamata, dal giorno di arrivo: urgente =
+in giornata, alta = 1 giorno lavorativo, normale = 3, bassa = nessuna; aggiungiGgLav con le festività).
+Sito: js/05 (riquadro CHIAMATA in «Gestione richiesta»: tempi, prezzi del contratto o del listino con
+statoContrattoAlGiorno di js/42, accettazione scritta con il documento facoltativo in ticket-allegati
+<cliente>/tickets/<id>/, intervento collegato con «📞 Fissa appuntamento» di js/41; riga della scadenza nelle liste;
+conferme in pianificaDaTicket, bottone con doppio tocco ignorato pianificaDaTicketBottone; elenco m-chiamate creato
+dal codice), js/46 (fonte chiamate-urgenti del capo tecnico, senza SQL), js/58 (tipo chiamata_urgente e «🎫 Apri la
+richiesta»). Guide info-seg-77, info-ct-74. Senza sql/362: tempi, prezzi, intervento collegato, conferma della data
+e riga in Cosa tocca a me ci sono; accettazione, conferma del listino e avviso no.
+ROLLBACK: 362-guasti-chiamate-ROLLBACK.sql (editor, contiene drop; accettazioni copiate nelle note interne
+«Accettazione scritta del listino: …», avvisi aperti chiusi «Annullato: sql/362 tolto»; CONTROLLO in fondo).
 
 Dopo sql/358 (F22.2 reclami: apertura e prima risposta; la scheda della task riservava sql/187, già usato: numero
 dato da Erika il 21/12; regola di Erika: nessun blocco nuovo; ESEGUITO il 21/12 (CONTROLLO OK): preparato e provato il 21/12 su una copia

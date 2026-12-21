@@ -1004,6 +1004,26 @@ registraFonteToccaAMe({
   }
 });
 
+// F22.7 — Chiamate (guasti) urgenti o in scadenza ancora senza intervento
+// (js/05: urgente = in giornata, alta = 1 giorno lavorativo, normale = 3).
+// Anche le segnalazioni assegnate alla segreteria: il guasto lo pianifica il
+// capo tecnico. Nessun SQL: legge le colonne che ci sono già.
+registraFonteToccaAMe({
+  id: 'chiamate-urgenti', ruoli: ['capo_tecnico'], icona: '🔴', priorita: 4,
+  titolo: 'Chiamate urgenti o in scadenza da pianificare',
+  vai: function() { if (funzioneEsiste('apriElencoChiamate')) apriElencoChiamate(); },
+  conta: async function(giro) {
+    if (!funzioneEsiste('leggiChiamateDaPianificare')) return null;
+    const lista = await giro.memo('chiamate-urgenti', leggiChiamateDaPianificare);
+    if (lista === null) return null;
+    const oggi = dataLocaleISO();
+    const tardi = lista.filter(function(t) { const e = scadenzaChiamata(t); return e && e < oggi; }).length;
+    const urgenti = lista.filter(function(t) { return t.priorita === 'urgente'; }).length;
+    return { n: lista.length, livello: (tardi || urgenti) ? 'urgente' : '',
+             nota: [urgenti ? urgenti + ' urgenti (in giornata)' : '', tardi ? tardi + ' in ritardo' : ''].filter(Boolean).join(', ') || 'da fare oggi' };
+  }
+});
+
 // F22.2 — Reclami (js/05, sql/358): arrivano al capo tecnico; prima risposta
 // al cliente entro 2 giorni lavorativi, poi (senza risposta) al titolare.
 registraFonteToccaAMe({

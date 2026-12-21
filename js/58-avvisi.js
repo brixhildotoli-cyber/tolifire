@@ -53,7 +53,9 @@ const TIPI_AVVISO = {
   variante_accettata: { icona: '🔁', nome: 'Variante accettata dal cliente' },
   // F22.4, sql/360: non conformità grave dal tecnico (js/11)
   nc_grave: { icona: '🚨', nome: 'Non conformità grave' },
-  nc_grave_presa_visione: { icona: '✍️', nome: 'Non conformità grave senza presa visione' }
+  nc_grave_presa_visione: { icona: '✍️', nome: 'Non conformità grave senza presa visione' },
+  // F22.7, sql/362: chiamata (guasto) diventata urgente, al capo tecnico (js/05)
+  chiamata_urgente: { icona: '🔴', nome: 'Chiamata urgente' }
 };
 
 // Azioni rapide per tipo: stessa funzione della scheda (e stessa RPC).
@@ -93,6 +95,13 @@ registraAzioneRapidaAvviso('lead_nuovo', {
     puo: function(a) { return a.rif_tabella === 'schede_lavoro' && !!a.rif_id && typeof apriNcGrave === 'function'; },
     fai: function(a) { closeM('m-avvisi'); return apriNcGrave(a.rif_id); }
   });
+});
+
+// F22.7 (sql/362): l'avviso della chiamata urgente apre la richiesta del cliente (js/05)
+registraAzioneRapidaAvviso('chiamata_urgente', {
+  etichetta: '🎫 Apri la richiesta',
+  puo: function(a) { return a.rif_tabella === 'ticket_clienti' && !!a.rif_id && typeof apriTicket === 'function'; },
+  fai: function(a) { closeM('m-avvisi'); return apriTicket(a.rif_id); }
 });
 
 // ── Disponibilità e lettura ─────────────────────────────────────────

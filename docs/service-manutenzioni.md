@@ -305,6 +305,25 @@ fatto, domanda per Toli/Erika):
   TUTTO OK il 21/12 su una copia di f2110_base; smoke di segreteria, capo
   tecnico e tecnico TUTTO OK.
 
+Guasti e chiamate (F22.7, 21/12, js/05, js/46, js/58; sql/362 DA ESEGUIRE per
+l'avviso urgente e l'accettazione scritta; regola di Erika: solo conferme):
+- Una richiesta del cliente di tipo segnalazione o intervento è una chiamata.
+  Tempi dalla priorità (dal giorno di arrivo): urgente in giornata, alta 1
+  giorno lavorativo, normale 3, bassa nessuna (calcolati nel sito). Riga
+  «⏱️ Intervento entro il …» nelle liste; riquadro CHIAMATA nella finestra.
+- Prezzi: contratto di manutenzione in vigore = l'intervento su chiamata si
+  fattura a parte ai prezzi del contratto (resta «fuori contratto» nel buono,
+  regola c di js/42); senza contratto = listino e accettazione scritta prima
+  di partire, salvo urgenza («✍️ Registra accettazione scritta», con sql/362).
+- «✅ Crea ordine di lavoro e pianifica»: conferme per data oltre la scadenza,
+  listino senza accettazione (non per le urgenti, con sql/362), richiesta con
+  già un intervento. Poi «📞 Fissa appuntamento» dal riquadro: senza
+  appuntamento il tecnico non vede l'intervento (sql/50).
+- Avviso urgente «🔴 Chiamata urgente» al capo tecnico quando una chiamata
+  diventa urgente (database, sql/362); «Chiamate urgenti o in scadenza da
+  pianificare» in Cosa tocca a me del capo tecnico (anche senza sql/362).
+- Guide info-ct-74, info-seg-77. Prova test/guasti-chiamate.spec.js.
+
 Buono di lavoro, fattura e ripartenza del ciclo (F10.4, js/42-buono-
 lavoro.js; sql/44-prezzi-contratto ESEGUITO il 30/10, richiede 07 e 40; non
 richiede 41 né 43, li usa se ci sono). Comprende anche la 10.5 della
