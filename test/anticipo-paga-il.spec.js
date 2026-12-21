@@ -11,6 +11,7 @@ const os = require('os');
 const http = require('http');
 const crypto = require('crypto');
 const puppeteer = require('puppeteer-core');
+const { rpcAttivaMancante } = require('./filtro-rete');
 
 const TEST = __dirname;
 const REPO = path.resolve(TEST, '..');
@@ -241,8 +242,8 @@ const { spawnSync } = require('child_process');
 const CONTAINER = CONF.SMOKE_DB_CONTAINER || 'toli-smoke-db';
 // SMOKE_REST_URL di una copia (diverso da .smoke-locale.env) senza SMOKE_DB_NAME: psql scriverebbe nel database principale
 if (!CONF.SMOKE_DB_NAME && process.env.SMOKE_REST_URL && process.env.SMOKE_REST_URL !== leggiEnv(process.env.SMOKE_ENV_FILE || '.smoke-locale.env').SMOKE_REST_URL) { console.error('TEST NON AVVIATO: SMOKE_REST_URL punta a una copia, serve anche SMOKE_DB_NAME=<copia>'); process.exit(2); }
-function psql(sql) {
-  const r = spawnSync(process.env.DOCKER || 'docker', ['exec', CONTAINER, 'psql', '-U', 'postgres', '-d', CONF.SMOKE_DB_NAME || 'postgres', '-v', 'ON_ERROR_STOP=1', '-Atc', sql],
+function psql(sql, utente) {
+  const r = spawnSync(process.env.DOCKER || 'docker', ['exec', CONTAINER, 'psql', '-U', utente || 'postgres', '-d', CONF.SMOKE_DB_NAME || 'postgres', '-v', 'ON_ERROR_STOP=1', '-Atc', sql],
     { encoding: 'utf8', env: Object.assign({}, process.env, { PATH: process.env.PATH + ':' + path.join(os.homedir(), '.docker/bin') }) });
   if (r.status !== 0) throw new Error('psql: ' + (r.stderr || r.stdout).trim().slice(0, 300));
   return r.stdout.trim();
@@ -269,8 +270,27 @@ async function sessioneCome(browser, url, u, largo) {
   const fallimenti = [], righe = [];
   const KO = m => fallimenti.push(m);
   if (psql("select to_regclass('public.fatture_promesse_pagamento') is not null") !== 't') fermati('sql/272 non eseguito nel database locale');
-  const r0 = psql("select p.id || '|' || f.id || '|' || s.id from public.preventivi p join public.fatture f on f.preventivo_id = p.id and f.origine = 'anticipo' and f.stato = 'emessa' and f.eliminato_il is null join public.fatture_scadenze s on s.fattura_id = f.id and s.stato <> 'pagata' where p.stato = 'in_attesa_anticipo' order by s.numero_rata limit 1");
-  if (!r0) fermati('nel database locale manca un preventivo in attesa d\'anticipo con fattura emessa');
+  const cercaR0 = () => psql("select p.id || '|' || f.id || '|' || s.id from public.preventivi p join public.fatture f on f.preventivo_id = p.id and f.origine = 'anticipo' and f.stato = 'emessa' and f.eliminato_il is null join public.fatture_scadenze s on s.fattura_id = f.id and s.stato <> 'pagata' where p.stato = 'in_attesa_anticipo' order by s.numero_rata limit 1");
+  let r0 = cercaR0();
+  // Senza un caso pronto (la copia della produzione ha solo un anticipo già pagato) la prova crea la fattura
+  // d'anticipo emessa, con una rata aperta, su un preventivo in attesa d'anticipo, e alla fine la toglie.
+  let fatturaProva = null;
+  if (!r0) {
+    const pr = psql("select id || '|' || cliente_id from public.preventivi where stato = 'in_attesa_anticipo' order by creato_il limit 1");
+    const base = psql("select id from public.fatture where stato = 'emessa' and eliminato_il is null and tipo_documento = 'fattura' order by (origine = 'anticipo') desc, creato_il limit 1");
+    if (!pr || !base) fermati('nel database locale manca un preventivo in attesa d\'anticipo (o una fattura emessa da copiare)');
+    const [prevP, cliP] = pr.split('|');
+    const prog = Number(psql("select coalesce(max(progressivo), 0) + 950 from public.fatture where anno = 2099"));
+    fatturaProva = psql("set session_replication_role = replica; create temp table x_f as select * from public.fatture where id = " + q(base) + "; " +
+      "update x_f set id = gen_random_uuid(), numero = 'PROVA-ANT-' || " + prog + ", anno = 2099, progressivo = " + prog + ", origine = 'anticipo', preventivo_id = " + q(prevP) + ", cliente_id = " + q(cliP) + ", " +
+      "commessa_id = null, scheda_lavoro_id = null, stato_pagamento = 'da_pagare', data_pagamento = null, pdf_url = null, contestata = false, contestata_motivo = null, contestata_da = null, contestata_da_nome = null, contestata_il = null, creato_il = now(); " +
+      "insert into public.fatture select * from x_f returning id", 'supabase_admin').match(/[0-9a-f]{8}-[0-9a-f-]{27}/)[0];
+    psql("set session_replication_role = replica; insert into public.fatture_scadenze (fattura_id, numero_rata, data_scadenza, importo, stato) " +
+      "select " + q(fatturaProva) + ", 1, current_date + 30, coalesce(nullif(totale, 0), 100), 'aperta' from public.fatture where id = " + q(fatturaProva), 'supabase_admin');
+    r0 = cercaR0();
+    if (!r0) fermati('la fattura d\'anticipo di prova non basta per la card');
+    righe.push('nessun anticipo da pagare nel database: creata la fattura d\'anticipo di prova PROVA-ANT-' + prog + ' (tolta alla fine)');
+  }
   const [prev, fat, rata] = r0.split('|');
   const srv = await avviaSito();
   const url = 'http://127.0.0.1:' + srv.address().port + '/index.html';
@@ -318,7 +338,7 @@ async function sessioneCome(browser, url, u, largo) {
     await s.page.screenshot({ path: path.join(CARTELLA_OUT, 'card-anticipo-pagail-390.png') });
     for (const x of sessioni) {
       if (x.stato.erroriJs.length) KO('errori JavaScript: ' + x.stato.erroriJs.join(' | '));
-      const rete = x.stato.rete.filter(r => !/_attiv[oie]$|stati_fornitore_controlli|elimina_richiesta_acquisto|emetti_nota_credito_parziale/.test(r.dove) && !/storage\.objects/.test(r.msg || '') && (r.status >= 500 || /does not exist|Could not find/i.test(r.msg)));
+      const rete = x.stato.rete.filter(r => !rpcAttivaMancante(r) && !/_attiv[oie]$|stati_fornitore_controlli|elimina_richiesta_acquisto|emetti_nota_credito_parziale/.test(r.dove) && !/storage\.objects/.test(r.msg || '') && (r.status >= 500 || /does not exist|Could not find/i.test(r.msg)));
       if (rete.length) KO('errori del database: ' + rete.map(r => r.metodo + ' ' + r.dove + ' ' + r.status + ' ' + r.msg).join(' | '));
     }
   } catch (e) {
@@ -328,6 +348,11 @@ async function sessioneCome(browser, url, u, largo) {
     await browser.close();
     srv.close();
     try { psql("delete from public.fatture_promesse_pagamento where scadenza_id = " + q(rata)); } catch (e) { console.error('pulizia: ' + e.message); }
+    if (fatturaProva) {
+      for (const x of ["delete from public.fatture_scadenze where fattura_id = " + q(fatturaProva), "delete from public.fatture where id = " + q(fatturaProva)]) {
+        try { psql("set session_replication_role = replica; " + x, 'supabase_admin'); } catch (e) { console.error('pulizia: ' + e.message); }
+      }
+    }
   }
   righe.forEach(r => console.log(r));
   console.log('Schermate: ' + CARTELLA_OUT);

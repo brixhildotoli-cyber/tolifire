@@ -3,7 +3,7 @@
 // preventivo dai modelli. Chrome headless con puppeteer-core, SOLO DATABASE
 // LOCALE (una COPIA: SMOKE_REST_URL di un PostgREST sulla copia e
 // SMOKE_DB_NAME=<copia>, con sql/311, 316, 319, 320) e il sito di prima in
-// GENERA_SITO_PRIMA (git archive HEAD).
+// GENERA_SITO_PRIMA (solo con GENERA_SENZA_SQL=1; se manca, git archive HEAD in automatico).
 //  1. Acquisti: «🧮 Genera voci dal modello» su un progetto con 3 posizioni
 //     porte in due schede di rilievo (una a un'anta con P-01 e P-03, una a
 //     due ante con P-02: la tipologia è un dato della scheda) e una scheda
@@ -21,7 +21,7 @@
 //     comprensiva: componenti a costo 0 con la nota.
 // Con GENERA_SENZA_SQL=1 (dopo il ROLLBACK di sql/320): editor identico al
 // sito di prima per Acquisti e titolare, nessun bottone.
-// Uso: cd test && SMOKE_REST_URL=... SMOKE_DB_NAME=... GENERA_SITO_PRIMA=... node genera-voci-modello.spec.js
+// Uso: cd test && SMOKE_REST_URL=... SMOKE_DB_NAME=... node genera-voci-modello.spec.js
 'use strict';
 
 
@@ -283,6 +283,13 @@ async function chiudi(s) { if (s.chiuso) return; s.chiuso = true; try { await s.
 
 // psql come supabase_admin solo per i dati di prova (inserimenti senza
 // trigger: preventivi già accettati, come dall'editor SQL)
+// file sql/NN sulla copia (come l'editor SQL: utente postgres)
+function psqlFile(file) {
+  const r = spawnSync('bash', ['-c', 'docker exec -i "$1" psql -U postgres -d "$2" -X -q -v ON_ERROR_STOP=1 < "$3"', '_', CONTAINER, CONF.SMOKE_DB_NAME || 'postgres', file],
+    { encoding: 'utf8', env: Object.assign({}, process.env, { PATH: process.env.PATH + ':' + path.join(os.homedir(), '.docker/bin') }) });
+  if (r.status !== 0) throw new Error(path.basename(file) + ': ' + (r.stderr || r.stdout).trim().slice(0, 300));
+}
+const F311 = path.join(REPO, 'sql', '311-soluzioni-alternative-preventivo');
 function psqlAdmin(sql) {
   const r = spawnSync(process.env.DOCKER || 'docker', ['exec', CONTAINER, 'psql', '-U', 'supabase_admin', '-d', CONF.SMOKE_DB_NAME || 'postgres', '-v', 'ON_ERROR_STOP=1', '-Atc', sql],
     { encoding: 'utf8', env: Object.assign({}, process.env, { PATH: process.env.PATH + ':' + path.join(os.homedir(), '.docker/bin') }) });
@@ -331,18 +338,34 @@ const vociElenco = id => vociDb(id).split(';').filter(Boolean).map(r => r.split(
   const fallimenti = [], righe = [];
   const KO = m => fallimenti.push(m);
   if (!CONF.SMOKE_DB_NAME || CONF.SMOKE_DB_NAME === 'postgres') fermati('serve SMOKE_DB_NAME=<copia del database> (non postgres)');
-  if (!SITO_PRIMA || !fs.existsSync(path.join(SITO_PRIMA, 'index.html'))) fermati('serve GENERA_SITO_PRIMA=<cartella col sito di prima (git archive HEAD)>');
+  // Il sito di prima serve solo senza sql/320 (confronto dell'editor). Se manca GENERA_SITO_PRIMA si prende il
+  // codice dell'ultimo commit (git archive HEAD: il sito prima delle modifiche non ancora salvate), in una
+  // cartella temporanea della prova. Per confrontare con un altro punto: GENERA_SITO_PRIMA=<cartella>.
+  let sitoPrima = SITO_PRIMA;
+  if (SENZA_SQL && !sitoPrima) {
+    sitoPrima = path.join(os.tmpdir(), 'toli-genera-sito-prima-' + process.pid);
+    fs.mkdirSync(sitoPrima, { recursive: true });
+    const ga = spawnSync('bash', ['-c', 'git -C "$1" archive HEAD | tar -x -C "$2"', '_', REPO, sitoPrima], { encoding: 'utf8' });
+    if (ga.status !== 0) fermati('git archive del sito di prima: ' + (ga.stderr || '').slice(0, 200));
+  }
+  if (SENZA_SQL && !fs.existsSync(path.join(sitoPrima, 'index.html'))) fermati('serve GENERA_SITO_PRIMA=<cartella col sito di prima (git archive HEAD)>');
   const con320 = psql("select count(*) from pg_proc where proname = 'modelli_preventivo_generazione_attiva'") === '1';
   const con319 = psql("select count(*) from information_schema.tables where table_schema = 'public' and table_name = 'modelli_preventivo'") === '1';
   const con311 = psql("select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'preventivi_voci' and column_name = 'soluzione'") === '1';
   if (SENZA_SQL && con320) fermati('GENERA_SENZA_SQL=1 ma sql/320 è eseguito: prima il ROLLBACK');
   if (!SENZA_SQL && !con320) fermati('sql/320 non eseguito nel database di prova (o GENERA_SENZA_SQL=1)');
-  if (!SENZA_SQL && !con311) fermati('serve anche sql/311 nella copia (soluzioni alternative)');
+  // sql/311 (soluzioni alternative) non è ancora in produzione: sulla copia la prova lo esegue e alla fine fa il ROLLBACK
+  let messo311 = false;
+  if (!SENZA_SQL && !con311) {
+    if (!fs.existsSync(F311 + '.sql')) fermati('serve anche sql/311 nella copia (soluzioni alternative)');
+    psqlFile(F311 + '.sql'); psql("notify pgrst, 'reload schema'"); await attendi(2500);
+    messo311 = true;
+  }
 
   const srv = await avviaSito();
-  const srvPrima = await avviaSito(SITO_PRIMA);
+  const srvPrima = SENZA_SQL ? await avviaSito(sitoPrima) : null;
   const url = 'http://127.0.0.1:' + srv.address().port + '/index.html';
-  const urlPrima = 'http://127.0.0.1:' + srvPrima.address().port + '/index.html';
+  const urlPrima = srvPrima ? 'http://127.0.0.1:' + srvPrima.address().port + '/index.html' : null;
   const utenti = await rest('/utenti?select=id,email,nome,cognome,ruolo,attivo&attivo=eq.true&order=id', tokenServizio());
   BACK.perEmail = {}; BACK.perId = {};
   utenti.forEach(u => { BACK.perEmail[String(u.email).toLowerCase()] = u; BACK.perId[u.id] = u; });
@@ -624,7 +647,8 @@ const vociElenco = id => vociDb(id).split(';').filter(Boolean).map(r => r.split(
   } finally {
     for (const s of sessioni) await chiudi(s);
     await browser.close();
-    srv.close(); srvPrima.close();
+    srv.close(); if (srvPrima) srvPrima.close();
+    if (sitoPrima && !SITO_PRIMA) { try { fs.rmSync(sitoPrima, { recursive: true, force: true }); } catch (e) { /* resta nella cartella temporanea */ } }
     try {
       pulisci();
       if (con319) {
@@ -633,6 +657,10 @@ const vociElenco = id => vociDb(id).split(';').filter(Boolean).map(r => r.split(
           ${modelliPrima.split(',').filter(Boolean).map(x => { const [id, st] = x.split(':'); return `update public.modelli_preventivo set stato = '${st}', attivato_da = null, attivato_da_nome = null, attivato_il = null, ritirato_il = null where id = '${id}';`; }).join('\n')}`);
       }
     } catch (e) { KO('pulizia: ' + e.message); }
+  }
+  if (messo311) {
+    try { psqlFile(F311 + '-ROLLBACK.sql'); psql("notify pgrst, 'reload schema'"); righe.unshift('sql/311 eseguito sulla copia per la prova e tolto alla fine (ROLLBACK)'); }
+    catch (e) { KO('ROLLBACK di sql/311 sulla copia: ' + e.message); }
   }
   righe.forEach(r => console.log('OK  ' + r));
   fallimenti.forEach(r => console.log('KO  ' + r));

@@ -10,6 +10,7 @@
 //    di prima (js/43 e js/45 di fa5567e^, prima di CA.9, senza js/132).
 // 3. pulizia dei dati di prova, ROLLBACK di sql/308 (+ notify pgrst): il sito torna come prima.
 // Uso: cd test && node campi-fiscali-fatture.spec.js   (uscita 0 = TUTTO OK)
+// Copia della produzione (sql/308 già eseguito): SMOKE_REST_URL=... SMOKE_DB_NAME=<copia> CAMPI_FISCALI_TOGLI_308=1
 'use strict';
 
 const fs = require('fs');
@@ -326,7 +327,16 @@ const scelta = (s, sel) => s.page.$eval(sel, el => el.value);
   fs.mkdirSync(CARTELLA_OUT, { recursive: true });
   const fallimenti = [], righe = [];
   const KO = m => fallimenti.push(m);
-  if (con308()) fermati('sql/308 è già nel database locale: serve il database senza (il test lo applica e lo toglie)');
+  // Sulla COPIA della produzione (sql/308 già eseguito) con CAMPI_FISCALI_TOGLI_308=1 la prova toglie prima sql/308
+  // con il suo ROLLBACK e alla fine lo rimette (i dati fiscali delle fatture già presenti nella copia si perdono:
+  // solo su una copia usa e getta, mai sul database postgres).
+  let tolto308 = false;
+  if (con308() && CONF.CAMPI_FISCALI_TOGLI_308 === '1') {
+    if (!CONF.SMOKE_DB_NAME || CONF.SMOKE_DB_NAME === 'postgres') fermati('CAMPI_FISCALI_TOGLI_308 solo su una copia: serve SMOKE_DB_NAME=<copia> (non postgres)');
+    psqlFile(F308 + '-ROLLBACK.sql'); psql("notify pgrst, 'reload schema'"); await attendi(2500);
+    tolto308 = true; righe.push('sql/308 tolto dalla copia ' + CONF.SMOKE_DB_NAME + ' con il suo ROLLBACK (lo rimette alla fine)');
+  }
+  if (con308()) fermati('sql/308 è già nel database locale: serve il database senza (il test lo applica e lo toglie). Su una copia della produzione: CAMPI_FISCALI_TOGLI_308=1 SMOKE_DB_NAME=<copia>');
   const srv = await avviaSito();
   const url = 'http://127.0.0.1:' + srv.address().port + '/index.html';
   const utenti = await rest('/utenti?select=id,email,nome,cognome,ruolo,attivo&attivo=eq.true&order=id', tokenServizio());
@@ -553,6 +563,12 @@ const scelta = (s, sel) => s.page.$eval(sel, el => el.value);
   }
   await browser.close();
   srv.close();
+  if (tolto308) {
+    try {
+      if (!con308()) { psqlFile(F308 + '.sql'); psqlFile(F308 + '-REGISTRO-CANCELLAZIONI.sql'); psql("notify pgrst, 'reload schema'"); }
+      righe.push('sql/308 rimesso nella copia ' + CONF.SMOKE_DB_NAME);
+    } catch (e) { KO('sql/308 non rimesso nella copia: ' + e.message); }
+  }
   righe.forEach(r => console.log(r));
   console.log('Schermate: ' + CARTELLA_OUT);
   if (fallimenti.length) { fallimenti.forEach(f => console.log('FALLITO: ' + f)); console.log('FALLITO'); process.exit(1); }
