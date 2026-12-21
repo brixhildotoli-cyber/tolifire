@@ -699,7 +699,22 @@ registraFonteToccaAMe({
         .eq('schede_lavoro.impossibilitato', true).is('schede_lavoro.eliminato_il', null), 'da riprogrammare')
     ]);
     if (tutti === null) return null;
-    return { n: tutti, nota: rip ? 'di cui ' + rip + ' da riprogrammare (non completati dal tecnico)' : '', livello: rip ? 'urgente' : '' };
+    // F22.1: contatore per motivo degli ultimi 7 giorni (solo con sql/357)
+    const sett = rip && funzioneEsiste('testoContatoreRiprogrammati') ? await testoContatoreRiprogrammati(7) : null;
+    return { n: tutti, nota: rip ? 'di cui ' + rip + ' da riprogrammare (non completati dal tecnico)' + (sett ? ' · ultimi 7 giorni: ' + sett : '') : '', livello: rip ? 'urgente' : '' };
+  }
+});
+
+// F22.1 — Titolare: interventi con il cliente assente all'appuntamento
+// fissato dalla segreteria. La proposta la mette il database (sql/357), il
+// titolare decide se addebitare l'uscita a vuoto (finestra di js/11).
+registraFonteToccaAMe({
+  id: 'uscite-vuoto-interventi', ruoli: ['titolare'], icona: '💶', priorita: 22,
+  titolo: 'Interventi a vuoto (cliente assente all\'appuntamento): decidere l\'addebito',
+  vai: function() { if (funzioneEsiste('apriUsciteAVuoto')) apriUsciteAVuoto(); },
+  conta: async function() {
+    if (!funzioneEsiste('verificaRiprogrammareDisponibile') || !(await verificaRiprogrammareDisponibile())) return null;
+    return numeroTAM(contaTAM('schede_lavoro').eq('uscita_vuoto', 'da_decidere').is('eliminato_il', null), 'uscite a vuoto');
   }
 });
 

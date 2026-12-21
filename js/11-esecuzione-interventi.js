@@ -10,6 +10,49 @@ function toggleImpossibilitato() {
   if(box) box.style.display = cb && cb.checked ? 'block' : 'none';
 }
 
+// F22.1 — Motivo del "non completato" da una LISTA (allineata alle cause dei
+// fermi del cantiere, js/100) più il testo facoltativo (obbligatorio solo
+// per "Altro"). Il testo salvato in motivo_impossibilitato è "Cliente
+// assente — dettagli", così chi lo legge oggi (capo tecnico, Documenti,
+// Scheda cliente) non cambia; con sql/357 il codice va anche in
+// schede_lavoro.motivo_codice (contatore e proposta "uscita a vuoto").
+const MOTIVI_RIPROGRAMMARE = {
+  cliente_assente: 'Cliente assente', sede_chiusa: 'Sede chiusa', accesso_negato: 'Accesso negato',
+  meteo: 'Meteo', mezzo_guasto: 'Mezzo guasto', materiale_mancante: 'Materiale mancante',
+  tempo_insufficiente: 'Tempo insufficiente', tecnico_malato: 'Tecnico malato', altro: 'Altro'
+};
+function aggiornaMotivoImpossibilitato() {
+  var lbl = ge('tc-imp-motivo-lbl');
+  if(lbl) lbl.textContent = v('tc-imp-codice') === 'altro' ? 'Scrivi il motivo *' : 'Dettagli (facoltativo)';
+}
+// Controllo del motivo: restituisce il messaggio di errore o '' se va bene.
+function erroreMotivoImpossibilitato() {
+  var codice = v('tc-imp-codice');
+  var testo = (v('tc-imp-motivo') || '').trim();
+  if(!codice) return 'Scegli il motivo per cui non hai potuto completare l\'intervento';
+  if(codice === 'altro' && testo.length < 3) return 'Con "Altro" scrivi il motivo';
+  return '';
+}
+function testoMotivoImpossibilitato() {
+  var codice = v('tc-imp-codice');
+  var testo = (v('tc-imp-motivo') || '').trim();
+  if(codice === 'altro') return testo;
+  return (MOTIVI_RIPROGRAMMARE[codice] || codice) + (testo ? ' — ' + testo : '');
+}
+
+// sql/357 eseguito? (riprogrammare_attivo; senza, il sito salva solo il testo)
+const RIPROG = { attivo: null };
+async function verificaRiprogrammareDisponibile() {
+  if (RIPROG.attivo !== null) return RIPROG.attivo;
+  try {
+    const { data, error } = await db.rpc('riprogrammare_attivo');
+    if (!error) RIPROG.attivo = data === true;
+    else if (error.code === 'PGRST202' || error.code === '42883' || /riprogrammare_attivo/.test(error.message || '')) RIPROG.attivo = false;
+    else return false;
+  } catch (e) { return false; }
+  return RIPROG.attivo;
+}
+
 function mostraRelazioneBox() {
   var tipo = v('tc2');
   var box = ge('tc-relazione-box');
@@ -39,8 +82,8 @@ function tnext(from){
   if(from===1){
     var imp = ge('tc-impossibilitato');
     if(imp && imp.checked) {
-      var motivo = v('tc-imp-motivo').trim();
-      if(!motivo){toast('Devi indicare il motivo per cui non hai potuto completare','err');return;}
+      var errMotivo = erroreMotivoImpossibilitato();
+      if(errMotivo){toast(errMotivo,'err');return;}
     }
   }
   if(from===1) mostraRelazioneBox();
@@ -307,6 +350,86 @@ function boxRiprogrammare(info){
     '</div>';
 }
 
+// F22.1 — Contatore degli interventi non completati per motivo (per il
+// report del venerdì, F24.2, e già ora per titolare e capo tecnico):
+// riprogrammati_conteggio di sql/357. Restituisce il testo "3 (Cliente
+// assente 2, Meteo 1)" degli ultimi 7 giorni, '' se nessuno, null senza sql/357.
+async function testoContatoreRiprogrammati(giorni) {
+  if (!['titolare', 'capo_tecnico'].includes(ROLE) || !(await verificaRiprogrammareDisponibile())) return null;
+  var al = dataLocaleISO();
+  var dal = aggiungiGiorniISO(al, -((giorni || 7) - 1));
+  const { data, error } = await db.rpc('riprogrammati_conteggio', { p_dal: dal, p_al: al });
+  if (error) { console.warn('Contatore da riprogrammare:', error.message); return null; }
+  var righe = data || [];
+  var tot = righe.reduce(function(a, r){ return a + Number(r.interventi || 0); }, 0);
+  if (!tot) return '';
+  return tot + ' (' + righe.map(function(r){
+    return (MOTIVI_RIPROGRAMMARE[r.motivo_codice] || 'motivo non indicato') + ' ' + r.interventi;
+  }).join(', ') + ')';
+}
+
+// F22.1 — Uscite a vuoto degli interventi (solo titolare, con sql/357): il
+// tecnico ha segnato "Cliente assente" e l'appuntamento era fissato dalla
+// segreteria per quel giorno; la proposta la mette il database, il titolare
+// decide (decidi_uscita_a_vuoto). Si apre da "Cosa tocca a me" (js/46).
+async function apriUsciteAVuoto() {
+  if (ROLE !== 'titolare') { toast('L\'addebito dell\'uscita a vuoto lo decide il titolare', 'err'); return; }
+  if (!(await verificaRiprogrammareDisponibile())) { toast('Funzione non ancora attiva', 'err'); return; }
+  openM('m-uscite-vuoto');
+  await caricaUsciteAVuoto();
+}
+
+async function caricaUsciteAVuoto() {
+  var lista = ge('usv-lista'), cont = ge('usv-contatore');
+  if (!lista) return;
+  lista.innerHTML = '<div style="color:var(--m);font-size:13px">Caricamento…</div>';
+  var dal60 = aggiungiGiorniISO(dataLocaleISO(), -60);
+  const [rDa, rDecise, contatore] = await Promise.all([
+    db.from('schede_lavoro').select('id,numero,data_intervento,motivo_impossibilitato,uscita_vuoto_appuntamento,clienti(ragione_sociale)')
+      .eq('uscita_vuoto', 'da_decidere').is('eliminato_il', null).order('data_intervento', { ascending: true }).limit(100),
+    db.from('schede_lavoro').select('id,numero,data_intervento,uscita_vuoto,uscita_vuoto_importo,uscita_vuoto_deciso_da_nome,clienti(ragione_sociale)')
+      .in('uscita_vuoto', ['addebitare', 'non_addebitare']).is('eliminato_il', null).gte('data_intervento', dal60)
+      .order('data_intervento', { ascending: false }).limit(20),
+    testoContatoreRiprogrammati(7)
+  ]);
+  if (cont) cont.innerHTML = contatore ? '↻ Interventi non completati negli ultimi 7 giorni: <b>' + esc(contatore) + '</b>' : '';
+  if (rDa.error) { lista.innerHTML = '<div class="al2 w">Non riesco a leggere le uscite a vuoto: ' + esc(rDa.error.message) + '</div>'; return; }
+  var da = rDa.data || [];
+  var html = da.length ? da.map(function(s) {
+    return '<div class="card" style="margin-bottom:8px;padding:10px">' +
+      '<div style="font-weight:700">' + esc((s.clienti && s.clienti.ragione_sociale) || '—') + (s.numero ? ' <span style="color:var(--m);font-weight:400">· scheda #' + esc(s.numero) + '</span>' : '') + '</div>' +
+      '<div style="font-size:12px;color:var(--m)">Appuntamento del ' + esc(fd(s.uscita_vuoto_appuntamento || s.data_intervento)) + ' — ' + esc(s.motivo_impossibilitato || 'Cliente assente') + '</div>' +
+      '<div class="g2" style="margin-top:6px"><div class="f" style="margin:0"><label>Importo (€)</label><input type="number" min="0" step="0.01" id="usv-imp-' + s.id + '"></div>' +
+      '<div class="f" style="margin:0"><label>Nota</label><input type="text" maxlength="500" id="usv-nota-' + s.id + '"></div></div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' +
+      '<button class="btn sm p" onclick="decidiUscitaAVuoto(\'' + s.id + '\',\'addebitare\')">💶 Addebita al cliente</button>' +
+      '<button class="btn sm" onclick="decidiUscitaAVuoto(\'' + s.id + '\',\'non_addebitare\')">Non addebitare</button></div>' +
+    '</div>';
+  }).join('') : '<div style="font-size:13px;color:var(--m)">✅ Nessuna uscita a vuoto da decidere.</div>';
+  var decise = rDecise.data || [];
+  if (decise.length) {
+    html += '<div style="font-size:12px;font-weight:700;color:var(--m);margin:12px 0 4px">Decise negli ultimi 60 giorni</div>' +
+      decise.map(function(s) {
+        return '<div style="font-size:12px;padding:4px 0;border-bottom:1px solid var(--bo)">' + esc(fd(s.data_intervento)) + ' · ' +
+          esc((s.clienti && s.clienti.ragione_sociale) || '—') + ' — ' +
+          (s.uscita_vuoto === 'addebitare' ? '<b>da addebitare ' + esc(euro(s.uscita_vuoto_importo)) + '</b>' : 'non addebitata') +
+          (s.uscita_vuoto_deciso_da_nome ? ' <span style="color:var(--m)">(' + esc(s.uscita_vuoto_deciso_da_nome) + ')</span>' : '') + '</div>';
+      }).join('');
+  }
+  lista.innerHTML = html;
+}
+
+async function decidiUscitaAVuoto(schedaId, decisione) {
+  var imp = ge('usv-imp-' + schedaId), nota = ge('usv-nota-' + schedaId);
+  var importo = imp && imp.value !== '' ? Number(imp.value) : null;
+  if (decisione === 'addebitare' && !(importo > 0)) { toast('Indica l\'importo da addebitare', 'err'); if (imp) imp.focus(); return; }
+  const { error } = await db.rpc('decidi_uscita_a_vuoto', { p_scheda_id: schedaId, p_decisione: decisione, p_importo: decisione === 'addebitare' ? importo : null, p_nota: nota ? (nota.value || null) : null });
+  if (error) { toast('Non salvato: ' + error.message, 'err'); return; }
+  toast(decisione === 'addebitare' ? 'Uscita a vuoto da addebitare: ' + euro(importo) : 'Uscita a vuoto non addebitata', 'ok');
+  await caricaUsciteAVuoto();
+  if (typeof aggiornaToccaAMePiuTardi === 'function') aggiornaToccaAMePiuTardi();
+}
+
 // "Salva e chiudi intervento" (riordino del 18/11, passo 7b): prima si
 // raccolgono le schede dello storico (js/55), poi si salva l'intervento con
 // l'audit (js/40) o come sempre (salvaInterventoNormale), infine si scrivono
@@ -324,8 +447,12 @@ async function salvaInterventoNormale(){
   // policy sql/09 ordini_lavoro_inserimento). Se non sceglie nessuno, è lui.
   const cid=v('tc1'),tid=(v('tc5')||(ROLE==='tecnico'?ME.id:'')),di=v('tc3');if(!cid||!di){toast('Dati mancanti','err');return;}
   var impossibilitato = ge('tc-impossibilitato') && ge('tc-impossibilitato').checked;
-  var motivoImp = impossibilitato ? v('tc-imp-motivo').trim() : null;
-  if(impossibilitato && !motivoImp){toast('Devi indicare il motivo per cui non hai potuto completare','err');return;}
+  var errMotivo = impossibilitato ? erroreMotivoImpossibilitato() : '';
+  if(errMotivo){toast(errMotivo,'err');return;}
+  var motivoImp = impossibilitato ? testoMotivoImpossibilitato() : null;
+  var motivoCodice = impossibilitato ? v('tc-imp-codice') : null;
+  // F22.1: il codice del motivo solo se c'è sql/357 (colonna motivo_codice)
+  var conCodice = impossibilitato && await verificaRiprogrammareDisponibile();
   var relazioneDettaglio = v('tc-relaz-lavori') || null;
   var relazioneRacc = v('tc-relaz-racc') || null;
   const btn=ge('savebtn');btn.disabled=true;btn.textContent='Salvataggio...';
@@ -379,7 +506,7 @@ async function salvaInterventoNormale(){
     odl=rIns.data;
   }
   const straord=v('tc14')==='true';
-  const {data:schedaData,error:e2}=await db.from('schede_lavoro').insert({odl_id:odl.id,tecnico_id:tid||odl.tecnico_id||ME.id,cliente_id:cid,data_intervento:di,ora_inizio:v('tc4')||null,ora_fine:v('tc17')||null,lavori_eseguiti:chkTxt?chkTxt+'\n\n'+(v('tc10')||''):v('tc10')||null,anomalie_rilevate:v('tc12')||null,
+  const rigaScheda={odl_id:odl.id,tecnico_id:tid||odl.tecnico_id||ME.id,cliente_id:cid,data_intervento:di,ora_inizio:v('tc4')||null,ora_fine:v('tc17')||null,lavori_eseguiti:chkTxt?chkTxt+'\n\n'+(v('tc10')||''):v('tc10')||null,anomalie_rilevate:v('tc12')||null,
       esito: impossibilitato ? 'non_completato' : v('tc13'),
       note_interne: relazioneDettaglio ? '[RELAZIONE TECNICA]\n'+relazioneDettaglio+(relazioneRacc?'\n\nRACCOMANDAZIONI: '+relazioneRacc:'') : null,
       impossibilitato: impossibilitato || false,
@@ -389,7 +516,11 @@ async function salvaInterventoNormale(){
       // 'bozza' (stato già previsto dal database) e quindi fuori da "Da
       // approvare", fatturazione e contatori. La vedono capo tecnico e titolare
       // come motivo da riprogrammare (caricaMotiviRiprogrammare).
-      stato: impossibilitato ? 'bozza' : 'firmata'}).select().single();
+      stato: impossibilitato ? 'bozza' : 'firmata'};
+  // F22.1: con il codice il database propone al titolare l'uscita a vuoto
+  // (cliente assente con appuntamento fissato per quel giorno).
+  if(conCodice) rigaScheda.motivo_codice = motivoCodice;
+  const {data:schedaData,error:e2}=await db.from('schede_lavoro').insert(rigaScheda).select().single();
   var scheda = schedaData || {};
   if(e2){
     // Scheda non salvata: l'intervento scelto torna com'era (resta da eseguire)
@@ -445,8 +576,8 @@ async function salvaInterventoNormale(){
   toast(impossibilitato?'✅ Scheda salvata. L\'intervento torna in coda "da pianificare" con il tuo motivo: lo ripianifica il capo tecnico.':'✅ Intervento salvato! Scheda inviata in segreteria.','ok');
   _tcPrecaricatoDaOdl = false;
   var infoOdl = ge('tec-odl-info'); if(infoOdl){infoOdl.style.display='none';infoOdl.innerHTML='';}
-  ['tc-odl','tc1','tc5','tc6','tc10','tc12','tc16','tc17','tc18','tc-relaz-lavori','tc-relaz-racc','tc-imp-motivo'].forEach(id=>{const el=ge(id);if(el)el.value='';});
-  var impCb = ge('tc-impossibilitato'); if(impCb){impCb.checked=false; toggleImpossibilitato();}
+  ['tc-odl','tc1','tc5','tc6','tc10','tc12','tc16','tc17','tc18','tc-relaz-lavori','tc-relaz-racc','tc-imp-motivo','tc-imp-codice'].forEach(id=>{const el=ge(id);if(el)el.value='';});
+  var impCb = ge('tc-impossibilitato'); if(impCb){impCb.checked=false; toggleImpossibilitato(); aggiornaMotivoImpossibilitato();}
   var relBox = ge('tc-relazione-box'); if(relBox) relBox.style.display='none';
   tnav(0);gotoPage('dashboard');document.querySelectorAll('.nb')[0]?.classList.add('on');document.querySelectorAll('.nb').forEach((t,i)=>{if(i>0)t.classList.remove('on');});
 

@@ -14,6 +14,8 @@ schede_presidi, schede_manichette, sopralluoghi, relazioni_tecniche,
 richieste_modifica_odl, ticket_clienti, ticket_allegati, documenti_cliente,
 ddt, ddt_righe, prodotti_catalogo, cicli_pianificati, clienti_periodicita,
 calendario_personale, impostazioni, utenti
+(schede_lavoro: dopo sql/357, F22.1, DA ESEGUIRE, anche motivo_codice e uscita_vuoto, _appuntamento, _importo,
+_nota, _deciso_da_nome, _deciso_il; le uscita_vuoto_* le scrive solo il database; vedi "Dopo sql/357")
 (sedi_cliente: dopo sql/124, F16.46, DA ESEGUIRE, anche km_base, durata_base_min, pedaggi_euro, base_id,
 km_fonte, km_link, km_calcolato_il, km_verificato_da/_nome/_il, sede_provvisoria, zona_giro, accesso_* e
 spese_accesso_euro calcolata; si scrivono solo con la RPC salva_dati_sede; RPC sedi_da_verificare; vedi
@@ -6928,6 +6930,36 @@ per i firmati degli ultimi 30 giorni.
 ROLLBACK: 356-...-ROLLBACK.sql (editor: le revisioni in archivio si CANCELLANO, il loro storico torna sul documento
 attivo, il passo «revisione» diventa «indietro»; i PDF restano nella cartella Chiusura; funzioni, vincoli e colonne
 come prima; anteprima nel file).
+Dopo sql/357 (F22.1 stato 'da riprogrammare': motivo da lista, contatore, uscita a vuoto; la scheda della task
+riservava sql/186, già usato: numero dato da Erika il 21/12; regola di Erika: nessun blocco nuovo; DA ESEGUIRE:
+preparato e provato il 21/12 su una copia del database locale (f2110_base): 357-...-PROVA.sql come supabase_admin
+«PROVA sql/357 OK», 29 ok, due volte di fila; ROLLBACK e riesecuzione provati; test/stato-riprogrammare.spec.js
+TUTTO OK con sql/357 e, dopo il rollback, con RIPROG_SENZA=1). In produzione: backup (sql/BACKUP.md), ANTEPRIMA in
+fondo al file, "CONFERMATO DA TOLI: sql/357", il file (niente drop: va anche dal server MCP), CONTROLLO in fondo
+(atteso colonne 7, vincoli 4, trigger 1, funzioni 4, trigger_chiuso true, anon false, attivo true, codici_vecchi 0,
+proposte 0). Il sito si pubblica prima o dopo (senza il file: solo il 404 di rpc/riprogrammare_attivo, il motivo
+scelto dalla lista va solo nel testo). Richiede 07, 43 e nome_utente_corrente().
+NESSUNA TABELLA NUOVA (matrice invariata, niente -REGISTRO-CANCELLAZIONI). COLONNE NUOVE schede_lavoro.motivo_codice
+(cliente_assente | sede_chiusa | accesso_negato | meteo | mezzo_guasto | materiale_mancante | tempo_insufficiente |
+tecnico_malato | altro; solo sulle schede impossibilitato, sulle altre il trigger lo toglie), uscita_vuoto
+(da_decidere | addebitare | non_addebitare), uscita_vuoto_appuntamento (giorno dell'appuntamento), _importo (> 0),
+_nota, _deciso_da_nome, _deciso_il. Trigger trg_schede_lavoro_riprogrammare (before insert or update, funzione
+schede_lavoro_riprogrammare chiusa agli utenti): all'insert la proposta la calcola il DATABASE (cliente_assente +
+ordine con appuntamento_richiesto, appuntamento_fissato_il e appuntamento_giorno = data_intervento: il giorno resta
+sull'ordine anche quando torna da pianificare), i valori mandati dal sito non contano; all'update le colonne
+uscita_vuoto_* cambiano solo da decidi_uscita_a_vuoto (setting toli.uscita_vuoto), altrimenti 42501. RPC
+decidi_uscita_a_vuoto(p_scheda_id, p_decisione, p_importo, p_nota) (solo titolare; addebitare richiede l'importo;
+solo schede con una proposta), riprogrammati_conteggio(p_dal, p_al) (titolare, capo_tecnico: per motivo, interventi,
+uscite proposte, addebitate, importo; per il report del venerdì F24.2, che non c'è ancora), riprogrammare_attivo().
+Sito: js/11 (select tc-imp-codice in Esegui intervento passo 2 con 9 motivi, dettagli tc-imp-motivo facoltativi,
+obbligatori con «Altro»; motivo_impossibilitato = «Cliente assente — dettagli» anche senza sql/357; motivo_codice
+solo con sql/357; finestra m-uscite-vuoto, id usv-, con contatore degli ultimi 7 giorni, «💶 Addebita al cliente»
+/ «Non addebitare» e le decise degli ultimi 60 giorni), js/46 (Cosa tocca a me: uscite-vuoto-interventi del
+titolare; nella riga da-pianificare del capo tecnico «ultimi 7 giorni: N (Cliente assente 2, …)»). Guide
+info-tec-8, info-ct-2, info-tit-150. NON FATTO: l'importo addebitato non entra da solo nella fattura (lo mette la
+segreteria; come i fermi di sql/178); riga nel report del venerdì con F24.2.
+ROLLBACK: 357-stato-riprogrammare-ROLLBACK.sql (editor, contiene drop: si perdono codici e decisioni, il testo del
+motivo resta in motivo_impossibilitato).
 
 Dopo sql/119 (F16.41 prezzi bloccati, adeguamento e appalto pubblico; piano del titolare, decisione di Toli
 D1, vincoli di Erika del 03-07/12/2026; DA ESEGUIRE: preparato e provato il 07/12 su una copia del database

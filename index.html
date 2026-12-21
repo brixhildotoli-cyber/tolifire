@@ -2412,7 +2412,8 @@
           <label for="tc-impossibilitato" style="font-size:13px;font-weight:600;color:var(--r);cursor:pointer">Non ho potuto completare l'intervento</label>
         </div>
         <div id="tc-imp-box" style="display:none">
-          <div class="f" style="margin:0"><label>Motivazione obbligatoria *</label><textarea id="tc-imp-motivo" style="min-height:80px;border-color:var(--r)" placeholder="Descrivi il motivo per cui non è stato possibile completare l'intervento..."></textarea></div>
+          <div class="f"><label>Motivo *</label><select id="tc-imp-codice" style="border-color:var(--r)" onchange="aggiornaMotivoImpossibilitato()"><option value="">— scegli il motivo —</option><option value="cliente_assente">🚪 Cliente assente</option><option value="sede_chiusa">🔒 Sede chiusa</option><option value="accesso_negato">⛔ Accesso negato</option><option value="meteo">🌧️ Meteo</option><option value="mezzo_guasto">🚐 Mezzo guasto</option><option value="materiale_mancante">📦 Materiale mancante</option><option value="tempo_insufficiente">⏱️ Tempo insufficiente</option><option value="tecnico_malato">🤒 Tecnico malato</option><option value="altro">✏️ Altro</option></select></div>
+          <div class="f" style="margin:0"><label id="tc-imp-motivo-lbl">Dettagli (facoltativo)</label><textarea id="tc-imp-motivo" style="min-height:70px;border-color:var(--r)" maxlength="1000" placeholder="es. citofonato alle 9:10, nessuno ha risposto; il referente non risponde al telefono"></textarea></div>
         </div>
       </div>
       <div style="display:flex;gap:8px"><button class="btn" onclick="tprev(1)">← Indietro</button><button class="btn p" style="flex:1;justify-content:center" onclick="tnext(1)">Avanti →</button></div>
@@ -5484,17 +5485,21 @@
       <h4 id="info-tec-8">8. Non sei riuscito a finire? “Non ho potuto completare”</h4>
 
       <p>
-        Al passo 2 spunta <b>Non ho potuto completare l’intervento</b> e scrivi
-        la <b>Motivazione obbligatoria</b>, poi vai avanti e salva.
+        Al passo 2 spunta <b>Non ho potuto completare l’intervento</b>, scegli il
+        <b>Motivo</b> dalla lista (cliente assente, sede chiusa, accesso negato,
+        meteo, mezzo guasto, materiale mancante, tempo insufficiente, tecnico
+        malato, altro) e, se serve, scrivi i <b>Dettagli</b>; poi vai avanti e salva.
         L’intervento torna da solo in coda al capo tecnico per essere
         riprogrammato, con il tuo motivo; la scheda non va alla segreteria.
       </p>
 
       <div class="info-esempio">
-        <b>Esempi di motivazione</b><br>
-        <code>Cliente assente, locale chiuso. Chiamato il referente alle 10:15 senza risposta.</code><br>
-        <code>Mancano 2 manichette UNI 45: controllato solo il piano terra.</code>
+        <b>Esempi</b><br>
+        Motivo <b>🚪 Cliente assente</b>, dettagli <code>Citofonato alle 9:10, il referente non risponde al telefono.</code><br>
+        Motivo <b>📦 Materiale mancante</b>, dettagli <code>Mancano 2 manichette UNI 45: controllato solo il piano terra.</code><br>
+        Motivo <b>✏️ Altro</b>: qui i dettagli sono obbligatori, es. <code>Cantiere edile davanti all’ingresso, centrale non raggiungibile.</code>
       </div>
+      <div class="al2 w">Se il cliente era assente a un appuntamento fissato dalla segreteria, scegli proprio <b>Cliente assente</b>: il titolare decide se addebitargli l’uscita a vuoto. Scrivi nei dettagli a che ora sei arrivato e chi hai provato a chiamare.</div>
 
       <hr class="sep">
 
@@ -5973,6 +5978,11 @@
         rimetterlo in coda. Gli interventi che un tecnico non ha potuto
         completare tornano qui con il suo motivo (filtro
         <b>↻ Da riprogrammare</b> nella pagina <b>Interventi</b>).
+        Il motivo il tecnico lo sceglie da una lista (es. «Cliente assente —
+        citofonato alle 9:10»); in <b>Cosa tocca a me</b>, sotto
+        <b>Interventi da pianificare</b>, leggi anche quanti non completati ci
+        sono stati negli ultimi 7 giorni e per quale motivo (es. «ultimi 7
+        giorni: 3 (Cliente assente 2, Meteo 1)»).
       </p>
 
       <p>
@@ -9190,6 +9200,23 @@
         Cliente di prova «PROVA F21.10 Condominio Arno», due porte REI 60. Il caso «Fattura contestata» passa: la segni contestata con «Il cliente contesta le ore di posa», la segreteria legge il motivo e risponde al cliente. Scrivi «passa» nella colonna delle persone.
       </div>
       <div class="al2 w">Un caso che con le persone non passa si scrive con il motivo: si corregge, si riprova e solo allora si firma. I dati di prova si tolgono dal progetto di prova dopo il collaudo.</div>
+
+      <hr class="sep">
+      <h4 id="info-tit-150">150. 💶 Interventi a vuoto: cliente assente all'appuntamento</h4>
+      <p>
+        Quando serve: il tecnico va a un intervento con l'appuntamento fissato dalla segreteria e il cliente non c'è. Lui segna <b>Non ho potuto completare</b> con il motivo <b>Cliente assente</b>: l'intervento torna da pianificare e a te arriva in <b>Cosa tocca a me</b> la riga <b>Interventi a vuoto (cliente assente all'appuntamento): decidere l'addebito</b>. La clausola dell'uscita a vuoto è già scritta nel preventivo.
+      </p>
+      <ul>
+        <li>Premi la riga: si apre l'elenco con cliente, giorno dell'appuntamento e motivo del tecnico.</li>
+        <li>Per addebitare scrivi l'<b>Importo (€)</b> e premi <b>💶 Addebita al cliente</b>; altrimenti <b>Non addebitare</b>. La nota è facoltativa.</li>
+        <li>In alto vedi quanti interventi non completati ci sono stati negli ultimi 7 giorni, per motivo; in fondo le decisioni degli ultimi 60 giorni.</li>
+        <li>La proposta la fa il gestionale solo se l'appuntamento era fissato per quel giorno: con altri motivi (meteo, mezzo guasto…) o senza appuntamento non arriva nulla.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Rossi Srl, appuntamento del 14/01 alle 9:00 fissato dalla segreteria. Il tecnico scrive «Cliente assente — citofonato alle 9:10, nessuno risponde». Scrivi 80 e premi <b>💶 Addebita al cliente</b>: in fondo all'elenco compare «da addebitare 80,00 €».
+      </div>
+      <div class="al2 w">La decisione la prendi solo tu: segreteria e capo tecnico non possono cambiarla. Ricordati di far mettere l'importo nella fattura del cliente.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -13404,6 +13431,17 @@
       <div class="f"><label>Nota</label><input type="text" id="gfr-nota-addebito" maxlength="500"></div>
       <button class="btn sm p" onclick="salvaAddebitoFermo()">💾 Salva</button>
     </div>
+  </div>
+</div>
+
+<!-- F22.1 — USCITE A VUOTO DEGLI INTERVENTI (js/11, solo con sql/357): il titolare decide l'addebito -->
+<div class="mbg" id="m-uscite-vuoto">
+  <div class="modal" style="max-width:560px">
+    <button class="x" onclick="closeM('m-uscite-vuoto')">×</button>
+    <h3>💶 Uscite a vuoto: cliente assente con appuntamento</h3>
+    <div style="font-size:13px;color:var(--m);margin-bottom:8px">Il tecnico è andato all'appuntamento fissato dalla segreteria e il cliente non c'era. Decidi se addebitare l'uscita a vuoto (clausola già scritta nel preventivo).</div>
+    <div id="usv-contatore" style="font-size:12px;margin-bottom:8px"></div>
+    <div id="usv-lista"></div>
   </div>
 </div>
 

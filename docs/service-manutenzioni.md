@@ -381,7 +381,8 @@ integrare, sede del cantiere, lavori extra, contratti da rinnovare,
 materiali in ritardo, audit, insoluti. Commerciale (acquisti) = progetti
 da preventivare, consumabili e noli da procurare, richieste ai fornitori
 in attesa, ordini in ritardo, lavori extra. Capo tecnico (Capo Operativo
-e Responsabile Service) = da pianificare (di cui da riprogrammare), in
+e Responsabile Service) = da pianificare (di cui da riprogrammare; con
+sql/357, F22.1, anche "ultimi 7 giorni: N" per motivo), in
 ritardo, richieste di modifica, commesse da esaminare (passo 8),
 cantieri da avviare e in corso, giornale da compilare (giorni di
 squadra degli ultimi 7 giorni senza giornale; servono sql/35 e 37),
