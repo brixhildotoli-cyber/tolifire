@@ -7192,7 +7192,9 @@ rientro nel futuro o di 5 ore fa rifiutato, update degli orari da console rifiut
 ordine e partenza senza «da dove» rifiutati (23514), due uscite +20% = durata 30 → 36 da sola con registro e avviso ad
 Acquisti, partenza dal cliente di prima non misurata, due uscite più veloci = una sola proposta 36 → 24, decisione solo
 del titolare con il motivo, proposta superata se l'ufficio cambia la durata, viaggio oltre 3 volte + 30 minuti non
-contato, interventi creati dal tecnico stesso e secondo buono dello stesso intervento non misurati, correzione solo di
+contato, interventi creati dal tecnico stesso e secondo buono dello stesso intervento non misurati, buono da console su un
+intervento di un altro tecnico non misurato (misurato se l'ufficio lo mette nel calendario dell'intervento), due uscite
+oltre il tetto (+50%: 90 e 95 minuti su 26) = nessun aumento da solo ma proposta 26 → 93 al titolare, correzione solo di
 capo tecnico e titolare con il motivo e l'ora del telefono conservata, riepilogo con resa 66,7% e minuti per presidio
 11,3/10, proposta del trimestre e avviso della resa sotto l'80%, approvazione = regola resa_lavoro_perc 66,7 con lo
 storico, letture per ruolo, funzioni interne chiuse); ROLLBACK con schema identico (pg_dump -s); test/tempi-reali.spec.js
@@ -7202,7 +7204,7 @@ righe di ritarature_tempi senza differenze). In produzione: backup (sql/BACKUP.m
 (atteso gia_eseguito false, sql124 true, sql114 true, avvisi true, registro true), "CONFERMATO DA TOLI: sql/368", il file
 (niente drop né delete: va anche dal server MCP), poi 368-tempi-reali-ritaratura-REGISTRO-CANCELLAZIONI.sql DALL'EDITOR,
 CONTROLLO in fondo (atteso colonne 13, vincoli 5, trigger_buono 2, tabella 1, rls true, policy 1, registro 1,
-cancellazioni_registrate 1 (0 prima del -REGISTRO-CANCELLAZIONI), regole 3, funzioni 15, interne_chiuse true,
+cancellazioni_registrate 1 (0 prima del -REGISTRO-CANCELLAZIONI), regole 4, funzioni 15, interne_chiuse true,
 scrittura_diretta false, anon false, attivo true, righe 0). RICHIEDE 07, 62, 65, 114, 124 (si ferma da solo se mancano;
 NON richiede 357-367); facoltativo 67. ROLLBACK dall'editor (drop): si perdono i tocchi e il registro, restano le durate
 già cambiate e la resa già approvata.
@@ -7215,28 +7217,31 @@ utenti), _da_nome, _il, _motivo. TRIGGER trg_schede_lavoro_tempi_reali (before i
 reali): all'insert scrive tempi_telefono e vuota le correzioni; all'update da un utente gli orari e le colonne del database
 cambiano solo con il flag di transazione toli.tempi_buono = 'correzione' (correggi_tempi_buono) o 'rientro'
 (segna_rientro_buoni: solo il rientro che manca), altrimenti 42501; editor libero. Viaggio misurato (viaggio_min) solo con
-partenza dalla base, arrivo, buono non eliminato, intervento NON creato dallo stesso tecnico (ordini_lavoro.creato_da) e
-uno per intervento; sede = quella dell'intervento o la principale del cliente. TRIGGER trg_schede_lavoro_tempi_ritaratura
+partenza dalla base, arrivo, buono non eliminato, intervento assegnato al tecnico del buono (ordini_lavoro.tecnico_id o
+una riga di calendario_slot dell'intervento, che scrive solo l'ufficio), NON creato dallo stesso tecnico né da un altro
+tecnico (ordini_lavoro.creato_da) e uno per intervento; sede = quella dell'intervento o la principale del cliente. TRIGGER trg_schede_lavoro_tempi_ritaratura
 (after insert or update): chiama ritaratura_durata_valuta (interna) e non ferma MAI il buono (errori = warning).
 RITARATURA (ritaratura_durata_valuta): ultime N uscite (regola ritaratura_durata_uscite, 2) della sede non ancora usate e
 nate dopo l'ultima riga della sede; viaggio oltre 3 × durata + 30 = nessun calcolo; tutte oltre durata × (1 +
 ritaratura_durata_perc/100, 15%) = sedi_cliente.durata_base_min alla media per eccesso (flag toli.salva_dati_sede di
 sql/124, dati_sede_aggiornati_da_nome «Tempi reali dei buoni», registro delle azioni di sql/124 con prima e dopo), riga
 'durata_sede_alzata' 'applicata' e avviso 'durata_sede_alzata' a commerciale (Acquisti); le proposte al ribasso aperte
-della sede diventano 'superata'; tutte sotto durata × (1 − 15%) = riga 'durata_sede_ribasso' 'da_decidere' e decisione
+della sede diventano 'superata'; se però la media supera la durata di oltre ritaratura_durata_tetto_perc (50%) niente
+aumento da solo: riga 'durata_sede_rialzo' 'da_decidere' e decisione 'decisione_durata_sede' al titolare (es. «Arrivato»
+toccato a fine lavoro); tutte sotto durata × (1 − 15%) = riga 'durata_sede_ribasso' 'da_decidere' e decisione
 'decisione_durata_sede' al titolare (una sola aperta per sede). TABELLA NUOVA ritarature_tempi (id, tipo
-durata_sede_alzata | durata_sede_ribasso | trimestre | resa_bassa, sede_id, cliente_id, periodo_dal/_al, valore_prima,
+durata_sede_alzata | durata_sede_rialzo | durata_sede_ribasso | trimestre | resa_bassa, sede_id, cliente_id, periodo_dal/_al, valore_prima,
 valore_dopo, schede uuid[], dati jsonb, stato applicata | da_decidere | accettata | rifiutata | superata | in_linea |
 senza_dati | avviso, deciso_da/_da_nome/_il, motivo, creato_il, aggiornato_il; unico per tipo e periodo_dal per trimestre
 e resa_bassa): RLS, policy ritarature_tempi_lettura (titolare, anche l'informatico, capo_tecnico, commerciale), grant
 solo select, 10 righe in sql/matrice_permessi.csv, trg_registro_azioni (aggiornato_il fuori; "or delete" nel
--REGISTRO-CANCELLAZIONI). REGOLE NUOVE: ritaratura_durata_perc 15 (prezzi), ritaratura_durata_uscite 2 (prezzi),
+-REGISTRO-CANCELLAZIONI). REGOLE NUOVE: ritaratura_durata_perc 15 (prezzi), ritaratura_durata_uscite 2 (prezzi), ritaratura_durata_tetto_perc 50 (prezzi),
 resa_minima_avviso_perc 80 (margini). RPC (security definer, search_path vuoto, anon nessun execute):
 segna_rientro_buoni(p_ora) → numero di buoni (tecnico, capo_tecnico, titolare: solo i propri buoni di oggi e ieri senza
 rientro e con la fine; ora non oltre 15 minuti avanti né 3 ore indietro rispetto al database, altrimenti 22023);
 correggi_tempi_buono(p_scheda_id, p_partenza, p_arrivo, p_fine, p_rientro, p_partenza_da, p_motivo) → jsonb (capo_tecnico,
 titolare; motivo almeno 5 lettere; orari in ordine); decidi_ritaratura_tempi(p_id, p_scelta accetta | rifiuta, p_motivo)
-→ jsonb (titolare; durata: la sede prende la proposta, o 'superata' se la durata è cambiata nel frattempo; trimestre:
+→ jsonb (titolare; durata, al ribasso o oltre il tetto: la sede prende la proposta, o 'superata' se la durata è cambiata nel frattempo; trimestre:
 salva_regola('resa_lavoro_perc', resa misurata) con lo storico delle regole; chiude la decisione con l'esito);
 tempi_reali_aggiorna() → jsonb (titolare; trimestre di calendario chiuso: proposta 'trimestre' da_decidere con la
 decisione 'decisione_tempi_trimestre' se la resa misurata differisce di almeno 1 punto dalla regola, altrimenti in_linea
