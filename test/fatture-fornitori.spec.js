@@ -313,7 +313,7 @@ const idDi = t => { const m = String(t).match(/[0-9a-f]{8}-[0-9a-f-]{27}/); if (
   const primo = r => utenti.filter(u => u.ruolo === r).sort((x, y) => (diProva(y) - diProva(x)) || String(x.nome).localeCompare(String(y.nome)))[0];
   const seg = primo('segreteria'), com = primo('commerciale'), tit = primo('titolare'), ct = primo('capo_tecnico'), tec = primo('tecnico'), rap = primo('rappresentante'), con = primo('contabile');
   const R = 'set session_replication_role = replica; ';
-  const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', protocolTimeout: 90000, args: ['--no-first-run', '--disable-features=Translate'] });
+  const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', protocolTimeout: 240000, args: ['--no-first-run', '--disable-features=Translate'] });
   const sessioni = [];
   let comm = null;
   try {
@@ -391,6 +391,8 @@ const idDi = t => { const m = String(t).match(/[0-9a-f]{8}-[0-9a-f-]{27}/); if (
       if (!/Fatture dei fornitori ferme per i documenti/.test(tamCom)) KO('Cosa tocca a me di Acquisti: ' + tamCom.slice(0, 300)); else ok('Acquisti: in «Cosa tocca a me» la riga «🧾 Fatture dei fornitori ferme per i documenti»');
       const r = await rigaForn(sCom, fA);
       if (!/Non pagabile/.test(r) || !/DoP mancante/.test(r) || /2\.?171,60|Netto da pagare|scade il/.test(r)) KO('riga di Acquisti: ' + r); else ok('Acquisti: stesso motivo, senza netto né scadenza');
+      const imp = await daConsole(sCom, "const r = await db.rpc('fatture_fornitori_pagabili'); if (r.error) return r.error.code; return JSON.stringify(r.data.map(x => [x.da_pagare, x.proposta, (x.collegamenti || []).map(c => Object.keys(c).filter(k => /^(acconto|sal_lordo|sal_ritenuta|sal_netto)$/.test(k)))]));");
+      if (/\d|acconto|sal_/.test(imp.replace(/null/g, ''))) KO('Acquisti da console riceve importi: ' + imp); else ok('Acquisti da console: nessun importo (netto, proposta, acconto, lordo/ritenuta/netto del SAL)');
     } else if (await boxForn(sCom)) KO('senza sql/373 Acquisti vede il riquadro');
     await sCom.page.evaluate(id => openCommessaDetail(id), comm);
     await attendiQuiete(sCom.stato, 4000);

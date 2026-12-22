@@ -214,6 +214,10 @@ async function caricaFattureFornitori() {
         [['non_pagabile', 'Non pagabili (' + conta.non_pagabile + ')'], ['pagabile', 'Pagabili (' + conta.pagabile + ')'], ['senza_ordine', 'Senza ordine (' + conta.senza_ordine + ')'], ['tutte', 'Tutte (' + r.righe.length + ')']]
           .map(function(f) { return '<option value="' + f[0] + '"' + (f[0] === filtro ? ' selected' : '') + '>' + esc(f[1]) + '</option>'; }).join('') +
       '</select></div>' : '');
+  const totale = r.righe.length ? Number(r.righe[0].totale_righe || 0) : 0;
+  if (totale > r.righe.length) {
+    html += '<div class="al2 w" style="font-size:12px">⚠️ Mostrate le prime ' + r.righe.length + ' fatture su ' + totale + ': prima le non pagabili e le scadenze più vicine.</div>';
+  }
   if (r.righe.length) {
     html += righe.length ? listaCorta(righe.map(htmlFatturaFornitore), 5)
       : '<div class="empty" style="padding:10px">Nessuna fattura in questo elenco</div>';
@@ -365,10 +369,17 @@ async function propostaSalDaAvanzamento(o) {
   if (!righe.length || !ordiniSubappaltoCommessa || !ordiniSubappaltoCommessa.commessa) return null;
   const { data, error } = await db.rpc('avanzamento_posa_fasi', { p_commessa_id: ordiniSubappaltoCommessa.commessa.id });
   if (error || !Array.isArray(data)) return null;
-  const perLav = {};
+  // più fasi con la stessa lavorazione: media pesata sulle posizioni previste (semplice se mancano)
+  const acc = {};
   data.forEach(function(f) {
-    if (f.lavorazione_id && f.percentuale !== null && f.percentuale !== undefined) perLav[f.lavorazione_id] = Number(f.percentuale);
+    if (!f.lavorazione_id || f.percentuale === null || f.percentuale === undefined) return;
+    const peso = Number(f.previste) > 0 ? Number(f.previste) : 1;
+    const a = acc[f.lavorazione_id] || (acc[f.lavorazione_id] = { somma: 0, peso: 0 });
+    a.somma += Number(f.percentuale) * peso;
+    a.peso += peso;
   });
+  const perLav = {};
+  Object.keys(acc).forEach(function(k) { perLav[k] = acc[k].somma / acc[k].peso; });
   let totale = 0, coperto = 0, somma = 0;
   righe.forEach(function(r) {
     const imp = Number(r.importo) || 0;

@@ -7356,7 +7356,7 @@ VINCOLANTE del 02/12: fatture_fornitori, scadenze e righe le crea sql/306 (CA.7)
 scadenziario_fornitori_seg), pagamento (CA.12, segna_pagata) e abbinamento fattura ↔ ordine (CA.26, Z-24) NON sono
 qui; regola di Erika: nessun blocco nuovo; DA ESEGUIRE, preparato e provato il 22/12 su copie del database locale
 (f2110_base + 357-367, 369-371, 304-306 con i -REGISTRO, come la produzione): 373-...-PROVA.sql «PROVA sql/373 OK»
-(58 ok, tre volte), ROLLBACK con le impronte identiche e riesecuzione (anche due volte di fila), matrice: le 20 righe
+(63 ok, tre volte; correzioni del controllo indipendente del 22/12: acconto residuo, importi tolti ad Acquisti, totale_righe), ROLLBACK con le impronte identiche e riesecuzione (anche due volte di fila), matrice: le 20 righe
 nuove giuste e nessuna differenza in più rispetto alla copia senza 373; PROVA di 145, 149, 305, 306, 347 OK con 373;
 quella di 304 si ferma nel database locale allo stesso punto con e senza 373 (contratti in «Entra come», non legato
 a questo file); test/fatture-fornitori.spec.js TUTTO OK con sql/373 e, su una copia senza, TUTTO OK).
@@ -7374,15 +7374,18 @@ nessuna scrittura diretta. Registro delle azioni su tutte e due (cancellazioni n
 nella matrice dei permessi (20). FUNZIONI (security definer, search_path vuoto): fattura_fornitore_pagabilita(fattura)
 INTERNA (solo service_role, per CA.17, CA.12 e il Regista) → stato, motivi, collegamenti, ritenuta_sal: senza_ordine
 (nessun collegamento) | non_pagabile (ordine annullato; merce non arrivata, salvo acconto approvato che copre
-l'imponibile della fattura con tolleranza 1% o 5 €; righe arrivate senza DoP, stessa regola di js/110; omologazione
+l'imponibile della fattura con tolleranza 1% o 5 €: l'acconto è RESIDUO, tolte le fatture dello stesso ordine venute
+prima per data, note di credito e fatture stornate da una nota di credito collegata escluse; altrimenti «acconto già
+coperto da fattura N»; righe arrivate senza DoP, stessa regola di js/110; omologazione
 diversa non vista; ordine al subappaltatore annullato; nessun SAL o SAL di un altro ordine; dichiarazione del
 subappaltatore mancante o da rifare QUANDO SERVE: commessa in fine lavori o chiusa, ordine chiuso o SAL al 100%, come
 sql/347) | pagabile. fatture_fornitori_pagabili() (titolare, segreteria, commerciale; gli altri 42501 anche da
 console): una riga per fattura da pagare (fuori note di credito, integrazioni e autofatture, fatture con tutte le rate
 pagate; al massimo 500) con fornitore, numero, data, stato, motivi, collegamenti (codice, stato, commessa, acconto
 approvato, SAL con %, lordo, ritenuta, netto) e ordini/DDT scritti nell'XML; netto, prima scadenza aperta e proposta
-(netto meno la ritenuta di garanzia dei SAL collegati) SOLO a titolare e segreteria; mai IBAN, righe o dati della
-Cassa. richiedi_acconto_ordine(ordine, %, nota) (titolare, commerciale; non su ordini annullati o da approvare; 23505 se
+(netto meno la ritenuta di garanzia dei SAL collegati) SOLO a titolare e segreteria; ad Acquisti i collegamenti senza
+acconto, lordo, ritenuta e netto del SAL (resta la %); mai IBAN, righe o dati della Cassa; al massimo 500 righe con
+totale_righe (tutte quelle da pagare: il sito mostra l'avviso giallo «Mostrate le prime 500 fatture su N»). richiedi_acconto_ordine(ordine, %, nota) (titolare, commerciale; non su ordini annullati o da approvare; 23505 se
 c'è già un acconto aperto; chiesto dal titolare = già approvato). decidi_acconto_ordine(acconto, approvato, motivo)
 (SOLO titolare, «Entra come» compreso; «no» con il motivo di almeno 3 caratteri; una volta sola).
 fatture_fornitori_pagabili_attivo(). SAL al 50%: la proposta «metà importo meno la ritenuta» è già di sql/149
