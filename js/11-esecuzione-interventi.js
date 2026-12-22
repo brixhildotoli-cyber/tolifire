@@ -559,6 +559,8 @@ async function salvaInterventoNormale(){
   if(typeof campiCasiUscitaScheda === 'function') Object.assign(rigaScheda, campiCasiUscitaScheda(impossibilitato));
   // F22.13 (js/183, solo con sql/368): orari dei quattro tocchi e presidi controllati per tipo
   if(typeof campiTempiUscitaScheda === 'function') Object.assign(rigaScheda, campiTempiUscitaScheda(impossibilitato));
+  // F22.14 (js/42, solo con sql/369): estintori da revisionare con la proposta e la scelta del cliente
+  if(typeof campiRevisioniScheda === 'function') Object.assign(rigaScheda, campiRevisioniScheda(impossibilitato));
   const {data:schedaData,error:e2}=await db.from('schede_lavoro').insert(rigaScheda).select().single();
   var scheda = schedaData || {};
   if(e2){
@@ -626,6 +628,7 @@ async function salvaInterventoNormale(){
   azzeraNcGraveTecnico();
   if(typeof azzeraCasiUscitaTecnico === 'function') azzeraCasiUscitaTecnico();
   if(typeof dopoSalvataggioTempiUscita === 'function') dopoSalvataggioTempiUscita();
+  if(typeof azzeraRevisioniTecnico === 'function') azzeraRevisioniTecnico();
   tnav(0);gotoPage('dashboard');document.querySelectorAll('.nb')[0]?.classList.add('on');document.querySelectorAll('.nb').forEach((t,i)=>{if(i>0)t.classList.remove('on');});
 
   ripristinaPosizionePagina();

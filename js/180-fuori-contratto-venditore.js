@@ -29,7 +29,8 @@
 
 const RUOLI_RICHIESTA_VENDITORE = ['titolare', 'capo_tecnico', 'segreteria'];
 // Lavori NUOVI da proporre al cliente (spuntati); gli altri riguardano la fattura dell'intervento
-const CHIAVI_FUORI_DA_PROPORRE = ['presidi', 'stato', 'straordinario', 'ddt'];
+// F22.14: anche gli estintori da revisionare (revisione o sostituzione, js/42)
+const CHIAVI_FUORI_DA_PROPORRE = ['presidi', 'stato', 'straordinario', 'ddt', 'revisione'];
 const FUORI_VENDITORE = { attivo: null, buoni: {}, inCorso: false };
 
 if (typeof TIPI_AVVISO !== 'undefined' && TIPI_AVVISO) {

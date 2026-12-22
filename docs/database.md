@@ -49,6 +49,8 @@ ritorno_causa, ritorno_mezzo_id (solo dal database), ricambio_sostituito, ricamb
 (appuntamenti annullati dal cliente o spostati/tolti con poco preavviso, ore di preavviso dal database, addebito gratis |
 da_decidere | addebitare | non_addebitare; leggono titolare, capo_tecnico e segreteria, scrivono SOLO le funzioni e il
 trigger su ordini_lavoro); vedi "Dopo sql/367")
+(schede_lavoro: dopo sql/369, F22.14, DA ESEGUIRE, anche revisioni_presidi (estintori da revisionare con proposta e
+scelta del cliente, niente prezzi; dopo l'insert solo con scegli_revisione_presidio); vedi "Dopo sql/369")
 (schede_lavoro: dopo sql/368, F22.13, DA ESEGUIRE, anche partenza_il, arrivo_il, fine_il, rientro_il (i quattro tocchi
 del tecnico con l'ora del telefono), partenza_da (base | cliente | altro), presidi_per_tipo, viaggio_min e viaggio_sede_id,
 tempi_telefono, tempi_corretti_da/_da_nome/_il/_motivo (solo dal database o con le RPC); TABELLA NUOVA ritarature_tempi
@@ -7184,6 +7186,38 @@ reperibile; riga fuori orario, proposta e maggiorazione calcolate dall'ora, ness
 ROLLBACK: 363-reperibilita-ROLLBACK.sql (editor, contiene drop: si perdono i turni; fascia e reperibile delle chiamate
 copiati nelle note interne, avvisi aperti chiusi «Annullato: sql/363 tolto», regola del sabato tolta se vuota).
 
+Dopo sql/369 (F22.14 revisione o sostituzione sul prezzo al cliente; numero dato dal coordinatore il 22/12; regola di
+Erika: nessun blocco nuovo, nessun importo cambia da solo; DA ESEGUIRE: preparato e provato il 22/12 su copie del database
+locale (f2110_base + 94, 95, 96, 114, 115, 120, 124, 357-368): 369-revisione-sostituzione-PROVA.sql come supabase_admin
+«PROVA sql/369 OK» (anche con sql/118: fascia_cliente_calcolo) (estintore di un altro cliente, doppio, scelta o proposta
+fuori lista rifiutati 23514; il database scrive presidio e chi, butta il resto; update diretto rifiutato 42501 anche al
+titolare; scelta dopo di rappresentante del cliente, capo tecnico, segreteria; tecnico, Acquisti, ingegnere e
+rappresentante di un altro cliente rifiutati; fascia del cliente e del non cliente; anon senza execute); ROLLBACK con
+schema identico (pg_dump -s); test/revisione-sostituzione.spec.js TUTTO OK con sql/369 e, su una copia senza, con
+F2214_SENZA=1; regressioni casi-uscita, buono-fattura-ripartenza, tempi-reali con sql/369). NESSUNA TABELLA NUOVA (matrice
+dei permessi invariata, niente -REGISTRO-CANCELLAZIONI). In produzione: backup (sql/BACKUP.md), ANTEPRIMA in fondo al file
+(atteso gia_eseguito false, regola_soglia true, fasce true, fascia_cliente true), "CONFERMATO DA TOLI: sql/369", il file
+(niente drop né delete: va anche dal server MCP), CONTROLLO in fondo (atteso colonna 1, vincolo 1, trigger_buono 1,
+funzioni 6, interna_chiusa true, anon false, attivo true, buoni_con_revisioni 0). RICHIEDE 07 e nome_utente_corrente()
+(si ferma da solo se mancano; NON richiede 357-368); facoltativi 94, 96, 118. ROLLBACK dall'editor (drop): si perdono le
+scelte scritte nei buoni.
+COLONNA NUOVA schede_lavoro.revisioni_presidi jsonb [{presidio_id, presidio, proposta sostituzione | revisione |
+senza_confronto, scelta sostituzione | revisione | da_decidere, scelta_il, scelta_da_nome, scelta_ruolo, scelta_dove
+sul_posto | dopo, scelta_prima, segnalato_da_nome}], vincolo schede_lavoro_revisioni_presidi_check con
+revisioni_presidi_valide(jsonb) (al massimo 300 voci), indice parziale schede_lavoro_revisioni_idx. NIENTE PREZZI nel
+buono: il confronto si rifà dal catalogo (nessun prezzo da falsificare). TRIGGER trg_schede_lavoro_revisioni (before
+insert or update of revisioni_presidi, schede_lavoro_revisioni): all'insert ogni estintore deve essere del cliente del
+buono e non doppio (23514), il database scrive «presidio» (tipo, matricola, ubicazione, piano dal registro) e chi ha
+scritto la scelta (scelta_dove 'sul_posto'), il resto si butta; lista vuota = colonna vuota. All'update da un utente la
+colonna cambia solo con il flag toli.revisione_scelta = 'si' (scegli_revisione_presidio), altrimenti 42501; editor
+libero. RPC (security definer, search_path vuoto, anon nessun execute): scegli_revisione_presidio(p_scheda_id,
+p_presidio_id, p_scelta) → jsonb (titolare, capo_tecnico, segreteria, rappresentante solo con cliente_visibile; scelta
+sostituzione | revisione | da_decidere, 22023 altrimenti; P0002 se il buono o l'estintore non c'è; scelta_dove 'dopo',
+scelta_prima); fascia_revisione_cliente(p_cliente_id, p_data) → 'cliente' | 'non_cliente' (clienti visibili, anche il
+tecnico per i clienti dei suoi interventi; con sql/118 fascia_cliente_calcolo, senza il primo contratto del cliente in
+vigore alla data); revisione_sostituzione_attivo() → true. Regola usata: soglia_revisione_perc (sql/96, 80; «uso da
+confermare» in sql/96: è questo). Sito: js/42 (vedi docs/service-manutenzioni.md «Revisione o sostituzione sul prezzo al
+cliente (F22.14)»).
 Dopo sql/368 (F22.13 tempi reali dei buoni e ritaratura; la scheda della task riservava sql/198, già usato: numero
 dato dal coordinatore il 22/12; regola di Erika: nessun blocco nuovo, solo avvisi e conferme; DA ESEGUIRE: preparato e
 provato il 22/12 su copie del database locale (f2110_base + 94, 96, 114, 124, 357-367; per le prove del sito anche 95 e

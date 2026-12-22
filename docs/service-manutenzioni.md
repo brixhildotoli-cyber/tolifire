@@ -740,3 +740,30 @@ Erika: nessun blocco nuovo, solo avvisi e conferme):
   regola (non c'è una regola dei minuti per presidio: solo da leggere); ricalcolo della durata se un buono già usato viene
   corretto o eliminato (la durata resta).
 - Guide info-tec-41, info-ct-80, info-tit-155. Prova test/tempi-reali.spec.js.
+
+Revisione o sostituzione sul prezzo al cliente (F22.14, 22/12, js/42 con agganci in js/11 e js/180; sql/369 DA ESEGUIRE;
+regola di Erika: nessun blocco nuovo, nessun importo cambia da solo):
+- Confronto (js/42, confrontoRevisioneNuovo): per un estintore da revisionare, nella fascia del cliente
+  (fascia_revisione_cliente: con sql/118 fascia_cliente_calcolo, senza il contratto in vigore alla data) e con i prodotti
+  del catalogo con la fascia attiva, «revisione + ritiro e rientro» contro «estintore nuovo + smaltimento». Oltre la regola
+  soglia_revisione_perc (80%, sql/96) = prima la SOSTITUZIONE, altrimenti la revisione; un prezzo che manca = «senza
+  confronto» (decide il cliente). Prodotti riconosciuti dal testo (revisione + estintore; ritiro con rientro/estintore;
+  smaltimento; estintore senza parole di servizio); a parità quello con la stessa capacità (impianti.capacita, es. 6kg) e
+  lo stesso estinguente (polvere, CO2, schiuma, idrico), poi il testo più corto. Es. cliente con contratto: 43,50 + 9,60 =
+  53,10 contro 43,20 + 9,60 = 52,80 (100,6%) → sostituzione; non cliente 20 + 9,60 contro 50 + 9,60 → revisione.
+- Tecnico, passo Chiusura: riquadro «🔧 Estintori da revisionare» (#tc-revisioni) con gli estintori spuntati nel passo
+  Presidi (⏰ = data_scadenza_revisione passata, avviso giallo); «➕ Da revisionare» aggiunge l'estintore con la proposta
+  nell'ordine giusto SENZA prezzi (il tecnico non li vede) e «Cosa sceglie il cliente» (sostituzione, revisione, «🤔 Ci
+  pensa: lo sente il venditore»; la prima è la proposta). Va nel buono (schede_lavoro.revisioni_presidi).
+- Buono (ms-buono): riquadro «🔧 Estintori da revisionare: revisione o sostituzione» con proposta, scelta (chi, quando, sul
+  posto o dopo) e, per chi vede i prezzi, il confronto con i prezzi di oggi e un avviso giallo se oggi la proposta sarebbe
+  diversa; titolare, capo tecnico e segreteria scrivono la scelta arrivata dopo (🆕/🔧 Il cliente sceglie…, 🤔 Rimetti da
+  decidere). Riga «Estintori da revisionare: … → …» nei Lavori fuori contratto (spuntata nella richiesta al venditore
+  di F22.10). PDF del buono: «ESTINTORI DA REVISIONARE: REVISIONE O SOSTITUZIONE» con proposta e scelta, senza prezzi.
+- Rappresentante: «🔧 Estintori da revisionare: il cliente deve scegliere tra revisione e sostituzione» in Cosa tocca a me
+  (buoni dei suoi clienti con una scelta «da decidere»), finestra m-revisioni-decidere con il confronto e i bottoni (la
+  proposta per prima): la scelta resta nel buono con il suo nome.
+- NON FATTO: righe della bozza della fattura dalla scelta (estintore nuovo + smaltimento o revisione + ritiro: si
+  aggiungono a mano o con il DDT); DDT di ritiro e rientro ed estintore sostitutivo (F22.9, non fatti); avviso al
+  venditore quando il cliente «ci pensa» (solo la riga in Cosa tocca a me); altri presidi oltre agli estintori.
+- Guide info-tec-42, info-rap-69. Prova test/revisione-sostituzione.spec.js (con e senza sql/369).

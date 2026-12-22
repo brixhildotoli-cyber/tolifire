@@ -851,6 +851,9 @@ async function datiBuonoLavoro(s, perPdf) {
   const nonControllati = presidi.filter(function(p) { return typeof presidioNonControllato === 'function' && presidioNonControllato(p.stato); });
   // F22.9: presidi controllati in questo intervento (riga da fatturare di js/179)
   const controllati = presidi.filter(function(p) { return p.data_ultimo_controllo === s.data_intervento && !nonControllati.includes(p); });
+  // F22.14 (sql/369): estintori da revisionare con la scelta del cliente (lavori nuovi da fatturare o preventivare)
+  const fuoriRevisioni = rigaFuoriRevisioni(s);
+  if (fuoriRevisioni) fuori.push(fuoriRevisioni);
 
   return { contratto: contratto, periodo: periodo, diff: diff, fuori: fuori, ddt: ddt, ddtErrore: rd.errore || null, prezzi: prezzi, tipoIntervento: tipoIntervento, sostituiti: sostituiti || [], garanzia: garanzia, fuoriOrario: fuoriOrario, nonControllati: nonControllati, controllati: controllati };
 }
@@ -926,6 +929,9 @@ async function caricaBuonoLavoroScheda(id) {
       d.sostituiti.map(function(x) { return '<li style="margin-bottom:3px">' + esc(testoSostituzione(x)) + '</li>'; }).join('') + '</ul>' +
       '<div style="font-size:11px;color:var(--a);margin-top:3px">Il presidio nuovo va messo nel DDT o in fattura (se non è compreso nel contratto).</div>';
   }
+
+  // F22.14 (sql/369): estintori da revisionare, proposta e scelta del cliente (confronto per chi vede i prezzi)
+  html += await htmlRevisioniBuono(s, d, prezziVisibili).catch(function(e) { console.warn('Estintori da revisionare:', e); return ''; });
 
   // F22.9: presidi non controllati (non trovati o inaccessibili), con il testo del tecnico per il cliente
   if ((d.nonControllati || []).length) {
@@ -1057,6 +1063,14 @@ async function sezioniBuonoLavoroPDF(doc, s, y, M, W) {
     titolo('PRESIDI NON CONTROLLATI (NON TROVATI O INACCESSIBILI)');
     d.nonControllati.forEach(function(p) { testo('- ' + testoPresidioNonControllato(p)); });
     testo('Questi presidi non risultano controllati: vanno ricontrollati con un nuovo appuntamento.');
+    y += 2;
+  }
+
+  // F22.14 (sql/369): estintori da revisionare, proposta e scelta del cliente (senza prezzi)
+  const revPdf = righePdfRevisioni(s);
+  if (revPdf.length) {
+    titolo('ESTINTORI DA REVISIONARE: REVISIONE O SOSTITUZIONE');
+    revPdf.forEach(testo);
     y += 2;
   }
 
@@ -1884,3 +1898,416 @@ function rigaMaggiorazioneFuoriOrario(fo, s) {
       '; uscita fuori orario mai sotto D × 1,5 (D = ' + euroBuono(c.D) + (c.fonteD === 'sede' ? ', sede' : ', minimo') + '). Il diritto di uscita va in fattura come sempre.'
   };
 }
+
+// =====================================================================
+// F22.14 — REVISIONE O SOSTITUZIONE SUL PREZZO AL CLIENTE (sql/369;
+// regola di Erika: nessun blocco nuovo, nessun importo cambia da solo).
+// Senza sql/369 (revisione_sostituzione_attivo) non compare niente.
+//
+// CONFRONTO (confrontoRevisioneNuovo): per un estintore «da revisionare»,
+// nella fascia del cliente (fascia_revisione_cliente: con sql/118 la fascia
+// del database, altrimenti contratto in vigore = «cliente con contratto»,
+// se no «non cliente») e con i prodotti del catalogo con la FASCIA ATTIVA
+// (sql/94), «revisione + ritiro e rientro» contro «estintore nuovo +
+// smaltimento». Se il primo è OLTRE la regola soglia_revisione_perc (80%)
+// del secondo la proposta è la SOSTITUZIONE (prima opzione), altrimenti la
+// revisione. Es.: 43,50 + 9,60 = 53,10 contro 43,20 + 9,60 = 52,80: 53,10
+// è oltre 42,24 (80%) → sostituzione. Prodotti: quello che nomina la stessa
+// capacità e lo stesso estinguente dell'estintore, poi il testo più corto.
+// Un prezzo che manca = «senza confronto» (decide il cliente).
+// 1. TECNICO, passo Chiusura (#tc-revisioni): tra gli estintori spuntati
+//    nel passo Presidi aggiunge quelli da revisionare (⏰ = revisione già
+//    scaduta); per ognuno la proposta nell'ordine giusto (senza prezzi: il
+//    tecnico non li vede) e «Cosa sceglie il cliente» (sostituzione,
+//    revisione, ci pensa). Va nel buono (schede_lavoro.revisioni_presidi):
+//    il database scrive il presidio e chi ha scritto la scelta.
+// 2. BUONO (ms-buono) e PDF del buono: proposta e scelta del cliente; per
+//    chi vede i prezzi il confronto con i prezzi di oggi (e un avviso se la
+//    proposta di oggi è diversa da quella fatta al cliente); titolare, capo
+//    tecnico e segreteria scrivono la scelta arrivata dopo
+//    (scegli_revisione_presidio). Riga nei «Lavori fuori contratto»
+//    (chiave 'revisione', spuntata nella richiesta al venditore di js/180).
+// 3. RAPPRESENTANTE: «Cosa tocca a me» → «🔧 Estintori da revisionare: il
+//    cliente deve scegliere» (buoni dei suoi clienti con una scelta da
+//    decidere) con il confronto e i bottoni della scelta.
+// =====================================================================
+const REVISIONE_SOST = { attivo: null, catalogo: null, catalogoIl: 0, fasce: {}, righe: [], presidi: {} };
+const RUOLI_SCELTA_REVISIONE = ['titolare', 'capo_tecnico', 'segreteria', 'rappresentante'];
+const VOCI_REVISIONE = ['revisione', 'ritiro', 'nuovo', 'smaltimento'];
+const NOMI_VOCI_REVISIONE = { revisione: 'revisione', ritiro: 'ritiro e rientro', nuovo: 'estintore nuovo', smaltimento: 'smaltimento' };
+const SCELTE_REVISIONE = {
+  sostituzione: '🆕 Sostituzione con un estintore nuovo',
+  revisione: '🔧 Revisione (ritiro e rientro)',
+  da_decidere: '🤔 Ci pensa: lo sente il venditore'
+};
+const ESTINGUENTI_REVISIONE = { polvere: /\bpolver/, co2: /\b(co2|anidride|carbonic)/, schiuma: /\bschium/, idrico: /\b(idric|acqua|water)/ };
+
+async function verificaRevisioneSostituzione() {
+  if (REVISIONE_SOST.attivo !== null) return REVISIONE_SOST.attivo;
+  try {
+    const r = await db.rpc('revisione_sostituzione_attivo');
+    if (!r.error) REVISIONE_SOST.attivo = r.data === true;
+    else if (r.error.code === 'PGRST202' || r.error.code === '42883' || /revisione_sostituzione_attivo/.test(r.error.message || '')) REVISIONE_SOST.attivo = false;
+    else return false;
+  } catch (e) { return false; }
+  return REVISIONE_SOST.attivo;
+}
+
+function sogliaRevisionePerc() {
+  const riga = typeof REGOLE_STATO !== 'undefined' && REGOLE_STATO.righe ? REGOLE_STATO.righe.soglia_revisione_perc : null;
+  const n = riga && typeof numeroRegola === 'function' ? numeroRegola(riga.valore) : null;
+  return n !== null && n > 0 ? n : 80;
+}
+function r2Revisione(x) { return Math.round((Number(x) || 0) * 100) / 100; }
+function euroRevisione(n) { return typeof euro === 'function' ? euro(n) : euroBuono(n); }
+
+// Voce del catalogo dal testo (normalizzaTestoPrezzo: minuscole, senza accenti)
+function voceRevisioneDelTesto(t) {
+  const out = [];
+  if (/\brevision/.test(t) && /\bestintor/.test(t) && !/\b(smaltim|ritir)/.test(t)) out.push('revisione');
+  if (/\britir/.test(t) && /\b(rientr|riconsegn|estintor|revision)/.test(t) && !/\bsmaltim/.test(t)) out.push('ritiro');
+  if (/\bsmaltim/.test(t) && !/\b(porta|porte|manichett|idrant|batteri|lampad|cartongess|lana|rifiuti edil)/.test(t)) out.push('smaltimento');
+  if (/\bestintor/.test(t) && !/\b(revision|controll|verific|manutenz|sorveglianz|ricaric|collaud|smaltim|ritir|nolegg|cartell|piantan|cassett|staff|support|sostitutiv|custodi|segnal|colonnin|manometr|valvol|sigill|etichett|corso|prova|addestr)/.test(t)) out.push('nuovo');
+  return out;
+}
+
+async function catalogoRevisioneSostituzione() {
+  if (REVISIONE_SOST.catalogo && Date.now() - REVISIONE_SOST.catalogoIl < 300000) return REVISIONE_SOST.catalogo;
+  const r = await db.from('prodotti_catalogo').select('id,codice,articolo,prezzo_cliente,prezzo_non_cliente,attivo').eq('fascia_attiva', true).limit(2000);
+  const righe = r.error ? [] : (r.data || []).filter(function(p) { return p.attivo !== false; }).map(function(p) {
+    const t = normalizzaTestoPrezzo(p.articolo);
+    return Object.assign({}, p, { _testo: t, _voci: voceRevisioneDelTesto(t) });
+  }).filter(function(p) { return p._voci.length; });
+  if (!r.error) { REVISIONE_SOST.catalogo = righe; REVISIONE_SOST.catalogoIl = Date.now(); }
+  return righe;
+}
+
+async function fasciaRevisioneCliente(cliId, data) {
+  const k = cliId + '|' + (data || '');
+  if (Object.prototype.hasOwnProperty.call(REVISIONE_SOST.fasce, k)) return REVISIONE_SOST.fasce[k];
+  const r = await db.rpc('fascia_revisione_cliente', { p_cliente_id: cliId, p_data: data || null });
+  if (r.error) { console.warn('Fascia per la revisione:', r.error.message); return null; }
+  REVISIONE_SOST.fasce[k] = r.data === 'cliente' ? 'cliente' : 'non_cliente';
+  return REVISIONE_SOST.fasce[k];
+}
+
+// Capacità (numero) ed estinguente dell'estintore, dai suoi dati
+function caratteriEstintore(p) {
+  const t = normalizzaTestoPrezzo([p && p.capacita, p && p.modello, p && p.marca, p && p.note].filter(Boolean).join(' '));
+  const mCap = /\b(\d+(?:[.,]\d+)?)\s?(kg|l|lt|litri)\b/.exec(t) || /^(\d+(?:[.,]\d+)?)$/.exec(normalizzaTestoPrezzo(p && p.capacita));
+  const est = Object.keys(ESTINGUENTI_REVISIONE).find(function(k) { return ESTINGUENTI_REVISIONE[k].test(t); }) || null;
+  return { capacita: mCap ? mCap[1].replace(',', '.').replace(/\.0+$/, '') : null, estinguente: est };
+}
+function punteggioProdottoRevisione(prod, car) {
+  let pt = 0;
+  const capProd = [];
+  const re = /\b(\d+(?:[.,]\d+)?)\s?(kg|l|lt|litri)\b/g;
+  let m;
+  while ((m = re.exec(prod._testo))) capProd.push(m[1].replace(',', '.').replace(/\.0+$/, ''));
+  if (car.capacita && capProd.includes(car.capacita)) pt += 4;
+  else if (car.capacita && capProd.length) pt -= 3;
+  if (car.estinguente) {
+    if (ESTINGUENTI_REVISIONE[car.estinguente].test(prod._testo)) pt += 2;
+    else if (Object.keys(ESTINGUENTI_REVISIONE).some(function(k) { return ESTINGUENTI_REVISIONE[k].test(prod._testo); })) pt -= 2;
+  }
+  return pt;
+}
+function migliorProdottoRevisione(catalogo, voce, presidio) {
+  const car = caratteriEstintore(presidio);
+  return (catalogo || []).filter(function(p) { return p._voci.includes(voce); })
+    .map(function(p) { return { p: p, pt: punteggioProdottoRevisione(p, car) }; })
+    .sort(function(a, b) {
+      return b.pt - a.pt || String(a.p.articolo).length - String(b.p.articolo).length ||
+        String(a.p.codice || a.p.id || '').localeCompare(String(b.p.codice || b.p.id || ''));
+    }).map(function(x) { return x.p; })[0] || null;
+}
+
+// { voci: {revisione: {prodotto, prezzo}|null, ...}, mancano, soglia, fascia, totRevisione, totNuovo, perc, proposta }
+function confrontoRevisioneNuovo(presidio, catalogo, fascia) {
+  const col = fascia === 'cliente' ? 'prezzo_cliente' : 'prezzo_non_cliente';
+  const voci = {};
+  VOCI_REVISIONE.forEach(function(k) {
+    const prod = migliorProdottoRevisione(catalogo, k, presidio);
+    const prezzo = prod ? Number(prod[col]) : 0;
+    voci[k] = prod && prezzo > 0 ? { prodotto: prod, prezzo: r2Revisione(prezzo) } : null;
+  });
+  const out = { voci: voci, mancano: VOCI_REVISIONE.filter(function(k) { return !voci[k]; }), soglia: sogliaRevisionePerc(), fascia: fascia, proposta: 'senza_confronto' };
+  if (out.mancano.length) return out;
+  out.totRevisione = r2Revisione(voci.revisione.prezzo + voci.ritiro.prezzo);
+  out.totNuovo = r2Revisione(voci.nuovo.prezzo + voci.smaltimento.prezzo);
+  out.perc = out.totNuovo > 0 ? Math.round(out.totRevisione / out.totNuovo * 1000) / 10 : null;
+  // in centesimi: «oltre» la soglia = strettamente sopra
+  out.proposta = Math.round(out.totRevisione * 100) * 100 > Math.round(out.totNuovo * 100) * out.soglia ? 'sostituzione' : 'revisione';
+  return out;
+}
+
+function ordineScelteRevisione(proposta) {
+  return proposta === 'sostituzione' ? ['sostituzione', 'revisione'] : ['revisione', 'sostituzione'];
+}
+// Proposta in parole, nell'ordine da dire al cliente (senza prezzi)
+function testoPropostaRevisione(proposta) {
+  if (proposta === 'sostituzione') return '1️⃣ <b>Sostituzione</b> con un estintore nuovo (smaltimento del vecchio compreso): costa quasi come la revisione. 2️⃣ In alternativa la revisione (ritiro e rientro).';
+  if (proposta === 'revisione') return '1️⃣ <b>Revisione</b> (ritiro e rientro dell\'estintore). 2️⃣ In alternativa la sostituzione con uno nuovo.';
+  return 'Prezzi non tutti nel catalogo: proponi revisione o sostituzione, decide il cliente.';
+}
+// Confronto con i prezzi (solo per chi vede i prezzi)
+function testoConfrontoRevisione(c) {
+  if (!c) return '';
+  const nomeFascia = c.fascia === 'cliente' ? 'cliente con contratto' : 'non cliente';
+  if (c.mancano.length) {
+    return 'Confronto non possibile (fascia ' + nomeFascia + '): manca nel catalogo, tra i prodotti con la fascia attiva, il prezzo di ' + c.mancano.map(function(k) { return NOMI_VOCI_REVISIONE[k]; }).join(', ') + '.';
+  }
+  const v = c.voci;
+  return 'Fascia ' + nomeFascia + ': revisione ' + euroRevisione(v.revisione.prezzo) + ' + ritiro e rientro ' + euroRevisione(v.ritiro.prezzo) + ' = <b>' + euroRevisione(c.totRevisione) + '</b> contro nuovo ' +
+    euroRevisione(v.nuovo.prezzo) + ' + smaltimento ' + euroRevisione(v.smaltimento.prezzo) + ' = <b>' + euroRevisione(c.totNuovo) + '</b>: la revisione costa il ' +
+    String(c.perc).replace('.', ',') + '% del nuovo (soglia delle Regole ' + String(c.soglia).replace('.', ',') + '%: ' + (c.proposta === 'sostituzione' ? 'oltre' : 'non oltre') + ') → prima la ' + (c.proposta === 'sostituzione' ? 'sostituzione' : 'revisione') + '.';
+}
+function testoSceltaRevisione(x) {
+  if (!x || x.scelta === 'da_decidere') return '🤔 <b>Da decidere</b>: il cliente ci pensa, lo sente il venditore.';
+  const chi = x.scelta_da_nome ? ' (' + (x.scelta_dove === 'sul_posto' ? 'detta sul posto, scritta da ' : 'scritta da ') + esc(x.scelta_da_nome) + (x.scelta_il ? ' il ' + esc(fd(dataLocaleISO(new Date(x.scelta_il)))) : '') + ')' : '';
+  return 'Scelta del cliente: <b>' + esc(SCELTE_REVISIONE[x.scelta] || x.scelta) + '</b>' + chi + '.';
+}
+
+// ── 1. Tecnico, passo Chiusura ─────────────────────────────────────────
+function idsPresidiSpuntatiTecnico() {
+  return Array.from(document.querySelectorAll('#pcl input[type=checkbox]:checked')).map(function(cb) { return String(cb.id || '').replace(/^upd-/, ''); }).filter(Boolean);
+}
+
+async function mostraRevisioniTecnico() {
+  const box = ge('tc-revisioni');
+  if (!box) return;
+  const imp = ge('tc-impossibilitato') && ge('tc-impossibilitato').checked;
+  if (imp || !(await verificaRevisioneSostituzione())) { box.style.display = 'none'; return; }
+  const cli = v('tc1'), data = v('tc3') || dataLocaleISO();
+  const ids = idsPresidiSpuntatiTecnico();
+  const letti = ids.length ? await leggiABlocchi(ids, function(b) { return db.from('impianti').select('*').in('id', b); }, 80) : { righe: [] };
+  const estintori = (letti.righe || []).filter(function(p) { return p.tipo === 'estintore' && p.cliente_id === cli; });
+  REVISIONE_SOST.presidi = {};
+  estintori.forEach(function(p) { REVISIONE_SOST.presidi[p.id] = p; });
+  // tolti quelli non più spuntati o di un altro cliente
+  leggiScelteRevisioniTecnico();
+  REVISIONE_SOST.righe = REVISIONE_SOST.righe.filter(function(r) { return REVISIONE_SOST.presidi[r.presidio_id]; });
+  if (!estintori.length && !REVISIONE_SOST.righe.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  REVISIONE_SOST.cli = cli; REVISIONE_SOST.data = data;
+  box.style.display = 'block';
+  disegnaRevisioniTecnico();
+}
+
+function leggiScelteRevisioniTecnico() {
+  REVISIONE_SOST.righe.forEach(function(r, i) { const s = ge('tc-rev-scelta-' + i); if (s) r.scelta = s.value; });
+}
+
+function disegnaRevisioniTecnico() {
+  const box = ge('tc-revisioni');
+  if (!box) return;
+  const data = REVISIONE_SOST.data;
+  const aggiunti = REVISIONE_SOST.righe.map(function(r) { return r.presidio_id; });
+  const liberi = Object.keys(REVISIONE_SOST.presidi).map(function(id) { return REVISIONE_SOST.presidi[id]; })
+    .filter(function(p) { return !aggiunti.includes(p.id); })
+    .map(function(p) { return { p: p, scaduta: !!(p.data_scadenza_revisione && p.data_scadenza_revisione <= data) }; })
+    .sort(function(a, b) { return (b.scaduta - a.scaduta) || String(a.p.matricola || '').localeCompare(String(b.p.matricola || '')); });
+  const scadute = liberi.filter(function(x) { return x.scaduta; });
+  const prezzi = typeof canSeePrezzi === 'function' && canSeePrezzi();
+  box.innerHTML = '<div style="font-size:14px;font-weight:700;margin-bottom:2px">🔧 Estintori da revisionare</div>' +
+    '<div style="font-size:12px;color:var(--m);margin-bottom:8px">Se un estintore controllato oggi va revisionato, aggiungilo qui: il gestionale ti dice cosa proporre per primo al cliente (revisione o estintore nuovo) e tu scrivi cosa sceglie.</div>' +
+    (scadute.length ? '<div class="al2 w" style="font-size:12px;margin:0 0 8px">⏰ Revisione già scaduta: ' + esc(scadute.map(function(x) { return (x.p.matricola || 'senza matricola') + ' (' + fd(x.p.data_scadenza_revisione) + ')'; }).join(', ')) + '.</div>' : '') +
+    (liberi.length
+      ? '<div style="display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap"><div class="f" style="margin:0;flex:1;min-width:180px"><label>Estintore spuntato</label><select id="tc-rev-presidio" style="width:100%;font-size:13px">' +
+        liberi.map(function(x) { return '<option value="' + esc(x.p.id) + '">' + (x.scaduta ? '⏰ ' : '') + esc(nomePresidioBuono(x.p)) + '</option>'; }).join('') +
+        '</select></div><button type="button" class="btn sm" onclick="aggiungiRevisioneTecnico()">➕ Da revisionare</button></div>'
+      : '<div style="font-size:12px;color:var(--m)">' + (REVISIONE_SOST.righe.length ? 'Tutti gli estintori spuntati sono già qui sotto.' : 'Spunta l\'estintore nel passo Presidi per poterlo aggiungere.') + '</div>') +
+    '<div id="tc-rev-righe" style="margin-top:8px">' + REVISIONE_SOST.righe.map(function(r, i) {
+      const p = REVISIONE_SOST.presidi[r.presidio_id] || {};
+      const opz = ordineScelteRevisione(r.proposta).concat(['da_decidere']);
+      return '<div class="tc-rev-riga" data-pid="' + esc(r.presidio_id) + '" style="background:var(--bg);border-radius:var(--rs);padding:8px;margin-bottom:6px;font-size:12px">' +
+        '<div style="display:flex;justify-content:space-between;gap:8px"><b style="overflow-wrap:anywhere">' + esc(nomePresidioBuono(p)) + '</b>' +
+        '<button type="button" class="btn sm" data-i="' + i + '" onclick="togliRevisioneTecnico(Number(this.dataset.i))">✕</button></div>' +
+        '<div class="tc-rev-proposta" style="margin:4px 0">Proponi: ' + testoPropostaRevisione(r.proposta) + '</div>' +
+        (prezzi && r.conf ? '<div style="color:var(--m);margin-bottom:4px">' + testoConfrontoRevisione(r.conf) + '</div>' : '') +
+        '<div class="f" style="margin:0"><label>Cosa sceglie il cliente</label><select id="tc-rev-scelta-' + i + '" style="width:100%;font-size:13px">' +
+        opz.map(function(k) { return '<option value="' + k + '"' + (r.scelta === k ? ' selected' : '') + '>' + esc(SCELTE_REVISIONE[k]) + '</option>'; }).join('') +
+        '</select></div></div>';
+    }).join('') + '</div>';
+}
+
+async function aggiungiRevisioneTecnico() {
+  const pid = v('tc-rev-presidio');
+  const p = REVISIONE_SOST.presidi[pid];
+  if (!p) return;
+  leggiScelteRevisioniTecnico();
+  if (REVISIONE_SOST.righe.some(function(r) { return r.presidio_id === pid; })) return;
+  const [catalogo, fascia] = await Promise.all([
+    catalogoRevisioneSostituzione().catch(function() { return []; }),
+    fasciaRevisioneCliente(REVISIONE_SOST.cli, REVISIONE_SOST.data).catch(function() { return null; })
+  ]);
+  const conf = fascia ? confrontoRevisioneNuovo(p, catalogo, fascia) : null;
+  const proposta = conf ? conf.proposta : 'senza_confronto';
+  if (REVISIONE_SOST.righe.some(function(r) { return r.presidio_id === pid; })) return; // doppio tocco
+  REVISIONE_SOST.righe.push({ presidio_id: pid, proposta: proposta, conf: conf, scelta: proposta === 'senza_confronto' ? 'da_decidere' : proposta });
+  disegnaRevisioniTecnico();
+}
+function togliRevisioneTecnico(i) {
+  leggiScelteRevisioniTecnico();
+  REVISIONE_SOST.righe.splice(i, 1);
+  disegnaRevisioniTecnico();
+}
+
+// Colonne per l'insert della scheda (js/11): vuoto senza sql/369, senza righe o se non completato
+function campiRevisioniScheda(impossibilitato) {
+  if (REVISIONE_SOST.attivo !== true || impossibilitato || !REVISIONE_SOST.righe.length) return {};
+  leggiScelteRevisioniTecnico();
+  return { revisioni_presidi: REVISIONE_SOST.righe.map(function(r) {
+    return { presidio_id: r.presidio_id, proposta: r.proposta, scelta: SCELTE_REVISIONE[r.scelta] ? r.scelta : 'da_decidere' };
+  }) };
+}
+function azzeraRevisioniTecnico() {
+  REVISIONE_SOST.righe = []; REVISIONE_SOST.presidi = {};
+  const box = ge('tc-revisioni');
+  if (box) { box.innerHTML = ''; box.style.display = 'none'; }
+}
+
+if (typeof buildRiep === 'function') {
+  const buildRiepPrimaF2214 = buildRiep;
+  // eslint-disable-next-line no-global-assign
+  buildRiep = function() {
+    const r = buildRiepPrimaF2214.apply(this, arguments);
+    mostraRevisioniTecnico().catch(function(e) { console.warn('Estintori da revisionare:', e); });
+    return r;
+  };
+}
+
+// ── 2. Buono di lavoro e PDF ──────────────────────────────────────────
+function revisioniDelBuono(s) {
+  return s && Array.isArray(s.revisioni_presidi) ? s.revisioni_presidi.filter(function(x) { return x && x.presidio_id; }) : [];
+}
+function rigaFuoriRevisioni(s) {
+  const l = revisioniDelBuono(s);
+  if (!l.length) return null;
+  const nome = function(x) { return String(x.presidio || 'Estintore').replace(/^Estintore — /, ''); };
+  return { chiave: 'revisione', testo: 'Estintori da revisionare: ' + l.map(function(x) {
+    return nome(x) + ' → ' + (x.scelta === 'sostituzione' ? 'sostituzione con un nuovo' : x.scelta === 'revisione' ? 'revisione (ritiro e rientro)' : 'il cliente deve ancora scegliere');
+  }).join('; ') + '. Da fatturare o preventivare.' };
+}
+
+// Confronto con i prezzi di oggi per gli estintori di un buono (chi vede i prezzi): { presidio_id: confronto }
+async function confrontiRevisioniBuono(s, lista) {
+  const out = {};
+  if (!(typeof canSeePrezzi === 'function' && canSeePrezzi())) return out;
+  const [catalogo, fascia, letti] = await Promise.all([
+    catalogoRevisioneSostituzione().catch(function() { return []; }),
+    fasciaRevisioneCliente(s.cliente_id, s.data_intervento).catch(function() { return null; }),
+    leggiABlocchi(lista.map(function(x) { return x.presidio_id; }), function(b) { return db.from('impianti').select('*').in('id', b); }, 80)
+  ]);
+  if (!fascia) return out;
+  (letti.righe || []).forEach(function(p) { out[p.id] = confrontoRevisioneNuovo(p, catalogo, fascia); });
+  return out;
+}
+
+function htmlVoceRevisione(s, x, conf, puoScegliere) {
+  let h = '<div class="buono-revisione" data-pid="' + esc(x.presidio_id) + '" style="background:var(--bg);border-radius:var(--rs);padding:8px;margin-bottom:6px;font-size:12px">' +
+    '<div style="font-weight:600;overflow-wrap:anywhere">' + esc(x.presidio || 'Estintore') + '</div>' +
+    '<div>Proposta al cliente: ' + testoPropostaRevisione(x.proposta) + '</div>' +
+    '<div class="buono-revisione-scelta" style="margin-top:2px">' + testoSceltaRevisione(x) + '</div>';
+  if (conf) {
+    h += '<div class="buono-revisione-confronto" style="color:var(--m);margin-top:3px">' + testoConfrontoRevisione(conf) + '</div>';
+    if (conf.proposta !== 'senza_confronto' && x.proposta !== conf.proposta) {
+      h += '<div class="al2 w" style="margin:4px 0 0">⚠️ Con i prezzi di oggi la prima proposta sarebbe la ' + (conf.proposta === 'sostituzione' ? 'sostituzione' : 'revisione') + ' (al cliente è stata proposta prima la ' + (x.proposta === 'sostituzione' ? 'sostituzione' : x.proposta === 'revisione' ? 'revisione' : 'scelta libera') + ').</div>';
+    }
+  }
+  if (puoScegliere) {
+    const ordine = ordineScelteRevisione(conf && conf.proposta !== 'senza_confronto' ? conf.proposta : x.proposta);
+    const bottoni = ordine.filter(function(k) { return k !== x.scelta; }).map(function(k) {
+      return '<button type="button" class="btn sm" data-s="' + esc(s.id) + '" data-p="' + esc(x.presidio_id) + '" data-c="' + k + '" onclick="scegliRevisione(this)">' +
+        (k === 'sostituzione' ? '🆕 Il cliente sceglie la sostituzione' : '🔧 Il cliente sceglie la revisione') + '</button>';
+    });
+    if (x.scelta !== 'da_decidere') bottoni.push('<button type="button" class="btn sm" data-s="' + esc(s.id) + '" data-p="' + esc(x.presidio_id) + '" data-c="da_decidere" onclick="scegliRevisione(this)">🤔 Rimetti da decidere</button>');
+    h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + bottoni.join('') + '</div>';
+  }
+  return h + '</div>';
+}
+
+async function htmlRevisioniBuono(s, d, prezziVisibili) {
+  const lista = revisioniDelBuono(s);
+  if (!lista.length || !(await verificaRevisioneSostituzione())) return '';
+  const conf = prezziVisibili ? await confrontiRevisioniBuono(s, lista).catch(function() { return {}; }) : {};
+  const puo = RUOLI_SCELTA_REVISIONE.includes(ROLE);
+  return titoletto('🔧 Estintori da revisionare: revisione o sostituzione (' + lista.length + ')') +
+    lista.map(function(x) { return htmlVoceRevisione(s, x, conf[x.presidio_id] || null, puo); }).join('') +
+    '<div style="font-size:11px;color:var(--m);margin-top:3px">La scelta del cliente resta scritta nel buono (anche nel PDF). Il confronto usa i prezzi di oggi del catalogo (prodotti con la fascia attiva) nella fascia del cliente: la regola è nelle Regole (soglia ' + String(sogliaRevisionePerc()).replace('.', ',') + '%).</div>';
+}
+
+let sceltaRevisioneInCorso = false;
+async function scegliRevisione(btn) {
+  if (sceltaRevisioneInCorso || !btn) return;
+  sceltaRevisioneInCorso = true;
+  btn.disabled = true;
+  try {
+    const { error } = await db.rpc('scegli_revisione_presidio', { p_scheda_id: btn.dataset.s, p_presidio_id: btn.dataset.p, p_scelta: btn.dataset.c });
+    if (error) { toast('Scelta non salvata: ' + error.message, 'err'); return; }
+    toast(btn.dataset.c === 'da_decidere' ? 'Estintore rimesso «da decidere»' : 'Scelta del cliente scritta nel buono', 'ok');
+    if (ge('m-revisioni-decidere') && ge('m-revisioni-decidere').classList.contains('on')) await apriRevisioniDaDecidere();
+    if (ge('m-scheda') && ge('m-scheda').classList.contains('on')) await caricaBuonoLavoroScheda(btn.dataset.s);
+    if (typeof aggiornaToccaAMePiuTardi === 'function') aggiornaToccaAMePiuTardi();
+  } finally {
+    sceltaRevisioneInCorso = false;
+    btn.disabled = false;
+  }
+}
+
+// PDF del buono (sezioniBuonoLavoroPDF): proposta e scelta, niente prezzi
+function righePdfRevisioni(s) {
+  return revisioniDelBuono(s).map(function(x) {
+    const scelta = x.scelta === 'sostituzione' ? 'sostituzione con un estintore nuovo' : x.scelta === 'revisione' ? 'revisione (ritiro e rientro)' : 'da decidere (vi ricontatteremo)';
+    const prop = x.proposta === 'sostituzione' ? 'sostituzione con un estintore nuovo (in alternativa la revisione)' : x.proposta === 'revisione' ? 'revisione (in alternativa la sostituzione)' : 'revisione o sostituzione';
+    return '- ' + (x.presidio || 'Estintore') + ': proposta ' + prop + '; scelta del cliente: ' + scelta + '.';
+  });
+}
+
+// ── 3. Rappresentante: estintori con la scelta da decidere ─────────────
+function queryRevisioniDaDecidere(q) {
+  return q.is('eliminato_il', null).contains('revisioni_presidi', JSON.stringify([{ scelta: 'da_decidere' }]));
+}
+
+async function apriRevisioniDaDecidere() {
+  let el = ge('m-revisioni-decidere');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'mbg'; el.id = 'm-revisioni-decidere';
+    document.body.appendChild(el);
+  }
+  if (!el.classList.contains('on')) {
+    el.innerHTML = '<div class="modal" style="max-width:620px"><div class="mh">🔧 Estintori da revisionare: il cliente deve scegliere <button class="btn sm" onclick="closeM(\'m-revisioni-decidere\')">✕</button></div><div id="mrd-lista"><div class="load">Caricamento...</div></div></div>';
+    openM('m-revisioni-decidere');
+  }
+  const r = await queryRevisioniDaDecidere(db.from('schede_lavoro').select('id,numero,data_intervento,cliente_id,revisioni_presidi,clienti(ragione_sociale)'))
+    .order('data_intervento', { ascending: true }).limit(100);
+  const box = ge('mrd-lista');
+  if (!box) return;
+  if (r.error) { box.innerHTML = '<div class="empty">Elenco non disponibile: riprova.</div>'; return; }
+  const schede = r.data || [];
+  if (!schede.length) { box.innerHTML = '<div class="empty">✅ Nessun estintore in attesa della scelta del cliente.</div>'; return; }
+  const blocchi = [];
+  for (const s of schede) {
+    const lista = revisioniDelBuono(s).filter(function(x) { return x.scelta === 'da_decidere'; });
+    if (!lista.length) continue;
+    const conf = await confrontiRevisioniBuono(s, lista).catch(function() { return {}; });
+    blocchi.push('<div style="padding:8px 0;border-top:0.5px solid var(--bo)"><div style="font-size:13px;font-weight:700;overflow-wrap:anywhere">' + esc((s.clienti && s.clienti.ragione_sociale) || '—') + '</div>' +
+      '<div style="font-size:12px;color:var(--m);margin-bottom:4px">Buono' + (s.numero ? ' n. ' + esc(s.numero) : '') + ' del ' + esc(fd(s.data_intervento)) + '</div>' +
+      lista.map(function(x) { return htmlVoceRevisione(s, x, conf[x.presidio_id] || null, RUOLI_SCELTA_REVISIONE.includes(ROLE)); }).join('') + '</div>');
+  }
+  box.innerHTML = '<div style="font-size:12px;color:var(--m);margin-bottom:6px">Il tecnico ha trovato estintori da revisionare e il cliente non ha ancora scelto. Sentilo proponendo per prima l\'opzione indicata, poi scrivi qui la sua scelta: resta nel buono.</div>' +
+    listaCorta(blocchi, 5);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  if (typeof registraFonteToccaAMe !== 'function') return;
+  registraFonteToccaAMe({
+    id: 'revisioni-da-decidere', ruoli: ['rappresentante'], icona: '🔧', priorita: 12,
+    titolo: 'Estintori da revisionare: il cliente deve scegliere tra revisione e sostituzione',
+    vai: function() { apriRevisioniDaDecidere(); },
+    conta: async function() {
+      if (!(await verificaRevisioneSostituzione())) return null;
+      return numeroTAM(queryRevisioniDaDecidere(contaTAM('schede_lavoro')), 'estintori da revisionare');
+    }
+  });
+});

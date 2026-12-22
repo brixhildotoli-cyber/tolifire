@@ -2484,6 +2484,8 @@
       </div>
       <!-- F22.12 — CASI DELL'USCITA (js/182, solo con sql/367: senza, il riquadro resta nascosto) -->
       <div class="card" id="tc-casi-uscita" style="display:none"></div>
+      <!-- F22.14 — ESTINTORI DA REVISIONARE: revisione o sostituzione (js/42, solo con sql/369) -->
+      <div class="card" id="tc-revisioni" style="display:none"></div>
       <div class="al2 i">La scheda sarà inviata alla segreteria per approvazione.</div>
       <button class="btn p" style="width:100%;justify-content:center;padding:13px;font-size:14px" id="savebtn" onclick="salvaInt()">Salva e chiudi intervento ✓</button>
       <button class="btn" style="width:100%;margin-top:8px;justify-content:center" onclick="tprev(4)">← Indietro</button>
@@ -3991,6 +3993,20 @@
         Bianchi Spa: «porta REI del magazzino che non si chiude», 2 foto. Scegli la tipologia «Porte REI / tagliafuoco», aggiungi la scheda e invii: Acquisti prepara il preventivo da proporre al cliente.
       </div>
       <div class="al2 i">Fino all'aggiornamento del database non arrivano richieste dal buono.</div>
+      <h4 id="info-rap-69">69. 🔧 Estintori da revisionare: revisione o sostituzione</h4>
+      <p>
+        Quando serve: in <b>Cosa tocca a me</b> c'è <b>🔧 Estintori da revisionare: il cliente deve scegliere tra revisione e sostituzione</b>. Il tecnico ha trovato da un tuo cliente un estintore da revisionare e il cliente ha detto «ci penso».
+      </p>
+      <ul>
+        <li>Apri la riga: per ogni estintore vedi la proposta da fare per prima e il conto con i prezzi del cliente: «revisione + ritiro e rientro» contro «estintore nuovo + smaltimento».</li>
+        <li>Se la revisione costa più dell'80% del nuovo (la soglia è nelle Regole) proponi prima la <b>sostituzione</b>; altrimenti la <b>revisione</b>.</li>
+        <li>Quando il cliente risponde premi <b>🆕 Il cliente sceglie la sostituzione</b> o <b>🔧 Il cliente sceglie la revisione</b>: la scelta resta scritta nel buono, con il tuo nome e la data.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Cliente con contratto: revisione 43,50 € + ritiro e rientro 9,60 € = 53,10 € contro nuovo 43,20 € + smaltimento 9,60 € = 52,80 €. La revisione costa più del nuovo: proponi la sostituzione e, se accetta, premi «🆕 Il cliente sceglie la sostituzione».
+      </div>
+      <div class="al2 i">Vedi solo i buoni dei tuoi clienti. Se un prezzo manca nel catalogo il conto non si fa: proponi le due strade. Fino all'aggiornamento del database la riga non c'è.</div>
       </div>
 
       <h4>Regole pratiche</h4>
@@ -6057,6 +6073,22 @@
         Esci dal magazzino alle 8:00 (🚐 Parto), arrivi alle 8:36 (📍 Arrivato), finisci alle 9:36 (✅ Finito), salvi il buono e torni in sede alle 10:10: in «Cosa tocca a me» premi «🏠 Sono rientrato adesso».
       </div>
       <div class="al2 w">Se mancano Parto, Arrivato o Finito il sito chiede conferma prima di salvare; senza Rientrato il buono si salva ma resta «da completare» finché non premi «Sono rientrato». Dopo il salvataggio gli orari li corregge solo il capo tecnico con il motivo, anche quando hai dimenticato il rientro per più di 3 ore. I viaggi dalla base servono a misurare la durata del viaggio verso la sede: tocca i bottoni nel momento giusto. Fino all'aggiornamento del database il riquadro non c'è.</div>
+
+      <h4 id="info-tec-42">42. 🔧 Estintore da revisionare: revisione o estintore nuovo?</h4>
+      <p>
+        Quando serve: controlli un estintore che va revisionato (revisione scaduta o da fare). A volte la revisione, con il ritiro e il rientro, costa quasi come un estintore nuovo: allora al cliente conviene la sostituzione e la proponi per prima.
+      </p>
+      <ul>
+        <li>Nel passo Presidi spunta l'estintore come sempre. Nel passo Chiusura trovi il riquadro <b>🔧 Estintori da revisionare</b>: quelli con <b>⏰</b> hanno la revisione già scaduta.</li>
+        <li>Scegli l'estintore e premi <b>➕ Da revisionare</b>. Sotto leggi cosa proporre per primo: <b>1️⃣ Sostituzione</b> con un estintore nuovo (smaltimento del vecchio compreso) oppure <b>1️⃣ Revisione</b> (ritiro e rientro). Il conto lo fa il gestionale con i prezzi del cliente: tu non devi dire cifre.</li>
+        <li>In <b>Cosa sceglie il cliente</b> scrivi la risposta: sostituzione, revisione o <b>🤔 Ci pensa</b> (lo sente il venditore).</li>
+        <li>Salva il buono come sempre: la scelta resta scritta nel buono e nel PDF del cliente.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Estintore a polvere 6 kg all'ingresso, revisione scaduta: aggiungilo e leggi «1️⃣ Sostituzione con un estintore nuovo». Il responsabile dice di sì: lascia «🆕 Sostituzione con un estintore nuovo» e salva.
+      </div>
+      <div class="al2 w">Se il riquadro dice «Prezzi non tutti nel catalogo» proponi le due strade e scrivi cosa sceglie il cliente. Dopo il salvataggio la scelta la cambiano solo l'ufficio e il venditore. Fino all'aggiornamento del database il riquadro non c'è.</div>
 
 
 
