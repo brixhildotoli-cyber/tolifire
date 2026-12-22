@@ -320,6 +320,10 @@ async function apriBozzaDaScheda(schedaId) {
     fatBozza.fuori = (fatBozza.fuori || []).concat([{ chiave: 'canone', testo: 'Contratto ' + (modoContratto === 'misto' ? 'misto (canone più extra)' : 'a canone') +
       ': la manutenzione ordinaria è già nelle rate del canone. Fattura solo i lavori extra' + (modoContratto === 'canone' ? ', se ci sono.' : '.') }]);
   }
+  // F22.15 (sql/370): abbonamento annuo della sede (solo avviso)
+  if (modoContratto === 'abbonamento' && tipo === 'ordinario_programmato') {
+    fatBozza.fuori = (fatBozza.fuori || []).concat([{ chiave: 'abbonamento', testo: 'Abbonamento annuo della sede: visita, registro e gli estintori compresi sono già nella fattura annuale. Fattura solo gli estintori in più (a prezzo Cliente) e i lavori extra.' }]);
+  }
   fatBozza.righe = righe;
   fatBozza.oreScheda = ore;
   fatBozza.split = false;

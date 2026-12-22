@@ -37,6 +37,9 @@
 // non è ancora finito, la data di fine della disdetta (registra_disdetta_contratto);
 // il database annulla i controlli programmati dopo la fine (D16). Nei Contratti
 // in scadenza «⛔ manutenzioni bloccate» oltre la tolleranza (E9).
+// F22.15 (sql/370): «📦 Abbonamento annuo della sede» (proposta, PDF, firma,
+// rinnovo tacito) in fondo al file; nei Contratti in scadenza la riga del
+// rinnovo da solo.
 // =====================================================================
 
 const RUOLI_ESITO_RINNOVO = ['titolare', 'segreteria', 'capo_tecnico', 'rappresentante'];
@@ -221,7 +224,8 @@ async function caricaContrattoManutenzione(cliId, perio) {
   const htmlBloccati = typeof htmlPrezziBloccatiBox === 'function' ? htmlPrezziBloccatiBox(perio) : '';
   // F16.44 (sql/122): prezzi del rinnovo (js/145); senza sql/122 niente
   const htmlRinnovoPrezzi = typeof htmlPrezziRinnovoBox === 'function' ? htmlPrezziRinnovoBox(perio) : '';
-  box.innerHTML = htmlSoglia + htmlPreventivo + htmlBloccati + htmlRinnovoPrezzi + '<div id="perio-rinnovo-box" style="margin-top:12px"></div>';
+  // F22.15 (sql/370): riquadro «📦 Abbonamento annuo della sede» in cima (senza sql/370 vuoto)
+  box.innerHTML = '<div id="perio-abbonamento-box"></div>' + htmlSoglia + htmlPreventivo + htmlBloccati + htmlRinnovoPrezzi + '<div id="perio-rinnovo-box" style="margin-top:12px"></div>';
   // F22.2 (sql/358, js/05): «⚠️ Reclamo sul contratto»
   if (perio.id && typeof aggiungiBottoneReclamo === 'function') {
     aggiungiBottoneReclamo(box, { cliente: cliId, contratto: perio.id }, '⚠️ Reclamo sul contratto').catch(function(e) { console.warn('Reclamo sul contratto:', e); });
@@ -230,6 +234,7 @@ async function caricaContrattoManutenzione(cliId, perio) {
   if (htmlSoglia && typeof caricaFasciaClienteScheda === 'function') await caricaFasciaClienteScheda(cliId, perio);
   if (htmlBloccati) await caricaPrezziBloccatiScheda(cliId);
   if (htmlRinnovoPrezzi) await caricaPrezziRinnovoScheda(cliId);
+  try { await caricaAbbonamentoSede(cliId, perio); } catch (e) { console.warn('Abbonamento della sede:', e); }
 }
 
 async function caricaRinnovoContrattoScheda(cliId, perio) {
@@ -534,6 +539,9 @@ async function caricaContrattiInScadenzaDashboard() {
     return;
   }
 
+  // F22.15 (sql/370): rinnovo tacito degli abbonamenti, una volta per sessione
+  try { await rinnovaAbbonamentiUnaVolta(); } catch (e) { console.warn('Rinnovo degli abbonamenti:', e); }
+
   const preavviso = giorniPreavvisoRinnovo();
   const limite = aggiungiGiorniISO(dataLocaleISO(), preavviso);
 
@@ -542,6 +550,7 @@ async function caricaContrattiInScadenzaDashboard() {
     .select('id, cliente_id, durata_contratto, data_inizio_contratto, data_fine_contratto, presidi_contratto, preventivo_id, contratto_stato, ' +
       (typeof contrattoSogliaPronto === 'function' && contrattoSogliaPronto() ? 'tipo_contratto, valore_annuo, ' : '') + // F16.40 (sql/118)
       (typeof canoneContrattoPronto === 'function' && canoneContrattoPronto() ? 'sblocco_scaduto_fino_al, ' : '') + // F22.5 (sql/361)
+      (ABBONAMENTO.attivo === true ? 'modalita_fatturazione, canone_dettaglio, ' : '') + // F22.15 (sql/370)
       'clienti(ragione_sociale, rappresentante_id, eliminato_il, referente_telefono, utenti!clienti_rappresentante_id_fkey(nome, cognome)), ' +
       'preventivi!clienti_periodicita_preventivo_id_fkey(numero)')
     .eq('contratto_stato', 'attivo')
@@ -582,6 +591,8 @@ async function caricaContrattiInScadenzaDashboard() {
     if (c.preventivi && c.preventivi.numero !== undefined && c.preventivi.numero !== null) dettagli.push('preventivo n. ' + c.preventivi.numero);
     const valoreAnnuo = testoValoreContrattoScadenza(c); // F16.40
     if (valoreAnnuo) dettagli.push(valoreAnnuo);
+    const abbonamento = testoAbbonamentoScadenza(c); // F22.15
+    if (abbonamento) dettagli.push(abbonamento);
     // F22.5 (sql/361, E9): oltre la tolleranza le manutenzioni programmate sono bloccate
     if (scad && typeof canoneContrattoPronto === 'function' && canoneContrattoPronto() && -scad.giorni > regolaCanone('tolleranza_contratto_gg')
         && !(c.sblocco_scaduto_fino_al && c.sblocco_scaduto_fino_al >= dataLocaleISO())) {
@@ -807,4 +818,370 @@ function testoValoreContrattoScadenza(c) {
   if (!contrattoSogliaPronto() || !(typeof canSeePrezzi === 'function' && canSeePrezzi()) || !c || !Object.prototype.hasOwnProperty.call(c, 'valore_annuo')) return '';
   const tipo = c.tipo_contratto && c.tipo_contratto !== 'manutenzione' ? (TIPI_CONTRATTO[c.tipo_contratto] || c.tipo_contratto) + ' · ' : '';
   return tipo + (c.valore_annuo === null || c.valore_annuo === undefined ? 'valore annuo da scrivere' : 'valore annuo ' + euroContratto(c.valore_annuo));
+}
+
+// =====================================================================
+// F22.15 — ABBONAMENTO ANNUO DELLA SEDE (sql/370; decisione di Toli D1:
+// tutto su clienti_periodicita, modalità di fatturazione 'abbonamento').
+// Per i piccoli clienti: 2 visite programmate all'anno nel giro di zona,
+// fino a 3 estintori per visita, registro compreso, UNA fattura annuale
+// anticipata (origine 'canone' di F22.5). Prezzo per fascia di km dalla
+// base (Regole: 95 € fino a 10 km, 105 € fino a 30, 125 € fino a 45, 135 €
+// fino a 60; con un agente il prezzo sale con la sua provvigione). Estintori
+// in più dal buono a prezzo Cliente (js/179 chiama righeAbbonamentoBuono).
+// Scheda del cliente, tab Periodicità, riquadro «📦 Abbonamento annuo della
+// sede» (titolare, segreteria, rappresentante per i suoi clienti):
+//   - senza contratto in vigore: la PROPOSTA (aperta da sola a chi ha fino
+//     a 3 presidi nel registro): sede, km, estintori, provvigione
+//     dell'agente → prezzo dal database (abbonamento_sede_proposta),
+//     «📄 PDF della proposta» e «✍️ Il cliente ha firmato» (data della firma)
+//     = attiva_abbonamento_sede: contratto di un anno, 2 controlli nel piano,
+//     bozza della fattura annuale per la segreteria, visite nei giri;
+//   - con l'abbonamento: cosa comprende, fino a quando, rinnovo tacito (con
+//     il prezzo del nuovo anno quando è già calcolato) e il PDF.
+// Rinnovo tacito: abbonamenti_rinnovo una volta per sessione dalla dashboard
+// di titolare, segreteria e rappresentante (avviso 60 giorni prima, rinnovo
+// dopo la fine senza disdetta, fattura dell'anno). La disdetta è il
+// «❌ Non rinnovato» di sempre.
+// Senza sql/370 (abbonamento_sede_attivo assente) nessun riquadro e nessuna
+// richiesta in più dopo la prima: tutto come prima.
+// =====================================================================
+const RUOLI_ABBONAMENTO = ['titolare', 'segreteria', 'rappresentante'];
+// Valori di partenza (gli stessi di sql/370 se una regola manca)
+const ABBONAMENTO_REGOLE_BASE = {
+  abbonamento_sede_10km: 95, abbonamento_sede_30km: 105, abbonamento_sede_45km: 125, abbonamento_sede_60km: 135,
+  abbonamento_sede_estintori: 3, margine_minimo_totale: 29
+};
+const ABBONAMENTO = { attivo: null, cliId: null, perio: null, sedi: [], proposta: null, timer: null, rinnovoFatto: false, presidi: 0 };
+
+// sql/370 eseguito? (abbonamento_sede_attivo; senza, niente di nuovo)
+async function verificaAbbonamentoSede() {
+  if (ABBONAMENTO.attivo !== null) return ABBONAMENTO.attivo;
+  try {
+    const r = await db.rpc('abbonamento_sede_attivo');
+    if (!r.error) ABBONAMENTO.attivo = r.data === true;
+    else if (r.error.code === 'PGRST202' || r.error.code === '42883' || /abbonamento_sede_attivo/.test(r.error.message || '')) ABBONAMENTO.attivo = false;
+    else return false;
+  } catch (e) { return false; }
+  return ABBONAMENTO.attivo;
+}
+function puoAbbonamento() { return RUOLI_ABBONAMENTO.includes(ROLE); }
+function regolaAbbonamento(chiave) {
+  const riga = typeof REGOLE_STATO !== 'undefined' && REGOLE_STATO.righe ? REGOLE_STATO.righe[chiave] : null;
+  const n = riga && typeof numeroRegola === 'function' ? numeroRegola(riga.valore) : null;
+  return n !== null && n !== undefined ? n : ABBONAMENTO_REGOLE_BASE[chiave];
+}
+function abbonamentoDelContratto(perio) {
+  return !!(perio && perio.modalita_fatturazione === 'abbonamento');
+}
+function numeroAbbonamento(x) {
+  if (x === null || x === undefined) return null;
+  const t = String(x).trim().replace(/\s/g, '').replace(',', '.');
+  if (t === '') return null;
+  const n = Number(t);
+  return isFinite(n) ? n : NaN;
+}
+function kmAbbonamentoTesto(n) { return (Number(n) || 0).toLocaleString('it-IT', { maximumFractionDigits: 1 }); }
+
+// Gemella di abbonamento_prezzo_calcolo (sql/370): solo per i testi (il prezzo vero lo dà il database).
+function prezzoAbbonamentoSede(km, provvigione) {
+  if (km === null || km === undefined || isNaN(km)) return { prezzo: null, errore: 'Scrivi i km dalla base (solo andata)' };
+  const fascia = km <= 10 ? 10 : km <= 30 ? 30 : km <= 45 ? 45 : km <= 60 ? 60 : null;
+  if (!fascia) return { prezzo: null, oltre_limite: true, errore: 'Sede oltre 60 km dalla base: niente abbonamento, serve il contratto di manutenzione con il giro fisso' };
+  const base = regolaAbbonamento('abbonamento_sede_' + fascia + 'km');
+  const p = Number(provvigione) || 0;
+  if (!(p > 0)) return { prezzo: base, prezzo_base: base, fascia_km: fascia };
+  const m = regolaAbbonamento('margine_minimo_totale') / 100;
+  const den = 1 - m - p / 100;
+  if (den <= 0.05) return { prezzo: null, errore: 'Margine più provvigione troppo alti: il prezzo non si può calcolare' };
+  return { prezzo: Math.ceil(Number((base * (1 - m) / den).toFixed(6)) / 5) * 5, prezzo_base: base, fascia_km: fascia };
+}
+
+// Da caricaContrattoManutenzione: riquadro in cima al contratto.
+async function caricaAbbonamentoSede(cliId, perio) {
+  const box = ge('perio-abbonamento-box');
+  if (!box) return;
+  box.innerHTML = '';
+  if (!puoAbbonamento() || !(await verificaAbbonamentoSede())) return;
+  perio = perio || {};
+  ABBONAMENTO.cliId = cliId; ABBONAMENTO.perio = perio; ABBONAMENTO.proposta = null;
+  const oggi = dataLocaleISO();
+  const inVigore = perio.data_inizio_contratto && perio.data_fine_contratto && perio.data_fine_contratto >= oggi && perio.contratto_stato !== 'non_rinnovato';
+  if (abbonamentoDelContratto(perio)) { disegnaAbbonamentoAttivo(); return; }
+  if (inVigore) return; // contratto normale in vigore: niente proposta
+  const [rs, ri] = await Promise.all([
+    db.from('sedi_cliente').select('*').eq('cliente_id', cliId).order('principale', { ascending: false }),
+    db.from('impianti').select('id', { count: 'exact', head: true }).eq('cliente_id', cliId).is('eliminato_il', null)
+  ]);
+  if (!ge('perio-abbonamento-box') || ABBONAMENTO.cliId !== cliId) return;
+  ABBONAMENTO.sedi = rs.data || [];
+  ABBONAMENTO.presidi = ri.count || 0;
+  disegnaPropostaAbbonamento();
+}
+
+function htmlCosaComprendeAbbonamento(max) {
+  return '<ul style="margin:6px 0 6px 18px;font-size:12px">' +
+    '<li>2 visite programmate all\'anno nel giro della zona (viaggio compreso)</li>' +
+    '<li>fino a ' + esc(String(max)) + ' estintori controllati per visita, registro dei controlli compreso</li>' +
+    '<li>una sola fattura annuale anticipata</li>' +
+    '<li>estintori in più e altri presidi al prezzo Cliente; ricariche, revisioni e sostituzioni a parte</li>' +
+    '<li>si rinnova da solo ogni anno (avviso 60 giorni prima con il prezzo del nuovo anno); per non rinnovare basta la disdetta entro la scadenza</li></ul>';
+}
+
+function disegnaPropostaAbbonamento() {
+  const box = ge('perio-abbonamento-box');
+  if (!box) return;
+  const max = regolaAbbonamento('abbonamento_sede_estintori');
+  const aperta = ABBONAMENTO.presidi <= max;
+  const sedi = ABBONAMENTO.sedi;
+  const s0 = sedi[0] || {};
+  const opz = sedi.map(function(s) {
+    return '<option value="' + esc(s.id) + '">' + esc((s.nome || s.tipo || 'Sede') + (s.citta ? ' · ' + s.citta : '') + (s.via ? ' · ' + s.via + (s.civico ? ' ' + s.civico : '') : '')) + '</option>';
+  }).join('');
+  let h = '<details id="abb-proposta" class="abb-proposta"' + (aperta ? ' open' : '') + ' style="background:var(--bl);border-radius:var(--rs);padding:10px 12px;margin:6px 0 10px">' +
+    '<summary style="cursor:pointer;font-size:14px;font-weight:600">📦 Abbonamento annuo della sede' + (aperta ? ' · da proporre' : ' (per le sedi con fino a ' + max + ' estintori)') + '</summary>';
+  if (!sedi.length) {
+    h += '<div class="al2 w" style="margin-top:8px;font-size:12px">⚠️ Il cliente non ha sedi: aggiungi la sede (scheda del cliente) per proporre l\'abbonamento.</div></details>';
+    box.innerHTML = h;
+    return;
+  }
+  h += '<div style="font-size:12px;color:var(--m);margin:6px 0">Il cliente ha ' + ABBONAMENTO.presidi + (ABBONAMENTO.presidi === 1 ? ' presidio' : ' presidi') + ' nel registro. ' +
+    (aperta ? 'Proponi l\'abbonamento: una fattura l\'anno invece di due uscite da pagare.' : 'L\'abbonamento è pensato per chi ha fino a ' + max + ' estintori.') + '</div>' +
+    '<div class="fr"><div class="f"><label for="abb-sede">Sede</label><select id="abb-sede" style="width:100%" onchange="sedeAbbonamentoCambiata()">' + opz + '</select></div>' +
+    '<div class="f"><label for="abb-km">Km dalla base (solo andata)</label><input type="number" id="abb-km" min="0" max="5000" step="0.1" inputmode="decimal" placeholder="Dalle mappe" value="' +
+      (s0.km_base !== undefined && s0.km_base !== null ? esc(String(s0.km_base)) : '') + '" oninput="calcolaPropostaAbbonamentoPiuTardi()"></div></div>' +
+    '<div class="fr"><div class="f"><label for="abb-estintori">Estintori della sede</label><input type="number" id="abb-estintori" min="1" max="100" step="1" inputmode="numeric" placeholder="Quanti" oninput="calcolaPropostaAbbonamentoPiuTardi()"></div>' +
+    '<div class="f"><label for="abb-provv">Provvigione dell\'agente % (solo se il cliente è di un agente)</label><input type="number" id="abb-provv" min="0" max="50" step="0.5" inputmode="decimal" placeholder="Nessun agente" oninput="calcolaPropostaAbbonamentoPiuTardi()"></div></div>' +
+    '<div id="abb-risultato" style="margin-top:4px"></div>' +
+    htmlCosaComprendeAbbonamento(max) +
+    '<div class="fr" style="align-items:flex-end"><div class="f"><label for="abb-firma">Data della firma</label><input type="date" id="abb-firma" value="' + esc(dataLocaleISO()) + '"></div>' +
+    '<div class="f" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" type="button" onclick="pdfAbbonamentoSede(false)">📄 PDF della proposta</button>' +
+    '<button class="btn sm p" type="button" id="abb-firma-btn" onclick="firmaAbbonamentoSede(this)">✍️ Il cliente ha firmato</button></div></div>' +
+    '<div style="font-size:11px;color:var(--m);margin-top:4px">Alla firma: contratto di un anno, 2 controlli nel piano, fattura annuale in bozza per la segreteria, visite nei giri della zona.</div>' +
+    '</details>';
+  box.innerHTML = h;
+  sedeAbbonamentoCambiata();
+}
+
+async function sedeAbbonamentoCambiata() {
+  const s = ABBONAMENTO.sedi.find(function(x) { return x.id === v('abb-sede'); }) || {};
+  if (s.km_base !== undefined && s.km_base !== null && ge('abb-km')) ge('abb-km').value = s.km_base;
+  // estintori del registro della sede (si possono correggere: cliente nuovo = scritti a mano)
+  const r = await db.from('impianti').select('id', { count: 'exact', head: true })
+    .eq('cliente_id', ABBONAMENTO.cliId).eq('tipo', 'estintore').is('eliminato_il', null).or('sede_id.eq.' + s.id + ',sede_id.is.null');
+  if (ge('abb-estintori') && !r.error && r.count > 0) ge('abb-estintori').value = r.count;
+  calcolaPropostaAbbonamento();
+}
+
+function calcolaPropostaAbbonamentoPiuTardi() {
+  clearTimeout(ABBONAMENTO.timer);
+  ABBONAMENTO.timer = setTimeout(calcolaPropostaAbbonamento, 400);
+}
+
+async function calcolaPropostaAbbonamento() {
+  const el = ge('abb-risultato');
+  if (!el) return;
+  const km = numeroAbbonamento(v('abb-km'));
+  const provv = numeroAbbonamento(v('abb-provv'));
+  if (km === null || isNaN(km)) {
+    ABBONAMENTO.proposta = null;
+    el.innerHTML = '<div class="al2 i" style="font-size:12px">ℹ️ Scrivi i km della sede dalla base (dalle mappe, solo andata): il prezzo lo calcola il gestionale.</div>';
+    return;
+  }
+  const { data, error } = await db.rpc('abbonamento_sede_proposta', { p_cliente_id: ABBONAMENTO.cliId, p_sede_id: v('abb-sede') || null,
+    p_km: km, p_provvigione: provv !== null && !isNaN(provv) ? provv : null });
+  if (!ge('abb-risultato')) return;
+  if (error) { ABBONAMENTO.proposta = null; el.innerHTML = '<div class="al2 e" style="font-size:12px">⛔ ' + esc(error.message) + '</div>'; return; }
+  ABBONAMENTO.proposta = data;
+  const est = numeroAbbonamento(v('abb-estintori'));
+  const max = data.estintori_max || regolaAbbonamento('abbonamento_sede_estintori');
+  const motivi = (data.motivi || []).filter(function(m) { return !/^Nel registro ci sono/.test(m); });
+  if (est !== null && !isNaN(est) && est > max) motivi.push('Con ' + est + ' estintori l\'abbonamento non c\'è (fino a ' + max + '): proponi il contratto di manutenzione.');
+  else if (est === null && (data.motivi || []).some(function(m) { return /^Nel registro ci sono/.test(m); })) motivi.push(data.motivi.find(function(m) { return /^Nel registro ci sono/.test(m); }));
+  el.innerHTML = (data.prezzo !== null && data.prezzo !== undefined
+      ? '<div class="abb-prezzo" style="font-size:16px;font-weight:700;margin:4px 0">💶 ' + esc(euro(data.prezzo)) + ' l\'anno + IVA</div>' +
+        '<div style="font-size:12px;color:var(--m)">Sede a ' + esc(kmAbbonamentoTesto(data.km)) + ' km dalla base (fascia fino a ' + esc(String(data.fascia_km)) + ' km' +
+        (Number(data.provvigione_perc) > 0 ? ', con la provvigione dell\'agente del ' + esc(String(data.provvigione_perc)) + '% sul prezzo di ' + esc(euro(data.prezzo_base)) : '') + ').</div>'
+      : '') +
+    motivi.map(function(m) { return '<div class="al2 w" style="margin-top:6px;font-size:12px">⚠️ ' + esc(m) + '</div>'; }).join('');
+}
+
+async function firmaAbbonamentoSede(btn) {
+  const p = ABBONAMENTO.proposta;
+  const km = numeroAbbonamento(v('abb-km'));
+  const est = numeroAbbonamento(v('abb-estintori'));
+  const firma = v('abb-firma');
+  if (km === null || isNaN(km)) { toast('Scrivi i km della sede dalla base', 'err'); ge('abb-km').focus(); return; }
+  if (est === null || isNaN(est) || est < 1) { toast('Scrivi quanti estintori ha la sede', 'err'); ge('abb-estintori').focus(); return; }
+  if (!firma) { toast('Scrivi la data della firma', 'err'); return; }
+  if (!p || p.prezzo === null || p.prezzo === undefined) { toast('Prima il prezzo: controlla i km della sede', 'err'); return; }
+  if (!confirm('Abbonamento annuo della sede firmato il ' + fd(firma) + ' a ' + euro(p.prezzo) + ' l\'anno + IVA?\n\nNasce il contratto di un anno con 2 visite e la fattura annuale anticipata in bozza per la segreteria.')) return;
+  const provv = numeroAbbonamento(v('abb-provv'));
+  btn.disabled = true;
+  const testo = btn.textContent;
+  btn.textContent = '⏳ Registrazione...';
+  const { data, error } = await db.rpc('attiva_abbonamento_sede', { p_cliente_id: ABBONAMENTO.cliId, p_sede_id: v('abb-sede'), p_data_firma: firma,
+    p_km: km, p_estintori: Math.round(est), p_provvigione: provv !== null && !isNaN(provv) ? provv : null, p_nota: null });
+  btn.disabled = false;
+  btn.textContent = testo;
+  if (error) { toast('Abbonamento non registrato: ' + error.message, 'err'); return; }
+  toast('✅ Abbonamento attivo fino al ' + fd(data.fine) + ': fattura annuale di ' + euro(data.prezzo) + ' in bozza per la segreteria' +
+    (data.nei_giri > 0 ? ' · ' + data.nei_giri + (data.nei_giri === 1 ? ' visita già in un giro' : ' visite già nei giri') : ''), 'ok');
+  if (typeof loadPeriodicitaCliente === 'function') await loadPeriodicitaCliente(ABBONAMENTO.cliId);
+}
+
+function disegnaAbbonamentoAttivo() {
+  const box = ge('perio-abbonamento-box');
+  const p = ABBONAMENTO.perio || {};
+  if (!box) return;
+  const d = p.canone_dettaglio || {};
+  const prezzi = typeof canSeePrezzi === 'function' && canSeePrezzi();
+  const max = d.estintori_max || regolaAbbonamento('abbonamento_sede_estintori');
+  const rinnovo = p.data_fine_contratto ? aggiungiGiorniISO(p.data_fine_contratto, 1) : null;
+  const disdetto = p.contratto_stato === 'non_rinnovato';
+  let h = '<div class="abb-attivo" style="background:var(--bl);border-radius:var(--rs);padding:10px 12px;margin:6px 0 10px">' +
+    '<div style="font-size:14px;font-weight:600">📦 Abbonamento annuo della sede</div>' +
+    '<div style="font-size:13px;margin-top:4px">' + esc(d.sede || 'Sede') + (prezzi && p.canone_importo !== null && p.canone_importo !== undefined ? ' · <b>' + esc(euro(p.canone_importo)) + ' l\'anno + IVA</b>' : '') + '</div>' +
+    '<div style="font-size:12px;color:var(--m)">Dal ' + esc(fd(p.data_inizio_contratto)) + ' al ' + esc(fd(p.data_fine_contratto)) +
+      (d.firmato_il ? ' · firmato il ' + esc(fd(d.firmato_il)) + (d.firmato_da_nome ? ' (' + esc(d.firmato_da_nome) + ')' : '') : '') + '</div>' +
+    htmlCosaComprendeAbbonamento(max);
+  if (disdetto) {
+    h += '<div class="al2 e" style="font-size:12px">❌ Disdetto: finisce il ' + esc(fd(p.data_fine_contratto)) + ' e non si rinnova.</div>';
+  } else if (rinnovo) {
+    const nuovo = prezzi && d.preavviso_per === p.data_fine_contratto && d.preavviso_prezzo ? ' a ' + euro(d.preavviso_prezzo) + ' l\'anno + IVA' : '';
+    h += '<div class="al2 i" style="font-size:12px">🔁 Si rinnova da solo il ' + esc(fd(rinnovo)) + esc(nuovo) + ' (prezzo ricalcolato 60 giorni prima). Per non rinnovare: <b>❌ Non rinnovato</b> entro il ' + esc(fd(p.data_fine_contratto)) + '.</div>';
+  }
+  h += '<div style="margin-top:8px"><button class="btn sm" type="button" onclick="pdfAbbonamentoSede(true)">📄 PDF dell\'abbonamento</button></div></div>';
+  box.innerHTML = h;
+}
+
+// PDF «Abbonamento annuo della sede»: proposta (dati della finestra) o abbonamento in corso.
+async function pdfAbbonamentoSede(attivo) {
+  if (!(await preparaPDF())) return;
+  const p = ABBONAMENTO.perio || {};
+  const d = p.canone_dettaglio || {};
+  const prop = ABBONAMENTO.proposta || {};
+  const cli = (typeof CLIS !== 'undefined' ? CLIS : []).find(function(c) { return c.id === ABBONAMENTO.cliId; }) || {};
+  let nomeCliente = cli.ragione_sociale || prop.cliente;
+  if (!nomeCliente) {
+    const r = await db.from('clienti').select('ragione_sociale').eq('id', ABBONAMENTO.cliId).maybeSingle();
+    nomeCliente = r.data ? r.data.ragione_sociale : 'Cliente';
+  }
+  const prezzo = attivo ? p.canone_importo : prop.prezzo;
+  if (prezzo === null || prezzo === undefined) { toast('Prima il prezzo: scrivi i km della sede', 'err'); return; }
+  const sede = attivo ? d.sede : (prop.sede || (function() { const s = ABBONAMENTO.sedi.find(function(x) { return x.id === v('abb-sede'); }) || {}; return [s.via, s.civico, s.citta].filter(Boolean).join(' '); })());
+  const max = (attivo ? d.estintori_max : prop.estintori_max) || regolaAbbonamento('abbonamento_sede_estintori');
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const margine = 16, utile = 210 - margine * 2;
+  let y = intestazionePdfToli(doc, { dicitura: attivo ? 'Abbonamento' : 'Proposta' });
+  const riga = function(testo, opz) {
+    opz = opz || {};
+    doc.setFont('helvetica', opz.grassetto ? 'bold' : 'normal');
+    doc.setFontSize(opz.dim || 10);
+    doc.splitTextToSize(String(testo), utile - (opz.rientro || 0)).forEach(function(t) {
+      if (y > 275) { doc.addPage(); y = 20; }
+      doc.text(t, margine + (opz.rientro || 0), y);
+      y += (opz.dim || 10) * 0.45;
+    });
+    y += opz.dopo || 1.5;
+  };
+  riga('Abbonamento annuo della sede', { grassetto: true, dim: 16, dopo: 4 });
+  riga('Cliente: ' + nomeCliente, { grassetto: true });
+  if (sede) riga('Sede: ' + sede);
+  if (attivo && p.data_inizio_contratto) riga('Periodo: dal ' + fd(p.data_inizio_contratto) + ' al ' + fd(p.data_fine_contratto));
+  y += 3;
+  riga('Cosa comprende', { grassetto: true, dim: 12, dopo: 2 });
+  ['2 visite programmate all\'anno di controllo periodico dei presidi antincendio, nel giro della zona (viaggio compreso).',
+    'Fino a ' + max + ' estintori controllati in ogni visita.',
+    'Registro dei controlli aggiornato a ogni visita.',
+    'Una sola fattura annuale anticipata.'].forEach(function(t) { riga('•  ' + t, { rientro: 2 }); });
+  y += 3;
+  riga('Prezzo', { grassetto: true, dim: 12, dopo: 2 });
+  riga(euro(prezzo) + ' l\'anno + IVA.', { grassetto: true, dim: 12 });
+  riga('Estintori oltre i ' + max + ' e altri presidi: al prezzo Cliente del listino in vigore. Ricariche, revisioni, sostituzioni e lavori straordinari a parte, su preventivo.');
+  y += 3;
+  riga('Durata, rinnovo e disdetta', { grassetto: true, dim: 12, dopo: 2 });
+  riga('L\'abbonamento dura un anno dalla firma e si rinnova da solo di anno in anno. 60 giorni prima della scadenza comunichiamo il prezzo del nuovo anno. Per non rinnovare basta la disdetta entro la scadenza.');
+  riga('Pagamento: fattura annuale anticipata alla firma e, per gli anni seguenti, all\'inizio di ogni nuovo anno.');
+  y += 14;
+  if (y > 250) { doc.addPage(); y = 30; }
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
+  doc.text('Data ____________________', margine, y);
+  doc.text('Per accettazione (timbro e firma del cliente)', 210 - margine, y, { align: 'right' });
+  doc.line(210 - margine - 75, y + 14, 210 - margine, y + 14);
+  if (typeof piedePdfToli === 'function') piedePdfToli(doc, { sinistra: 'Abbonamento annuo della sede' });
+  const nome = (typeof nomeFilePdfPulito === 'function' ? nomeFilePdfPulito('Abbonamento annuo della sede ' + nomeCliente) : 'Abbonamento_annuo_della_sede') + '.pdf';
+  doc.save(nome);
+}
+
+// Rinnovo tacito, avviso 60 giorni prima e fattura dell'anno: una volta per sessione.
+async function rinnovaAbbonamentiUnaVolta() {
+  if (ABBONAMENTO.rinnovoFatto || !puoAbbonamento()) return;
+  ABBONAMENTO.rinnovoFatto = true;
+  if (!(await verificaAbbonamentoSede())) return;
+  const { data, error } = await db.rpc('abbonamenti_rinnovo');
+  if (error) { console.warn('Rinnovo degli abbonamenti:', error.message); return; }
+  if (data && (data.rinnovati > 0 || data.fatture > 0) && ROLE !== 'rappresentante') {
+    toast('🔁 Abbonamenti della sede: ' + (data.rinnovati > 0 ? data.rinnovati + ' rinnovati da soli, ' : '') + data.fatture + (data.fatture === 1 ? ' fattura annuale' : ' fatture annuali') + ' in bozza da emettere', 'ok');
+  }
+}
+
+// Riga di «Contratti in scadenza» per un abbonamento
+function testoAbbonamentoScadenza(c) {
+  if (!abbonamentoDelContratto(c)) return '';
+  const d = c.canone_dettaglio || {};
+  const prezzo = typeof canSeePrezzi === 'function' && canSeePrezzi() && d.preavviso_per === c.data_fine_contratto && d.preavviso_prezzo
+    ? ' a ' + euro(d.preavviso_prezzo) : '';
+  return '📦 abbonamento della sede: si rinnova da solo il ' + fd(aggiungiGiorniISO(c.data_fine_contratto, 1)) + prezzo + ' (per non rinnovare: ❌ Non rinnovato entro il ' + fd(c.data_fine_contratto) + ')';
+}
+
+// Buono → bozza della fattura (js/179): visita, registro e fino a 3 estintori sono
+// nella fattura annuale; gli estintori in più a prezzo Cliente.
+async function righeAbbonamentoBuono(out, d, s) {
+  const det = (d.contratto && d.contratto.canone_dettaglio) || {};
+  const max = Number(det.estintori_max) || regolaAbbonamento('abbonamento_sede_estintori');
+  const nota = 'Abbonamento annuo della sede: visita, registro e fino a ' + max + ' estintori sono già nella fattura annuale. ';
+  out.minimo = null;
+  const nEst = (d.controllati || []).filter(function(p) { return p.tipo === 'estintore'; }).length;
+  const inizio = 'Controllo periodico ' + (typeof nomeTipoPresidio === 'function' ? nomeTipoPresidio('estintore') : 'Estintori').toLowerCase();
+  for (const r of out.righe) {
+    if (r.f229 === 'uscita') {
+      r.incl = false;
+      r.nota = nota + 'Il diritto di uscita non si fattura.';
+      continue;
+    }
+    if (r.f229 !== 'presidi' || String(r.descrizione || '').indexOf(inizio) !== 0) continue;
+    if (nEst <= max) {
+      r.incl = false;
+      r.descrizione = r.descrizione + ': compresi nell\'abbonamento';
+      r.nota = nota + 'Non si fattura.';
+      continue;
+    }
+    const extra = nEst - max;
+    const pc = await prezzoClienteControlloEstintore().catch(function() { return null; });
+    const prezzo = pc ? pc.prezzo : (Number(r.prezzo_unitario) || 0);
+    r.quantita = extra;
+    r.prezzo_unitario = prezzo; r.prezzoProposto = prezzo;
+    r.origine = 'scheda'; r.fonte_prezzo = null;
+    r.incl = prezzo > 0;
+    r.descrizione = 'Controllo periodico estintori del ' + fd(s.data_intervento) + ': ' + extra + (extra === 1 ? ' estintore' : ' estintori') + ' oltre i ' + max + ' compresi nell\'abbonamento';
+    r.nota = nota + (prezzo > 0 ? 'Gli estintori in più a prezzo Cliente' + (pc ? ' (' + (pc.codice ? pc.codice + ' ' : '') + pc.articolo + ')' : '') + '.'
+      : 'Nessun prezzo Cliente nel catalogo per il controllo degli estintori: scrivi il prezzo e spunta la riga.');
+  }
+  return out;
+}
+
+// Prezzo Cliente del controllo degli estintori: prima i prodotti con la fascia
+// (js/179), poi tutto il catalogo con il prezzo cliente.
+async function prezzoClienteControlloEstintore() {
+  const scegli = function(elenco) {
+    const p = typeof migliorePerTipo === 'function' ? migliorePerTipo(elenco.filter(function(x) { return Number(x.prezzo_cliente) > 0 && x.attivo !== false; }),
+      'estintore', function(x) { return x.articolo; }) : null;
+    return p ? { prezzo: Math.round(Number(p.prezzo_cliente) * 100) / 100, articolo: p.articolo, codice: p.codice } : null;
+  };
+  const conFascia = typeof prodottiFasciaControlli === 'function' && typeof fascePronte === 'function' && fascePronte() ? scegli(await prodottiFasciaControlli()) : null;
+  if (conFascia) return conFascia;
+  const r = await db.from('prodotti_catalogo').select('*').gt('prezzo_cliente', 0).ilike('articolo', '%estint%').limit(300);
+  return r.error ? null : scegli(r.data || []);
 }

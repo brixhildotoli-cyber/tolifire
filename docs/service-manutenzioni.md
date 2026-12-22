@@ -772,3 +772,28 @@ regola di Erika: nessun blocco nuovo, nessun importo cambia da solo):
   venditore quando il cliente «ci pensa» (solo la riga in Cosa tocca a me); altri presidi oltre agli estintori.
 - Guide info-tec-42, info-rap-69. Prova test/revisione-sostituzione.spec.js (con e senza sql/369) e
   test/revisione-sostituzione-catalogo.test.js (Node, catalogo vero di una copia: P6, C5, S6, P2, polvere_abc, accessori).
+
+Abbonamento annuo della sede (F22.15, 22/12, js/39 con agganci in js/177, js/179, js/43, js/03, js/54; sql/370 DA ESEGUIRE;
+decisione D1: è un tipo di contratto su clienti_periodicita, modalita_fatturazione 'abbonamento'):
+- Offerta per i piccoli clienti: 2 visite programmate l'anno nel giro della zona, fino a 3 estintori per visita, registro
+  compreso, una sola fattura annuale anticipata. Prezzo dalle regole per km dalla base (solo andata): 95 € fino a 10 km,
+  105 fino a 30, 125 fino a 45, 135 fino a 60; oltre 60 km niente abbonamento. Con l'agente: prezzo con la provvigione
+  sopra il margine minimo, per eccesso a 5 € (10% = 115 €).
+- Scheda del cliente, Periodicità (rappresentante, segreteria, titolare): riquadro «📦 Abbonamento annuo della sede»,
+  aperto da solo se il cliente ha fino a 3 presidi nel registro; sede, km (dalla sede se c'è km_base), estintori (dal
+  registro), provvigione; prezzo dal database; «📄 PDF della proposta» (titolo «Abbonamento annuo della sede»: cosa
+  comprende, prezzo, durata, rinnovo tacito, disdetta, pagamento, firma); «✍️ Il cliente ha firmato» = contratto di un anno,
+  2 controlli nel piano, bozza della fattura annuale per la segreteria, visite nei giri della zona. Con un altro contratto
+  in vigore il riquadro non c'è. Abbonamento attivo: «🔁 Si rinnova da solo il …» o «❌ Non rinnovato» se disdetto (la
+  disdetta è quella di sql/40, «Non rinnovato»).
+- Rinnovo tacito: al caricamento della dashboard della segreteria e dei Contratti in scadenza (una volta per sessione) il
+  database rinnova i contratti scaduti e non disdetti con il prezzo ricalcolato, nuova fattura e nuove visite; 60 giorni
+  prima avviso al rappresentante (o alla segreteria) con il prezzo nuovo.
+- Buono della visita (bozza della fattura): uscita non spuntata, «Visita minima» tolta; estintori fino a 3 «compresi
+  nell'abbonamento» (non spuntati); dal 4° riga «Controllo periodico estintori del …: N estintore oltre i 3 compresi
+  nell'abbonamento» al prezzo Cliente (prodotti con la fascia attiva se ci sono, altrimenti il catalogo con prezzo_cliente);
+  avviso nella bozza «Abbonamento annuo della sede: … Fattura solo gli estintori in più».
+- Senza sql/370 nessun riquadro e nessuna richiesta nuova. Guide info-rap-70, info-seg-83. Prova
+  test/abbonamento-sede.spec.js (con e senza sql/370).
+- NON FATTO: invio dell'avviso di rinnovo al cliente (solo al venditore, che lo chiama); rinnovo senza nessuno che apra la
+  dashboard (niente pg_cron); altri presidi oltre agli estintori nell'abbonamento.

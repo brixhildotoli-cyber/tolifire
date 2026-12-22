@@ -126,6 +126,14 @@ function disegnaCanoneContratto() {
   const dis = scrive ? '' : ' disabled';
   const modo = p.modalita_fatturazione || 'intervento';
   let h = '<div style="font-size:14px;font-weight:600;margin-bottom:8px">💶 Fatturazione del contratto</div>';
+  // F22.15 (sql/370): abbonamento annuo della sede = una rata annuale; prezzo e rinnovo nel riquadro dell'abbonamento (js/39)
+  if (modo === 'abbonamento') {
+    h += '<div style="font-size:13px"><b>Abbonamento annuo della sede</b>: una fattura annuale anticipata' + (prezzi ? ' (la rata qui sotto)' : '') + '.</div>' +
+      '<div style="font-size:12px;color:var(--m);margin-top:4px">Le 2 visite dell\'anno non si fatturano dal buono: solo gli estintori oltre quelli compresi e i lavori extra. Prezzo, rinnovo e PDF nel riquadro «📦 Abbonamento annuo della sede».</div>' +
+      '<div id="perio-rate-box" style="margin-top:10px"></div>';
+    el.innerHTML = h;
+    return;
+  }
   if (!prezzi) {
     h += '<div style="font-size:13px"><b>' + esc(MODALITA_FATTURAZIONE[modo] || modo) + '</b></div>' +
       (modo !== 'intervento' ? '<div style="font-size:12px;color:var(--m);margin-top:4px">Le manutenzioni ordinarie del contratto si fatturano con le rate del canone, non dal buono.' +
@@ -424,6 +432,7 @@ async function caricaRateCanone(perioId) {
       (r.annullata_motivo ? '<div style="color:var(--m)">' + esc(r.annullata_motivo) + '</div>' : '') + '</div>' + bott + '</div>';
   };
   const totale = vive.reduce(function(t, r) { return t + Number(r.importo || 0); }, 0);
+  const abb = p.modalita_fatturazione === 'abbonamento'; // F22.15: una rata l'anno, niente «Rigenera»
   // rata già in fattura (o in bozza) che va oltre la fine del contratto (disdetta): solo avviso
   const oltre = p.data_fine_contratto ? vive.filter(function(r) {
     const f = r.fatture;
@@ -433,11 +442,11 @@ async function caricaRateCanone(perioId) {
     ? '<div class="al2 w" style="font-size:12px;margin:6px 0">⚠️ ' + (oltre.length === 1 ? 'La rata ' + oltre[0].numero + ' è già in fattura' : 'Le rate ' + oltre.map(function(r) { return r.numero; }).join(', ') + ' sono già in fattura') +
       ' ma il contratto finisce il ' + esc(fd(p.data_fine_contratto)) + ': valuta una nota di credito per i giorni dopo la fine (se è ancora in bozza, correggi la bozza).</div>'
     : '';
-  box.innerHTML = '<details' + (oltre.length || vive.some(function(r) { return r.stato === 'da_fatturare' && r.periodo_da <= oggi; }) ? ' open' : '') + '><summary style="cursor:pointer;font-size:13px;font-weight:600">🧾 Rate del canone (' + vive.length + ', ' + euro(totale) + ')</summary>' +
-    '<div style="font-size:12px;color:var(--m);margin:4px 0">Si fatturano senza buono di lavoro. Le rate da fatturare entro 15 giorni sono anche in <b>💰 Fatture</b>, gruppo «📋 Da fare».</div>' +
+  box.innerHTML = '<details' + (oltre.length || vive.some(function(r) { return r.stato === 'da_fatturare' && r.periodo_da <= oggi; }) ? ' open' : '') + '><summary style="cursor:pointer;font-size:13px;font-weight:600">' + (abb ? '🧾 Fatture annuali dell\'abbonamento (' : '🧾 Rate del canone (') + vive.length + ', ' + euro(totale) + ')</summary>' +
+    '<div style="font-size:12px;color:var(--m);margin:4px 0">' + (abb ? 'Una fattura anticipata per anno, in bozza alla firma e a ogni rinnovo: la segreteria la emette.' : 'Si fatturano senza buono di lavoro. Le rate da fatturare entro 15 giorni sono anche in <b>💰 Fatture</b>, gruppo «📋 Da fare».') + '</div>' +
     avvisoOltre + vive.map(riga).join('') +
     (annullate.length ? '<details style="margin-top:6px"><summary style="cursor:pointer;font-size:12px">Annullate (' + annullate.length + ')</summary>' + annullate.map(riga).join('') + '</details>' : '') +
-    (scrive ? '<button class="btn sm" style="margin-top:8px" data-cli="' + esc(p.cliente_id) + '" onclick="rigeneraRateCanone(this)">🔄 Rigenera le rate</button>' +
+    (scrive && !abb ? '<button class="btn sm" style="margin-top:8px" data-cli="' + esc(p.cliente_id) + '" onclick="rigeneraRateCanone(this)">🔄 Rigenera le rate</button>' +
       '<div style="font-size:11px;color:var(--m);margin-top:4px">Rigenera = rifà le rate non ancora fatturate con canone, rate e date di oggi; quelle già in fattura o in bozza restano e le nuove partono dopo, per quello che manca al canone del contratto.</div>' : '') +
     '</details>';
 }
@@ -566,12 +575,17 @@ async function apriContrattoDaAvviso(a) {
 if (typeof TIPI_AVVISO !== 'undefined') {
   TIPI_AVVISO.contratto_canone = { icona: '💶', nome: 'Contratto a canone' };
   TIPI_AVVISO.decisione_sblocco_contratto = { icona: '🔓', nome: 'Sblocco del contratto scaduto' };
+  // F22.15 (sql/370, js/39)
+  TIPI_AVVISO.abbonamento_sede = { icona: '📦', nome: 'Abbonamento annuo della sede' };
+  TIPI_AVVISO.abbonamento_rinnovo = { icona: '🔁', nome: 'Abbonamento della sede in rinnovo' };
 }
 if (typeof registraAzioneRapidaAvviso === 'function') {
-  registraAzioneRapidaAvviso('contratto_canone', {
-    etichetta: '📄 Apri il contratto',
-    puo: function(a) { return canoneContrattoPronto() && a.rif_tabella === 'clienti_periodicita' && typeof apriContrattoCliente === 'function'; },
-    fai: function(a) { return apriContrattoDaAvviso(a); }
+  ['contratto_canone', 'abbonamento_sede', 'abbonamento_rinnovo'].forEach(function(tipo) {
+    registraAzioneRapidaAvviso(tipo, {
+      etichetta: '📄 Apri il contratto',
+      puo: function(a) { return canoneContrattoPronto() && a.rif_tabella === 'clienti_periodicita' && typeof apriContrattoCliente === 'function'; },
+      fai: function(a) { return apriContrattoDaAvviso(a); }
+    });
   });
 }
 if (typeof registraTipoDecisione === 'function') {

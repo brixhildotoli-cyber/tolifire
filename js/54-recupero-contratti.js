@@ -64,6 +64,8 @@ function bloccaPeriodicitaRappresentante() {
   const campiPresidi = pagina.querySelectorAll('input[id^="perio-n-"]');
   pagina.querySelectorAll('input, select, textarea').forEach(function(el) {
     if (/^perio-n-/.test(el.id || '')) return;
+    // F22.15: la proposta dell'abbonamento annuo della sede la fa il rappresentante
+    if (/^abb-/.test(el.id || '')) return;
     el.disabled = true;
   });
   const gen = ge('btn-genera-piano');

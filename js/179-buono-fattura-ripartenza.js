@@ -33,6 +33,9 @@
 //      totale 100 €.
 //    - contratto a canone o misto, manutenzione programmata: tutto proposto
 //      NON spuntato (è nelle rate del canone, sql/361).
+//    - abbonamento annuo della sede (F22.15, sql/370): uscita e fino a 3
+//      estintori NON spuntati (nella fattura annuale), quelli in più a prezzo
+//      Cliente (righeAbbonamentoBuono di js/39).
 //    - DICITURE PER IL CLIENTE (F16.43): «Diritto di uscita (viaggio e
 //      mezzo)», «Diritto di uscita: visita programmata di zona (viaggio
 //      compreso)», «Visita minima»: mai pavimento, fascia, quota di giro,
@@ -191,6 +194,11 @@ async function righeFatturaDalBuono(s, d) {
       nota: (nelCanone ? notaCanone : '') + nota
     });
     if (!nelCanone && !giro && u.fonte === 'sede' && Number(u.visita) > 0) out.minimo = { valore: r2Buono(u.visita) };
+  }
+  // F22.15 (sql/370, js/39): abbonamento annuo della sede = visita, registro e fino a 3 estintori
+  // nella fattura annuale; dal buono solo gli estintori in più, a prezzo Cliente
+  if (attivo && modo === 'abbonamento' && tipo === 'ordinario_programmato' && typeof righeAbbonamentoBuono === 'function') {
+    await righeAbbonamentoBuono(out, d, s);
   }
   return out;
 }

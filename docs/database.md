@@ -51,6 +51,9 @@ da_decidere | addebitare | non_addebitare; leggono titolare, capo_tecnico e segr
 trigger su ordini_lavoro); vedi "Dopo sql/367")
 (schede_lavoro: dopo sql/369, F22.14, DA ESEGUIRE, anche revisioni_presidi (estintori da revisionare con proposta e
 scelta del cliente, niente prezzi; dopo l'insert solo con scegli_revisione_presidio); vedi "Dopo sql/369")
+(clienti_periodicita: dopo sql/370, F22.15, DA ESEGUIRE, modalita_fatturazione anche 'abbonamento' (abbonamento annuo
+della sede: 2 visite l'anno nei giri della zona, fino a 3 estintori per visita, registro compreso, una fattura annuale
+anticipata, rinnovo tacito); niente colonne né tabelle nuove (decisione D1); vedi "Dopo sql/370")
 (schede_lavoro: dopo sql/368, F22.13, DA ESEGUIRE, anche partenza_il, arrivo_il, fine_il, rientro_il (i quattro tocchi
 del tecnico con l'ora del telefono), partenza_da (base | cliente | altro), presidi_per_tipo, viaggio_min e viaggio_sede_id,
 tempi_telefono, tempi_corretti_da/_da_nome/_il/_motivo (solo dal database o con le RPC); TABELLA NUOVA ritarature_tempi
@@ -7218,6 +7221,54 @@ tecnico per i clienti dei suoi interventi; con sql/118 fascia_cliente_calcolo, s
 vigore alla data); revisione_sostituzione_attivo() → true. Regola usata: soglia_revisione_perc (sql/96, 80; «uso da
 confermare» in sql/96: è questo). Sito: js/42 (vedi docs/service-manutenzioni.md «Revisione o sostituzione sul prezzo al
 cliente (F22.14)»).
+Dopo sql/370 (F22.15 abbonamento annuo della sede; la scheda della task riservava sql/199, già usato: numero dato dal
+coordinatore; decisione D1: tutto su clienti_periodicita, la tabella contratti non si usa; DA ESEGUIRE: preparato e
+provato il 22/12 su copie del database locale (f2110_base + 357-367 e 369, come la produzione: SENZA 94, 96, 114, 118, 124,
+368): 370-abbonamento-annuo-sede-PROVA.sql come supabase_admin «PROVA sql/370 OK» (proposta 8 km = 95 €, 25 km = 105, 50
+km = 135, oltre 60 km rifiutata, agente al 10% = 115 €; tecnico, capo tecnico, Acquisti e rappresentante di un altro
+cliente rifiutati 42501; firma del rappresentante del cliente: contratto di un anno, 2 controlli degli estintori, bozza
+della fattura annuale da 95 € origine 'canone', visita 1 nel giro della zona già pianificato con quota 47,50 €, visita 2
+nel giro a 7 mesi e non in quello a 3 mesi; update del canone dal rappresentante da console = 0 righe (RLS), dalla
+segreteria sì; preavviso 60 giorni prima una volta sola al rappresentante con il prezzo ricalcolato; rinnovo tacito con
+il prezzo nuovo e la nuova bozza; disdetta = nessun rinnovo; anon senza execute, funzioni interne chiuse); ROLLBACK con
+schema identico (pg_dump -s) e 370 rieseguibile dopo; test/abbonamento-sede.spec.js TUTTO OK con sql/370 e, su una copia
+senza, con F2215_SENZA=1). NESSUNA TABELLA NUOVA (matrice dei permessi invariata, niente -REGISTRO-CANCELLAZIONI). In
+produzione: backup (sql/BACKUP.md), ANTEPRIMA in fondo al file (atteso richiesti true, gia_eseguito false, modalita 3
+valori, regole_gia 0, giri true), "CONFERMATO DA TOLI: sql/370", il file DALL'EDITOR (contiene drop constraint: il server
+MCP lo rifiuta), CONTROLLO in fondo (atteso vincolo true, regole 5, prezzi '95, 105, 125, 135', funzioni 10,
+trigger_giri 1, interne_chiuse true, anon false, attivo true, abbonamenti 0, prova_prezzo 95, prova_agente 115,
+prova_oltre true). RICHIEDE 07, 40, 62, 65, 361 (si ferma da solo se mancano); facoltativo 366 (senza i giri il trigger
+non si crea e le visite restano da pianificare come gli altri controlli). ROLLBACK dall'editor (drop): gli abbonamenti
+tornano contratti a 'canone' annuale (rate e fatture restano), regole tolte, clienti_periodicita_canone di sql/361.
+VINCOLO clienti_periodicita_modalita_fatturazione_check con 'intervento' | 'canone' | 'misto' | 'abbonamento'. REGOLE
+(gruppo contratti_prezzi): abbonamento_sede_10km 95, _30km 105, _45km 125, _60km 135 (euro, fino a quei km dalla base,
+solo andata) e abbonamento_sede_estintori 3 (estintori per visita); il preavviso usa giorni_preavviso_rinnovo (60) e
+l'agente margine_minimo_totale (29): prezzo = per eccesso a 5 € di base × (1 − m) / (1 − m − provvigione). Il contratto:
+presidi_contratto.estintore = estintori della sede, periodicità estintore semestrale (2 visite), canone_periodicita
+'annuale', canone_dettaglio {tipo 'abbonamento', sede_id, sede, estintori, uscite 2, totale, km, provvigione_perc,
+firmato_il, firmato_da_nome, firmato_da_ruolo, nota, poi prezzo_precedente, rinnovato_il, preavviso_per, _prezzo, _il}.
+RPC (security definer, search_path vuoto, anon nessun execute; titolare, segreteria, rappresentante solo con
+cliente_visibile): abbonamento_sede_proposta(p_cliente_id, p_sede_id, p_km, p_provvigione_perc) → jsonb (prezzo, fascia,
+estintori e altri presidi del registro, contratto in vigore, proponibile, motivi; sola lettura);
+attiva_abbonamento_sede(p_cliente_id, p_sede_id, p_data_firma, p_km, p_estintori, p_provvigione_perc, p_nota) → jsonb
+(firma entro 90 giorni da oggi, estintori 1..3, km fino a 60; contratto di un altro tipo in vigore = 23514, abbonamento
+già attivo = 23505; scrive il contratto, un rinnovo in clienti_periodicita_rinnovi se c'era un contratto, i 2 controlli
+(annullati quelli pianificati senza intervento), la rata annuale in rate_canone con la bozza della fattura origine
+'canone' riga «Abbonamento annuo della sede …», le visite nei giri, avviso 'abbonamento_sede' a segreteria e capo
+tecnico); abbonamenti_rinnovo() → jsonb {rinnovati, fatture, preavvisi, nei_giri} (rinnovo tacito dei contratti scaduti
+e non disdetti, al massimo 5 anni per volta, prezzo ricalcolato, nuove visite e nuova fattura; preavviso
+'abbonamento_rinnovo' al rappresentante del cliente o alla segreteria entro 60 giorni dalla fine, una volta per scadenza;
+il rappresentante lavora solo i suoi clienti; lo chiama il sito al caricamento della dashboard della segreteria e dei
+Contratti in scadenza, una volta per sessione, niente pg_cron); abbonamento_sede_attivo() → true. INTERNE (nessun
+execute agli utenti): abbonamento_regola, abbonamento_prezzo_calcolo, abbonamento_piano_anno, abbonamento_fattura_anno,
+abbonamenti_nei_giri_interno (visite nei giri 'pianificato' della stessa zona o comune tra la data del controllo e 6
+mesi dopo: intervento ordinario_programmato, tappa con fatturato = canone / 2, porta interventi e ricontrolla del giro).
+TRIGGER trg_giri_abbonamenti (after insert or update of data, zona, comune, stato on giri, solo se c'è sql/366): un
+giro nuovo o spostato prende le visite degli abbonamenti della sua zona; un errore = solo warning, il giro si salva.
+clienti_periodicita_canone ridefinita: uguale a sql/361 ma le colonne del canone le scrive anche la RPC
+dell'abbonamento (flag toli.abbonamento = 'si'). Sito: js/39 (proposta e riquadro nella scheda Periodicità, PDF,
+righeAbbonamentoBuono), js/177, js/179, js/43, js/03, js/54; guide info-rap-70, info-seg-83.
+
 Dopo sql/368 (F22.13 tempi reali dei buoni e ritaratura; la scheda della task riservava sql/198, già usato: numero
 dato dal coordinatore il 22/12; regola di Erika: nessun blocco nuovo, solo avvisi e conferme; DA ESEGUIRE: preparato e
 provato il 22/12 su copie del database locale (f2110_base + 94, 96, 114, 124, 357-367; per le prove del sito anche 95 e

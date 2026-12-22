@@ -715,6 +715,8 @@ async function loadDashSegreteriaPg(){
 
   // Refresh ritardi pendenti (idempotente)
   try { await db.rpc('marca_ritardi_pendenti'); } catch(e){}
+  // F22.15 (sql/370, js/39): rinnovo tacito degli abbonamenti della sede, una volta per sessione
+  if(typeof rinnovaAbbonamentiUnaVolta==='function') rinnovaAbbonamentiUnaVolta().catch(function(e){ console.warn('Rinnovo degli abbonamenti:', e); });
 
   // KPI in parallelo (Promise.allSettled per resilienza)
   var [
