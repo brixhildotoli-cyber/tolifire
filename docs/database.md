@@ -7232,7 +7232,8 @@ vigore alla data); revisione_sostituzione_attivo() → true. Regola usata: sogli
 confermare» in sql/96: è questo). Sito: js/42 (vedi docs/service-manutenzioni.md «Revisione o sostituzione sul prezzo al
 cliente (F22.14)»).
 Dopo sql/370 (F22.15 abbonamento annuo della sede; la scheda della task riservava sql/199, già usato: numero dato dal
-coordinatore; decisione D1: tutto su clienti_periodicita, la tabella contratti non si usa; DA ESEGUIRE: preparato e
+coordinatore; decisione D1: tutto su clienti_periodicita, la tabella contratti non si usa; ESEGUITO in produzione il
+22/12/2026 dall'editor (backup pre371, CONTROLLO t|5|95, 105, 125, 135|10|1|t|f|t|0|95|115|t): preparato e
 provato il 22/12 su copie del database locale (f2110_base + 357-367 e 369, come la produzione: SENZA 94, 96, 114, 118, 124,
 368): 370-abbonamento-annuo-sede-PROVA.sql come supabase_admin «PROVA sql/370 OK» (proposta 8 km = 95 €, 25 km = 105, 50
 km = 135, oltre 60 km rifiutata, agente al 10% = 115 €; tecnico, capo tecnico, Acquisti e rappresentante di un altro
