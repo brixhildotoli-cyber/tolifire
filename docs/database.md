@@ -6841,6 +6841,14 @@ sono schede, caricamenti CSV, schede di manichette o presidi nei quattro periodi
 query ELENCO in fondo al file li mostra; vanno portati a gennaio/luglio o febbraio/agosto e si riprova. Con il sito
 nuovo pubblicato il ROLLBACK riporta il sito a due periodi da solo (periodi_presidi_attivi sparisce).
 
+Vista a cartelle della pagina Presidi con sql/354 (Erika, 22/12): sopra le cartelle dei due semestri dell'anno
+(«🗓️ Gennaio–Giugno 2026», «🗓️ Luglio–Dicembre 2026», il più recente sopra; data-cartella «semestre|anno|N»), dentro
+le cartelle dei periodi senza l'anno («📅 Periodo gennaio/luglio»…, data-cartella «periodo|anno|semestre|ciclo») e
+dentro ancora Cliente · Sede e tipologie come prima. Il semestre è quello della scheda dello storico (mese ≤ 6 = 1°):
+un presidio con schede nei due semestri compare in tutti e due (js/25 disegnaCartelleConStorico, chiave anno +
+semestre + periodo). Presidi senza schede nello storico in fondo, nelle cartelle dei periodi come prima. Senza
+sql/354 tutto come prima («Periodo … 2026» al primo livello).
+
 Dopo sql/355 (preventivo fatto FUORI dal gestionale, «📄 Importa preventivo PDF», richiesta di Erika del 18/12,
 lavoro [Interfaccia], numero fuori piano; ESEGUITO in produzione il 18/12/2026 dall'editor (backup 2026-12-18-145352-pre316-355, CONTROLLO 2/7/1/4/true/4/10); prima: preparato e provato il 18/12 su una copia del database locale
 con 311-329 (senza 313) e 340-353 con i loro -REGISTRO-CANCELLAZIONI: file OK, 355-...-PROVA.sql «PROVA sql/355 OK»

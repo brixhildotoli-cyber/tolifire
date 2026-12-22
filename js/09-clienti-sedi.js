@@ -842,16 +842,21 @@ ${p.tipo === 'manichetta' && !evidenza ? `
   }).join('');
 };
   // Primo livello: anno + semestre.
+  // Con sql/354 (Erika, 22/12) sopra ci sono i due semestri dell'anno (gennaio–giugno,
+  // luglio–dicembre) e dentro ogni semestre le cartelle dei periodi, senza l'anno.
+  const perSemestre = seiPeriodiPresidi();
   const periodi = {};
 
   data.forEach(function(p) {
     const anno = p.anno_manutenzione || '';
     const ciclo = p.ciclo_manutenzione || '';
-    const chiavePeriodo = `${anno}|${ciclo}`;
+    const semestre = perSemestre && anno ? (p.semestre_manutenzione || '') : '';
+    const chiavePeriodo = perSemestre ? `${anno}|${semestre}|${ciclo}` : `${anno}|${ciclo}`;
 
     if (!periodi[chiavePeriodo]) {
       periodi[chiavePeriodo] = {
         anno: anno,
+        semestre: semestre,
         ciclo: ciclo,
         presidi: []
       };
@@ -866,11 +871,12 @@ ${p.tipo === 'manichetta' && !evidenza ? `
 
     return (
       Number(B.anno || 0) - Number(A.anno || 0) ||
+      Number(B.semestre || 0) - Number(A.semestre || 0) ||
       ordinePeriodoPresidi(A.ciclo) - ordinePeriodoPresidi(B.ciclo) // per mese, non assegnato in fondo
     );
   });
 
-  w.innerHTML = chiaviPeriodi.map(function(chiavePeriodo) {
+  const cartellaPeriodo = function(chiavePeriodo, dentroSemestre, unico) {
     const periodo = periodi[chiavePeriodo];
     const presidiPeriodo = periodo.presidi;
 
@@ -897,16 +903,16 @@ ${p.tipo === 'manichetta' && !evidenza ? `
     return `
       <details
         data-cartella="periodo|${encodeURIComponent(chiavePeriodo)}"
-        class="card"
-        style="grid-column:1/-1;padding:0;overflow:hidden"
-        ${chiaviPeriodi.length === 1 || filtroAttivo ? 'open' : ''}
+        ${dentroSemestre ? '' : 'class="card"'}
+        style="${dentroSemestre ? 'margin-top:10px;border:1px solid var(--bl);border-radius:8px;padding:0;overflow:hidden' : 'grid-column:1/-1;padding:0;overflow:hidden'}"
+        ${unico || filtroAttivo ? 'open' : ''}
       >
         <summary
-          style="cursor:pointer;padding:16px;display:flex;justify-content:space-between;align-items:center;gap:12px"
+          style="cursor:pointer;padding:${dentroSemestre ? '12px' : '16px'};display:flex;justify-content:space-between;align-items:center;gap:12px"
         >
           <div>
-            <div style="font-size:16px;font-weight:700">
-              📅 ${esc(etichettaPeriodo(periodo.anno, periodo.ciclo))}
+            <div style="font-size:${dentroSemestre ? '14px' : '16px'};font-weight:700">
+              📅 ${esc(dentroSemestre ? nomePeriodoPresidi(periodo.ciclo) : etichettaPeriodo(periodo.anno, periodo.ciclo))}
             </div>
             <div style="font-size:12px;color:var(--m);margin-top:3px">
               ${presidiPeriodo.length} presìdi
@@ -957,6 +963,58 @@ ${p.tipo === 'manichetta' && !evidenza ? `
               </details>
             `;
           }).join('')}
+        </div>
+      </details>
+    `;
+  };
+
+  if (!perSemestre) {
+    w.innerHTML = chiaviPeriodi.map(function(chiave) {
+      return cartellaPeriodo(chiave, false, chiaviPeriodi.length === 1);
+    }).join('');
+    return;
+  }
+
+  // Cartelle dei semestri (in ordine, il più recente sopra); presidi senza
+  // schede nello storico in fondo, nelle cartelle dei periodi come prima.
+  const semestri = [];
+  chiaviPeriodi.forEach(function(chiave) {
+    const periodo = periodi[chiave];
+    const chiaveSemestre = periodo.anno && periodo.semestre ? periodo.anno + '|' + periodo.semestre : '';
+    let gruppo = semestri.find(function(g) { return g.chiave === chiaveSemestre; });
+    if (!gruppo) { gruppo = { chiave: chiaveSemestre, anno: periodo.anno, semestre: periodo.semestre, periodi: [] }; semestri.push(gruppo); }
+    gruppo.periodi.push(chiave);
+  });
+  semestri.sort(function(a, b) { return (a.chiave ? 0 : 1) - (b.chiave ? 0 : 1); });
+
+  w.innerHTML = semestri.map(function(g) {
+    if (!g.chiave) return g.periodi.map(function(chiave) { return cartellaPeriodo(chiave, false, false); }).join('');
+    const presidiSemestre = g.periodi.reduce(function(tot, chiave) { return tot.concat(periodi[chiave].presidi); }, []);
+    const anomalie = presidiSemestre.filter(function(p) { return p.stato !== 'ok'; }).length;
+    const nomeSemestre = (Number(g.semestre) === 1 ? 'Gennaio–Giugno ' : 'Luglio–Dicembre ') + g.anno;
+    return `
+      <details
+        data-cartella="semestre|${encodeURIComponent(g.chiave)}"
+        class="card"
+        style="grid-column:1/-1;padding:0;overflow:hidden"
+        ${semestri.length === 1 || filtroAttivo ? 'open' : ''}
+      >
+        <summary
+          style="cursor:pointer;padding:16px;display:flex;justify-content:space-between;align-items:center;gap:12px"
+        >
+          <div>
+            <div style="font-size:16px;font-weight:700">🗓️ ${esc(nomeSemestre)}</div>
+            <div style="font-size:12px;color:var(--m);margin-top:3px">
+              ${Number(g.semestre)}° semestre · ${presidiSemestre.length} schede
+            </div>
+          </div>
+          ${anomalie
+            ? `<span class="bx berr">${anomalie} da verificare</span>`
+            : '<span class="bx bok">Tutto OK</span>'
+          }
+        </summary>
+        <div style="padding:0 16px 16px">
+          ${g.periodi.map(function(chiave) { return cartellaPeriodo(chiave, true, g.periodi.length === 1); }).join('')}
         </div>
       </details>
     `;

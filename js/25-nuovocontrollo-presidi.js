@@ -155,13 +155,15 @@ async function disegnaCartelleConStorico(data) {
         const d=s.dati||{},anno=s.anno||d.riferimento_anno,cicloScheda=s.ciclo||d.riferimento_ciclo;
         if(!anno||!cicloScheda)return;
         const ciclo=sei?(cicloAttualePresidio(p.ciclo_manutenzione,cicloScheda)||cicloScheda):cicloScheda;
-        const key=JSON.stringify([anno,ciclo]);const prima=periodi.get(key);
+        // Con sql/354 anche il semestre (Erika, 22/12: cartelle per semestre, dentro i periodi).
+        const semestre=!sei?null:s.mese?(Number(s.mese)<=6?1:2):([1,2].includes(Number(d.riferimento_semestre))?Number(d.riferimento_semestre):null);
+        const key=JSON.stringify(sei?[anno,semestre,ciclo]:[anno,ciclo]);const prima=periodi.get(key);
         const ordine=x=>String(x.dati?.data_ultimo_controllo||x.data_intervento||'')+'|'+String(x.creato_il||'');
-        if(!prima||ordine(s)>ordine(prima.s))periodi.set(key,{s,ciclo});
+        if(!prima||ordine(s)>ordine(prima.s))periodi.set(key,{s,ciclo,semestre});
       });
       if(!periodi.size){elenco.push(p);continue;}
-      for(const {s,ciclo} of periodi.values())elenco.push({...p,...s.dati,id:p.id,clienti:p.clienti,sede_label:p.sede_label,
-        anno_manutenzione:s.anno||s.dati.riferimento_anno,ciclo_manutenzione:ciclo,
+      for(const {s,ciclo,semestre} of periodi.values())elenco.push({...p,...s.dati,id:p.id,clienti:p.clienti,sede_label:p.sede_label,
+        anno_manutenzione:s.anno||s.dati.riferimento_anno,ciclo_manutenzione:ciclo,semestre_manutenzione:semestre,
         ciclo_presidio:p.ciclo_manutenzione}); // periodo di oggi del presidio (js/86)
     }
     disegnaCartelleEElimina(elenco);
