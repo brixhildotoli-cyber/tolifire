@@ -227,6 +227,12 @@ elimina_documento_commessa, js/26)
 Dopo sql/30 (F6.1, eseguito il 27/10): ordini_fornitori, ordini_fornitori_voci
 (sola lettura; si scrivono solo con le RPC crea_ordine_fornitore e
 cambia_stato_ordine_fornitore, js/27)
+Dopo sql/373 (F23.2, DA ESEGUIRE): ordini_fornitori_acconti (acconto al fornitore
+sull'ordine con l'OK del titolare; lettura titolare, segreteria, commerciale; si
+scrive solo con richiedi_acconto_ordine e decidi_acconto_ordine, js/185) e
+fatture_fornitori_ordini (collegamento fattura del fornitore ↔ ordine o ordine al
+subappaltatore con il SAL; nessun permesso a nessuno, la scriverà solo CA.26); vedi
+"Dopo sql/373".
 Dopo sql/31 (F6.2, eseguito il 27/10, non richiede 28-30):
 commesse_richieste_integrazione (sola lettura; si scrive solo con le RPC
 apri_richiesta_integrazione, evadi_richiesta_integrazione e
@@ -734,6 +740,9 @@ registra_esito_riba, annulla_esito_riba, registra_sollecito,
 esito_sollecito, elimina_sollecito.
 Dopo sql/372 (F23.1, ESEGUITO il 22/12/2026): solleciti_dovuti, cliente_bloccato,
 solleciti_dovuti_attivo (js/184); vedi "Dopo sql/372".
+Dopo sql/373 (F23.2, DA ESEGUIRE): fatture_fornitori_pagabili, richiedi_acconto_ordine,
+decidi_acconto_ordine, fatture_fornitori_pagabili_attivo (js/185); interna
+fattura_fornitore_pagabilita (solo service_role); vedi "Dopo sql/373".
 Dopo sql/42 (decisioni del 29/10, eseguito il 29/10): preventivo_firmato_commessa,
 salva_fase_commessa_ore; cambia_stato_ordine_fornitore ridefinita (in
 più: 'confermato' da 'arrivato', solo titolare, con motivo).
@@ -7339,6 +7348,58 @@ In produzione: backup (sql/BACKUP.md), ANTEPRIMA in fondo al file (gia_eseguito 
 regole 4), "CONFERMATO DA TOLI: sql/372", il file (niente drop né delete: va anche dal server MCP), CONTROLLO in fondo
 (funzioni 4, interna_chiusa true, anon false, attivo true, definer 3, search_path 4). ROLLBACK:
 372-solleciti-dovuti-cliente-bloccato-ROLLBACK.sql (dall'EDITOR: contiene drop; nessun dato si perde).
+
+Dopo sql/373 (F23.2 fatture dei fornitori: «pagabile / non pagabile» con il motivo e acconto al fornitore con l'OK del
+titolare; la scheda della task riservava sql/201, già usato: numero dato dal coordinatore il 22/12; AGGIORNAMENTO
+VINCOLANTE del 02/12: fatture_fornitori, scadenze e righe le crea sql/306 (CA.7) e le scrive SOLO l'import di CA.7
+(Z-02); questo file NON le crea, NON le scrive e NON aggiunge loro colonne; scadenziario (CA.17,
+scadenziario_fornitori_seg), pagamento (CA.12, segna_pagata) e abbinamento fattura ↔ ordine (CA.26, Z-24) NON sono
+qui; regola di Erika: nessun blocco nuovo; DA ESEGUIRE, preparato e provato il 22/12 su copie del database locale
+(f2110_base + 357-367, 369-371, 304-306 con i -REGISTRO, come la produzione): 373-...-PROVA.sql «PROVA sql/373 OK»
+(58 ok, tre volte), ROLLBACK con le impronte identiche e riesecuzione (anche due volte di fila), matrice: le 20 righe
+nuove giuste e nessuna differenza in più rispetto alla copia senza 373; PROVA di 145, 149, 305, 306, 347 OK con 373;
+quella di 304 si ferma nel database locale allo stesso punto con e senza 373 (contratti in «Entra come», non legato
+a questo file); test/fatture-fornitori.spec.js TUTTO OK con sql/373 e, su una copia senza, TUTTO OK).
+RICHIEDE 07, 67, 71, 145, 149, 304, 306, 347 (si ferma da solo). TABELLE NUOVE: fatture_fornitori_ordini (id,
+fattura_id → fatture_fornitori, ordine_id → ordini_fornitori oppure ordine_subappalto_id → ordini_subappalto con sal_id
+→ ordini_subappalto_sal facoltativo, metodo automatico | scelto, collegato_da/_nome/_il; uno solo tra i due ordini,
+unico per fattura e ordine): il collegamento AL LIVELLO DELL'ORDINE (Z-24) che SCRIVERÀ SOLO la funzione unica di
+CA.26; RLS attiva, nessun permesso ad anon, authenticated e service_role, policy di lettura «false» come seconda
+serratura (non cassa_accesso_ok: la PROVA di sql/304 conta chi chiede la MFA). ordini_fornitori_acconti (id, ordine_id
+→ ordini_fornitori, percentuale 0-100, importo = % dell'importo dell'ordine IVA esclusa, nota, stato da_approvare |
+approvato | non_approvato, richiesto_da/_nome/_il, deciso_da/_nome/_il, motivo_decisione obbligatorio per il «no»,
+aggiornato_il; un solo acconto aperto o approvato per ordine): RLS, lettura titolare (informatico), segreteria,
+commerciale con ruolo_corrente(); capo tecnico, tecnico, rappresentante, ingegnere, contabile no (prezzi d'acquisto);
+nessuna scrittura diretta. Registro delle azioni su tutte e due (cancellazioni nel -REGISTRO-CANCELLAZIONI), righe
+nella matrice dei permessi (20). FUNZIONI (security definer, search_path vuoto): fattura_fornitore_pagabilita(fattura)
+INTERNA (solo service_role, per CA.17, CA.12 e il Regista) → stato, motivi, collegamenti, ritenuta_sal: senza_ordine
+(nessun collegamento) | non_pagabile (ordine annullato; merce non arrivata, salvo acconto approvato che copre
+l'imponibile della fattura con tolleranza 1% o 5 €; righe arrivate senza DoP, stessa regola di js/110; omologazione
+diversa non vista; ordine al subappaltatore annullato; nessun SAL o SAL di un altro ordine; dichiarazione del
+subappaltatore mancante o da rifare QUANDO SERVE: commessa in fine lavori o chiusa, ordine chiuso o SAL al 100%, come
+sql/347) | pagabile. fatture_fornitori_pagabili() (titolare, segreteria, commerciale; gli altri 42501 anche da
+console): una riga per fattura da pagare (fuori note di credito, integrazioni e autofatture, fatture con tutte le rate
+pagate; al massimo 500) con fornitore, numero, data, stato, motivi, collegamenti (codice, stato, commessa, acconto
+approvato, SAL con %, lordo, ritenuta, netto) e ordini/DDT scritti nell'XML; netto, prima scadenza aperta e proposta
+(netto meno la ritenuta di garanzia dei SAL collegati) SOLO a titolare e segreteria; mai IBAN, righe o dati della
+Cassa. richiedi_acconto_ordine(ordine, %, nota) (titolare, commerciale; non su ordini annullati o da approvare; 23505 se
+c'è già un acconto aperto; chiesto dal titolare = già approvato). decidi_acconto_ordine(acconto, approvato, motivo)
+(SOLO titolare, «Entra come» compreso; «no» con il motivo di almeno 3 caratteri; una volta sola).
+fatture_fornitori_pagabili_attivo(). SAL al 50%: la proposta «metà importo meno la ritenuta» è già di sql/149
+(registra_sal_subappalto), qui non cambia. SITO: js/185-fatture-fornitori.js (riquadro «🧾 Fatture dei fornitori:
+si possono pagare?» nella pagina Fatture sotto «Insoluti e solleciti», acconto sulla riga dell'ordine con un posto
+in js/27, avanzamento dalle posizioni posate nella finestra «+ SAL» con avanzamento_posa_fasi di sql/180, «Cosa tocca
+a me» di segreteria, Acquisti e titolare). Guide info-seg-85, info-com-84, info-tit-157 (il contabile non si usa).
+RESTA a CA.26: scrivere fatture_fornitori_ordini (la funzione unica dell'abbinamento): fino ad allora ogni fattura è
+«Senza ordine collegato». RESTA a CA.17: lo scadenziario con IBAN e importi per la segreteria
+(scadenziario_fornitori_seg), che può leggere fattura_fornitore_pagabilita. RESTA a CA.12: registrare il pagamento
+(segna_pagata), anche dell'acconto (con la fattura d'acconto del fornitore). In produzione: backup (sql/BACKUP.md),
+ANTEPRIMA in fondo al file (gia_eseguito false, fatture_306 true, dichiarazioni_347 true, documenti_145 true, sal_149
+true, fatture 0), "CONFERMATO DA TOLI: sql/373", il file (niente drop né delete: va anche dal server MCP),
+-REGISTRO-CANCELLAZIONI dall'editor, CONTROLLO in fondo (tabelle 2, policy 2, permessi_collegamenti 0,
+scrittura_acconti 0, funzioni 5, sito 4, interna_chiusa true, anon 0, search_path 5, registro 2, cancellazioni 2, righe
+0, attivo true). ROLLBACK: 373-fatture-fornitori-pagabili-acconti-ROLLBACK.sql (dall'EDITOR: contiene drop; si ferma se
+ci sono collegamenti o acconti).
 
 Dopo sql/368 (F22.13 tempi reali dei buoni e ritaratura; la scheda della task riservava sql/198, già usato: numero
 dato dal coordinatore il 22/12; regola di Erika: nessun blocco nuovo, solo avvisi e conferme; DA ESEGUIRE: preparato e

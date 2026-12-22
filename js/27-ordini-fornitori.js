@@ -227,6 +227,8 @@ async function caricaOrdiniCommessa(commessa) {
   caricaDocumentiArrivoOrdini(commessa).catch(function(e) { console.warn('Documenti all\'arrivo:', e); });
   // F20.1 (sql/171, js/122): posizione P-xx delle righe
   if (typeof caricaPosizioniVociOrdini === 'function') caricaPosizioniVociOrdini(commessa).catch(function(e) { console.warn('Posizioni delle righe:', e); });
+  // F23.2 (sql/373, js/185): acconto al fornitore con l'OK del titolare
+  if (typeof caricaAccontiOrdini === 'function') caricaAccontiOrdini(commessa).catch(function(e) { console.warn('Acconti ai fornitori:', e); });
 }
 
 function htmlOfferteDaOrdinare(commessa, erroreOfferte) {
@@ -353,6 +355,7 @@ function htmlElencoOrdiniCommessa(commessa) {
             <div style="display:flex;gap:6px;flex-wrap:wrap">${bottoni.join('')}</div>
           </div>
           ${o.stato === 'arrivato' ? `<div class="documenti-arrivo" data-ordine-id="${esc(o.id)}"></div>` : ''}
+          ${prezzi && o.stato !== 'annullato' ? `<div class="acconto-ordine" data-ordine-id="${esc(o.id)}" data-stato="${esc(o.stato)}"></div>` : ''}
           <details style="margin-top:4px">
             <summary style="font-size:12px;cursor:pointer;color:var(--m)">Voci (${o.ordini_fornitori_voci.length}) e passaggi</summary>
             ${htmlDettaglioOrdineFornitore(o)}

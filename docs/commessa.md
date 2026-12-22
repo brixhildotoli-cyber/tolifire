@@ -415,6 +415,16 @@ motivo obbligatorio, nuovo arrivo previsto facoltativo); la data di
 arrivo si toglie e restano chi, quando, motivo e data tolta (colonne
 arrivo_annullato_*, solo l'ultimo ritorno; nei passaggi dell'ordine).
 Senza sql/42 il bottone non compare.
+ACCONTO AL FORNITORE E FATTURE PAGABILI (F23.2, js/185 + sql/373, da
+eseguire): sulla riga dell'ordine «💶 Acconto al fornitore» (Acquisti o
+titolare: % dell'importo, IVA esclusa) con l'OK del titolare (tabella
+ordini_fornitori_acconti, che il capo tecnico NON legge nemmeno da
+console). Le fatture dei fornitori (sql/306, solo dall'import di Aruba)
+collegate all'ordine dall'abbinamento di CA.26 risultano «⛔ Non
+pagabile» finché mancano arrivo, DoP o «✓ Visto» sull'omologazione (per
+i subappaltatori: SAL e, dal saldo, la dichiarazione); riquadro nella
+pagina Fatture per titolare, segreteria e Acquisti. Solo avviso: il
+pagamento lo registrerà CA.12. Vedi docs/database.md, "Dopo sql/373".
 
 Passi 8-9, consumabili e noli (F6.2, js/28-richieste-integrazione.js;
 sql/31-richieste-integrazione eseguito il 27/10, richiede 26, non 28, 29 né

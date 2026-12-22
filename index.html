@@ -5405,6 +5405,22 @@
       </div>
       <div class="al2 i">Il PDF si cambia solo prima dell'invio: dopo, se va rifatto, fatti rimandare il preventivo. Fino all'aggiornamento del database il bottone non compare e tutto funziona come prima.</div>
 
+      <h4 id="info-com-84">84. 🧾 Fatture dei fornitori ferme per i documenti e acconti</h4>
+      <p>
+        Quando serve: quando in «Cosa tocca a me» vedi <b>🧾 Fatture dei fornitori ferme per i documenti</b>, o quando un'offerta chiede un acconto all'ordine.
+      </p>
+      <ul>
+        <li>In <b>💰 Fatture</b>, riquadro <b>🧾 Fatture dei fornitori: si possono pagare?</b>, le fatture <b>⛔ Non pagabili</b> dicono cosa manca: DoP, arrivo della merce, omologazione diversa da vedere, SAL o dichiarazione del subappaltatore. Tu vedi fornitore, numero e motivo, non gli importi della fattura.</li>
+        <li>Sollecita il fornitore, poi carica la DoP dalla commessa (<b>📁 Apri la commessa</b>, riga dell'ordine, <b>📑 Documenti</b>) o segna <b>✓ Visto</b> sull'omologazione.</li>
+        <li><b>💶 Acconto al fornitore</b> sulla riga dell'ordine (scheda della commessa, <b>🛒 Ordini ai fornitori</b>): scrivi la percentuale e premi <b>Chiedi l'OK al titolare</b>. Lo vedi «⏳ Da approvare dal titolare» finché lui non decide.</li>
+        <li>Nella finestra <b>+ SAL</b> di un ordine al subappaltatore compare l'avanzamento dalle posizioni posate: <b>Usa N%</b> lo scrive nel campo, poi controlli e registri come sempre.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Offerta con acconto 30% su un ordine da 10.000 €: premi <b>💶 Acconto al fornitore</b>, scrivi 30, vedi «Acconto 3.000,00 € IVA esclusa» e premi <b>Chiedi l'OK al titolare</b>.
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database riquadro e bottone non ci sono e tutto funziona come prima.</div>
+
 <h4>Checklist prima dell’invio</h4>
 
   <ul>
@@ -9731,6 +9747,21 @@
       </div>
       <div class="al2 w">Le fatture contestate non bloccano il cliente. Fino all'aggiornamento del database il riquadro e il blocco non ci sono.</div>
 
+      <h4 id="info-tit-157">157. 🧾 Fatture dei fornitori pagabili e acconti da approvare</h4>
+      <p>
+        Quando serve: quando in «Cosa tocca a me» vedi <b>💶 Acconti ai fornitori da approvare</b>, o per sapere quali fatture dei fornitori sono ferme.
+      </p>
+      <ul>
+        <li><b>💶 Acconti ai fornitori da approvare</b>: per ogni acconto chiesto da Acquisti premi <b>✅ OK all'acconto</b> o <b>✖ No</b> (con il motivo). Lo stesso dalla riga dell'ordine nella commessa. Se l'acconto lo registri tu è già approvato.</li>
+        <li>In <b>💰 Fatture</b>, riquadro <b>🧾 Fatture dei fornitori: si possono pagare?</b>: stato <b>✅ Pagabile</b> / <b>⛔ Non pagabile</b> con il motivo (DoP, arrivo della merce, omologazione, SAL, dichiarazione del subappaltatore), netto, scadenza e proposta per i SAL.</li>
+        <li>I dati delle fatture restano nella Cassa: qui vedi solo i campi che servono a decidere se pagare.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Acquisti chiede un acconto del 30% su un ordine di serrande tagliafuoco da 10.000 €: premi <b>✅ OK all'acconto</b>. Quando arriva la fattura d'acconto da 3.000 € è «✅ Pagabile» anche se la merce non è ancora arrivata.
+      </div>
+      <div class="al2 i">Fino all'aggiornamento del database riquadro e bottoni non ci sono.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -10995,6 +11026,24 @@
         La fattura 2026/0040 è scaduta da 8 giorni: nel riquadro c'è «Sollecito 1 da inviare». Premi <b>✉️ Mail</b>, mandi la mail, spunti la riga, scegli «✉️ Email» e premi <b>✅ Conferma invio</b>. La riga sparisce e tornerà come «Sollecito 2 da inviare» quando la rata sarà scaduta da 30 giorni.
       </div>
       <div class="al2 w">Se non confermi, per il gestionale il sollecito non è stato fatto: la rata resta nell'elenco. Fino all'aggiornamento del database il riquadro non c'è.</div>
+
+      <h4 id="info-seg-85">85. 🧾 Fatture dei fornitori: si possono pagare?</h4>
+      <p>
+        Quando serve: prima di pagare un fornitore o un subappaltatore, e quando in «Cosa tocca a me» vedi <b>🧾 Fatture dei fornitori non pagabili</b>. Le fatture arrivano da Aruba: il gestionale controlla se l'ordine ha tutti i documenti e ti dice se la fattura è pagabile.
+      </p>
+      <ul>
+        <li>In <b>💰 Fatture</b>, riquadro <b>🧾 Fatture dei fornitori: si possono pagare?</b>: ogni fattura ha <b>✅ Pagabile</b>, <b>⛔ Non pagabile</b> con il motivo, oppure <b>Senza ordine collegato</b> (la collega l'abbinamento con l'ordine; sotto vedi l'ordine e il DDT scritti nel file della fattura).</li>
+        <li>I motivi: <b>DoP mancante</b> sulle righe arrivate, <b>merce non ancora arrivata</b>, <b>omologazione o classe diversa da vedere</b> (la vede Acquisti), ordine annullato; per i subappaltatori <b>nessun SAL registrato</b> o <b>dichiarazione del subappaltatore mancante</b> (serve dal saldo, cioè SAL al 100%, o con la commessa in fine lavori).</li>
+        <li>Premi <b>📁 Apri la commessa</b> per caricare la DoP o la dichiarazione: la fattura torna pagabile da sola.</li>
+        <li>Vedi il netto da pagare e la scadenza. Per i SAL dei subappaltatori c'è la <b>💡 Proposta</b>: netto della fattura meno la ritenuta di garanzia del SAL.</li>
+        <li>Sotto, <b>💶 Acconti ai fornitori</b>: quelli approvati dal titolare si pagano quando arriva la fattura d'acconto (con l'acconto approvato la fattura d'acconto è pagabile anche prima dell'arrivo della merce).</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Fattura 125 di un fornitore di porte REI: «⛔ Non pagabile · Ordine C-2026-014/O2: DoP mancante su 1 riga (Maniglione antipanico EN 1125)». Avvisi Acquisti, che sollecita il fornitore; quando la DoP è caricata nella commessa la fattura diventa «✅ Pagabile».<br>
+        SAL al 50% di un subappaltatore con ordine da 10.000 € e ritenuta 5%: SAL di 5.000 € lordi, ritenuta 250 €, netto 4.750 €; la proposta è il netto della fattura meno 250 €.
+      </div>
+      <div class="al2 w">È un avviso: il gestionale non blocca il pagamento e il pagamento non si registra da qui. Fino all'aggiornamento del database il riquadro non c'è.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -16804,6 +16853,7 @@
 <script defer src="js/182-casi-uscita.js?v=202612221658"></script>
 <script defer src="js/183-tempi-reali.js?v=202612221658"></script>
 <script defer src="js/184-solleciti-dovuti.js?v=202612221658"></script>
+<script defer src="js/185-fatture-fornitori.js?v=202612221658"></script>
 <script defer src="js/19-init.js?v=202612221658"></script>
 
 
