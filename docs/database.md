@@ -46,8 +46,9 @@ al titolare; vedi "Dopo sql/366")
 (schede_lavoro: dopo sql/367, F22.12, DA ESEGUIRE, anche attesa_inizio, attesa_fine, secondo_tecnico, _motivo,
 _prima_volta (solo dal database), spesa_accesso_tipo, spesa_accesso_euro, spesa_accesso_scheda_sede (solo dal database),
 ritorno_causa, ritorno_mezzo_id (solo dal database), ricambio_sostituito, ricambi; TABELLA NUOVA annullamenti_visita
-(appuntamenti annullati dal cliente, ore di preavviso dal database, addebito gratis | da_decidere | addebitare |
-non_addebitare; leggono titolare, capo_tecnico e segreteria, scrivono SOLO le funzioni); vedi "Dopo sql/367")
+(appuntamenti annullati dal cliente o spostati/tolti con poco preavviso, ore di preavviso dal database, addebito gratis |
+da_decidere | addebitare | non_addebitare; leggono titolare, capo_tecnico e segreteria, scrivono SOLO le funzioni e il
+trigger su ordini_lavoro); vedi "Dopo sql/367")
 (sedi_cliente: dopo sql/124, F16.46, DA ESEGUIRE, anche km_base, durata_base_min, pedaggi_euro, base_id,
 km_fonte, km_link, km_calcolato_il, km_verificato_da/_nome/_il, sede_provvisoria, zona_giro, accesso_* e
 spese_accesso_euro calcolata; si scrivono solo con la RPC salva_dati_sede; RPC sedi_da_verificare; vedi
@@ -7182,20 +7183,27 @@ e provato il 22/12 su copie del database locale (f2110_base + 94, 95, 96, 114, 1
 367-casi-uscita-PROVA.sql «PROVA sql/367 OK» (attesa 40 minuti, secondo tecnico prima volta e seconda volta, spesa ZTL e
 scheda accesso, mezzo del ritorno, ricambio senza voce rifiutato, correzioni solo del titolare, contatore dei ritorni,
 annullamento 20 ore prima da decidere e 3 giorni prima gratis, addebito solo del titolare, uscita a vuoto con la sede
-chiusa, ruoli non ammessi rifiutati); ROLLBACK con schema identico (pg_dump -s) e riesecuzione; test/casi-uscita.spec.js
+chiusa, ruoli non ammessi rifiutati; dopo il controllo KO del 22/12 anche: voci dei ricambi vuote [{}], [""] o di un
+carattere rifiutate, due annullamenti lo stesso giorno a ore diverse, appuntamento fra 20 ore spostato a fra 3 giorni e
+poi annullato, avanti e indietro, più spostamenti, data cambiata nel calendario dal capo tecnico, spostamento fatto
+prima del file trovato nello storico, «non addebitare» riaperto, decisione su una visita già in fattura emessa con la
+conferma); ROLLBACK con schema identico (pg_dump -s) e riesecuzione; test/casi-uscita.spec.js
 TUTTO OK con sql/367 (tecnico a 390, segreteria, capo tecnico, titolare, console) e, su una copia senza, con
 F2212_SENZA=1; matrice dei permessi: righe di annullamenti_visita senza differenze). In produzione: backup
 (sql/BACKUP.md), ANTEPRIMA in fondo al file, "CONFERMATO DA TOLI: sql/367", il file (niente drop né delete: va anche dal
 server MCP), poi 367-casi-uscita-REGISTRO-CANCELLAZIONI.sql DALL'EDITOR, CONTROLLO in fondo (atteso colonne 12, vincoli 5,
-trigger_buono 1, tabella 1, rls true, policy 1, registro 1, cancellazioni_registrate 1, funzioni 6, interne_chiuse true,
-scrittura_diretta false, anon false, attivo true, trigger_357_nuovo true, annullamenti 0). Richiede 07, 35, 43, 62, 357 e
+trigger_buono 1, tabella 1, rls true, policy 1, registro 1, cancellazioni_registrate 1, funzioni 9, interne_chiuse true,
+scrittura_diretta false, anon false, attivo true, trigger_357_nuovo true, trigger_spostamento 1, unico_con_ora true,
+annullamenti 0). Richiede 07, 35, 43, 62, 357 e
 nome_utente_corrente() (si ferma da solo se mancano); facoltativi 67 (registro), 96 (regola annullamento_penale_ore:
 senza, 24 ore), 124 (scheda accesso della sede: senza, la sede non si aggiorna), 141 (mezzo assegnato: senza, mezzo
 vuoto). Il sito si pubblica prima o dopo (senza il file: solo il 404 di rpc/casi_uscita_attivo).
 COLONNE NUOVE di schede_lavoro (vedi sopra): vincoli attesa con inizio e fine insieme, motivo <= 500, spesa con tipo ztl |
 parcheggio | badge | accompagnatore | altro ed euro 0,01-10000 insieme, ritorno_causa cliente_non_pronto |
 cliente_nuova_richiesta | cliente_accesso | nostra_lavoro_non_finito | nostra_materiale_dimenticato | nostra_errore,
-ricambi = array json (con ricambio_sostituito almeno una voce: la scheda NON si salva senza, anche da console). Trigger
+ricambi = array json controllato da ricambi_validi(ricambi, ricambio_sostituito) (immutable: ogni voce un oggetto con
+la descrizione di almeno 2 caratteri; con ricambio_sostituito almeno una voce: la scheda NON si salva senza, anche da
+console; senza l'esito e senza ricambi si salva come prima). Trigger
 trg_schede_lavoro_casi_uscita (security definer): all'inserimento mette secondo_tecnico_prima_volta (vera se la sede non
 chiedeva già 2 tecnici e nessun buono prima della stessa sede, o senza sede dello stesso cliente, aveva il secondo
 tecnico), la prima volta porta sedi_cliente.accesso_tecnici_minimi a 2 con una riga in accesso_note; con la spesa di
@@ -7205,16 +7213,30 @@ tecnico). Dopo l'inserimento: colonne del database mai (42501), colonne del tecn
 libero. schede_lavoro_riprogrammare (di sql/357) rifatta: proposta di uscita a vuoto anche con sede_chiusa e
 accesso_negato (il rollback rimette quella di sql/357).
 TABELLA NUOVA annullamenti_visita (id, odl_id -> ordini_lavoro on delete cascade, cliente_id -> clienti on delete cascade,
-sede_id -> sedi_cliente on delete set null, appuntamento_giorno, appuntamento_ora, appuntamento_il, avvisato_il (now() del
-database), ore_preavviso, soglia_ore, motivo 3-1000, registrato_da/_da_nome, addebito, importo (> 0 solo con addebitare),
-decisione_nota <= 500, deciso_da_nome, deciso_il, creato_il, aggiornato_il; unico per intervento e giorno
-dell'appuntamento). RLS: lettura titolare (informatico), capo_tecnico, segreteria; nessun insert, update, delete
+sede_id -> sedi_cliente on delete set null, appuntamento_giorno, appuntamento_ora (not null, 08:00 se mancava),
+appuntamento_il, tipo annullamento | spostamento, avvisato_il (now() del database o ora del cambio), ore_preavviso,
+soglia_ore, motivo 3-1000, registrato_da/_da_nome, addebito, importo (> 0 solo con addebitare), decisione_nota <= 500,
+deciso_da_nome, deciso_il, creato_il, aggiornato_il; unico per intervento, giorno e ora dell'appuntamento: un secondo
+annullamento o spostamento dello stesso appuntamento usa la stessa riga, niente errore 23505).
+Trigger trg_ordini_lavoro_spostamento_appuntamento (after update on ordini_lavoro, security definer,
+ordini_lavoro_spostamento_appuntamento): appuntamento fissato e valido prima (giorno = data_pianificata, intervento
+aperto), cambiato dopo (giorno o ora diversi, data dell'intervento diversa, rimandato alla segreteria, richiesta del
+tecnico approvata, intervento annullato o eliminato) con meno ore della soglia fra l'ora del cambio e l'appuntamento di
+prima = riga 'da_decidere' tipo spostamento (annullamento_visita_segna, interna). Mai un blocco. Esclusi: ruolo
+tecnico (cliente assente = uscita a vuoto di sql/357), cambi senza utente, appuntamento già passato, intervento
+iniziato o chiuso; spostamenti con abbastanza preavviso non si scrivono. Riga già 'gratis' o 'non_addebitare' dello
+stesso appuntamento rifissato e cambiato di nuovo all'ultimo = torna 'da_decidere'. RLS: lettura titolare (informatico), capo_tecnico, segreteria; nessun insert, update, delete
 (grant solo select). Registro delle azioni: insert e update nel file, delete nel -REGISTRO-CANCELLAZIONI.
-RPC: registra_annullamento_cliente(p_odl_id, p_motivo) → {id, ore_preavviso, soglia_ore, addebito} (titolare,
-capo_tecnico, segreteria; appuntamento fissato e non passato, ore = appuntamento in ora di Roma − now(); meno della regola
-annullamento_penale_ore = da_decidere, altrimenti gratis; poi rimanda_appuntamento_segreteria con il motivo);
-decidi_addebito_annullamento(p_id, p_decisione addebitare | non_addebitare, p_importo, p_nota) solo titolare, mai su
-'gratis'; ritorni_conteggio(p_dal, p_al) → tecnico, mezzo, ritorni_nostri, ritorni_cliente (titolare, capo_tecnico);
+RPC: registra_annullamento_cliente(p_odl_id, p_motivo) → {id, ore_preavviso, soglia_ore, addebito, nuova,
+dallo_storico, altri_da_decidere} (titolare, capo_tecnico, segreteria; appuntamento fissato e non passato, ore =
+appuntamento in ora di Roma − now(); meno della regola annullamento_penale_ore = da_decidere, altrimenti gratis; guarda
+anche lo storico ordini_lavoro_appuntamenti degli ultimi 90 giorni (rimandato, data_cambiata, richiesta_approvata,
+fissato seguito da un altro fissato diverso) e segna da_decidere gli appuntamenti cambiati con poco preavviso che
+mancano, senza doppioni; poi rimanda_appuntamento_segreteria con il motivo);
+decidi_addebito_annullamento(p_id, p_decisione addebitare | non_addebitare, p_importo, p_nota, p_forza default false)
+solo titolare, mai su 'gratis'; cambiare una riga 'addebitare' già in una fattura emessa (riga «Visita addebitata:
+appuntamento del GG/MM/AAAA alle HH:MM…» dello stesso cliente, fattura non bozza né annullata) = errore 22023 con hint
+'fattura_emessa' e il numero della fattura finché p_forza non è true (il sito chiede conferma; la fattura non cambia); ritorni_conteggio(p_dal, p_al) → tecnico, mezzo, ritorni_nostri, ritorni_cliente (titolare, capo_tecnico);
 casi_uscita_attivo() → true (il sito sa che il file c'è). Sito: js/182 (vedi docs/service-manutenzioni.md «Casi
 dell'uscita (F22.12)»).
 

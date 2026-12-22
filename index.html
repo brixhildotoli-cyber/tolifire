@@ -6027,9 +6027,9 @@
       <ul>
         <li><b>⏳ Attesa sul posto</b>: scrivi inizio e fine. Sotto leggi subito quanti quarti d'ora si fatturano (i primi 10 minuti sono compresi).</li>
         <li><b>👥 Eravamo in due</b>: spunta e scrivi perché serviva il secondo tecnico. La prima volta il costo è dell'azienda; il database segna la sede come «2 tecnici minimi».</li>
-        <li><b>🅿️ Spesa di accesso imprevista</b>: tipo (ZTL, parcheggio, badge, accompagnatore), quanto hai pagato e <b>📷 Foto della ricevuta</b> (finisce tra le foto del buono). La scheda accesso della sede si aggiorna da sola nelle note.</li>
+        <li><b>🅿️ Spesa di accesso imprevista</b>: tipo (ZTL, parcheggio, badge, accompagnatore), quanto hai pagato e <b>📷 Foto della ricevuta</b> (finisce tra le foto del buono con la nota «🧾 Ricevuta spesa di accesso»). Fotografa la ricevuta sempre con questo bottone, non con le foto normali: solo così il buono la riconosce, anche se poi aggiungi parole alla nota. La scheda accesso della sede si aggiorna da sola nelle note.</li>
         <li><b>↩️ È un ritorno</b>: scegli di chi è la causa. «Del cliente» = l'uscita la paga lui; «Nostra» = costo dell'azienda, contato per tecnico e per mezzo.</li>
-        <li><b>🔩 Esito: sostituito ricambio</b>: scrivi ogni ricambio con la quantità (<b>➕ Aggiungi ricambio</b>).</li>
+        <li><b>🔩 Esito: sostituito ricambio</b>: scrivi ogni ricambio con la quantità (<b>➕ Aggiungi ricambio</b>). Ogni voce vuole un nome di almeno 2 lettere: le voci vuote non contano.</li>
       </ul>
       <div class="info-esempio">
         <b>Esempio</b><br>
@@ -7195,12 +7195,13 @@
         <li>In «Cosa tocca a me» trovi <b>↩️ Ritorni per causa nostra negli ultimi 30 giorni</b>: aprendolo vedi i ritorni per tecnico e per mezzo (il mezzo assegnato al tecnico), con quelli per causa del cliente.</li>
         <li>Cliente che annulla: apri l'intervento, nel riquadro dell'appuntamento scrivi nel campo <b>Motivo</b> chi ha chiamato e perché, poi premi <b>🚫 Il cliente annulla l'appuntamento</b>.</li>
         <li>Le ore di preavviso le calcola il database. Con meno di 24 ore l'addebito della visita va al titolare; con 24 ore o più è gratis. In tutti e due i casi l'intervento torna alla segreteria per un appuntamento nuovo.</li>
+        <li>Anche spostare o togliere un appuntamento fissato che è a meno di 24 ore (cambio della data nel calendario, «Cambia appuntamento», «↩️ Rimanda alla segreteria», richiesta del tecnico approvata, intervento annullato) manda la decisione al titolare. Il cambio si fa sempre: nessun blocco.</li>
       </ul>
       <div class="info-esempio">
         <b>Esempio</b><br>
         Alle 13 di lunedì il cliente annulla l'appuntamento di martedì alle 9: mancano 20 ore, quindi il titolare trova la proposta di addebito della visita.
       </div>
-      <div class="al2 w">Premere due volte registra un solo annullamento. Usa «↩️ Rimanda alla segreteria» quando è l'azienda a spostare l'appuntamento: quello non propone nessun addebito. La causa del ritorno la sceglie il tecnico e la corregge solo il titolare. Fino all'aggiornamento del database il bottone e la riga non ci sono.</div>
+      <div class="al2 w">Premere due volte registra un solo annullamento. Quando è l'azienda a spostare l'appuntamento usa «↩️ Rimanda alla segreteria» e scrivi nel motivo che è colpa nostra: se mancano meno di 24 ore il titolare lo vede e sceglie «Non addebitare». La causa del ritorno la sceglie il tecnico e la corregge solo il titolare. Fino all'aggiornamento del database il bottone e la riga non ci sono.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -9590,12 +9591,14 @@
         <li>Chiamata urgente arrivata lo stesso giorno: la riga diventa <b>Diritto di uscita urgente in giornata</b> = D × 1,5 (non se c'è già la maggiorazione fuori orario). Ritorno per causa del cliente = D intero; ritorno per causa nostra = nessuna riga spuntata. Tutti i presidi non trovati o inaccessibili = uscita a vuoto (diritto di uscita spuntato).</li>
         <li>Secondo tecnico la prima volta: nel buono premi <b>📄 Lettera di adeguamento</b> (diritto di uscita con 1 e con 2 tecnici) da mandare al cliente prima del prossimo ciclo.</li>
         <li>Annullamenti con meno di 24 ore e uscite a vuoto (cliente assente, sede chiusa, accesso negato): in «Cosa tocca a me» apri la finestra, trovi l'importo della visita già proposto (diritto di uscita della sede o visita programmata del giro fisso) e premi <b>💶 Addebita la visita</b> o <b>Non addebitare</b>. L'addebito deciso entra da solo come riga spuntata nella bozza della fattura dello stesso intervento.</li>
+        <li>Nella stessa lista arrivano anche gli appuntamenti <b>spostati o tolti</b> con meno di 24 ore (da chiunque tranne il tecnico: segreteria, capo tecnico, anche tu): la riga dice chi l'ha spostato, quando e il motivo. Le ore si contano sull'appuntamento che c'era. Se è stata l'azienda, scegli <b>Non addebitare</b>. Ogni appuntamento compare una volta sola, anche se è stato spostato avanti e indietro; uno stesso intervento può avere più righe (un appuntamento spostato all'ultimo e poi uno annullato all'ultimo): decidi per ciascuna. Se un appuntamento già «non addebitato» torna e viene annullato di nuovo all'ultimo momento, la riga torna da decidere.</li>
+        <li>Per cambiare una decisione apri <b>Decisi negli ultimi 60 giorni</b> e <b>✏️ Cambia decisione</b>. Se la visita è già in una fattura emessa il sito te lo dice e chiede conferma: la fattura non cambia da sola (serve la nota di credito o una correzione).</li>
       </ul>
       <div class="info-esempio">
         <b>Esempio</b><br>
         Sede a 20 km, chiamata urgente di oggi, attesa 9:00-9:40, ZTL 10 €: nella bozza trovi diritto di uscita urgente 80 × 1,5 = 120 €, 2 quarti d'ora di attesa e 14,08 € di spese di accesso.
       </div>
-      <div class="al2 w">Solo tu decidi gli addebiti degli annullamenti e solo tu correggi attesa, secondo tecnico, spese, ritorno e ricambi di un buono: il database rifiuta gli altri anche da console. Gli euro della scheda accesso della sede non cambiano da soli: aggiornali nei Dati della sede. Fino all'aggiornamento del database tutto questo non c'è.</div>
+      <div class="al2 w">Solo tu decidi gli addebiti degli annullamenti e degli spostamenti e solo tu correggi attesa, secondo tecnico, spese, ritorno e ricambi di un buono: il database rifiuta gli altri anche da console. Gli euro della scheda accesso della sede non cambiano da soli: aggiornali nei Dati della sede. Fino all'aggiornamento del database tutto questo non c'è.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -10819,13 +10822,15 @@
       <ul>
         <li>Il sito ti dice quante ore mancano. Con meno di 24 ore l'addebito della visita lo decide il titolare; con 24 ore o più è gratis.</li>
         <li>L'intervento torna nella tua lista «Appuntamenti da fissare»: richiama il cliente per il giorno nuovo.</li>
+        <li>Anche <b>spostare</b> un appuntamento fissato che è a meno di 24 ore («Cambia appuntamento», «↩️ Rimanda alla segreteria», data cambiata nel calendario, intervento annullato) manda al titolare la decisione sull'addebito: le ore si contano sull'appuntamento che c'era e sull'ora in cui lo cambi. Lo spostamento si fa sempre, il sito non blocca niente.</li>
+        <li>Se il cliente annulla un appuntamento che prima era stato spostato all'ultimo momento, il sito te lo dice: anche quello spostamento lo decide il titolare. Spostare più volte o rimettere lo stesso giorno non crea doppioni.</li>
         <li>Nella bozza della fattura trovi già le righe dei casi segnati dal tecnico (attesa, spese di accesso, urgenza, ritorni) e gli addebiti decisi dal titolare.</li>
       </ul>
       <div class="info-esempio">
         <b>Esempio</b><br>
-        Lunedì alle 13 il sig. Bianchi annulla l'appuntamento di martedì alle 9: scrivi «Sig. Bianchi: chiuso per inventario» e premi il bottone. Mancano 20 ore: la proposta di addebito va al titolare.
+        Lunedì alle 13 il sig. Bianchi annulla l'appuntamento di martedì alle 9: scrivi «Sig. Bianchi: chiuso per inventario» e premi il bottone. Mancano 20 ore: la proposta di addebito va al titolare. Se invece il sig. Bianchi chiede di spostarlo a venerdì e tu premi «Cambia appuntamento», succede lo stesso: l'appuntamento di martedì era a 20 ore, la decisione va al titolare; se venerdì poi annulla del tutto, quell'annullamento è gratis ma lo spostamento di martedì resta al titolare.
       </div>
-      <div class="al2 w">Le ore le conta il database con l'ora in cui premi il bottone: registra l'annullamento appena il cliente chiama. Se è l'azienda a spostare l'appuntamento usa «↩️ Rimanda alla segreteria». Fino all'aggiornamento del database il bottone non c'è.</div>
+      <div class="al2 w">Le ore le conta il database con l'ora in cui premi il bottone: registra l'annullamento (o lo spostamento) appena il cliente chiama. Se è l'azienda a spostare l'appuntamento usa «↩️ Rimanda alla segreteria» e scrivi nel motivo che è colpa nostra: se mancano meno di 24 ore il titolare lo vede e sceglie «Non addebitare». Fino all'aggiornamento del database il bottone non c'è.</div>
 
 <h4>Regole pratiche</h4>
 

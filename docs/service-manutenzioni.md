@@ -429,8 +429,9 @@ Casi dell'uscita (F22.12, 22/12, js/182 con agganci in js/11, js/41, js/42, js/4
 Erika: nessun blocco nuovo sui flussi di prima, solo conferme; nessun importo cambia da solo):
 - Tecnico, passo Chiusura: riquadro «🚐 Casi dell'uscita» (solo con sql/367 e intervento completato): attesa (inizio e
   fine, con i quarti d'ora oltre i minuti compresi delle Regole: 9:00-9:40 = 2 quarti), «👥 Eravamo in due» (motivo),
-  «🅿️ Spesa di accesso imprevista» (tipo, euro, «📷 Foto della ricevuta» = foto del buono con la didascalia «🧾 Ricevuta
-  spesa di accesso»), «↩️ È un ritorno» (causa da lista: del cliente o nostra), «🔩 Esito: sostituito ricambio» (voci con
+  «🅿️ Spesa di accesso imprevista» (tipo, euro, «📷 Foto della ricevuta» = foto del buono segnata ricevutaAccesso, al
+  caricamento la didascalia ricomincia sempre con «🧾 Ricevuta spesa di accesso» anche se il tecnico la cambia; il buono
+  la riconosce dall'inizio della didascalia), «↩️ È un ritorno» (causa da lista: del cliente o nostra), «🔩 Esito: sostituito ricambio» (voci con
   quantità). Mancanze = conferme; con «sostituito ricambio» senza voci il buono non si chiude: OK toglie l'esito, Annulla
   torna ai ricambi (il database rifiuta comunque la scheda senza voci).
 - Database (trigger): secondo tecnico la prima volta = costo TOLI e tecnici minimi della sede a 2; spesa = riga nelle
@@ -439,7 +440,8 @@ Erika: nessun blocco nuovo sui flussi di prima, solo conferme; nessun importo ca
 - Buono (ms-buono): riquadro «🚐 Casi dell'uscita», «📄 Lettera di adeguamento» (secondo tecnico la prima volta, chi vede
   i prezzi: diritto di uscita della sede con 1 e con 2 tecnici, modello lettera_adeguamento_tecnici).
 - Bozza della fattura: attesa a quarti d'ora (costo orario ÷ 0,71, spuntata se oltre i compresi), spesa di accesso a
-  costo ÷ 0,71 (spuntata se il contratto ha la clausola spese_accesso), secondo tecnico (ore × costo orario ÷ 0,71, non
+  costo ÷ 0,71 (spuntata se il contratto ha la clausola spese_accesso, ma mai in automatico se la sede ha spese fisse già
+  nel diritto di uscita: allora resta l'avviso di F22.9 nella nota), secondo tecnico (ore × costo orario ÷ 0,71, non
   spuntato la prima volta), ricambi da prezzare (non spuntati), urgenza in giornata (richiesta urgente arrivata il giorno
   dell'intervento) = diritto di uscita × 1,5 (non con la maggiorazione fuori orario spuntata), ritorno del cliente = D
   intero spuntato con avviso «avvisa il cliente», ritorno nostro = nessuna riga spuntata (la riga descrittiva resta),
@@ -451,11 +453,18 @@ Erika: nessun blocco nuovo sui flussi di prima, solo conferme; nessun importo ca
   l'intervento torna alla segreteria. Titolare: «🚫 Appuntamenti annullati…» in Cosa tocca a me apre la finestra delle
   uscite a vuoto (m-uscite-vuoto) con la sezione degli annullamenti e l'importo proposto (diritto di uscita della sede o
   quota del giro fisso), anche per le uscite a vuoto. Uscita a vuoto proposta anche con «Sede chiusa» e «Accesso negato».
+  Spostamenti con poco preavviso (controllo KO del 22/12): il database (trigger su ordini_lavoro) segna da decidere anche
+  l'appuntamento fissato spostato, rimandato, tolto, annullato o con la data cambiata a meno di 24 ore (ore
+  sull'appuntamento di prima), da chiunque tranne il tecnico; la registrazione dell'annullamento guarda anche lo storico.
+  La lista del titolare dice «annullato dal cliente» o «spostato o tolto», chi e il motivo; «Decisi negli ultimi 60
+  giorni» con «✏️ Cambia decisione» (conferma se la visita è già in una fattura emessa). Riga in fattura: «Visita
+  addebitata: appuntamento del GG/MM/AAAA alle HH:MM annullato|spostato con meno di N ore di preavviso».
 - Ritorni: «↩️ Ritorni per causa nostra negli ultimi 30 giorni» in Cosa tocca a me di titolare e capo tecnico, finestra
   m-ritorni per tecnico e mezzo (ritorni_conteggio).
 - NON FATTO: consegna di soli materiali (riga trasporto nel giro, fuori giro D, corriere); aggiornamento degli euro della
   scheda accesso (solo nota); invio della lettera di adeguamento (si scarica il PDF); avviso al cliente del ritorno a suo
-  carico (solo avviso nella bozza); un annullamento registrato con «↩️ Rimanda alla segreteria» non propone addebiti.
+  carico (solo avviso nella bozza); nessun avviso alla segreteria PRIMA di spostare un appuntamento a meno di 24 ore (lo
+  vede il titolare dopo).
 - Guide info-tec-40, info-ct-79, info-tit-154, info-seg-82. Prova test/casi-uscita.spec.js.
 
 Buono di lavoro, fattura e ripartenza del ciclo (F10.4, js/42-buono-

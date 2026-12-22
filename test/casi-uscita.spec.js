@@ -330,12 +330,13 @@ async function contaToccaAMe(s, id) {
   const odl1 = nuovoOdl('ordinario_chiamata', 'urgenza');
   const odl2 = nuovoOdl('ordinario_programmato', 'ritorno');
   const odl3 = nuovoOdl('ordinario_programmato', 'annullamento');
+  const odl4 = nuovoOdl('ordinario_programmato', 'spostamento');
   psql(R + "insert into public.ticket_clienti (cliente_id, sede_id, tipo, titolo, priorita, stato, odl_id) values (" + q(cli) + ", " + q(sede) + ", 'intervento', " + q(P + ' guasto') + ", 'urgente', 'in_lavorazione', " + q(odl1) + ")");
   const mezzo = ins("insert into public.mezzi_attrezzature (nome, tipo, assegnata_a) values (" + q(P + ' furgone') + ", 'mezzo', " + q(tec.id) + ") returning id");
   // appuntamento fissato fra 20 ore (ora di Roma)
   psql(R + "update public.ordini_lavoro set appuntamento_richiesto = true, appuntamento_giorno = ((now() at time zone 'Europe/Rome') + interval '20 hours 5 minutes')::date, " +
     "appuntamento_ora = date_trunc('minute', ((now() at time zone 'Europe/Rome') + interval '20 hours 5 minutes'))::time, appuntamento_contatto = 'Sig. Prova', appuntamento_fissato_il = now(), " +
-    "data_pianificata = ((now() at time zone 'Europe/Rome') + interval '20 hours 5 minutes')::date where id = " + q(odl3));
+    "data_pianificata = ((now() at time zone 'Europe/Rome') + interval '20 hours 5 minutes')::date where id in (" + q(odl3) + ", " + q(odl4) + ")");
 
   const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', protocolTimeout: 90000, args: ['--no-first-run', '--disable-features=Translate'] });
   const sessioni = [];
@@ -385,17 +386,26 @@ async function contaToccaAMe(s, id) {
         ge('tc-cu-secondo').checked = true; ge('tc-cu-secondo-motivo').value = 'Scala alta da tenere';
         ge('tc-cu-spesa').checked = true; ge('tc-cu-spesa-tipo').value = 'ztl'; ge('tc-cu-spesa-euro').value = '10,00';
         aggiornaCasiUscitaTecnico();
+        // ricevuta con il suo bottone, poi il tecnico cambia la nota della foto
+        const f = new File([new Uint8Array([255, 216, 255, 217])], 'scontrino.jpg', { type: 'image/jpeg' });
+        aggiungiRicevutaAccesso({ files: [f], value: '' });
+        _fotoTecnico[_fotoTecnico.length - 1].didascalia = 'scontrino ZTL';
       });
       sTec.stato.dialoghi = [];
       await sTec.page.evaluate(() => { salvaInt(); salvaInt(); });
       await attendiQuiete(sTec.stato, 3500);
       const sc = psql("select count(*) || '|' || max(attesa_inizio::text) || '|' || max(attesa_fine::text) || '|' || bool_and(secondo_tecnico_prima_volta) || '|' || max(spesa_accesso_euro::text) || '|' || max(ricambi::text) from public.schede_lavoro where odl_id = " + q(odl1));
-      if (/^1\|09:00:00\|09:40:00\|true\|10\.00\|\[\{"quantita": 1, "descrizione": "Manometro estintore"\}\]$/.test(sc) && sTec.stato.dialoghi.some(d => /foto della ricevuta/.test(d)))
-        ok('tecnico: buono chiuso (doppio tocco = uno) con attesa 9:00-9:40, secondo tecnico (prima volta per il database), ZTL 10 € (conferma «manca la foto della ricevuta»), ricambio «Manometro estintore»');
+      if (/^1\|09:00:00\|09:40:00\|true\|10\.00\|\[\{"quantita": 1, "descrizione": "Manometro estintore"\}\]$/.test(sc) && !sTec.stato.dialoghi.some(d => /foto della ricevuta/.test(d)))
+        ok('tecnico: buono chiuso (doppio tocco = uno) con attesa 9:00-9:40, secondo tecnico (prima volta per il database), ZTL 10 € con la ricevuta (nessuna conferma «manca la foto»), ricambio «Manometro estintore»');
       else KO('buono del tecnico: ' + sc + ' dialoghi=' + JSON.stringify(sTec.stato.dialoghi));
       const sedeDopo = psql("select accesso_tecnici_minimi || '|' || accesso_ztl || '|' || coalesce(accesso_ztl_euro::text, 'vuoto') || '|' || (accesso_note like '%ZTL o permesso 10,00%') from public.sedi_cliente where id = " + q(sede));
       if (sedeDopo === '2|true|vuoto|true') ok('database: scheda accesso della sede aggiornata (2 tecnici minimi, ZTL sì, nota con 10,00 €; gli euro della sede restano vuoti)'); else KO('scheda accesso: ' + sedeDopo);
       const s1 = psql("select id from public.schede_lavoro where odl_id = " + q(odl1));
+      const ric = psql("select string_agg(didascalia, ' / ') from public.schede_foto where scheda_id = " + q(s1));
+      if (ric === '🧾 Ricevuta spesa di accesso — scontrino ZTL') ok('ricevuta: anche con la nota cambiata dal tecnico la didascalia salvata comincia con «🧾 Ricevuta spesa di accesso» (' + ric + ')'); else KO('didascalia della ricevuta: ' + ric);
+      const cRic = await daConsole(sTec, "const r = await db.from('schede_lavoro').insert({ odl_id: '" + odl2 + "', tecnico_id: '" + tec.id + "', cliente_id: '" + cli + "', data_intervento: '" + oggi + "', stato: 'bozza', ricambio_sostituito: true, ricambi: [{}] }).select('id'); return r.error ? r.error.code : 'passato';");
+      const cRic2 = await daConsole(sTec, "const r = await db.from('schede_lavoro').insert({ odl_id: '" + odl2 + "', tecnico_id: '" + tec.id + "', cliente_id: '" + cli + "', data_intervento: '" + oggi + "', stato: 'bozza', ricambio_sostituito: true, ricambi: [''] }).select('id'); return r.error ? r.error.code : 'passato';");
+      if (cRic === '23514' && cRic2 === '23514') ok('console: «sostituito ricambio» con voci vuote [{}] o [""] rifiutato dal database (23514)'); else KO('ricambi vuoti da console: ' + cRic + ' / ' + cRic2);
       // ritorno per causa nostra (buono scritto come farebbe il tecnico, dal database)
       const s2 = ins("insert into public.schede_lavoro (odl_id, tecnico_id, cliente_id, data_intervento, lavori_eseguiti, stato, ritorno_causa, ore_lavorate) values (" + q(odl2) + ", " + q(tec.id) + ", " + q(cli) + ", " + q(oggi) + ", " + q(P + ' ritorno') + ", 'approvata', 'nostra_materiale_dimenticato', 1) returning id");
       psql("update public.schede_lavoro set ritorno_mezzo_id = " + q(mezzo) + " where id = " + q(s2));
@@ -405,6 +415,7 @@ async function contaToccaAMe(s, id) {
       await sSeg.page.evaluate(async x => { await openScheda(x); }, s1);
       await attendiQuiete(sSeg.stato, 3000);
       let t = await testoDi(sSeg, 'ms-buono');
+      if (/ricevuta tra le foto/.test(t)) ok('buono: la ricevuta con la nota cambiata è riconosciuta («ricevuta tra le foto»)'); else KO('ricevuta nel buono: ' + (/Spesa di accesso[^\n]*/.exec(t) || [''])[0]);
       if (/Casi dell'uscita/i.test(t) && /Attesa dalle 09:00 alle 09:40 = 40 minuti: 2 quarti/.test(t) && /Prima volta per questa sede: costo a carico di TOLI/.test(t) && /Lettera di adeguamento/.test(t) && /Manometro estintore/.test(t))
         ok('segreteria: nel buono «🚐 Casi dell\'uscita» con attesa (2 quarti), secondo tecnico a carico di TOLI con «📄 Lettera di adeguamento», spesa e ricambio');
       else KO('buono casi: ' + (/Casi dell'uscita[\s\S]{0,700}/i.exec(t) || [t.slice(0, 600)])[0]);
@@ -421,6 +432,16 @@ async function contaToccaAMe(s, id) {
       if (rU.i === true && rU.p === 120) ok('bozza: chiamata urgente arrivata oggi → «Diritto di uscita urgente in giornata» 80 × 1,5 = 120 €'); else KO('riga urgenza: ' + JSON.stringify(rU) + ' ' + JSON.stringify(rb.map(x => x.d)));
       if (rR.i === false) ok('bozza: ricambio del tecnico come riga da prezzare (non spuntata)'); else KO('riga ricambio: ' + JSON.stringify(rR));
       await sSeg.page.screenshot({ path: path.join(CARTELLA_OUT, 'segreteria-bozza-casi.png') });
+      // sede con spese fisse già nel diritto di uscita (F22.9): la riga della spesa resta non spuntata con l'avviso
+      const rFisse = await sSeg.page.evaluate(async x => {
+        const { data: sch } = await db.from('schede_lavoro').select('*').eq('id', x).single();
+        const righe = [{ f229: 'accessi', descrizione: 'Spese di accesso', incl: false, nota: '', quantita: 1, prezzo_unitario: 0 }];
+        await casiUscitaBozza(sch, { periodo: { stato: 'attivo' }, contratto: { clausole_contratto: { spese_accesso: true } }, controllati: [1], nonControllati: [] }, righe, { uscita: { D: 80, spese: 5 } });
+        const r = righe.find(y => y.f229 === 'accessi');
+        return { i: r.incl, n: r.nota };
+      }, s1);
+      if (rFisse.i === false && /spese fisse della sede \(€ 5,00\) sono già nel diritto di uscita/.test(rFisse.n)) ok('bozza: con spese fisse della sede nel diritto di uscita la spesa del tecnico NON è spuntata e resta l\'avviso di F22.9');
+      else KO('spesa con spese fisse: ' + JSON.stringify(rFisse));
       await sSeg.page.evaluate(() => closeM('m-fattura'));
       await sSeg.page.evaluate(async x => { await apriBozzaDaScheda(x); }, s2);
       await attendiQuiete(sSeg.stato, 3500);
@@ -450,14 +471,31 @@ async function contaToccaAMe(s, id) {
       const oreAnn = Number(ann.split('|')[2]);
       if (/^1\|da_decidere\|/.test(ann) && oreAnn >= 19.5 && oreAnn <= 20.5 && sSeg.stato.dialoghi.some(d => /meno di 24/.test(d))) ok('annullamento 20 ore prima: addebito della visita proposto («da decidere» per il titolare), doppio tocco = uno, ' + oreAnn + ' ore');
       else KO('annullamento: ' + ann + ' ' + JSON.stringify(sSeg.stato.dialoghi));
+      // ── 3b. Spostamento con poco preavviso: «Cambia appuntamento» da fra 20 ore a fra 3 giorni, poi annullato ─
+      const tre = psql("select ((now() at time zone 'Europe/Rome') + interval '3 days')::date");
+      const sp = await daConsole(sSeg, "const r = await db.rpc('fissa_appuntamento_intervento', { p_odl_id: '" + odl4 + "', p_giorno: '" + tre + "', p_ora: '10:00', p_contatto: 'Sig. Prova', p_contattato_il: new Date().toISOString(), p_nota: 'il cliente sposta' }); return r.error ? r.error.message : 'ok';");
+      const rSp = psql("select count(*) || '|' || max(addebito) || '|' || max(tipo) || '|' || max(ore_preavviso)::text from public.annullamenti_visita where odl_id = " + q(odl4));
+      if (sp === 'ok' && /^1\|da_decidere\|spostamento\|(19\.[5-9]|20\.[0-5])/.test(rSp)) ok('segreteria sposta l\'appuntamento di fra 20 ore a fra 3 giorni: lo spostamento si fa (nessun blocco) e l\'addebito va al titolare (' + rSp + ')');
+      else KO('spostamento: ' + sp + ' ' + rSp);
+      await sSeg.page.evaluate(async x => { closeM('m-odl'); await openEditOdl(x); }, odl4);
+      await attendiQuiete(sSeg.stato, 2500);
+      await sSeg.page.evaluate(() => { ge('moap-motivo').value = 'Il cliente annulla del tutto'; ge('moap-annulla-cliente').click(); });
+      await attendiQuiete(sSeg.stato, 3000);
+      const rSp2 = psql("select string_agg(tipo || ':' || addebito, ',' order by tipo) from public.annullamenti_visita where odl_id = " + q(odl4));
+      const toastSp = await sSeg.page.evaluate(() => Array.from(document.querySelectorAll('.toast, #toast')).map(x => x.innerText).join(' | '));
+      if (rSp2 === 'annullamento:gratis,spostamento:da_decidere') ok('poi il cliente annulla (3 giorni prima): annullamento gratis, lo spostamento di prima resta da decidere' + (/precedente/.test(toastSp) ? ' (il sito lo dice alla segreteria)' : ''));
+      else KO('annullamento dopo lo spostamento: ' + rSp2 + ' ' + toastSp);
+
       const sTit = await sessioneCome(browser, url, tit, 1280); sessioni.push(sTit);
       const nAnn = await contaToccaAMe(sTit, 'annullamenti-da-decidere');
-      if (nAnn === 1) ok('titolare: «Appuntamenti annullati con meno di 24 ore» = 1 in Cosa tocca a me'); else KO('tocca a me annullamenti: ' + nAnn);
+      if (nAnn === 2) ok('titolare: «Appuntamenti annullati o spostati con meno di 24 ore» = 2 in Cosa tocca a me (annullamento e spostamento)'); else KO('tocca a me annullamenti: ' + nAnn);
       await sTit.page.evaluate(async () => { await apriUsciteAVuoto(); });
       await attendiQuiete(sTit.stato, 3000);
       const annId = psql("select id from public.annullamenti_visita where odl_id = " + q(odl3));
       const prop = await sTit.page.evaluate(x => (ge('ann-imp-' + x) || {}).value, annId);
       if (prop === '80') ok('titolare: importo della visita già proposto 80 € (diritto di uscita della sede)'); else KO('importo proposto: ' + prop);
+      const tAnn = await testoDi(sTit, 'usv-annullamenti');
+      if (/spostato o tolto con/.test(tAnn) && /annullato dal cliente con/.test(tAnn) && /Assunta|segreteria|registrato da/.test(tAnn)) ok('titolare: la lista dice «annullato dal cliente» e «spostato o tolto», con chi l\'ha fatto'); else KO('lista del titolare: ' + tAnn.slice(0, 500));
       await sTit.page.screenshot({ path: path.join(CARTELLA_OUT, 'titolare-annullamenti.png') });
       await sTit.page.evaluate(x => decidiAddebitoAnnullamento(x, 'addebitare', document.querySelector('[data-id="' + x + '"]')), annId);
       await attendiQuiete(sTit.stato, 2000);
@@ -473,6 +511,28 @@ async function contaToccaAMe(s, id) {
       else KO('console: ' + [c1, c2, c3, c4].join(' / '));
       const ancora = psql("select addebito from public.annullamenti_visita where id = " + q(annId)) + '|' + psql("select ritorno_causa from public.schede_lavoro where id = " + q(s2));
       if (ancora === 'addebitare|nostra_materiale_dimenticato') ok('database: dopo i tentativi da console addebito e causa del ritorno restano quelli giusti'); else KO('dopo console: ' + ancora);
+
+      // ── 5. Cambio della decisione con la visita già in una fattura emessa ─
+      const descr = await sTit.page.evaluate(async x => { const { data } = await db.from('annullamenti_visita').select('*').eq('id', x).single(); return descrizioneVisitaAddebitata(data); }, annId);
+      const fat = uuid(psql("insert into public.fatture (numero, anno, progressivo, cliente_id, imponibile, stato, data_emissione) values ('PROVA2212/1', 2099, 2212, " + q(cli) + ", 80, 'bozza', current_date) returning id"));
+      psql("insert into public.fatture_righe (fattura_id, descrizione, quantita, prezzo_unitario) values (" + q(fat) + ", " + q(descr) + ", 1, 80)");
+      psql(R + "update public.fatture set stato = 'emessa' where id = " + q(fat));
+      await sTit.page.evaluate(async () => { await apriUsciteAVuoto(); });
+      await attendiQuiete(sTit.stato, 3000);
+      const tDec = await sTit.page.evaluate(() => (ge('usv-annullamenti') || {}).textContent || '');
+      sTit.stato.dialoghi = []; sTit.stato.rispondiNo = true;
+      await sTit.page.evaluate(x => decidiAddebitoAnnullamento(x, 'non_addebitare', null), annId);
+      await attendiQuiete(sTit.stato, 2000);
+      const dopoNo = psql("select addebito from public.annullamenti_visita where id = " + q(annId));
+      sTit.stato.rispondiNo = false;
+      const dialFat = sTit.stato.dialoghi.slice();
+      await sTit.page.evaluate(x => decidiAddebitoAnnullamento(x, 'non_addebitare', null), annId);
+      await attendiQuiete(sTit.stato, 2000);
+      const dopoSi = psql("select addebito from public.annullamenti_visita where id = " + q(annId));
+      if (/Decisi negli ultimi 60 giorni/.test(tDec) && /Cambia decisione/.test(tDec) && dialFat.some(d => /già nella fattura n\. PROVA2212\/1/.test(d)) && dopoNo === 'addebitare' && dopoSi === 'non_addebitare')
+        ok('titolare: «✏️ Cambia decisione» su una visita già in fattura emessa → conferma «già nella fattura n. PROVA2212/1» (Annulla = resta, OK = cambiata)');
+      else KO('cambio decisione: ' + JSON.stringify({ dialFat, dopoNo, dopoSi, dec: /Decisi negli ultimi/.test(tDec) }));
+      psql(R + "delete from public.fatture_righe where fattura_id = " + q(fat) + "; delete from public.fatture where id = " + q(fat));
     }
     // ── Errori ─────────────────────────────────────────────────────────
     for (const s of sessioni) {
@@ -492,6 +552,7 @@ async function contaToccaAMe(s, id) {
     // pulizia dei dati di prova
     try {
       psql(R + (SENZA ? '' : "delete from public.annullamenti_visita where cliente_id = " + q(cli) + "; ") + "delete from public.ticket_clienti where cliente_id = " + q(cli) +
+        "; delete from public.schede_foto where scheda_id in (select id from public.schede_lavoro where cliente_id = " + q(cli) + ")" +
         "; delete from public.schede_lavoro where cliente_id = " + q(cli) + "; delete from public.ordini_lavoro where cliente_id = " + q(cli) +
         "; delete from public.clienti_periodicita where cliente_id = " + q(cli) + "; delete from public.mezzi_attrezzature where id = " + q(mezzo) +
         "; delete from public.sedi_cliente where cliente_id = " + q(cli) + "; delete from public.clienti where id = " + q(cli));

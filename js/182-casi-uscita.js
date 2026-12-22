@@ -144,13 +144,31 @@ function aggiornaCasiUscitaTecnico() {
   if (st) st.textContent = ricevuteAccessoTecnico() ? '✅ Ricevuta tra le foto del buono' : 'Nessuna ricevuta: fotografala';
 }
 
+// La ricevuta ha un segno suo (ricevutaAccesso): il tecnico può cambiare la
+// nota della foto, al caricamento la didascalia ricomincia sempre con
+// DIDASCALIA_RICEVUTA_ACCESSO (così il buono la riconosce).
 function ricevuteAccessoTecnico() {
-  return (typeof _fotoTecnico !== 'undefined' ? _fotoTecnico : []).filter(function(f) { return f.didascalia === DIDASCALIA_RICEVUTA_ACCESSO; }).length;
+  return (typeof _fotoTecnico !== 'undefined' ? _fotoTecnico : []).filter(function(f) { return f.ricevutaAccesso === true; }).length;
+}
+function didascaliaRicevutaAccesso(testo) {
+  const t = String(testo || '').trim();
+  if (t.indexOf(DIDASCALIA_RICEVUTA_ACCESSO) === 0) return t;
+  return (DIDASCALIA_RICEVUTA_ACCESSO + (t ? ' — ' + t : '')).slice(0, 500);
+}
+if (typeof uploadFotoIntervento === 'function') {
+  const uploadFotoInterventoPrimaF2212 = uploadFotoIntervento;
+  // eslint-disable-next-line no-global-assign
+  uploadFotoIntervento = function() {
+    (typeof _fotoTecnico !== 'undefined' ? _fotoTecnico : []).forEach(function(f) {
+      if (f && f.ricevutaAccesso === true) f.didascalia = didascaliaRicevutaAccesso(f.didascalia);
+    });
+    return uploadFotoInterventoPrimaF2212.apply(this, arguments);
+  };
 }
 function aggiungiRicevutaAccesso(inp) {
   const f = inp && inp.files && inp.files[0];
   if (!f) return;
-  _fotoTecnico.push({ file: f, url: URL.createObjectURL(f), didascalia: DIDASCALIA_RICEVUTA_ACCESSO });
+  _fotoTecnico.push({ file: f, url: URL.createObjectURL(f), didascalia: DIDASCALIA_RICEVUTA_ACCESSO, ricevutaAccesso: true });
   if (typeof renderFotoPreview === 'function') renderFotoPreview();
   inp.value = '';
   aggiornaCasiUscitaTecnico();
@@ -272,7 +290,7 @@ async function htmlCasiUscitaBuono(s, d, prezziVisibili) {
   }
   if (s.spesa_accesso_euro) {
     let ricevute = 0;
-    const rf = await db.from('schede_foto').select('id').eq('scheda_id', s.id).eq('didascalia', DIDASCALIA_RICEVUTA_ACCESSO);
+    const rf = await db.from('schede_foto').select('id').eq('scheda_id', s.id).like('didascalia', DIDASCALIA_RICEVUTA_ACCESSO + '%');
     if (!rf.error) ricevute = (rf.data || []).length;
     righe.push('🅿️ <b>Spesa di accesso imprevista</b>: ' + esc(TIPI_SPESA_ACCESSO[s.spesa_accesso_tipo] || s.spesa_accesso_tipo) + ' ' + esc(euroBuono(s.spesa_accesso_euro)) +
       (ricevute ? ' (ricevuta tra le foto)' : ' <span style="color:var(--a)">(senza foto della ricevuta)</span>') + '. ' +
@@ -363,16 +381,28 @@ async function urgenzaInGiornata(s) {
   return (r.data || []).find(function(t) { return t.priorita === 'urgente' && t.creato_il && dataLocaleISO(new Date(t.creato_il)) === s.data_intervento; }) || null;
 }
 
+// Testo della riga in fattura (il database lo riconosce con lo stesso inizio:
+// «Visita addebitata: appuntamento del GG/MM/AAAA alle HH:MM»)
+function descrizioneVisitaAddebitata(a) {
+  return 'Visita addebitata: appuntamento del ' + fd(a.appuntamento_giorno) + ' alle ' + String(a.appuntamento_ora || '08:00').slice(0, 5) +
+    (a.tipo === 'spostamento' ? ' spostato' : ' annullato') + ' con meno di ' + String(Number(a.soglia_ore) || 24).replace('.', ',') + ' ore di preavviso';
+}
+function testoAnnullamento(a) {
+  return 'Appuntamento del ' + fd(a.appuntamento_giorno) + (a.appuntamento_ora ? ' alle ' + oraBreve(a.appuntamento_ora) : '') +
+    (a.tipo === 'spostamento' ? ' spostato o tolto' : ' annullato dal cliente') + ' con ' + String(a.ore_preavviso).replace('.', ',') +
+    ' ore di preavviso (meno di ' + String(a.soglia_ore).replace('.', ',') + ')';
+}
+
 // Addebiti già decisi dal titolare sullo stesso intervento (annullamento, uscita a vuoto)
 async function addebitiDecisiIntervento(s) {
   const out = [];
   if (!s.odl_id) return out;
   const [ra, ru] = await Promise.all([
-    db.from('annullamenti_visita').select('id,appuntamento_giorno,ore_preavviso,importo').eq('odl_id', s.odl_id).eq('addebito', 'addebitare'),
+    db.from('annullamenti_visita').select('id,appuntamento_giorno,appuntamento_ora,tipo,soglia_ore,ore_preavviso,importo').eq('odl_id', s.odl_id).eq('addebito', 'addebitare'),
     db.from('schede_lavoro').select('id,data_intervento,uscita_vuoto_importo,motivo_impossibilitato').eq('odl_id', s.odl_id).eq('uscita_vuoto', 'addebitare').neq('id', s.id).is('eliminato_il', null)
   ]);
   (ra.error ? [] : ra.data || []).forEach(function(a) {
-    out.push({ descrizione: 'Visita addebitata: appuntamento del ' + fd(a.appuntamento_giorno) + ' annullato con meno di 24 ore di preavviso', importo: Number(a.importo) || 0 });
+    out.push({ descrizione: descrizioneVisitaAddebitata(a), importo: Number(a.importo) || 0 });
   });
   (ru.error ? [] : ru.data || []).forEach(function(x) {
     out.push({ descrizione: 'Uscita a vuoto del ' + fd(x.data_intervento) + ' (cliente assente o sede inaccessibile all\'appuntamento)', importo: Number(x.uscita_vuoto_importo) || 0 });
@@ -416,9 +446,16 @@ async function casiUscitaBozza(s, d, righe, prop) {
     const p = r2Casi(Number(s.spesa_accesso_euro) / div);
     r.descrizione = 'Spese di accesso (' + (TIPI_SPESA_ACCESSO[s.spesa_accesso_tipo] || 'accesso') + ') del ' + fd(s.data_intervento);
     r.quantita = 1; r.prezzo_unitario = p; r.prezzoProposto = p;
-    r.incl = contrattoAttivo && clausole.spese_accesso === true;
-    r.nota = 'Pagati dal tecnico ' + euroBuono(s.spesa_accesso_euro) + ' ÷ ' + divTesto + '. ' + (r.incl ? 'Il contratto prevede le spese di accesso a carico del cliente.'
-      : (contrattoAttivo ? 'Il contratto NON ha la clausola delle spese di accesso: costo TOLI, spunta solo se va addebitata.' : 'Cliente senza contratto in vigore: spunta se la spesa va addebitata.'));
+    // spese fisse della sede già nel diritto di uscita (F22.9): niente spunta automatica, resta l'avviso
+    const speseFisse = prop && prop.uscita ? Number(prop.uscita.spese) || 0 : 0;
+    const clausola = contrattoAttivo && clausole.spese_accesso === true;
+    r.incl = clausola && !(speseFisse > 0);
+    r.nota = 'Pagati dal tecnico ' + euroBuono(s.spesa_accesso_euro) + ' ÷ ' + divTesto + '. ' +
+      (speseFisse > 0
+        ? 'Le spese fisse della sede (' + euroBuono(speseFisse) + ') sono già nel diritto di uscita: spunta questa riga solo se è una spesa diversa' +
+          (clausola ? ' (il contratto prevede le spese di accesso a carico del cliente).' : '.')
+        : (clausola ? 'Il contratto prevede le spese di accesso a carico del cliente.'
+          : (contrattoAttivo ? 'Il contratto NON ha la clausola delle spese di accesso: costo TOLI, spunta solo se va addebitata.' : 'Cliente senza contratto in vigore: spunta se la spesa va addebitata.')));
   }
   // Secondo tecnico: costo TOLI la prima volta, poi si fattura
   if (s.secondo_tecnico) {
@@ -512,7 +549,10 @@ async function annullaAppuntamentoCliente(odlId, btn) {
       '\nL\'intervento torna alla segreteria per un appuntamento nuovo. Continuare?')) return;
     const { data, error } = await db.rpc('registra_annullamento_cliente', { p_odl_id: odlId, p_motivo: motivo });
     if (error) { toast('Non registrato: ' + error.message, 'err'); return; }
-    toast(data && data.addebito === 'da_decidere' ? 'Annullamento registrato: l\'addebito della visita va al titolare ✓' : 'Annullamento registrato (gratis) ✓', 'ok');
+    const altri = data ? Number(data.altri_da_decidere) || 0 : 0;
+    toast((data && data.addebito === 'da_decidere' ? 'Annullamento registrato: l\'addebito della visita va al titolare ✓'
+      : data && data.addebito === 'gratis' ? 'Annullamento registrato (gratis) ✓' : 'Annullamento registrato ✓') +
+      (altri ? ' — Attenzione: ' + (altri === 1 ? 'un appuntamento precedente era stato spostato' : altri + ' appuntamenti precedenti erano stati spostati') + ' con poco preavviso, l\'addebito lo decide il titolare' : ''), 'ok');
     if (typeof aggiornaDopoAppuntamento === 'function') await aggiornaDopoAppuntamento(odlId);
   } finally { if (btn) btn.disabled = false; }
 }
@@ -545,24 +585,23 @@ async function dopoListaUsciteAVuoto(daDecidere) {
     const p = await propostaVisitaAddebito(s.odl_id, s.cliente_id).catch(function() { return null; });
     if (p && !inp.value) { inp.value = p.importo; inp.title = 'Proposta: ' + p.testo; inp.insertAdjacentHTML('afterend', '<div style="font-size:11px;color:var(--m)">Proposta: ' + esc(p.testo) + '</div>'); }
   }
-  const r = await db.from('annullamenti_visita').select('id,odl_id,cliente_id,appuntamento_giorno,appuntamento_ora,ore_preavviso,soglia_ore,motivo,registrato_da_nome,clienti(ragione_sociale)')
-    .eq('addebito', 'da_decidere').order('appuntamento_giorno').limit(100);
+  const campi = 'id,odl_id,cliente_id,appuntamento_giorno,appuntamento_ora,tipo,ore_preavviso,soglia_ore,motivo,registrato_da_nome,addebito,importo,decisione_nota,deciso_da_nome,deciso_il,clienti(ragione_sociale)';
+  const dal = new Date(Date.now() - 60 * 86400000).toISOString();
+  const [r, rd] = await Promise.all([
+    db.from('annullamenti_visita').select(campi).eq('addebito', 'da_decidere').order('appuntamento_giorno').limit(100),
+    db.from('annullamenti_visita').select(campi).in('addebito', ['addebitare', 'non_addebitare']).gte('deciso_il', dal).order('deciso_il', { ascending: false }).limit(100)
+  ]);
   if (r.error) return;
   const l = r.data || [];
-  let html = '<div style="font-size:13px;font-weight:700;margin:14px 0 6px">🚫 Annullamenti del cliente con meno di 24 ore</div>';
+  const decisi = rd.error ? [] : rd.data || [];
+  const soglia = typeof regolaCanone === 'function' ? regolaCanone('annullamento_penale_ore') : 24;
+  let html = '<div style="font-size:13px;font-weight:700;margin:14px 0 6px">🚫 Appuntamenti annullati o spostati con meno di ' + esc(String(soglia)) + ' ore</div>';
   if (!l.length) html += '<div style="font-size:13px;color:var(--m)">✅ Nessun annullamento da decidere.</div>';
-  html += l.map(function(a) {
-    return '<div class="card" style="margin-bottom:8px;padding:10px">' +
-      '<div style="font-weight:700">' + esc((a.clienti && a.clienti.ragione_sociale) || '—') + '</div>' +
-      '<div style="font-size:12px;color:var(--m)">Appuntamento del ' + esc(fd(a.appuntamento_giorno)) + (a.appuntamento_ora ? ' alle ' + esc(oraBreve(a.appuntamento_ora)) : '') +
-      ' annullato con ' + esc(String(a.ore_preavviso).replace('.', ',')) + ' ore di preavviso (meno di ' + esc(String(a.soglia_ore).replace('.', ',')) + ') — ' + esc(a.motivo) +
-      (a.registrato_da_nome ? ' · registrato da ' + esc(a.registrato_da_nome) : '') + '</div>' +
-      '<div class="g2" style="margin-top:6px"><div class="f" style="margin:0"><label>Importo (€)</label><input type="number" min="0" step="0.01" id="ann-imp-' + a.id + '"><div id="ann-prop-' + a.id + '" style="font-size:11px;color:var(--m)"></div></div>' +
-      '<div class="f" style="margin:0"><label>Nota</label><input type="text" maxlength="500" id="ann-nota-' + a.id + '"></div></div>' +
-      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' +
-      '<button class="btn sm p" data-id="' + esc(a.id) + '" onclick="decidiAddebitoAnnullamento(this.dataset.id,\'addebitare\',this)">💶 Addebita la visita</button>' +
-      '<button class="btn sm" data-id="' + esc(a.id) + '" onclick="decidiAddebitoAnnullamento(this.dataset.id,\'non_addebitare\',this)">Non addebitare</button></div></div>';
-  }).join('');
+  html += l.map(function(a) { return cardAnnullamento(a, false); }).join('');
+  if (decisi.length) {
+    html += '<details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:700">Decisi negli ultimi 60 giorni (' + decisi.length + ')</summary>' +
+      decisi.map(function(a) { return cardAnnullamento(a, true); }).join('') + '</details>';
+  }
   const box = document.createElement('div');
   box.id = 'usv-annullamenti';
   box.innerHTML = html;
@@ -576,6 +615,26 @@ async function dopoListaUsciteAVuoto(daDecidere) {
   }
 }
 
+function cardAnnullamento(a, deciso) {
+  const decisione = deciso
+    ? '<div style="font-size:12px;margin-top:4px">' + (a.addebito === 'addebitare' ? '💶 Addebitata: <b>' + esc(euro(a.importo)) + '</b>' : 'Non addebitata') +
+      (a.deciso_da_nome ? ' · ' + esc(a.deciso_da_nome) : '') + (a.deciso_il ? ' il ' + esc(fd(String(a.deciso_il).slice(0, 10))) : '') +
+      (a.decisione_nota ? ' — ' + esc(a.decisione_nota) : '') + '</div>'
+    : '';
+  const campi = '<div class="g2" style="margin-top:6px"><div class="f" style="margin:0"><label>Importo (€)</label><input type="number" min="0" step="0.01" id="ann-imp-' + a.id + '"' +
+      (deciso && a.importo ? ' value="' + esc(String(a.importo)) + '"' : '') + '><div id="ann-prop-' + a.id + '" style="font-size:11px;color:var(--m)"></div></div>' +
+    '<div class="f" style="margin:0"><label>Nota</label><input type="text" maxlength="500" id="ann-nota-' + a.id + '"' + (deciso && a.decisione_nota ? ' value="' + esc(a.decisione_nota) + '"' : '') + '></div></div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' +
+    '<button class="btn sm p" data-id="' + esc(a.id) + '" onclick="decidiAddebitoAnnullamento(this.dataset.id,\'addebitare\',this)">💶 Addebita la visita</button>' +
+    '<button class="btn sm" data-id="' + esc(a.id) + '" onclick="decidiAddebitoAnnullamento(this.dataset.id,\'non_addebitare\',this)">Non addebitare</button></div>';
+  return '<div class="card" style="margin:8px 0;padding:10px">' +
+    '<div style="font-weight:700">' + esc((a.clienti && a.clienti.ragione_sociale) || '—') + '</div>' +
+    '<div style="font-size:12px;color:var(--m)">' + esc(testoAnnullamento(a)) + ' — ' + esc(a.motivo) +
+    (a.registrato_da_nome ? ' · registrato da ' + esc(a.registrato_da_nome) : '') + '</div>' + decisione +
+    (deciso ? '<details style="margin-top:4px"><summary style="cursor:pointer;font-size:12px">✏️ Cambia decisione</summary>' + campi + '</details>' : campi) +
+    '</div>';
+}
+
 async function decidiAddebitoAnnullamento(id, decisione, btn) {
   if (btn && btn.disabled) return;
   const imp = ge('ann-imp-' + id), nota = ge('ann-nota-' + id);
@@ -583,7 +642,13 @@ async function decidiAddebitoAnnullamento(id, decisione, btn) {
   if (decisione === 'addebitare' && !(importo > 0)) { toast('Indica l\'importo da addebitare', 'err'); if (imp) imp.focus(); return; }
   if (btn) btn.disabled = true;
   try {
-    const { error } = await db.rpc('decidi_addebito_annullamento', { p_id: id, p_decisione: decisione, p_importo: decisione === 'addebitare' ? importo : null, p_nota: nota ? (nota.value || null) : null });
+    const args = { p_id: id, p_decisione: decisione, p_importo: decisione === 'addebitare' ? importo : null, p_nota: nota ? (nota.value || null) : null };
+    let { error } = await db.rpc('decidi_addebito_annullamento', args);
+    // già in una fattura emessa: il database chiede conferma, la fattura non cambia da sola
+    if (error && error.hint === 'fattura_emessa') {
+      if (!confirm(error.message + '\n\nOK = cambia la decisione (poi sistema la fattura)\nAnnulla = lascia com\'è')) return;
+      ({ error } = await db.rpc('decidi_addebito_annullamento', Object.assign({ p_forza: true }, args)));
+    }
     if (error) { toast('Non salvato: ' + error.message, 'err'); return; }
     toast(decisione === 'addebitare' ? 'Visita da addebitare: ' + euro(importo) + ' (riga proposta nella fattura dell\'intervento)' : 'Annullamento non addebitato', 'ok');
     if (typeof caricaUsciteAVuoto === 'function') await caricaUsciteAVuoto();
@@ -618,7 +683,7 @@ async function apriRitorniNostri() {
 if (typeof registraFonteToccaAMe === 'function') {
   registraFonteToccaAMe({
     id: 'annullamenti-da-decidere', ruoli: ['titolare'], icona: '🚫', priorita: 22,
-    titolo: 'Appuntamenti annullati dal cliente con meno di 24 ore: decidere l\'addebito della visita',
+    titolo: 'Appuntamenti annullati o spostati con meno di 24 ore: decidere l\'addebito della visita',
     vai: function() { if (typeof apriUsciteAVuoto === 'function') apriUsciteAVuoto(); },
     conta: async function() {
       if (!(await verificaCasiUscitaDisponibile())) return null;
