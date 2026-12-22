@@ -26,7 +26,7 @@
 // 3. BUONO (ms-buono, aggancio in js/42): riquadro «⏱️ Tempi dell'uscita»
 //    con i quattro orari, viaggio misurato, presidi per tipo, correzione;
 //    «✏️ Correggi orari» per capo tecnico e titolare.
-// 4. DECISIONI (js/60): «decisione_durata_sede» (durata più bassa) e
+// 4. DECISIONI (js/60): «decisione_durata_sede» (durata più bassa o oltre il tetto) e
 //    «decisione_tempi_trimestre» (resa del lavoro), sempre con il motivo.
 // 5. FINESTRA «📊 Tempi reali» (titolare e capo tecnico): resa per mese,
 //    minuti medi per presidio, registro delle durate e delle proposte.
@@ -426,6 +426,7 @@ function trimestreChiusoTempi() {
 const TIPI_RITARATURA = {
   durata_sede_alzata: '⬆️ Durata della sede alzata da sola',
   durata_sede_ribasso: '⬇️ Proposta: durata della sede più bassa',
+  durata_sede_rialzo: '⬆️ Proposta: durata della sede più alta (oltre il tetto)',
   trimestre: '📊 Proposta del trimestre (resa del lavoro)',
   resa_bassa: '⚠️ Resa sotto la soglia per 2 mesi'
 };
@@ -552,7 +553,7 @@ if (typeof registraFonteToccaAMe === 'function') {
 if (typeof TIPI_AVVISO !== 'undefined') {
   TIPI_AVVISO.durata_sede_alzata = { icona: '⬆️', nome: 'Durata della sede alzata dai tempi reali' };
   TIPI_AVVISO.tempi_resa_bassa = { icona: '⚠️', nome: 'Resa reale dei tecnici bassa' };
-  TIPI_AVVISO.decisione_durata_sede = { icona: '⬇️', nome: 'Durata della sede più bassa' };
+  TIPI_AVVISO.decisione_durata_sede = { icona: '⏱️', nome: 'Durata della sede da decidere' };
   TIPI_AVVISO.decisione_tempi_trimestre = { icona: '📊', nome: 'Tempi reali del trimestre' };
 }
 if (typeof registraAzioneRapidaAvviso === 'function') {
@@ -567,8 +568,8 @@ if (typeof registraAzioneRapidaAvviso === 'function') {
 if (typeof registraTipoDecisione === 'function') {
   ['decisione_durata_sede', 'decisione_tempi_trimestre'].forEach(function(t) {
     registraTipoDecisione(t, {
-      icona: t === 'decisione_durata_sede' ? '⬇️' : '📊',
-      nome: t === 'decisione_durata_sede' ? 'Durata della sede più bassa (tempi reali)' : 'Tempi reali del trimestre: resa del lavoro',
+      icona: t === 'decisione_durata_sede' ? '⏱️' : '📊',
+      nome: t === 'decisione_durata_sede' ? 'Durata della sede da decidere (tempi reali)' : 'Tempi reali del trimestre: resa del lavoro',
       approva: function(a, motivo) { return db.rpc('decidi_ritaratura_tempi', { p_id: a.rif_id, p_scelta: 'accetta', p_motivo: motivo }); },
       rifiuta: function(a, motivo) { return db.rpc('decidi_ritaratura_tempi', { p_id: a.rif_id, p_scelta: 'rifiuta', p_motivo: motivo }); },
       azioni: [{

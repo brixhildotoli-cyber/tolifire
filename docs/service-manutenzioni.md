@@ -723,9 +723,9 @@ Erika: nessun blocco nuovo, solo avvisi e conferme):
 - Durata del viaggio della sede (sedi_cliente.durata_base_min di sql/124, solo andata): 2 uscite di fila dalla base (regole
   15% e 2) più lente = si alza da sola alla media, registro con prima e dopo, avviso ad Acquisti; se la media supera la
   durata di oltre il 50% (regola ritaratura_durata_tetto_perc, es. «Arrivato» toccato a fine lavoro) niente aumento da
-  solo: proposta al titolare con i minuti misurati (nella finestra «📊 Tempi reali» la riga mostra per ora il codice
-  durata_sede_rialzo e la decisione il nome «Durata della sede più bassa»: etichette da sistemare in js/183); più veloci = solo
-  proposta al titolare (Decisioni «⬇️ Durata della sede più bassa», o finestra «📊 Tempi reali»). Non contano: partenze da
+  solo: proposta al titolare con i minuti misurati (Decisioni «⏱️ Durata della sede da decidere», finestra «📊 Tempi
+  reali» «⬆️ Proposta: durata della sede più alta (oltre il tetto)»); più veloci = solo
+  proposta al titolare (Decisioni «⏱️ Durata della sede da decidere», o finestra «📊 Tempi reali»). Non contano: partenze da
   un altro cliente o da casa, interventi creati da un tecnico, buoni su interventi non assegnati al tecnico del
   buono (né come tecnico dell'intervento né nel calendario), secondo buono dello stesso intervento, viaggi oltre 3
   volte la durata + 30 minuti (tocco dimenticato). I prezzi già fatti non cambiano: i prossimi diritti di uscita usano la
