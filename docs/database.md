@@ -3478,7 +3478,9 @@ authenticated e service_role non la leggono. Il portale non usa utenti Auth:
 il filtro è sul codice del link, non su auth.uid(). Classe, riferimento
 normativo, certificazione e posa non hanno ancora colonne: si aggiungono ai
 permessi quando nascono. Matrice dei 10 ruoli identica con e senza sql/300.
-Dopo sql/304 (CA.2, tabelle e sicurezza della Cassa; DA ESEGUIRE: backup,
+Dopo sql/304 (CA.2, tabelle e sicurezza della Cassa; ESEGUITO in produzione il 22/12/2026 via MCP con il suo
+-REGISTRO-CANCELLAZIONI (backup pre304, CONTROLLO come atteso, titolare registrato = il titolare; tabelle vuote,
+nessun dato vero prima della MFA del titolare); era DA ESEGUIRE: backup,
 "CONFERMATO DA TOLI: sql/304", file (senza drop né delete), -REGISTRO-CANCELLAZIONI
 dall'editor, controllo in fondo atteso 11, 11, 3, 0, 0, 17, 9, 0, 0, 11, 11, 7, 0, 1, 2, 0,
 0 e il nome del titolare da leggere, poi Advisors > Security; il file si ferma se i
