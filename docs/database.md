@@ -3550,7 +3550,9 @@ solo il calendario fiscale, mai le regole. Dopo sql/305 il controllo di sql/304 
 tabella, una policy e un registro in più, 4 funzioni in più e 9 parametri; la sua PROVA passa con e
 senza 305, il test ca2-cassa-sicurezza.sh si lancia senza 305. ROLLBACK:
 305-...-ROLLBACK.sql (editor, contiene drop; si ferma se ci sono importi; prima di quello di 304).
-Dopo sql/306 (CA.7, fatture dei fornitori da file XML; DA ESEGUIRE dopo sql/304 e 305: backup,
+Dopo sql/306 (CA.7, fatture dei fornitori da file XML; ESEGUITO in produzione il 22/12/2026 via MCP con il suo
+-REGISTRO-CANCELLAZIONI (backup pre304, CONTROLLO 4, 4, 0, 9, 0, 5, 0, 4, 4, 0, ok, 1; tabelle vuote, Edge Function
+non pubblicata); era DA ESEGUIRE dopo sql/304 e 305: backup,
 "CONFERMATO DA TOLI: sql/306", file (senza drop né delete), -REGISTRO-CANCELLAZIONI dall'editor,
 controllo in fondo atteso 4, 4, 0, 9, 0, 5, 0, 4, 4, 0, ok, 1; provato in locale con 306-...-PROVA.sql
 come supabase_admin: 176 ok tre volte, rollback con impronte identiche, matrice TUTTO OK con e
