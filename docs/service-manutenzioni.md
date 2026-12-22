@@ -793,6 +793,10 @@ decisione D1: è un tipo di contratto su clienti_periodicita, modalita_fatturazi
   nell'abbonamento» (non spuntati); dal 4° riga «Controllo periodico estintori del …: N estintore oltre i 3 compresi
   nell'abbonamento» al prezzo Cliente (prodotti con la fascia attiva se ci sono, altrimenti il catalogo con prezzo_cliente);
   avviso nella bozza «Abbonamento annuo della sede: … Fattura solo gli estintori in più».
+- Fatturazione del contratto (js/177): per un abbonamento titolare e segreteria hanno il menu «Modalità di fatturazione»
+  per rimetterlo a intervento, canone o misto (conferma, poi «💾 Salva» come sempre). Durata cambiata a mano (non
+  annuale): avviso giallo nel riquadro e conferma al salvataggio, nessun blocco. Contratti in scadenza aspettano il
+  rinnovo in corso (stessa promessa) prima di leggere i contratti.
 - Senza sql/370 nessun riquadro e nessuna richiesta nuova. Guide info-rap-70, info-seg-83. Prova
   test/abbonamento-sede.spec.js (con e senza sql/370).
 - NON FATTO: invio dell'avviso di rinnovo al cliente (solo al venditore, che lo chiama); rinnovo senza nessuno che apra la

@@ -307,7 +307,7 @@ const daConsole = (s, codice) => s.page.evaluate(new Function('return (async () 
   BACK.perEmail = {}; BACK.perId = {};
   utenti.forEach(u => { BACK.perEmail[String(u.email).toLowerCase()] = u; BACK.perId[u.id] = u; });
   const primo = r => utenti.filter(u => u.ruolo === r).sort((x, y) => (diProva(y) - diProva(x)) || String(x.nome).localeCompare(String(y.nome)))[0];
-  const seg = primo('segreteria'), ct = primo('capo_tecnico'), tec = primo('tecnico');
+  const seg = primo('segreteria'), ct = primo('capo_tecnico'), tec = primo('tecnico'), tit = primo('titolare');
   const rap = utenti.filter(u => u.ruolo === 'rappresentante' && !u.capo_rappresentanti)[0] || primo('rappresentante');
   const R = 'set session_replication_role = replica; ';
   const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', protocolTimeout: 90000, args: ['--no-first-run', '--disable-features=Translate'] });
@@ -434,7 +434,30 @@ const daConsole = (s, codice) => s.page.evaluate(new Function('return (async () 
       const rin = psql("select data_inizio_contratto = current_date - 5 and canone_importo = 95 from public.clienti_periodicita where cliente_id = " + q(cli));
       const nuova = psql("select count(*) from public.rate_canone r join public.fatture f on f.id = r.fattura_id where r.cliente_id = " + q(cli) + " and r.periodo_da = current_date - 5 and f.stato = 'bozza'");
       if (rin !== 't' || nuova !== '1') KO('rinnovo tacito: ' + rin + ' fattura ' + nuova); else ok('rinnovo tacito al caricamento della dashboard: un anno in più dal giorno dopo la fine, nuova fattura annuale in bozza');
+
+      // ── 5. Segreteria: durata cambiata a mano (solo avviso) e menu per tornare a un contratto normale ──
+      await apriContratto(sSeg2, cli);
+      const menu = await sSeg2.page.evaluate(() => { const m = document.getElementById('perio-modalita-abbonamento'); return m ? Array.from(m.options).map(o => o.value).join(',') : ''; });
+      if (!/^abbonamento,intervento,canone/.test(menu)) KO('menu della modalità per l\'abbonamento: ' + menu); else ok('segreteria: nell\'abbonamento c\'è il menu «Modalità di fatturazione» per tornare a intervento o canone');
+      await sSeg2.page.evaluate(() => { const pd = document.getElementById('perio-durata'); pd.value = 'quinquennale'; pd.dispatchEvent(new Event('change', { bubbles: true })); });
+      const avvDur = await sSeg2.page.evaluate(() => { const a = document.getElementById('abb-durata-avviso'); return a ? a.className + '|' + a.textContent : ''; });
+      if (!/al2 w\|.*dura un anno/.test(avvDur)) KO('avviso giallo della durata: ' + avvDur); else ok('durata quinquennale su un abbonamento: avviso giallo, nessun blocco');
+      const nd = sSeg2.stato.dialoghi.length;
+      const conf = await sSeg2.page.evaluate(() => confermaDurataAbbonamento({ durata_contratto: 'quinquennale' }));
+      if (!conf || sSeg2.stato.dialoghi.length !== nd + 1 || !/abbonamento annuo della sede/.test(sSeg2.stato.dialoghi[nd])) KO('conferma della durata al salvataggio: ' + conf + ' ' + sSeg2.stato.dialoghi.slice(nd).join(' | '));
+      else ok('al salvataggio solo una conferma («Salvare lo stesso?»), accettata = si salva');
+      await sSeg2.page.evaluate(() => { const m = document.getElementById('perio-modalita-abbonamento'); m.value = 'canone'; m.dispatchEvent(new Event('change', { bubbles: true })); });
+      const dopoMenu = await sSeg2.page.evaluate(() => ({ modo: (document.getElementById('perio-modalita') || {}).value || '', avviso: !!document.getElementById('abb-durata-avviso') }));
+      if (dopoMenu.modo !== 'canone' || dopoMenu.avviso) KO('ritorno a canone: ' + JSON.stringify(dopoMenu)); else ok('«A canone» scelto dal menu: torna il riquadro normale del canone (si salva con 💾 Salva), avviso della durata tolto');
       await chiudi(sSeg2);
+
+      // ── 6. Titolare: riga «📦 abbonamento della sede» nei Contratti in scadenza (aspetta il rinnovo in corso) ──
+      psql(R + 'update public.clienti_periodicita set data_inizio_contratto = current_date - 335, data_fine_contratto = current_date + 30 where cliente_id = ' + q(cli));
+      const sTit = await sessioneCome(browser, url, tit, 1280); sessioni.push(sTit);
+      await attendiQuiete(sTit.stato, 3000);
+      const scad = await testo(sTit, 'tit-contratti-scadenza');
+      if (!/📦 abbonamento della sede: si rinnova da solo/.test(scad)) KO('Contratti in scadenza del titolare: ' + scad.slice(0, 300)); else ok('titolare: nei Contratti in scadenza la riga «📦 abbonamento della sede: si rinnova da solo il …»');
+      await chiudi(sTit);
     }
     // errori del sito
     sessioni.forEach(x => {

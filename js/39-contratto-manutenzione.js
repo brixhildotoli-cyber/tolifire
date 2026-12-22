@@ -335,6 +335,8 @@ async function bloccaFrequenzaEvacuatoriSeManca() {
 // Chiamata da savePeriodicita (js/08) prima di salvare.
 async function completaPayloadContratto(payload) {
   if (!(await colonnaPeriodicitaEsiste('evacuatore_fumi'))) delete payload.evacuatore_fumi;
+  // F22.15: abbonamento con la durata cambiata a mano = solo una conferma, nessun blocco
+  if (typeof confermaDurataAbbonamento === 'function' && !confermaDurataAbbonamento(payload)) return false;
   if (!contrattoRinnovoAttivo()) return true;
 
   const presidi = {};
@@ -541,6 +543,7 @@ async function caricaContrattiInScadenzaDashboard() {
 
   // F22.15 (sql/370): rinnovo tacito degli abbonamenti, una volta per sessione
   try { await rinnovaAbbonamentiUnaVolta(); } catch (e) { console.warn('Rinnovo degli abbonamenti:', e); }
+  try { await verificaAbbonamentoSede(); } catch (e) { /* senza sql/370: lista come prima */ }
 
   const preavviso = giorniPreavvisoRinnovo();
   const limite = aggiungiGiorniISO(dataLocaleISO(), preavviso);
@@ -852,7 +855,7 @@ const ABBONAMENTO_REGOLE_BASE = {
   abbonamento_sede_10km: 95, abbonamento_sede_30km: 105, abbonamento_sede_45km: 125, abbonamento_sede_60km: 135,
   abbonamento_sede_estintori: 3, margine_minimo_totale: 29
 };
-const ABBONAMENTO = { attivo: null, cliId: null, perio: null, sedi: [], proposta: null, timer: null, rinnovoFatto: false, presidi: 0 };
+const ABBONAMENTO = { attivo: null, cliId: null, perio: null, sedi: [], proposta: null, timer: null, rinnovoPromessa: null, presidi: 0 };
 
 // sql/370 eseguito? (abbonamento_sede_attivo; senza, niente di nuovo)
 async function verificaAbbonamentoSede() {
@@ -1053,6 +1056,7 @@ function disegnaAbbonamentoAttivo() {
   }
   h += '<div style="margin-top:8px"><button class="btn sm" type="button" onclick="pdfAbbonamentoSede(true)">📄 PDF dell\'abbonamento</button></div></div>';
   box.innerHTML = h;
+  sorvegliaDurataAbbonamento();
 }
 
 // PDF «Abbonamento annuo della sede»: proposta (dati della finestra) o abbonamento in corso.
@@ -1115,11 +1119,41 @@ async function pdfAbbonamentoSede(attivo) {
   doc.save(nome);
 }
 
+// Durata del contratto cambiata a mano su un abbonamento (dura sempre un anno e si rinnova da
+// solo): avviso giallo vicino al riquadro e conferma al salvataggio, mai un blocco.
+function contrattoAncoraAbbonamento() {
+  const sel = ge('perio-modalita-abbonamento');
+  return abbonamentoDelContratto(ABBONAMENTO.perio) && !ge('perio-modalita') && (!sel || sel.value === 'abbonamento');
+}
+function sorvegliaDurataAbbonamento() {
+  const pd = ge('perio-durata');
+  if (!pd) return;
+  if (!pd.dataset.abbonamento) {
+    pd.dataset.abbonamento = '1';
+    pd.addEventListener('change', sorvegliaDurataAbbonamento);
+  }
+  const box = ge('perio-abbonamento-box');
+  const vecchio = ge('abb-durata-avviso');
+  if (vecchio) vecchio.remove();
+  if (!box || !contrattoAncoraAbbonamento() || !pd.value || pd.value === 'annuale') return;
+  box.insertAdjacentHTML('beforeend', '<div id="abb-durata-avviso" class="al2 w" style="font-size:12px;margin:4px 0 8px">⚠️ L\'abbonamento annuo della sede dura un anno e si rinnova da solo: con una durata diversa le date del contratto non sono più quelle dell\'abbonamento (fattura e visite restano annuali). Se il cliente vuole un contratto più lungo, cambia la modalità di fatturazione.</div>');
+}
+function confermaDurataAbbonamento(payload) {
+  if (!payload || !payload.durata_contratto || payload.durata_contratto === 'annuale' || !contrattoAncoraAbbonamento()) return true;
+  if (ABBONAMENTO.perio && ABBONAMENTO.perio.durata_contratto === payload.durata_contratto) return true;
+  return confirm('Questo contratto è un abbonamento annuo della sede: dura un anno e si rinnova da solo.\n' +
+    'Hai scelto una durata diversa: fattura e visite restano annuali.\n\nSalvare lo stesso?');
+}
+
 // Rinnovo tacito, avviso 60 giorni prima e fattura dell'anno: una volta per sessione.
-async function rinnovaAbbonamentiUnaVolta() {
-  if (ABBONAMENTO.rinnovoFatto || !puoAbbonamento()) return;
-  ABBONAMENTO.rinnovoFatto = true;
-  if (!(await verificaAbbonamentoSede())) return;
+// Chi arriva mentre il rinnovo è in corso (dashboard della segreteria e Contratti in
+// scadenza insieme) aspetta la stessa promessa: righe dell'abbonamento sempre complete.
+function rinnovaAbbonamentiUnaVolta() {
+  if (!ABBONAMENTO.rinnovoPromessa) ABBONAMENTO.rinnovoPromessa = rinnovaAbbonamentiOra();
+  return ABBONAMENTO.rinnovoPromessa;
+}
+async function rinnovaAbbonamentiOra() {
+  if (!(await verificaAbbonamentoSede()) || !puoAbbonamento()) return;
   const { data, error } = await db.rpc('abbonamenti_rinnovo');
   if (error) { console.warn('Rinnovo degli abbonamenti:', error.message); return; }
   if (data && (data.rinnovati > 0 || data.fatture > 0) && ROLE !== 'rappresentante') {

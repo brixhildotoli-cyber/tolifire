@@ -117,6 +117,20 @@ async function caricaCanoneContratto(cliId, perio) {
   if (perio.id && RUOLI_RATE_LEGGE.includes(ROLE) && vedePrezziCanone()) caricaRateCanone(perio.id).catch(function(e) { console.warn('Rate del canone:', e); });
 }
 
+// F22.15: un abbonamento torna contratto normale (a intervento, a canone, misto); si salva con «💾 Salva» come sempre
+function cambiaModalitaDaAbbonamento(sel) {
+  const modo = sel.value;
+  if (modo === 'abbonamento') return;
+  if (!confirm('Il contratto smette di essere un abbonamento annuo della sede e diventa «' + (MODALITA_FATTURAZIONE[modo] || modo) + '».\n' +
+      'Niente più rinnovo tacito dell\'abbonamento né visite messe da sole nei giri; le fatture già fatte restano.\n' +
+      'Controlla i dati del contratto e premi «💾 Salva» per confermare.\n\nContinuare?')) { sel.value = 'abbonamento'; return; }
+  CANONE.perio = Object.assign({}, CANONE.perio || {}, { modalita_fatturazione: modo });
+  disegnaCanoneContratto();
+  if (typeof aggiornaCanoneContratto === 'function') aggiornaCanoneContratto();
+  if (typeof sorvegliaDurataAbbonamento === 'function') sorvegliaDurataAbbonamento();
+  if (CANONE.perio.id && RUOLI_RATE_LEGGE.includes(ROLE) && vedePrezziCanone()) caricaRateCanone(CANONE.perio.id).catch(function(e) { console.warn('Rate del canone:', e); });
+}
+
 function disegnaCanoneContratto() {
   const el = ge('perio-canone-box');
   if (!el) return;
@@ -129,8 +143,14 @@ function disegnaCanoneContratto() {
   // F22.15 (sql/370): abbonamento annuo della sede = una rata annuale; prezzo e rinnovo nel riquadro dell'abbonamento (js/39)
   if (modo === 'abbonamento') {
     h += '<div style="font-size:13px"><b>Abbonamento annuo della sede</b>: una fattura annuale anticipata' + (prezzi ? ' (la rata qui sotto)' : '') + '.</div>' +
-      '<div style="font-size:12px;color:var(--m);margin-top:4px">Le 2 visite dell\'anno non si fatturano dal buono: solo gli estintori oltre quelli compresi e i lavori extra. Prezzo, rinnovo e PDF nel riquadro «📦 Abbonamento annuo della sede».</div>' +
-      '<div id="perio-rate-box" style="margin-top:10px"></div>';
+      '<div style="font-size:12px;color:var(--m);margin-top:4px">Le 2 visite dell\'anno non si fatturano dal buono: solo gli estintori oltre quelli compresi e i lavori extra. Prezzo, rinnovo e PDF nel riquadro «📦 Abbonamento annuo della sede».</div>';
+    // titolare e segreteria possono rimettere il contratto a intervento o a canone (menu come per gli altri contratti)
+    if (scrive && prezzi) {
+      h += '<div class="f" style="margin-top:8px"><label for="perio-modalita-abbonamento">Modalità di fatturazione</label><select id="perio-modalita-abbonamento" style="width:100%" onchange="cambiaModalitaDaAbbonamento(this)">' +
+        '<option value="abbonamento" selected>Abbonamento annuo della sede</option>' +
+        Object.keys(MODALITA_FATTURAZIONE).map(function(k) { return '<option value="' + k + '">' + esc(MODALITA_FATTURAZIONE[k]) + '</option>'; }).join('') + '</select></div>';
+    }
+    h += '<div id="perio-rate-box" style="margin-top:10px"></div>';
     el.innerHTML = h;
     return;
   }

@@ -7232,7 +7232,14 @@ nel giro a 7 mesi e non in quello a 3 mesi; update del canone dal rappresentante
 segreteria sì; preavviso 60 giorni prima una volta sola al rappresentante con il prezzo ricalcolato; rinnovo tacito con
 il prezzo nuovo e la nuova bozza; disdetta = nessun rinnovo; anon senza execute, funzioni interne chiuse); ROLLBACK con
 schema identico (pg_dump -s) e 370 rieseguibile dopo; test/abbonamento-sede.spec.js TUTTO OK con sql/370 e, su una copia
-senza, con F2215_SENZA=1). NESSUNA TABELLA NUOVA (matrice dei permessi invariata, niente -REGISTRO-CANCELLAZIONI). In
+senza, con F2215_SENZA=1). Correzione del controllo del 22/12 (KO: due chiamate insieme rinnovavano due volte):
+lucchetto pg_advisory_xact_lock(hashtext('abbonamenti_rinnovo')) in abbonamenti_rinnovo, attiva_abbonamento_sede e
+abbonamenti_nei_giri_interno (rinnovo, firma e trigger dei giri in fila: niente rinnovo, preavviso o visita doppi) e
+date rilette con for update; il trigger dei giri non ferma mai il salvataggio del giro (solo warning). Prova a due
+sessioni: zsh sql/370-abbonamento-annuo-sede-PROVA-DUE-SESSIONI.sh <copia con sql/370> (fa una copia, segreteria e
+titolare chiamano il rinnovo insieme, controlla rinnovi 1, date, controlli 2, fattura 1, tappa 1, preavviso 1, cancella
+la copia): «PROVA DUE SESSIONI sql/370 OK»; con la versione di prima rinnovi 2 e controlli 4 (KO riprodotto). NESSUNA
+TABELLA NUOVA (matrice dei permessi invariata, niente -REGISTRO-CANCELLAZIONI). In
 produzione: backup (sql/BACKUP.md), ANTEPRIMA in fondo al file (atteso richiesti true, gia_eseguito false, modalita 3
 valori, regole_gia 0, giri true), "CONFERMATO DA TOLI: sql/370", il file DALL'EDITOR (contiene drop constraint: il server
 MCP lo rifiuta), CONTROLLO in fondo (atteso vincolo true, regole 5, prezzi '95, 105, 125, 135', funzioni 10,
