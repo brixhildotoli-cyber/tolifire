@@ -425,6 +425,39 @@ regola di Erika: nessun blocco nuovo; D12: riconferma al telefono o per mail, il
   dell'ufficio, fuori dal gestionale).
 - Guide info-ct-78, info-seg-81, info-tit-153. Prova test/giri-zona.spec.js.
 
+Casi dell'uscita (F22.12, 22/12, js/182 con agganci in js/11, js/41, js/42, js/43; sql/367 DA ESEGUIRE; regola di
+Erika: nessun blocco nuovo sui flussi di prima, solo conferme; nessun importo cambia da solo):
+- Tecnico, passo Chiusura: riquadro «🚐 Casi dell'uscita» (solo con sql/367 e intervento completato): attesa (inizio e
+  fine, con i quarti d'ora oltre i minuti compresi delle Regole: 9:00-9:40 = 2 quarti), «👥 Eravamo in due» (motivo),
+  «🅿️ Spesa di accesso imprevista» (tipo, euro, «📷 Foto della ricevuta» = foto del buono con la didascalia «🧾 Ricevuta
+  spesa di accesso»), «↩️ È un ritorno» (causa da lista: del cliente o nostra), «🔩 Esito: sostituito ricambio» (voci con
+  quantità). Mancanze = conferme; con «sostituito ricambio» senza voci il buono non si chiude: OK toglie l'esito, Annulla
+  torna ai ricambi (il database rifiuta comunque la scheda senza voci).
+- Database (trigger): secondo tecnico la prima volta = costo TOLI e tecnici minimi della sede a 2; spesa = riga nelle
+  note della scheda accesso della sede (gli euro della sede li scrive l'ufficio); ritorno = mezzo assegnato al tecnico.
+  Dopo il salvataggio corregge solo il titolare.
+- Buono (ms-buono): riquadro «🚐 Casi dell'uscita», «📄 Lettera di adeguamento» (secondo tecnico la prima volta, chi vede
+  i prezzi: diritto di uscita della sede con 1 e con 2 tecnici, modello lettera_adeguamento_tecnici).
+- Bozza della fattura: attesa a quarti d'ora (costo orario ÷ 0,71, spuntata se oltre i compresi), spesa di accesso a
+  costo ÷ 0,71 (spuntata se il contratto ha la clausola spese_accesso), secondo tecnico (ore × costo orario ÷ 0,71, non
+  spuntato la prima volta), ricambi da prezzare (non spuntati), urgenza in giornata (richiesta urgente arrivata il giorno
+  dell'intervento) = diritto di uscita × 1,5 (non con la maggiorazione fuori orario spuntata), ritorno del cliente = D
+  intero spuntato con avviso «avvisa il cliente», ritorno nostro = nessuna riga spuntata (la riga descrittiva resta),
+  tutti i presidi non trovati o inaccessibili = uscita a vuoto (diritto di uscita spuntato e avviso), addebiti decisi dal
+  titolare sullo stesso intervento (annullamento con meno di 24 ore, uscita a vuoto) come righe spuntate, salvo già in
+  una fattura attiva dello stesso cliente con la stessa descrizione.
+- Annullamento: finestra dell'intervento, riquadro dell'appuntamento fissato, «🚫 Il cliente annulla l'appuntamento» con
+  il Motivo (titolare, capo tecnico, segreteria); ore dal database; meno di 24 = da decidere, altrimenti gratis; poi
+  l'intervento torna alla segreteria. Titolare: «🚫 Appuntamenti annullati…» in Cosa tocca a me apre la finestra delle
+  uscite a vuoto (m-uscite-vuoto) con la sezione degli annullamenti e l'importo proposto (diritto di uscita della sede o
+  quota del giro fisso), anche per le uscite a vuoto. Uscita a vuoto proposta anche con «Sede chiusa» e «Accesso negato».
+- Ritorni: «↩️ Ritorni per causa nostra negli ultimi 30 giorni» in Cosa tocca a me di titolare e capo tecnico, finestra
+  m-ritorni per tecnico e mezzo (ritorni_conteggio).
+- NON FATTO: consegna di soli materiali (riga trasporto nel giro, fuori giro D, corriere); aggiornamento degli euro della
+  scheda accesso (solo nota); invio della lettera di adeguamento (si scarica il PDF); avviso al cliente del ritorno a suo
+  carico (solo avviso nella bozza); un annullamento registrato con «↩️ Rimanda alla segreteria» non propone addebiti.
+- Guide info-tec-40, info-ct-79, info-tit-154, info-seg-82. Prova test/casi-uscita.spec.js.
+
 Buono di lavoro, fattura e ripartenza del ciclo (F10.4, js/42-buono-
 lavoro.js; sql/44-prezzi-contratto ESEGUITO il 30/10, richiede 07 e 40; non
 richiede 41 né 43, li usa se ci sono). Comprende anche la 10.5 della

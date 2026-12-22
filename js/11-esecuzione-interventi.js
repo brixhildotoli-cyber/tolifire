@@ -408,7 +408,7 @@ async function caricaUsciteAVuoto() {
   lista.innerHTML = '<div style="color:var(--m);font-size:13px">Caricamento…</div>';
   var dal60 = aggiungiGiorniISO(dataLocaleISO(), -60);
   const [rDa, rDecise, contatore] = await Promise.all([
-    db.from('schede_lavoro').select('id,numero,data_intervento,motivo_impossibilitato,uscita_vuoto_appuntamento,clienti(ragione_sociale)')
+    db.from('schede_lavoro').select('id,numero,odl_id,cliente_id,data_intervento,motivo_impossibilitato,uscita_vuoto_appuntamento,clienti(ragione_sociale)')
       .eq('uscita_vuoto', 'da_decidere').is('eliminato_il', null).order('data_intervento', { ascending: true }).limit(100),
     db.from('schede_lavoro').select('id,numero,data_intervento,uscita_vuoto,uscita_vuoto_importo,uscita_vuoto_deciso_da_nome,clienti(ragione_sociale)')
       .in('uscita_vuoto', ['addebitare', 'non_addebitare']).is('eliminato_il', null).gte('data_intervento', dal60)
@@ -440,6 +440,8 @@ async function caricaUsciteAVuoto() {
       }).join('');
   }
   lista.innerHTML = html;
+  // F22.12 (js/182, sql/367): importo della visita proposto e annullamenti con meno di 24 ore
+  if (typeof dopoListaUsciteAVuoto === 'function') await dopoListaUsciteAVuoto(da).catch(function(e) { console.warn('Casi dell\'uscita:', e); });
 }
 
 async function decidiUscitaAVuoto(schedaId, decisione) {
@@ -461,6 +463,8 @@ async function salvaInt(){
   // F22.4: testo della non conformità grave e conferma se manca la firma
   // (prima dell'audit, così annullando non si salva niente)
   if(!controlloNcGravePrimaDiSalvare()) return;
+  // F22.12 (js/182): casi dell'uscita (attesa, secondo tecnico, spesa, ritorno, ricambi): solo conferme
+  if(typeof controlloCasiUscitaPrimaDiSalvare === 'function' && !controlloCasiUscitaPrimaDiSalvare()) return;
   const raccolta = raccogliStoricoDaSalvare();
   const r = auditAttivoSuScheda() && !schedaImpossibilitata() ? await salvaInterventoConAudit() : await salvaInterventoNormale();
   await dopoSalvataggioStoricoIntervento(raccolta);
@@ -549,6 +553,8 @@ async function salvaInterventoNormale(){
   // F22.4: non conformità grave (solo con sql/360: la spunta c'è solo allora)
   const conNcGrave = ncGraveSceltaTecnico();
   if(conNcGrave) Object.assign(rigaScheda, campiNcGraveScheda());
+  // F22.12 (js/182, solo con sql/367): attesa, secondo tecnico, spesa di accesso, ritorno, ricambi
+  if(typeof campiCasiUscitaScheda === 'function') Object.assign(rigaScheda, campiCasiUscitaScheda(impossibilitato));
   const {data:schedaData,error:e2}=await db.from('schede_lavoro').insert(rigaScheda).select().single();
   var scheda = schedaData || {};
   if(e2){
@@ -614,6 +620,7 @@ async function salvaInterventoNormale(){
   var impCb = ge('tc-impossibilitato'); if(impCb){impCb.checked=false; toggleImpossibilitato(); aggiornaMotivoImpossibilitato();}
   var relBox = ge('tc-relazione-box'); if(relBox) relBox.style.display='none';
   azzeraNcGraveTecnico();
+  if(typeof azzeraCasiUscitaTecnico === 'function') azzeraCasiUscitaTecnico();
   tnav(0);gotoPage('dashboard');document.querySelectorAll('.nb')[0]?.classList.add('on');document.querySelectorAll('.nb').forEach((t,i)=>{if(i>0)t.classList.remove('on');});
 
   ripristinaPosizionePagina();

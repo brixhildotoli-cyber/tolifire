@@ -2478,6 +2478,8 @@
           <button type="button" class="btn sm" onclick="stampaModuloNcGrave(datiNcGraveTecnico())">📄 Vedi il modulo (PDF)</button>
         </div>
       </div>
+      <!-- F22.12 — CASI DELL'USCITA (js/182, solo con sql/367: senza, il riquadro resta nascosto) -->
+      <div class="card" id="tc-casi-uscita" style="display:none"></div>
       <div class="al2 i">La scheda sarà inviata alla segreteria per approvazione.</div>
       <button class="btn p" style="width:100%;justify-content:center;padding:13px;font-size:14px" id="savebtn" onclick="salvaInt()">Salva e chiudi intervento ✓</button>
       <button class="btn" style="width:100%;margin-top:8px;justify-content:center" onclick="tprev(4)">← Indietro</button>
@@ -6018,6 +6020,23 @@
       </div>
       <div class="al2 w">Non usare questi esiti per un presidio che hai controllato: un estintore scarico è ⚠️ Anomalia o 🔴 Fuori servizio. Nell'intervento con l'audit il «non trovato» si segna nell'audit come sempre.</div>
 
+      <h4 id="info-tec-40">40. 🚐 Attesa, secondo tecnico, spese di accesso, ritorni e ricambi</h4>
+      <p>
+        Quando serve: dal cliente è successo qualcosa fuori dal solito. In <b>Esegui intervento</b>, passo Chiusura, sotto «Nome firmatario cliente» c'è il riquadro <b>🚐 Casi dell'uscita</b>: compila solo quello che è successo.
+      </p>
+      <ul>
+        <li><b>⏳ Attesa sul posto</b>: scrivi inizio e fine. Sotto leggi subito quanti quarti d'ora si fatturano (i primi 10 minuti sono compresi).</li>
+        <li><b>👥 Eravamo in due</b>: spunta e scrivi perché serviva il secondo tecnico. La prima volta il costo è dell'azienda; il database segna la sede come «2 tecnici minimi».</li>
+        <li><b>🅿️ Spesa di accesso imprevista</b>: tipo (ZTL, parcheggio, badge, accompagnatore), quanto hai pagato e <b>📷 Foto della ricevuta</b> (finisce tra le foto del buono). La scheda accesso della sede si aggiorna da sola nelle note.</li>
+        <li><b>↩️ È un ritorno</b>: scegli di chi è la causa. «Del cliente» = l'uscita la paga lui; «Nostra» = costo dell'azienda, contato per tecnico e per mezzo.</li>
+        <li><b>🔩 Esito: sostituito ricambio</b>: scrivi ogni ricambio con la quantità (<b>➕ Aggiungi ricambio</b>).</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Arrivi alle 9:00 e il referente ti apre alle 9:40: scrivi 09:00 e 09:40, sotto leggi «40 minuti: 2 quarti d'ora oltre i 10 compresi». Hai pagato 10 € di ZTL: spunta la spesa, scegli ZTL, scrivi 10,00 e fotografa lo scontrino.
+      </div>
+      <div class="al2 w">Con «Sostituito ricambio» senza voci il buono non si chiude: il sito ti chiede se togliere l'esito (OK) o tornare a scrivere i ricambi (Annulla). Per le altre cose dimenticate (motivo, foto, causa) il sito chiede solo una conferma. Dopo il salvataggio questi dati li corregge solo il titolare. Fino all'aggiornamento del database il riquadro non c'è.</div>
+
 
 
       <h4>Regole pratiche</h4>
@@ -7167,6 +7186,21 @@
         Giro a Pontedera, 10 km, 6 clienti da 40 €: il costo della giornata è 242,54 € e servono 341,61 €, quindi è giallo. Aggiungi 4 clienti dalla lista di attesa: 10 clienti per 400 € contro 375,41 €, diventa verde.
       </div>
       <div class="al2 w">Togliere un cliente dal giro non sposta il suo intervento: spostalo tu dal Piano mensile. Fino all'aggiornamento del database il riquadro non c'è.</div>
+
+      <h4 id="info-ct-79">79. ↩️ Ritorni per causa nostra e appuntamenti annullati dal cliente</h4>
+      <p>
+        Quando serve: vuoi sapere quante volte un tecnico (o un mezzo) è dovuto tornare da un cliente per colpa nostra, o il cliente ti chiama per annullare un appuntamento già fissato.
+      </p>
+      <ul>
+        <li>In «Cosa tocca a me» trovi <b>↩️ Ritorni per causa nostra negli ultimi 30 giorni</b>: aprendolo vedi i ritorni per tecnico e per mezzo (il mezzo assegnato al tecnico), con quelli per causa del cliente.</li>
+        <li>Cliente che annulla: apri l'intervento, nel riquadro dell'appuntamento scrivi nel campo <b>Motivo</b> chi ha chiamato e perché, poi premi <b>🚫 Il cliente annulla l'appuntamento</b>.</li>
+        <li>Le ore di preavviso le calcola il database. Con meno di 24 ore l'addebito della visita va al titolare; con 24 ore o più è gratis. In tutti e due i casi l'intervento torna alla segreteria per un appuntamento nuovo.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Alle 13 di lunedì il cliente annulla l'appuntamento di martedì alle 9: mancano 20 ore, quindi il titolare trova la proposta di addebito della visita.
+      </div>
+      <div class="al2 w">Premere due volte registra un solo annullamento. Usa «↩️ Rimanda alla segreteria» quando è l'azienda a spostare l'appuntamento: quello non propone nessun addebito. La causa del ritorno la sceglie il tecnico e la corregge solo il titolare. Fino all'aggiornamento del database il bottone e la riga non ci sono.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -9547,6 +9581,22 @@
       </div>
       <div class="al2 w">Un giro che alla riconferma è giallo passa da te: da quel momento la segreteria e il capo tecnico non possono più confermarlo, qualunque cosa cambino. Il conto si basa sul fatturato previsto scritto dall'ufficio: ogni modifica resta nel registro delle azioni. Il giro aspetta te solo sulla carta: gli interventi restano nel calendario del tecnico. Fino all'aggiornamento del database la decisione non c'è.</div>
 
+      <h4 id="info-tit-154">154. 🚐 Casi dell'uscita: attesa, secondo tecnico, spese, ritorni, annullamenti</h4>
+      <p>
+        Quando serve: il tecnico ha segnato nel buono un caso fuori dal solito, o un cliente ha annullato un appuntamento con poco preavviso. Le righe sono già proposte nella bozza della fattura: tu controlli e decidi gli addebiti.
+      </p>
+      <ul>
+        <li>Nel buono trovi <b>🚐 Casi dell'uscita</b>. Nella bozza: attesa a quarti d'ora oltre i 10 minuti compresi (costo orario ÷ 0,71), spesa di accesso a costo ÷ 0,71 (spuntata solo se il contratto ha la clausola delle spese di accesso), secondo tecnico (non spuntato la prima volta, poi spuntato), ricambi da prezzare.</li>
+        <li>Chiamata urgente arrivata lo stesso giorno: la riga diventa <b>Diritto di uscita urgente in giornata</b> = D × 1,5 (non se c'è già la maggiorazione fuori orario). Ritorno per causa del cliente = D intero; ritorno per causa nostra = nessuna riga spuntata. Tutti i presidi non trovati o inaccessibili = uscita a vuoto (diritto di uscita spuntato).</li>
+        <li>Secondo tecnico la prima volta: nel buono premi <b>📄 Lettera di adeguamento</b> (diritto di uscita con 1 e con 2 tecnici) da mandare al cliente prima del prossimo ciclo.</li>
+        <li>Annullamenti con meno di 24 ore e uscite a vuoto (cliente assente, sede chiusa, accesso negato): in «Cosa tocca a me» apri la finestra, trovi l'importo della visita già proposto (diritto di uscita della sede o visita programmata del giro fisso) e premi <b>💶 Addebita la visita</b> o <b>Non addebitare</b>. L'addebito deciso entra da solo come riga spuntata nella bozza della fattura dello stesso intervento.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Sede a 20 km, chiamata urgente di oggi, attesa 9:00-9:40, ZTL 10 €: nella bozza trovi diritto di uscita urgente 80 × 1,5 = 120 €, 2 quarti d'ora di attesa e 14,08 € di spese di accesso.
+      </div>
+      <div class="al2 w">Solo tu decidi gli addebiti degli annullamenti e solo tu correggi attesa, secondo tecnico, spese, ritorno e ricambi di un buono: il database rifiuta gli altri anche da console. Gli euro della scheda accesso della sede non cambiano da soli: aggiornali nei Dati della sede. Fino all'aggiornamento del database tutto questo non c'è.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -10761,6 +10811,21 @@
         Martedì alle 10 riconfermi il giro di mercoledì: 5 clienti su 10 rinunciano, il giro torna giallo. Premi Riconferma il giro: il titolare lo trova nelle Decisioni e decide se parte.
       </div>
       <div class="al2 w">Premere due volte non crea doppioni. Il gestionale non manda messaggi ai clienti: la telefonata o la mail le fai tu. Fino all'aggiornamento del database il riquadro non c'è.</div>
+
+      <h4 id="info-seg-82">82. 🚫 Il cliente annulla l'appuntamento</h4>
+      <p>
+        Quando serve: il cliente ti chiama per annullare un appuntamento già fissato. Apri l'intervento: nel riquadro dell'appuntamento scrivi nel campo <b>Motivo</b> chi ha chiamato e perché, poi premi <b>🚫 Il cliente annulla l'appuntamento</b>.
+      </p>
+      <ul>
+        <li>Il sito ti dice quante ore mancano. Con meno di 24 ore l'addebito della visita lo decide il titolare; con 24 ore o più è gratis.</li>
+        <li>L'intervento torna nella tua lista «Appuntamenti da fissare»: richiama il cliente per il giorno nuovo.</li>
+        <li>Nella bozza della fattura trovi già le righe dei casi segnati dal tecnico (attesa, spese di accesso, urgenza, ritorni) e gli addebiti decisi dal titolare.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Lunedì alle 13 il sig. Bianchi annulla l'appuntamento di martedì alle 9: scrivi «Sig. Bianchi: chiuso per inventario» e premi il bottone. Mancano 20 ore: la proposta di addebito va al titolare.
+      </div>
+      <div class="al2 w">Le ore le conta il database con l'ora in cui premi il bottone: registra l'annullamento appena il cliente chiama. Se è l'azienda a spostare l'appuntamento usa «↩️ Rimanda alla segreteria». Fino all'aggiornamento del database il bottone non c'è.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -13953,7 +14018,7 @@
   <div class="modal" style="max-width:560px">
     <button class="x" onclick="closeM('m-uscite-vuoto')">×</button>
     <h3>💶 Uscite a vuoto: cliente assente con appuntamento</h3>
-    <div style="font-size:13px;color:var(--m);margin-bottom:8px">Il tecnico è andato all'appuntamento fissato dalla segreteria e il cliente non c'era. Decidi se addebitare l'uscita a vuoto (clausola già scritta nel preventivo).</div>
+    <div style="font-size:13px;color:var(--m);margin-bottom:8px">Il tecnico è andato all'appuntamento fissato dalla segreteria e il cliente non c'era (o la sede era chiusa o inaccessibile). Decidi se addebitare l'uscita a vuoto (clausola già scritta nel preventivo).</div>
     <div id="usv-contatore" style="font-size:12px;margin-bottom:8px"></div>
     <div id="usv-lista"></div>
   </div>
@@ -16567,6 +16632,7 @@
 <script defer src="js/179-buono-fattura-ripartenza.js?v=202612211626"></script>
 <script defer src="js/180-fuori-contratto-venditore.js?v=202612211626"></script>
 <script defer src="js/181-giri-zona.js?v=202612211626"></script>
+<script defer src="js/182-casi-uscita.js?v=202612211626"></script>
 <script defer src="js/19-init.js?v=202612211626"></script>
 
 

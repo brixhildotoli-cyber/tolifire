@@ -308,6 +308,12 @@ async function apriBozzaDaScheda(schedaId) {
   }
   // F22.9 (js/179): attesa e spese di accesso (non spuntate) e visita minima (riga calcolata)
   if (propBuono && typeof righeFatturaDalBuonoInFondo === 'function') righeFatturaDalBuonoInFondo(propBuono).forEach(function(r) { righe.push(r); });
+  // F22.12 (js/182, sql/367): attesa, spesa di accesso, secondo tecnico, urgenza × 1,5, ritorni, ricambi, addebiti decisi
+  if (typeof casiUscitaBozza === 'function') {
+    const avvisiCasi = await casiUscitaBozza(s, d, righe, propBuono).catch(function(e) { console.warn('Casi dell\'uscita:', e); return []; });
+    if (!fatBozza || fatBozza.scheda.id !== schedaId) return;
+    if (avvisiCasi && avvisiCasi.length) fatBozza.fuori = (fatBozza.fuori || []).concat(avvisiCasi);
+  }
   // F22.5 (sql/361): contratto a canone o misto, manutenzione ordinaria = già nelle rate (solo avviso)
   const modoContratto = d.contratto && d.contratto.modalita_fatturazione;
   if ((modoContratto === 'canone' || modoContratto === 'misto') && tipo === 'ordinario_programmato') {

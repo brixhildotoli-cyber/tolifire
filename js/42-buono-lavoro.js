@@ -940,6 +940,8 @@ async function caricaBuonoLavoroScheda(id) {
 
   // F22.8: intervento fuori orario e maggiorazione
   if (d.fuoriOrario) html += htmlFuoriOrarioBuono(d.fuoriOrario, s, prezziVisibili);
+  // F22.12 (js/182, sql/367): attesa, secondo tecnico, spesa di accesso, ritorno, ricambi del tecnico
+  if (typeof htmlCasiUscitaBuono === 'function') html += await htmlCasiUscitaBuono(s, d, prezziVisibili).catch(function(e) { console.warn('Casi dell\'uscita:', e); return ''; });
 
   // Lavori fuori contratto
   html += titoletto('Lavori fuori contratto (da preventivare o fatturare a parte)');
