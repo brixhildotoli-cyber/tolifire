@@ -7188,7 +7188,9 @@ carattere rifiutate, due annullamenti lo stesso giorno a ore diverse, appuntamen
 poi annullato, avanti e indietro, più spostamenti, data cambiata nel calendario dal capo tecnico, spostamento fatto
 prima del file trovato nello storico, «non addebitare» riaperto, decisione su una visita già in fattura emessa con la
 conferma; dopo il secondo controllo KO: «Non serve l'appuntamento» 20 ore prima e poi data spostata, cancellazione
-vera dell'intervento da titolare e capo tecnico con le righe decise che restano); ROLLBACK con schema identico (pg_dump -s) e riesecuzione; test/casi-uscita.spec.js
+vera dell'intervento da titolare e capo tecnico con le righe decise che restano; dopo il terzo: completato senza buono e
+poi pianificato +5 giorni, in corso e poi da pianificare senza data, rientro dopo lo stato messo dal tecnico, buono
+salvato = nessuna riga); ROLLBACK con schema identico (pg_dump -s) e riesecuzione; test/casi-uscita.spec.js
 TUTTO OK con sql/367 (tecnico a 390, segreteria, capo tecnico, titolare, console) e, su una copia senza, con
 F2212_SENZA=1; matrice dei permessi: righe di annullamenti_visita senza differenze). In produzione: backup
 (sql/BACKUP.md), ANTEPRIMA in fondo al file, "CONFERMATO DA TOLI: sql/367", il file (niente drop né delete: va anche dal
@@ -7231,7 +7233,10 @@ iniziato o chiuso; spostamenti con abbastanza preavviso non si scrivono. Riga gi
 stesso appuntamento rifissato e cambiato di nuovo all'ultimo = torna 'da_decidere'. Stessa funzione nel trigger
 trg_ordini_lavoro_cancellato_appuntamento (before delete on ordini_lavoro): la cancellazione vera da console scrive la
 riga «tolto (intervento cancellato)» prima che odl_id diventi vuoto. Lo storico di registra_annullamento_cliente conta
-anche un «fissato» seguito da «non_richiesto». RLS: lettura titolare (informatico), capo_tecnico, segreteria; nessun insert, update, delete
+anche un «fissato» seguito da «non_richiesto». Stato dell'intervento cambiato dall'ufficio senza un buono valido (schede_lavoro
+non eliminata e non impossibilitata): uscita da da_pianificare/pianificato (completato, in corso…) = «tolto: stato
+cambiato senza buono»; rientro a da_pianificare/pianificato con l'appuntamento cambiato = riga con «stato rientrato
+… senza buono» (ore sull'appuntamento ancora scritto e sull'ora del cambio); con il buono salvato nessuna riga. RLS: lettura titolare (informatico), capo_tecnico, segreteria; nessun insert, update, delete
 (grant solo select). Registro delle azioni: insert e update nel file, delete nel -REGISTRO-CANCELLAZIONI.
 RPC: registra_annullamento_cliente(p_odl_id, p_motivo) → {id, ore_preavviso, soglia_ore, addebito, nuova,
 dallo_storico, altri_da_decidere} (titolare, capo_tecnico, segreteria; appuntamento fissato e non passato, ore =
