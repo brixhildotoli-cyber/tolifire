@@ -1940,7 +1940,10 @@ const SCELTE_REVISIONE = {
   revisione: '🔧 Revisione (ritiro e rientro)',
   da_decidere: '🤔 Ci pensa: lo sente il venditore'
 };
-const ESTINGUENTI_REVISIONE = { polvere: /\bpolver/, co2: /\b(co2|anidride|carbonic)/, schiuma: /\bschium/, idrico: /\b(idric|acqua|water)/ };
+// Estinguenti (testo normalizzato). polvere_d (classe D, metalli) è diverso dalla polvere ABC: prima del controllo «polvere».
+const ESTINGUENTI_REVISIONE = { polvere_d: /\bpolvere d\b/, polvere: /\bpolver/, co2: /\b(co2|biossido|anidride|carbonic)/, schiuma: /\b(schium|foam)/, idrico: /\b(idric|acqua|water)/, clean_agent: /\b(clean agent|fk 5 1 12|halotron)/ };
+// Sigle del registro dei presidi: P6 = polvere 6 kg, C5 = CO2 5 kg, S6 = schiuma 6 l, H/A = acqua
+const SIGLE_ESTINGUENTE = { p: 'polvere', c: 'co2', s: 'schiuma', h: 'idrico', a: 'idrico' };
 
 async function verificaRevisioneSostituzione() {
   if (REVISIONE_SOST.attivo !== null) return REVISIONE_SOST.attivo;
@@ -1961,25 +1964,48 @@ function sogliaRevisionePerc() {
 function r2Revisione(x) { return Math.round((Number(x) || 0) * 100) / 100; }
 function euroRevisione(n) { return typeof euro === 'function' ? euro(n) : euroBuono(n); }
 
-// Voce del catalogo dal testo (normalizzaTestoPrezzo: minuscole, senza accenti)
+// Voce del catalogo dal testo (normalizzaTestoPrezzo: minuscole, senza accenti).
+// Estintore nuovo: il testo COMINCIA con «estintore» (gli accessori dicono «… per estintore», «bombolina … per est. 6 kg»)
+// e non è un accessorio, un ricambio o un servizio.
 function voceRevisioneDelTesto(t) {
   const out = [];
   if (/\brevision/.test(t) && /\bestintor/.test(t) && !/\b(smaltim|ritir)/.test(t)) out.push('revisione');
   if (/\britir/.test(t) && /\b(rientr|riconsegn|estintor|revision)/.test(t) && !/\bsmaltim/.test(t)) out.push('ritiro');
   if (/\bsmaltim/.test(t) && !/\b(porta|porte|manichett|idrant|batteri|lampad|cartongess|lana|rifiuti edil)/.test(t)) out.push('smaltimento');
-  if (/\bestintor/.test(t) && !/\b(revision|controll|verific|manutenz|sorveglianz|ricaric|collaud|smaltim|ritir|nolegg|cartell|piantan|cassett|staff|support|sostitutiv|custodi|segnal|colonnin|manometr|valvol|sigill|etichett|corso|prova|addestr)/.test(t)) out.push('nuovo');
+  if (/^estintor/.test(t) && !/\b(revision|controll|verific|manutenz|sorveglianz|ricaric|collaud|smaltim|ritir|nolegg|cartell|piantan|cassett|staff|support|sostitutiv|custodi|segnal|colonnin|manometr|valvol|sigill|etichett|corso|prova|addestr|bombolin|pressurizzazion|ricamb|gadget|per est|telaio|cappucc|involucr|ugell|tappo)/.test(t)) out.push('nuovo');
   return out;
+}
+
+// Capacità scritte nel testo, come numeri in stringa («6», «2.5»): «6 kg», «kg 6», «KG. 6», «l 6», «L6», «LT6», «2,5 kg».
+// Si legge il testo con la virgola dei decimali (normalizzaTestoPrezzo la toglierebbe: 2,5 diventerebbe 2 5).
+function capacitaNelTesto(grezzo) {
+  const t = String(grezzo || '').toLowerCase().replace(/(\d),(\d)/g, '$1.$2').replace(/[^a-z0-9.]+/g, ' ');
+  const out = [];
+  const numero = function(x) { const n = Number(x); return isFinite(n) && n > 0 ? String(n) : null; };
+  let m;
+  const dopo = /(?:^|[^a-z0-9.])(\d+(?:\.\d+)?)\s?(kg|l|lt|litri)(?![a-z])/g;
+  while ((m = dopo.exec(t))) { const n = numero(m[1]); if (n && !out.includes(n)) out.push(n); }
+  const prima = /(?:^|[^a-z0-9])(kg|l|lt|litri)\.?\s?(\d+(?:\.\d+)?)(?![0-9])/g;
+  while ((m = prima.exec(t))) { const n = numero(m[2]); if (n && !out.includes(n)) out.push(n); }
+  return out;
+}
+function estinguenteNelTesto(t) {
+  return Object.keys(ESTINGUENTI_REVISIONE).find(function(k) { return ESTINGUENTI_REVISIONE[k].test(t); }) || null;
 }
 
 async function catalogoRevisioneSostituzione() {
   if (REVISIONE_SOST.catalogo && Date.now() - REVISIONE_SOST.catalogoIl < 300000) return REVISIONE_SOST.catalogo;
   const r = await db.from('prodotti_catalogo').select('id,codice,articolo,prezzo_cliente,prezzo_non_cliente,attivo').eq('fascia_attiva', true).limit(2000);
-  const righe = r.error ? [] : (r.data || []).filter(function(p) { return p.attivo !== false; }).map(function(p) {
-    const t = normalizzaTestoPrezzo(p.articolo);
-    return Object.assign({}, p, { _testo: t, _voci: voceRevisioneDelTesto(t) });
-  }).filter(function(p) { return p._voci.length; });
+  const righe = r.error ? [] : preparaCatalogoRevisione((r.data || []).filter(function(p) { return p.attivo !== false; }));
   if (!r.error) { REVISIONE_SOST.catalogo = righe; REVISIONE_SOST.catalogoIl = Date.now(); }
   return righe;
+}
+// Articoli del catalogo con le voci, le capacità e l'estinguente (anche per le prove)
+function preparaCatalogoRevisione(prodotti) {
+  return (prodotti || []).map(function(p) {
+    const t = normalizzaTestoPrezzo(p.articolo);
+    return Object.assign({}, p, { _testo: t, _voci: voceRevisioneDelTesto(t), _capacita: capacitaNelTesto(p.articolo), _estinguente: estinguenteNelTesto(t) });
+  }).filter(function(p) { return p._voci.length; });
 }
 
 async function fasciaRevisioneCliente(cliId, data) {
@@ -1991,31 +2017,44 @@ async function fasciaRevisioneCliente(cliId, data) {
   return REVISIONE_SOST.fasce[k];
 }
 
-// Capacità (numero) ed estinguente dell'estintore, dai suoi dati
+// Capacità (numero in stringa) ed estinguente dell'estintore, dai suoi dati: sigla del modello (P6, C5, S6, H6, anche
+// «P 6» o «P2,5»), capacità («6kg», «6lt», «kg 6»), parole («polvere_abc», «CO2»). null = non si sa.
 function caratteriEstintore(p) {
-  const t = normalizzaTestoPrezzo([p && p.capacita, p && p.modello, p && p.marca, p && p.note].filter(Boolean).join(' '));
-  const mCap = /\b(\d+(?:[.,]\d+)?)\s?(kg|l|lt|litri)\b/.exec(t) || /^(\d+(?:[.,]\d+)?)$/.exec(normalizzaTestoPrezzo(p && p.capacita));
-  const est = Object.keys(ESTINGUENTI_REVISIONE).find(function(k) { return ESTINGUENTI_REVISIONE[k].test(t); }) || null;
-  return { capacita: mCap ? mCap[1].replace(',', '.').replace(/\.0+$/, '') : null, estinguente: est };
-}
-function punteggioProdottoRevisione(prod, car) {
-  let pt = 0;
-  const capProd = [];
-  const re = /\b(\d+(?:[.,]\d+)?)\s?(kg|l|lt|litri)\b/g;
-  let m;
-  while ((m = re.exec(prod._testo))) capProd.push(m[1].replace(',', '.').replace(/\.0+$/, ''));
-  if (car.capacita && capProd.includes(car.capacita)) pt += 4;
-  else if (car.capacita && capProd.length) pt -= 3;
-  if (car.estinguente) {
-    if (ESTINGUENTI_REVISIONE[car.estinguente].test(prod._testo)) pt += 2;
-    else if (Object.keys(ESTINGUENTI_REVISIONE).some(function(k) { return ESTINGUENTI_REVISIONE[k].test(prod._testo); })) pt -= 2;
+  p = p || {};
+  let capacita = null, estinguente = null;
+  [p.modello, p.capacita, p.marca].forEach(function(x) {
+    const m = /^\s*([pcsha])\s?(\d+(?:[.,]\d+)?)\s*(kg|l|lt)?\s*$/i.exec(String(x || ''));
+    if (m) {
+      if (!estinguente) estinguente = SIGLE_ESTINGUENTE[m[1].toLowerCase()];
+      if (!capacita) { const n = Number(m[2].replace(',', '.')); if (n > 0) capacita = String(n); }
+    }
+  });
+  if (!capacita) {
+    const solo = /^\s*(\d+(?:[.,]\d+)?)\s*$/.exec(String(p.capacita || ''));
+    const c = solo ? [String(Number(solo[1].replace(',', '.')))] : capacitaNelTesto([p.capacita, p.modello, p.marca].filter(Boolean).join(' '));
+    if (c.length === 1) capacita = c[0];
   }
-  return pt;
+  if (!estinguente) estinguente = estinguenteNelTesto(normalizzaTestoPrezzo([p.capacita, p.modello, p.marca, p.note].filter(Boolean).join(' ')));
+  return { capacita: capacita, estinguente: estinguente };
+}
+
+// Prodotto adatto all'estintore? Estintore nuovo: STESSA capacità e STESSO estinguente (altrimenti nessuno).
+// Servizi (revisione, ritiro, smaltimento): se il testo nomina una capacità o un estinguente devono essere gli stessi;
+// quelli generici («Smaltimento estintore») valgono per tutti. Punteggio: prima i più precisi.
+function punteggioProdottoRevisione(prod, voce, car) {
+  const capOk = prod._capacita.includes(car.capacita);
+  const estOk = prod._estinguente === car.estinguente;
+  if (voce === 'nuovo') return capOk && estOk ? 6 : null;
+  if (prod._capacita.length && !capOk) return null;
+  if (prod._estinguente && !estOk) return null;
+  return (capOk ? 4 : 0) + (prod._estinguente ? 2 : 0);
 }
 function migliorProdottoRevisione(catalogo, voce, presidio) {
   const car = caratteriEstintore(presidio);
+  if (!car.capacita || !car.estinguente) return null;
   return (catalogo || []).filter(function(p) { return p._voci.includes(voce); })
-    .map(function(p) { return { p: p, pt: punteggioProdottoRevisione(p, car) }; })
+    .map(function(p) { return { p: p, pt: punteggioProdottoRevisione(p, voce, car) }; })
+    .filter(function(x) { return x.pt !== null; })
     .sort(function(a, b) {
       return b.pt - a.pt || String(a.p.articolo).length - String(b.p.articolo).length ||
         String(a.p.codice || a.p.id || '').localeCompare(String(b.p.codice || b.p.id || ''));
@@ -2031,8 +2070,11 @@ function confrontoRevisioneNuovo(presidio, catalogo, fascia) {
     const prezzo = prod ? Number(prod[col]) : 0;
     voci[k] = prod && prezzo > 0 ? { prodotto: prod, prezzo: r2Revisione(prezzo) } : null;
   });
-  const out = { voci: voci, mancano: VOCI_REVISIONE.filter(function(k) { return !voci[k]; }), soglia: sogliaRevisionePerc(), fascia: fascia, proposta: 'senza_confronto' };
-  if (out.mancano.length) return out;
+  const car = caratteriEstintore(presidio);
+  const out = { voci: voci, mancano: VOCI_REVISIONE.filter(function(k) { return !voci[k]; }), soglia: sogliaRevisionePerc(), fascia: fascia, proposta: 'senza_confronto',
+    datiMancanti: [!car.capacita ? 'la capacità' : null, !car.estinguente ? 'l\'estinguente' : null].filter(Boolean) };
+  // meglio nessuna proposta che una sbagliata: senza capacità o estinguente, o senza un prodotto uguale, niente confronto
+  if (out.datiMancanti.length || out.mancano.length) return out;
   out.totRevisione = r2Revisione(voci.revisione.prezzo + voci.ritiro.prezzo);
   out.totNuovo = r2Revisione(voci.nuovo.prezzo + voci.smaltimento.prezzo);
   out.perc = out.totNuovo > 0 ? Math.round(out.totRevisione / out.totNuovo * 1000) / 10 : null;
@@ -2048,14 +2090,17 @@ function ordineScelteRevisione(proposta) {
 function testoPropostaRevisione(proposta) {
   if (proposta === 'sostituzione') return '1️⃣ <b>Sostituzione</b> con un estintore nuovo (smaltimento del vecchio compreso): costa quasi come la revisione. 2️⃣ In alternativa la revisione (ritiro e rientro).';
   if (proposta === 'revisione') return '1️⃣ <b>Revisione</b> (ritiro e rientro dell\'estintore). 2️⃣ In alternativa la sostituzione con uno nuovo.';
-  return 'Prezzi non tutti nel catalogo: proponi revisione o sostituzione, decide il cliente.';
+  return 'Confronto non possibile (prezzi o dati dell\'estintore mancanti): proponi revisione o sostituzione, decide il cliente.';
 }
 // Confronto con i prezzi (solo per chi vede i prezzi)
 function testoConfrontoRevisione(c) {
   if (!c) return '';
   const nomeFascia = c.fascia === 'cliente' ? 'cliente con contratto' : 'non cliente';
+  if (c.datiMancanti && c.datiMancanti.length) {
+    return 'Confronto non possibile: dell\'estintore non si sa ' + c.datiMancanti.join(' né ') + ' (scrivilo nel registro dei presidi, es. modello P6 o capacità 6kg).';
+  }
   if (c.mancano.length) {
-    return 'Confronto non possibile (fascia ' + nomeFascia + '): manca nel catalogo, tra i prodotti con la fascia attiva, il prezzo di ' + c.mancano.map(function(k) { return NOMI_VOCI_REVISIONE[k]; }).join(', ') + '.';
+    return 'Confronto non possibile (fascia ' + nomeFascia + '): tra i prodotti con la fascia attiva manca un prezzo adatto a questo estintore (stessa capacità e stesso estinguente) per: ' + c.mancano.map(function(k) { return NOMI_VOCI_REVISIONE[k]; }).join(', ') + '.';
   }
   const v = c.voci;
   return 'Fascia ' + nomeFascia + ': revisione ' + euroRevisione(v.revisione.prezzo) + ' + ritiro e rientro ' + euroRevisione(v.ritiro.prezzo) + ' = <b>' + euroRevisione(c.totRevisione) + '</b> contro nuovo ' +

@@ -748,8 +748,12 @@ regola di Erika: nessun blocco nuovo, nessun importo cambia da solo):
   del catalogo con la fascia attiva, «revisione + ritiro e rientro» contro «estintore nuovo + smaltimento». Oltre la regola
   soglia_revisione_perc (80%, sql/96) = prima la SOSTITUZIONE, altrimenti la revisione; un prezzo che manca = «senza
   confronto» (decide il cliente). Prodotti riconosciuti dal testo (revisione + estintore; ritiro con rientro/estintore;
-  smaltimento; estintore senza parole di servizio); a parità quello con la stessa capacità (impianti.capacita, es. 6kg) e
-  lo stesso estinguente (polvere, CO2, schiuma, idrico), poi il testo più corto. Es. cliente con contratto: 43,50 + 9,60 =
+  smaltimento; estintore nuovo = articolo che COMINCIA con «estintore», esclusi bombolina, pressurizzazione, ricambi,
+  «per est.», accessori). Capacità ed estinguente dell'estintore dalla sigla del modello (P6 polvere 6 kg, C5 CO2, S6
+  schiuma, H/A acqua), dalla capacità («6kg», «kg 6») o dalle parole («polvere_abc»); nel catalogo anche «KG 6», «L 6»,
+  «L6», «LT6», «2,5 kg»; polvere D diversa dalla polvere ABC. Estintore nuovo SOLO con la stessa capacità e lo stesso
+  estinguente (i carrellati EN1866 restano fuori salvo capacità uguale); servizi generici o uguali. Capacità o
+  estinguente sconosciuti, o nessun prodotto uguale = «senza confronto» (meglio nessuna proposta che una sbagliata). Es. cliente con contratto: 43,50 + 9,60 =
   53,10 contro 43,20 + 9,60 = 52,80 (100,6%) → sostituzione; non cliente 20 + 9,60 contro 50 + 9,60 → revisione.
 - Tecnico, passo Chiusura: riquadro «🔧 Estintori da revisionare» (#tc-revisioni) con gli estintori spuntati nel passo
   Presidi (⏰ = data_scadenza_revisione passata, avviso giallo); «➕ Da revisionare» aggiunge l'estintore con la proposta
@@ -766,4 +770,5 @@ regola di Erika: nessun blocco nuovo, nessun importo cambia da solo):
 - NON FATTO: righe della bozza della fattura dalla scelta (estintore nuovo + smaltimento o revisione + ritiro: si
   aggiungono a mano o con il DDT); DDT di ritiro e rientro ed estintore sostitutivo (F22.9, non fatti); avviso al
   venditore quando il cliente «ci pensa» (solo la riga in Cosa tocca a me); altri presidi oltre agli estintori.
-- Guide info-tec-42, info-rap-69. Prova test/revisione-sostituzione.spec.js (con e senza sql/369).
+- Guide info-tec-42, info-rap-69. Prova test/revisione-sostituzione.spec.js (con e senza sql/369) e
+  test/revisione-sostituzione-catalogo.test.js (Node, catalogo vero di una copia: P6, C5, S6, P2, polvere_abc, accessori).
