@@ -7187,14 +7187,15 @@ chiusa, ruoli non ammessi rifiutati; dopo il controllo KO del 22/12 anche: voci 
 carattere rifiutate, due annullamenti lo stesso giorno a ore diverse, appuntamento fra 20 ore spostato a fra 3 giorni e
 poi annullato, avanti e indietro, più spostamenti, data cambiata nel calendario dal capo tecnico, spostamento fatto
 prima del file trovato nello storico, «non addebitare» riaperto, decisione su una visita già in fattura emessa con la
-conferma); ROLLBACK con schema identico (pg_dump -s) e riesecuzione; test/casi-uscita.spec.js
+conferma; dopo il secondo controllo KO: «Non serve l'appuntamento» 20 ore prima e poi data spostata, cancellazione
+vera dell'intervento da titolare e capo tecnico con le righe decise che restano); ROLLBACK con schema identico (pg_dump -s) e riesecuzione; test/casi-uscita.spec.js
 TUTTO OK con sql/367 (tecnico a 390, segreteria, capo tecnico, titolare, console) e, su una copia senza, con
 F2212_SENZA=1; matrice dei permessi: righe di annullamenti_visita senza differenze). In produzione: backup
 (sql/BACKUP.md), ANTEPRIMA in fondo al file, "CONFERMATO DA TOLI: sql/367", il file (niente drop né delete: va anche dal
 server MCP), poi 367-casi-uscita-REGISTRO-CANCELLAZIONI.sql DALL'EDITOR, CONTROLLO in fondo (atteso colonne 12, vincoli 5,
 trigger_buono 1, tabella 1, rls true, policy 1, registro 1, cancellazioni_registrate 1, funzioni 9, interne_chiuse true,
-scrittura_diretta false, anon false, attivo true, trigger_357_nuovo true, trigger_spostamento 1, unico_con_ora true,
-annullamenti 0). Richiede 07, 35, 43, 62, 357 e
+scrittura_diretta false, anon false, attivo true, trigger_357_nuovo true, trigger_spostamento 1,
+trigger_cancellazione 1, odl_set_null true, unico_con_ora true, annullamenti 0). Richiede 07, 35, 43, 62, 357 e
 nome_utente_corrente() (si ferma da solo se mancano); facoltativi 67 (registro), 96 (regola annullamento_penale_ore:
 senza, 24 ore), 124 (scheda accesso della sede: senza, la sede non si aggiorna), 141 (mezzo assegnato: senza, mezzo
 vuoto). Il sito si pubblica prima o dopo (senza il file: solo il 404 di rpc/casi_uscita_attivo).
@@ -7212,7 +7213,8 @@ spesa_accesso_scheda_sede; con il ritorno mette ritorno_mezzo_id (mezzi_attrezza
 tecnico). Dopo l'inserimento: colonne del database mai (42501), colonne del tecnico solo il titolare (42501); editor SQL
 libero. schede_lavoro_riprogrammare (di sql/357) rifatta: proposta di uscita a vuoto anche con sede_chiusa e
 accesso_negato (il rollback rimette quella di sql/357).
-TABELLA NUOVA annullamenti_visita (id, odl_id -> ordini_lavoro on delete cascade, cliente_id -> clienti on delete cascade,
+TABELLA NUOVA annullamenti_visita (id, odl_id -> ordini_lavoro on delete set null (le righe, anche decise, restano se
+l'intervento viene cancellato davvero; il sito usa eliminato_il), cliente_id -> clienti on delete cascade,
 sede_id -> sedi_cliente on delete set null, appuntamento_giorno, appuntamento_ora (not null, 08:00 se mancava),
 appuntamento_il, tipo annullamento | spostamento, avvisato_il (now() del database o ora del cambio), ore_preavviso,
 soglia_ore, motivo 3-1000, registrato_da/_da_nome, addebito, importo (> 0 solo con addebitare), decisione_nota <= 500,
@@ -7221,11 +7223,15 @@ annullamento o spostamento dello stesso appuntamento usa la stessa riga, niente 
 Trigger trg_ordini_lavoro_spostamento_appuntamento (after update on ordini_lavoro, security definer,
 ordini_lavoro_spostamento_appuntamento): appuntamento fissato e valido prima (giorno = data_pianificata, intervento
 aperto), cambiato dopo (giorno o ora diversi, data dell'intervento diversa, rimandato alla segreteria, richiesta del
-tecnico approvata, intervento annullato o eliminato) con meno ore della soglia fra l'ora del cambio e l'appuntamento di
+tecnico approvata, intervento annullato o eliminato, «Non serve l'appuntamento» cioè appuntamento_richiesto da vero a
+falso, appuntamento_fissato_il tolto) con meno ore della soglia fra l'ora del cambio e l'appuntamento di
 prima = riga 'da_decidere' tipo spostamento (annullamento_visita_segna, interna). Mai un blocco. Esclusi: ruolo
 tecnico (cliente assente = uscita a vuoto di sql/357), cambi senza utente, appuntamento già passato, intervento
 iniziato o chiuso; spostamenti con abbastanza preavviso non si scrivono. Riga già 'gratis' o 'non_addebitare' dello
-stesso appuntamento rifissato e cambiato di nuovo all'ultimo = torna 'da_decidere'. RLS: lettura titolare (informatico), capo_tecnico, segreteria; nessun insert, update, delete
+stesso appuntamento rifissato e cambiato di nuovo all'ultimo = torna 'da_decidere'. Stessa funzione nel trigger
+trg_ordini_lavoro_cancellato_appuntamento (before delete on ordini_lavoro): la cancellazione vera da console scrive la
+riga «tolto (intervento cancellato)» prima che odl_id diventi vuoto. Lo storico di registra_annullamento_cliente conta
+anche un «fissato» seguito da «non_richiesto». RLS: lettura titolare (informatico), capo_tecnico, segreteria; nessun insert, update, delete
 (grant solo select). Registro delle azioni: insert e update nel file, delete nel -REGISTRO-CANCELLAZIONI.
 RPC: registra_annullamento_cliente(p_odl_id, p_motivo) → {id, ore_preavviso, soglia_ore, addebito, nuova,
 dallo_storico, altri_da_decidere} (titolare, capo_tecnico, segreteria; appuntamento fissato e non passato, ore =

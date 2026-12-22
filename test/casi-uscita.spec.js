@@ -331,12 +331,14 @@ async function contaToccaAMe(s, id) {
   const odl2 = nuovoOdl('ordinario_programmato', 'ritorno');
   const odl3 = nuovoOdl('ordinario_programmato', 'annullamento');
   const odl4 = nuovoOdl('ordinario_programmato', 'spostamento');
+  const odl5 = nuovoOdl('ordinario_programmato', 'non serve');
+  const odl6 = nuovoOdl('ordinario_programmato', 'cancellato');
   psql(R + "insert into public.ticket_clienti (cliente_id, sede_id, tipo, titolo, priorita, stato, odl_id) values (" + q(cli) + ", " + q(sede) + ", 'intervento', " + q(P + ' guasto') + ", 'urgente', 'in_lavorazione', " + q(odl1) + ")");
   const mezzo = ins("insert into public.mezzi_attrezzature (nome, tipo, assegnata_a) values (" + q(P + ' furgone') + ", 'mezzo', " + q(tec.id) + ") returning id");
   // appuntamento fissato fra 20 ore (ora di Roma)
   psql(R + "update public.ordini_lavoro set appuntamento_richiesto = true, appuntamento_giorno = ((now() at time zone 'Europe/Rome') + interval '20 hours 5 minutes')::date, " +
     "appuntamento_ora = date_trunc('minute', ((now() at time zone 'Europe/Rome') + interval '20 hours 5 minutes'))::time, appuntamento_contatto = 'Sig. Prova', appuntamento_fissato_il = now(), " +
-    "data_pianificata = ((now() at time zone 'Europe/Rome') + interval '20 hours 5 minutes')::date where id in (" + q(odl3) + ", " + q(odl4) + ")");
+    "data_pianificata = ((now() at time zone 'Europe/Rome') + interval '20 hours 5 minutes')::date where id in (" + q(odl3) + ", " + q(odl4) + ", " + q(odl5) + ", " + q(odl6) + ")");
 
   const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', protocolTimeout: 90000, args: ['--no-first-run', '--disable-features=Translate'] });
   const sessioni = [];
@@ -533,6 +535,19 @@ async function contaToccaAMe(s, id) {
         ok('titolare: «✏️ Cambia decisione» su una visita già in fattura emessa → conferma «già nella fattura n. PROVA2212/1» (Annulla = resta, OK = cambiata)');
       else KO('cambio decisione: ' + JSON.stringify({ dialFat, dopoNo, dopoSi, dec: /Decisi negli ultimi/.test(tDec) }));
       psql(R + "delete from public.fatture_righe where fattura_id = " + q(fat) + "; delete from public.fatture where id = " + q(fat));
+
+      // ── 6. «Non serve l'appuntamento» 20 ore prima, poi data spostata; cancellazione vera da console ─
+      const ns = await daConsole(sSeg, "const r = await db.rpc('imposta_appuntamento_richiesto', { p_odl_id: '" + odl5 + "', p_richiesto: false, p_motivo: 'non serve' }); return r.error ? r.error.message : 'ok';");
+      const cinque = psql("select ((now() at time zone 'Europe/Rome') + interval '5 days')::date");
+      const sp5 = await daConsole(sCt, "const r = await db.from('ordini_lavoro').update({ data_pianificata: '" + cinque + "' }).eq('id', '" + odl5 + "').select('id'); return r.error ? r.error.message : String((r.data || []).length);");
+      const r5 = psql("select count(*) || '|' || max(addebito) || '|' || bool_and(motivo like '%non più richiesto%') from public.annullamenti_visita where odl_id = " + q(odl5));
+      if (ns === 'ok' && sp5 === '1' && r5 === '1|da_decidere|true') ok('«Non serve l\'appuntamento» 20 ore prima e poi data spostata: nessun blocco, una riga da decidere per il titolare');
+      else KO('non serve + data: ' + ns + ' / ' + sp5 + ' / ' + r5);
+      const del6 = await daConsole(sTit, "const r = await db.from('ordini_lavoro').delete().eq('id', '" + odl6 + "').select('id'); return r.error ? r.error.message : String((r.data || []).length);");
+      const r6 = psql("select count(*) from public.annullamenti_visita where cliente_id = " + q(cli) + " and odl_id is null and addebito = 'da_decidere' and motivo like '%intervento cancellato%'");
+      const r3 = psql("select count(*) from public.annullamenti_visita where id = " + q(annId));
+      if (del6 === '1' && r6 === '1' && r3 === '1') ok('cancellazione vera di un intervento da console (titolare): la riga da decidere si scrive e resta, le righe già decise restano');
+      else KO('cancellazione: ' + del6 + ' / ' + r6 + ' / ' + r3);
     }
     // ── Errori ─────────────────────────────────────────────────────────
     for (const s of sessioni) {

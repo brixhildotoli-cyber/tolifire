@@ -454,7 +454,8 @@ Erika: nessun blocco nuovo sui flussi di prima, solo conferme; nessun importo ca
   uscite a vuoto (m-uscite-vuoto) con la sezione degli annullamenti e l'importo proposto (diritto di uscita della sede o
   quota del giro fisso), anche per le uscite a vuoto. Uscita a vuoto proposta anche con «Sede chiusa» e «Accesso negato».
   Spostamenti con poco preavviso (controllo KO del 22/12): il database (trigger su ordini_lavoro) segna da decidere anche
-  l'appuntamento fissato spostato, rimandato, tolto, annullato o con la data cambiata a meno di 24 ore (ore
+  l'appuntamento fissato spostato, rimandato, tolto, «non serve più», annullato, cancellato davvero o con la data
+  cambiata a meno di 24 ore (ore
   sull'appuntamento di prima), da chiunque tranne il tecnico; la registrazione dell'annullamento guarda anche lo storico.
   La lista del titolare dice «annullato dal cliente» o «spostato o tolto», chi e il motivo; «Decisi negli ultimi 60
   giorni» con «✏️ Cambia decisione» (conferma se la visita è già in una fattura emessa). Riga in fattura: «Visita
