@@ -7269,6 +7269,13 @@ clienti_periodicita_canone ridefinita: uguale a sql/361 ma le colonne del canone
 dell'abbonamento (flag toli.abbonamento = 'si'). Sito: js/39 (proposta e riquadro nella scheda Periodicità, PDF,
 righeAbbonamentoBuono), js/177, js/179, js/43, js/03, js/54; guide info-rap-70, info-seg-83.
 
+Dopo sql/371 (correzione di sql/366, giri per zona; DA ESEGUIRE, provato il 22/12 su copia locale): giro_regola
+leggeva le regole con leggi_regola, che per una chiave assente si ferma («Regola sconosciuta»), quindi il valore di base
+non arrivava mai; in produzione mancano 9 delle 11 regole dei giri (nascono con sql/94 e 114) e salvare un giro si
+fermava con «Regola sconosciuta: costo_mezzo_giorno». Ora giro_regola è plpgsql e, se la lettura si ferma, usa il
+valore di base. Stessa firma e stessi permessi (chiusa a authenticated e anon); niente tabelle né drop. Rollback:
+371-giri-regole-mancanti-ROLLBACK.sql.
+
 Dopo sql/368 (F22.13 tempi reali dei buoni e ritaratura; la scheda della task riservava sql/198, già usato: numero
 dato dal coordinatore il 22/12; regola di Erika: nessun blocco nuovo, solo avvisi e conferme; DA ESEGUIRE: preparato e
 provato il 22/12 su copie del database locale (f2110_base + 94, 96, 114, 124, 357-367; per le prove del sito anche 95 e
