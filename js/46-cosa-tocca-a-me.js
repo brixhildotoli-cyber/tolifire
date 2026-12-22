@@ -471,11 +471,44 @@ async function contaAnticipiTAM() {
   return numeroTAM(filtroMieCapoTAM(contaTAM('preventivi').eq('stato', 'in_attesa_anticipo'), 'preventivo'), 'anticipi');
 }
 
+// F23.1: quante fatture d'anticipo sono ancora da emettere e quante oltre
+// la regola fattura_anticipo_entro_gg (1 giorno lavorativo dall'accettazione).
+// Emessa = numero registrato a mano (sql/25) o fattura d'anticipo emessa dal
+// gestionale (js/44). Se la lettura non riesce resta il solo conteggio.
+async function contaAnticipiSegreteriaTAM() {
+  const n = await contaAnticipiTAM();
+  if (n === null || !n) return n;
+  try {
+    const conNumero = funzioneEsiste('verificaFatturaAnticipoDisponibile') && (await verificaFatturaAnticipoDisponibile());
+    const { data, error } = await db.from('preventivi').select('id, esito_registrato_il' + (conNumero ? ', anticipo_fattura_numero' : ''))
+      .eq('stato', 'in_attesa_anticipo').limit(2000);
+    if (error) return n;
+    let righe = (data || []).filter(function(p) { return !p.anticipo_fattura_numero; });
+    if (righe.length && funzioneEsiste('verificaFattureEmissione') && (await verificaFattureEmissione())) {
+      const { data: ff, error: ef } = await db.from('fatture').select('preventivo_id').eq('origine', 'anticipo').eq('tipo_documento', 'fattura')
+        .eq('stato', 'emessa').is('eliminato_il', null).in('preventivo_id', righe.map(function(p) { return p.id; }));
+      if (!ef) { const emesse = new Set((ff || []).map(function(f) { return f.preventivo_id; })); righe = righe.filter(function(p) { return !emesse.has(p.id); }); }
+    }
+    if (!righe.length) return { n: n, nota: 'fatture d\'anticipo emesse: verifica gli accrediti' };
+    let entro = 1;
+    try { const x = funzioneEsiste('leggiRegola') ? await leggiRegola('fattura_anticipo_entro_gg') : null; if (x !== null && x !== undefined && isFinite(x)) entro = Number(x); } catch (e) { entro = 1; }
+    const oggi = dataLocaleISO();
+    const oltre = righe.filter(function(p) {
+      if (!p.esito_registrato_il || !funzioneEsiste('giorniLavorativiTra')) return false;
+      const gg = giorniLavorativiTra(dataLocaleISO(new Date(p.esito_registrato_il)), oggi);
+      return gg !== null && gg > entro;
+    }).length;
+    const gl = entro === 1 ? '1 giorno lavorativo' : String(entro).replace('.', ',') + ' giorni lavorativi';
+    return { n: n, nota: righe.length + (righe.length === 1 ? ' fattura d\'anticipo da emettere' : ' fatture d\'anticipo da emettere') + ' entro ' + gl +
+      (oltre ? ' · ' + oltre + ' in ritardo' : '') };
+  } catch (e) { console.warn('Cosa tocca a me (fatture d\'anticipo):', e.message || e); return n; }
+}
+
 registraFonteToccaAMe({
   id: 'anticipi-segreteria', ruoli: ['segreteria'], icona: '💶',
   titolo: 'Anticipi da fatturare o da verificare l\'accredito', livello: 'urgente',
   vai: { box: 'seg-anticipi-sezione' },
-  conta: contaAnticipiTAM
+  conta: contaAnticipiSegreteriaTAM
 });
 
 registraFonteToccaAMe({

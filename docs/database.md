@@ -732,6 +732,8 @@ Dopo sql/47 (F11.3, ESEGUITO il 30/10): salva_presentazione_riba,
 elimina_presentazione_riba, segna_presentazione_riba_inviata,
 registra_esito_riba, annulla_esito_riba, registra_sollecito,
 esito_sollecito, elimina_sollecito.
+Dopo sql/372 (F23.1, DA ESEGUIRE): solleciti_dovuti, cliente_bloccato,
+solleciti_dovuti_attivo (js/184); vedi "Dopo sql/372".
 Dopo sql/42 (decisioni del 29/10, eseguito il 29/10): preventivo_firmato_commessa,
 salva_fase_commessa_ore; cambia_stato_ordine_fornitore ridefinita (in
 più: 'confermato' da 'arrivato', solo titolare, con motivo).
@@ -7290,6 +7292,45 @@ non arrivava mai; in produzione mancano 9 delle 11 regole dei giri (nascono con 
 fermava con «Regola sconosciuta: costo_mezzo_giorno». Ora giro_regola è plpgsql e, se la lettura si ferma, usa il
 valore di base. Stessa firma e stessi permessi (chiusa a authenticated e anon); niente tabelle né drop. Rollback:
 371-giri-regole-mancanti-ROLLBACK.sql.
+
+Dopo sql/372 (F23.1 incassi: elenco dei solleciti dovuti e cliente bloccato; la scheda della task riservava sql/200,
+già usato: numero dato dal coordinatore il 22/12; decisioni D10 di Toli (il gestionale prepara l'elenco, la segreteria
+conferma l'invio, NIENTE invio automatico) e D11 (esito SDI con l'export Aruba, altra task); regola di Erika: nessun
+blocco nuovo, solo avvisi e conferme; DA ESEGUIRE: preparato e provato il 22/12 su copie del database locale
+(f2110_base): 372-...-PROVA.sql «PROVA sql/372 OK» (sollecito 1 a 8 giorni, 5 giorni fuori, pagata, in RIBA e
+contestata fuori, pagata in parte sul residuo, sollecito 2 a 31 giorni con un sollecito, diffida a 65 con due, recupero
+20 giorni dopo la diffida e non 5, promessa «📅 Paga il…» in corso fuori e passata dentro; l'elenco non scrive niente,
+registra_sollecito della segreteria segna la rata sollecitata e la toglie; rappresentante, commerciale, tecnico e capo
+tecnico rifiutati 42501 anche su registra_sollecito; cliente_bloccato vero oltre 30 giorni, non a 30, non per la
+contestata, senza importi, rifiutato per il cliente di un altro venditore, per tecnico e capo tecnico; regola cambiata o
+tolta = valore predefinito); ROLLBACK con lo schema identico (pg_dump -s) e riesecuzione; test/solleciti-dovuti.spec.js
+TUTTO OK con sql/372 e, su una copia senza, TUTTO OK; smoke di titolare, segreteria, contabile, rappresentante TUTTO OK.
+NESSUNA TABELLA E NESSUNA COLONNA NUOVA (matrice invariata, niente -REGISTRO-CANCELLAZIONI); nessuna funzione
+esistente cambiata (registra_sollecito, stato_aperto_scadenza_fattura e accetta_preventivo restano come sono: la
+contestata non cambia lo stato della rata, esce solo dall'elenco). RICHIEDE 07, 46, 47, 62, 272, 308 (si ferma da
+solo). FUNZIONI NUOVE: solleciti_dovuti() → righe (scadenza, fattura, cliente, rata, residuo, giorni di ritardo,
+solleciti già fatti e ultimo, livello_dovuto, tipo sollecito_1 | sollecito_2 | diffida | recupero, soglia, decide_titolare
+(diffida e recupero), contratto_manutenzione (clienti_periodicita in corso: dopo il sollecito 2 lo stop del servizio lo
+decide il titolare, solo avviso), promessa passata, email, PEC, referente, telefono): rate di fatture emesse non
+contestate, aperte/insolute/sollecitate, con residuo, senza promessa in corso; livello dal numero di solleciti non tolti
+(0 → sollecito 1 dopo sollecito_1_gg 7, 1 → sollecito 2 dopo sollecito_2_gg 30, 2 → diffida dopo sollecito_3_gg 60, 3 →
+recupero 15 giorni dopo la diffida (fisso, domanda per Toli), da 4 fuori); titolare, segreteria, contabile.
+cliente_bloccato(p_cliente_id) → {bloccato, soglia_gg, giorni_max, rate, fatture[]}: rata non contestata con residuo
+scaduta da PIÙ di cliente_bloccato_scaduto_gg (30; la regola di sql/62 prima non usata); le promesse non sbloccano;
+nessun importo; titolare, segreteria, contabile, commerciale, rappresentante solo dei clienti visibili. solleciti_dovuti_
+attivo() (tutti gli autenticati). Interna: solleciti_regola(chiave, predefinito) (leggi_regola in begin/exception;
+nessun permesso al sito). Niente anon. SITO: js/184-solleciti-dovuti.js (riquadro «📨 Solleciti da inviare» nella
+pagina Fatture sopra «📞 Insoluti e solleciti», con «✉️ Mail» preparata nel programma di posta come js/50, spunte,
+«Come l'hai inviato», data e «✅ Conferma invio» = registra_sollecito per riga; «Cosa tocca a me» segreteria «📨
+Solleciti da inviare» e titolare «⚖️ Diffide e recuperi del credito da decidere»; avviso giallo della fattura contestata
+nella finestra del sollecito; finestra «Accettato dal cliente»: «🔒 Cliente bloccato», anticipo proposto 100%, meno o
+senza anticipo = conferma della deroga del titolare). Senza il file (solleciti_dovuti_attivo assente, 404) tutto come
+prima. In più, senza SQL: js/46 sulla riga «💶 Anticipi da fatturare» della segreteria conta le fatture d'anticipo
+ancora da emettere e quelle oltre fattura_anticipo_entro_gg (1 giorno lavorativo dall'accettazione, «in ritardo»).
+In produzione: backup (sql/BACKUP.md), ANTEPRIMA in fondo al file (gia_eseguito false, contestata true, promesse true,
+regole 4), "CONFERMATO DA TOLI: sql/372", il file (niente drop né delete: va anche dal server MCP), CONTROLLO in fondo
+(funzioni 4, interna_chiusa true, anon false, attivo true, definer 3, search_path 4). ROLLBACK:
+372-solleciti-dovuti-cliente-bloccato-ROLLBACK.sql (dall'EDITOR: contiene drop; nessun dato si perde).
 
 Dopo sql/368 (F22.13 tempi reali dei buoni e ritaratura; la scheda della task riservava sql/198, già usato: numero
 dato dal coordinatore il 22/12; regola di Erika: nessun blocco nuovo, solo avvisi e conferme; DA ESEGUIRE: preparato e
