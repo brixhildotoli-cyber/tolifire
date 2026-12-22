@@ -7190,14 +7190,18 @@ prima del file trovato nello storico, «non addebitare» riaperto, decisione su 
 conferma; dopo il secondo controllo KO: «Non serve l'appuntamento» 20 ore prima e poi data spostata, cancellazione
 vera dell'intervento da titolare e capo tecnico con le righe decise che restano; dopo il terzo: completato senza buono e
 poi pianificato +5 giorni, in corso e poi da pianificare senza data, rientro dopo lo stato messo dal tecnico, buono
-salvato = nessuna riga); ROLLBACK con schema identico (pg_dump -s) e riesecuzione; test/casi-uscita.spec.js
+salvato = nessuna riga; dopo il quarto: capo tecnico che chiude normalmente prima dell'appuntamento, buono non salvato e
+stato rimesso, «Non ho potuto completare» non salvato e rimesso, buono impossibilitato del capo tecnico (e poi eliminato
+= di nuovo da decidere), buono finto eliminato e intervento riaperto, in corso del tecnico con data spostata e riaperto);
+ROLLBACK con schema identico (pg_dump -s) e riesecuzione; test/casi-uscita.spec.js
 TUTTO OK con sql/367 (tecnico a 390, segreteria, capo tecnico, titolare, console) e, su una copia senza, con
 F2212_SENZA=1; matrice dei permessi: righe di annullamenti_visita senza differenze). In produzione: backup
 (sql/BACKUP.md), ANTEPRIMA in fondo al file, "CONFERMATO DA TOLI: sql/367", il file (niente drop né delete: va anche dal
 server MCP), poi 367-casi-uscita-REGISTRO-CANCELLAZIONI.sql DALL'EDITOR, CONTROLLO in fondo (atteso colonne 12, vincoli 5,
-trigger_buono 1, tabella 1, rls true, policy 1, registro 1, cancellazioni_registrate 1, funzioni 9, interne_chiuse true,
+trigger_buono 1, tabella 1, rls true, policy 1, registro 1, cancellazioni_registrate 1, funzioni 11, interne_chiuse true,
 scrittura_diretta false, anon false, attivo true, trigger_357_nuovo true, trigger_spostamento 1,
-trigger_cancellazione 1, odl_set_null true, unico_con_ora true, annullamenti 0). Richiede 07, 35, 43, 62, 357 e
+trigger_cancellazione 1, odl_set_null true, unico_con_ora true, stato_chiuso 2, buono_collegato 2, annullamenti 0;
+stato_chiuso e buono_collegato dal quarto controllo). Richiede 07, 35, 43, 62, 357 e
 nome_utente_corrente() (si ferma da solo se mancano); facoltativi 67 (registro), 96 (regola annullamento_penale_ore:
 senza, 24 ore), 124 (scheda accesso della sede: senza, la sede non si aggiorna), 141 (mezzo assegnato: senza, mezzo
 vuoto). Il sito si pubblica prima o dopo (senza il file: solo il 404 di rpc/casi_uscita_attivo).
@@ -7233,10 +7237,19 @@ iniziato o chiuso; spostamenti con abbastanza preavviso non si scrivono. Riga gi
 stesso appuntamento rifissato e cambiato di nuovo all'ultimo = torna 'da_decidere'. Stessa funzione nel trigger
 trg_ordini_lavoro_cancellato_appuntamento (before delete on ordini_lavoro): la cancellazione vera da console scrive la
 riga «tolto (intervento cancellato)» prima che odl_id diventi vuoto. Lo storico di registra_annullamento_cliente conta
-anche un «fissato» seguito da «non_richiesto». Stato dell'intervento cambiato dall'ufficio senza un buono valido (schede_lavoro
-non eliminata e non impossibilitata): uscita da da_pianificare/pianificato (completato, in corso…) = «tolto: stato
-cambiato senza buono»; rientro a da_pianificare/pianificato con l'appuntamento cambiato = riga con «stato rientrato
-… senza buono» (ore sull'appuntamento ancora scritto e sull'ora del cambio); con il buono salvato nessuna riga. RLS: lettura titolare (informatico), capo_tecnico, segreteria; nessun insert, update, delete
+anche un «fissato» seguito da «non_richiesto». Stato dell'intervento (dopo il quarto controllo): l'uscita da
+da_pianificare/pianificato verso uno stato chiuso (completato, in corso…) NON scrive niente (è il flusso di «Esegui
+intervento»: js/11 mette lo stato prima di salvare il buono); conta il RIENTRO in da_pianificare/pianificato, o
+l'annullamento, l'eliminazione o la cancellazione dell'intervento chiuso, senza un buono valido (schede_lavoro non
+eliminata, non impossibilitata, scritta dopo che l'appuntamento è stato fissato): appuntamento ancora scritto sulla riga
+(anche se la data è cambiata mentre era chiuso) o ultimo «fissato» dello storico; ore dall'ora in cui l'intervento si era
+chiuso (COLONNA NUOVA ordini_lavoro.stato_chiuso_il, la mette solo il trigger before trg_ordini_lavoro_stato_chiuso,
+vuota al rientro; se manca, ora del rientro); rimesso com'era e ancora da venire = nessuna riga; motivo «…: stato
+«X» senza buono». Buono salvato dallo stesso utente entro 30 minuti dopo che il cambio ha scritto la riga (es. «Non ho
+potuto completare» del capo tecnico: prima l'intervento torna da pianificare, poi il buono) = riga 'gratis' con
+annullamenti_visita.buono_id (COLONNA NUOVA); se quel buono viene eliminato o cancellato la riga torna 'da_decidere'
+(trigger after trg_schede_lavoro_buono_annullamenti). Data rimessa sul giorno dell'appuntamento non rifissato dallo
+stesso utente entro 30 minuti (buono non salvato, il sito rimette com'era) = riga 'gratis'. RLS: lettura titolare (informatico), capo_tecnico, segreteria; nessun insert, update, delete
 (grant solo select). Registro delle azioni: insert e update nel file, delete nel -REGISTRO-CANCELLAZIONI.
 RPC: registra_annullamento_cliente(p_odl_id, p_motivo) → {id, ore_preavviso, soglia_ore, addebito, nuova,
 dallo_storico, altri_da_decidere} (titolare, capo_tecnico, segreteria; appuntamento fissato e non passato, ore =

@@ -335,12 +335,15 @@ async function contaToccaAMe(s, id) {
   const odl6 = nuovoOdl('ordinario_programmato', 'cancellato');
   const odl7 = nuovoOdl('ordinario_programmato', 'completato senza buono');
   const odl8 = nuovoOdl('ordinario_programmato', 'in corso senza buono');
+  const odl9 = nuovoOdl('ordinario_programmato', 'chiuso dal capo tecnico');
+  const odl10 = nuovoOdl('ordinario_programmato', 'buono finto');
+  psql(R + "update public.ordini_lavoro set tecnico_id = " + q(ct.id) + " where id = " + q(odl9));   // intervento del capo tecnico
   psql(R + "insert into public.ticket_clienti (cliente_id, sede_id, tipo, titolo, priorita, stato, odl_id) values (" + q(cli) + ", " + q(sede) + ", 'intervento', " + q(P + ' guasto') + ", 'urgente', 'in_lavorazione', " + q(odl1) + ")");
   const mezzo = ins("insert into public.mezzi_attrezzature (nome, tipo, assegnata_a) values (" + q(P + ' furgone') + ", 'mezzo', " + q(tec.id) + ") returning id");
   // appuntamento fissato fra 20 ore (ora di Roma)
   psql(R + "update public.ordini_lavoro set appuntamento_richiesto = true, appuntamento_giorno = ((now() at time zone 'Europe/Rome') + interval '20 hours 5 minutes')::date, " +
     "appuntamento_ora = date_trunc('minute', ((now() at time zone 'Europe/Rome') + interval '20 hours 5 minutes'))::time, appuntamento_contatto = 'Sig. Prova', appuntamento_fissato_il = now(), " +
-    "data_pianificata = ((now() at time zone 'Europe/Rome') + interval '20 hours 5 minutes')::date where id in (" + q(odl3) + ", " + q(odl4) + ", " + q(odl5) + ", " + q(odl6) + ", " + q(odl7) + ", " + q(odl8) + ")");
+    "data_pianificata = ((now() at time zone 'Europe/Rome') + interval '20 hours 5 minutes')::date where id in (" + q(odl3) + ", " + q(odl4) + ", " + q(odl5) + ", " + q(odl6) + ", " + q(odl7) + ", " + q(odl8) + ", " + q(odl9) + ", " + q(odl10) + ")");
 
   const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', protocolTimeout: 90000, args: ['--no-first-run', '--disable-features=Translate'] });
   const sessioni = [];
@@ -554,6 +557,27 @@ async function contaToccaAMe(s, id) {
       const r78 = psql("select string_agg(n::text, ',' order by o) from (select o, (select count(*) from public.annullamenti_visita a where a.odl_id = o and a.addebito = 'da_decidere') n from unnest(array[" + q(odl7) + "::uuid, " + q(odl8) + "::uuid]) o) x");
       if (a7.join() === '1,1' && a8.join() === '1,1' && r78 === '1,1') ok('stato cambiato dall\'ufficio senza buono 20 ore prima (completato poi pianificato +5 giorni; in corso poi da pianificare senza data): nessun blocco, una riga da decidere per ciascuno');
       else KO('stato senza buono: ' + a7 + ' / ' + a8 + ' / ' + r78);
+      // ── 7. Capo tecnico: «📝 Esegui intervento» prima dell'ora dell'appuntamento (stato prima, buono dopo) ─
+      await sCt.page.evaluate(() => gotoPage('tecnico'));
+      await attendiQuiete(sCt.stato, 1500);
+      await sCt.page.evaluate(async id => { await disegnaTendinaInterventiTecnico(); ge('tc-odl').value = id; await preloadFromOdl(); }, odl9);
+      await attendiQuiete(sCt.stato, 1500);
+      for (const n of [0, 1, 2, 3]) { await sCt.page.evaluate(x => tnext(x), n); await attendiQuiete(sCt.stato, 900); }
+      await sCt.page.evaluate(() => { ge('tc18').value = 'Sig. Rossi'; ge('tc4').value = '10:00'; ge('tc17').value = '11:00'; });
+      sCt.stato.dialoghi = [];
+      await sCt.page.evaluate(() => salvaInt());
+      await attendiQuiete(sCt.stato, 3500);
+      const r9 = psql("select o.stato || '|' || (select count(*) from public.schede_lavoro s where s.odl_id = o.id) || '|' || (select count(*) from public.annullamenti_visita a where a.odl_id = o.id) from public.ordini_lavoro o where o.id = " + q(odl9));
+      if (r9 === 'completato|1|0') ok('capo tecnico chiude con «📝 Esegui intervento» prima dell\'ora dell\'appuntamento (stato prima, buono dopo): nessuna riga');
+      else KO('capo tecnico esegue intervento: ' + r9 + ' dialoghi=' + JSON.stringify(sCt.stato.dialoghi) + ' odl=' + (await sCt.page.evaluate(() => ge('tc-odl') && ge('tc-odl').value)) + ' toast=' + (await sCt.page.evaluate(() => Array.from(document.querySelectorAll('.toast, #toast')).map(x => x.innerText).join(' | '))));
+      // console, caso A: buono finto, completato, data spostata da chiuso, buono eliminato, riaperto
+      const b10 = await daConsole(sSeg, "const r = await db.from('schede_lavoro').insert({ odl_id: '" + odl10 + "', tecnico_id: '" + tec.id + "', cliente_id: '" + cli + "', data_intervento: '" + oggi + "', stato: 'firmata', esito: 'conforme' }).select('id').single(); return r.error ? 'ERR ' + r.error.message : r.data.id;");
+      const p10 = [await agg(sSeg, odl10, { stato: 'completato' }), await agg(sSeg, odl10, { data_pianificata: cinque })];
+      const e10 = await daConsole(sSeg, "const r = await db.from('schede_lavoro').update({ eliminato_il: new Date().toISOString() }).eq('id', '" + b10 + "').select('id'); return r.error ? r.error.message : String((r.data || []).length);");
+      p10.push(await agg(sSeg, odl10, { stato: 'pianificato' }));
+      const r10 = psql("select count(*) || '|' || coalesce(max(addebito), '') from public.annullamenti_visita where odl_id = " + q(odl10));
+      if (uuid(b10) && p10.join() === '1,1,1' && e10 === '1' && r10 === '1|da_decidere') ok('console: buono finto, completato, data spostata da chiuso, buono eliminato, riaperto = una riga da decidere');
+      else KO('buono finto: ' + b10 + ' / ' + p10 + ' / ' + e10 + ' / ' + r10);
       if (del6 === '1' && r6 === '1' && r3 === '1') ok('cancellazione vera di un intervento da console (titolare): la riga da decidere si scrive e resta, le righe già decise restano');
       else KO('cancellazione: ' + del6 + ' / ' + r6 + ' / ' + r3);
     }
