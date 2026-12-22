@@ -229,7 +229,7 @@ async function disegnaPassoPresidi(){
         var statoIcon=si2(p.stato); // F22.9: anche non trovato e inaccessibile
         return '<div style="background:var(--bg);border-radius:var(--rs);padding:10px;margin-bottom:6px">' +
           '<div style="display:flex;align-items:flex-start;gap:10px">' +
-            '<input type="checkbox" id="upd-'+p.id+'" data-mesi="'+mesi+'" style="width:18px;height:18px;accent-color:var(--g);margin-top:3px" onchange="togglePresidioDetail(this)" data-pid="'+p.id+'">' +
+            '<input type="checkbox" id="upd-'+p.id+'" data-mesi="'+mesi+'" data-tipo="'+esc(p.tipo||'')+'" style="width:18px;height:18px;accent-color:var(--g);margin-top:3px" onchange="togglePresidioDetail(this)" data-pid="'+p.id+'">' +
             '<div style="flex:1">' +
               '<div style="font-size:13px;font-weight:600">'+statoIcon+' '+tpl(p.tipo)+' — '+( esc(p.matricola)||'N/A')+'</div>' +
               '<div style="font-size:12px;color:var(--m)">'+( esc(p.ubicazione)||'—')+(p.piano?' · Piano '+p.piano:'')+' · '+periLabel+'</div>' +
@@ -465,6 +465,8 @@ async function salvaInt(){
   if(!controlloNcGravePrimaDiSalvare()) return;
   // F22.12 (js/182): casi dell'uscita (attesa, secondo tecnico, spesa, ritorno, ricambi): solo conferme
   if(typeof controlloCasiUscitaPrimaDiSalvare === 'function' && !controlloCasiUscitaPrimaDiSalvare()) return;
+  // F22.13 (js/183): quattro tocchi partenza, arrivo, fine, rientro: solo una conferma se mancano
+  if(typeof controlloTempiUscitaPrimaDiSalvare === 'function' && !controlloTempiUscitaPrimaDiSalvare()) return;
   const raccolta = raccogliStoricoDaSalvare();
   const r = auditAttivoSuScheda() && !schedaImpossibilitata() ? await salvaInterventoConAudit() : await salvaInterventoNormale();
   await dopoSalvataggioStoricoIntervento(raccolta);
@@ -555,6 +557,8 @@ async function salvaInterventoNormale(){
   if(conNcGrave) Object.assign(rigaScheda, campiNcGraveScheda());
   // F22.12 (js/182, solo con sql/367): attesa, secondo tecnico, spesa di accesso, ritorno, ricambi
   if(typeof campiCasiUscitaScheda === 'function') Object.assign(rigaScheda, campiCasiUscitaScheda(impossibilitato));
+  // F22.13 (js/183, solo con sql/368): orari dei quattro tocchi e presidi controllati per tipo
+  if(typeof campiTempiUscitaScheda === 'function') Object.assign(rigaScheda, campiTempiUscitaScheda(impossibilitato));
   const {data:schedaData,error:e2}=await db.from('schede_lavoro').insert(rigaScheda).select().single();
   var scheda = schedaData || {};
   if(e2){
@@ -621,6 +625,7 @@ async function salvaInterventoNormale(){
   var relBox = ge('tc-relazione-box'); if(relBox) relBox.style.display='none';
   azzeraNcGraveTecnico();
   if(typeof azzeraCasiUscitaTecnico === 'function') azzeraCasiUscitaTecnico();
+  if(typeof dopoSalvataggioTempiUscita === 'function') dopoSalvataggioTempiUscita();
   tnav(0);gotoPage('dashboard');document.querySelectorAll('.nb')[0]?.classList.add('on');document.querySelectorAll('.nb').forEach((t,i)=>{if(i>0)t.classList.remove('on');});
 
   ripristinaPosizionePagina();

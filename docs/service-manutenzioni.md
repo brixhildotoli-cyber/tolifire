@@ -367,7 +367,7 @@ ESEGUIRE solo per il registro del portale; regola di Erika: nessun blocco nuovo,
 - Portale: «📒 Registro dei controlli» (PDF) con sql/364.
 - NON FATTI (da rimettere in fila): cartellino del fuori servizio, proposta di sostituzione al rappresentante, estintore
   sostitutivo e ritiro per revisione con DDT di ritiro e rientro, firma differita via email (accettato dopo 5 giorni
-  lavorativi), differenze dei presidi al commerciale e al rappresentante (11.6), tempi obbligatori di F22.13, foto per
+  lavorativi), differenze dei presidi al commerciale e al rappresentante (11.6), tempi obbligatori (fatti in F22.13), foto per
   singolo presidio. Offline: il salvataggio del tecnico usa le stesse richieste di prima (coda di F15.11).
 - Guide info-tec-39, info-ct-76, info-seg-79. Prova test/buono-fattura-ripartenza.spec.js.
 
@@ -704,3 +704,35 @@ sottosezione per «Cliente · Sede» con il numero dei presidi, in ordine di cli
 Correzione di un controllo (Erika, 18/12): se il presidio ha già la scheda di quel semestre il gestionale chiede se
 sostituirla (OK = la nuova prende il posto della vecchia, che resta nel registro delle azioni; Annulla = si tiene
 quella di prima); da «Esegui intervento» una sola domanda per tutti i presidi. Senza sql/354 il sito resta a due periodi come prima.
+
+Tempi reali dei buoni e ritaratura (F22.13, 22/12, js/183 con agganci in js/11 e js/42; sql/368 DA ESEGUIRE; regola di
+Erika: nessun blocco nuovo, solo avvisi e conferme):
+- Tecnico, Esegui intervento: riquadro «⏱️ Tempi dell'uscita» nel passo Dati e nel passo Chiusura con 🚐 Parto, 📍 Arrivato,
+  ✅ Finito, 🏠 Rientrato (ora del telefono, in ordine, non si scrivono a mano; ritoccare = conferma e i tocchi dopo si
+  cancellano) e «Da dove parti» (base, cliente di prima, casa o altro; dopo un buono salvato oggi propone «cliente di
+  prima»). I tocchi restano sul telefono (localStorage per utente, massimo 30 ore) finché il buono non è salvato; Arrivato
+  e Finito scrivono anche «Ora inizio» e «Ora fine». Con il buono vanno i presidi controllati per tipo.
+- Salvataggio: mancano Parto, Arrivato o Finito = conferma (OK salva, Annulla torna ai bottoni); manca solo il Rientrato =
+  nessuna conferma, avviso giallo: il buono resta «da completare» finché il tecnico non tocca «🏠 Sono rientrato adesso»
+  (Cosa tocca a me, «🏠 Buoni senza l'ora di rientro»: l'ora va su tutti i suoi buoni di oggi e ieri senza rientro; più
+  di 3 ore dopo la corregge il capo tecnico). DA DECIDERE con Toli: il piano dice «il buono non si chiude senza i quattro
+  tocchi»; oggi è solo conferma e avviso.
+- Dopo il salvataggio gli orari li corregge solo il capo tecnico (o il titolare) con il motivo: «⏱️ Buoni degli ultimi 30
+  giorni con gli orari mancanti» in Cosa tocca a me (capo tecnico, titolare) e «✏️ Correggi orari» nel riquadro «⏱️ Tempi
+  dell'uscita» del buono; l'ora del telefono resta registrata.
+- Durata del viaggio della sede (sedi_cliente.durata_base_min di sql/124, solo andata): 2 uscite di fila dalla base (regole
+  15% e 2) più lente = si alza da sola alla media, registro con prima e dopo, avviso ad Acquisti; più veloci = solo
+  proposta al titolare (Decisioni «⬇️ Durata della sede più bassa», o finestra «📊 Tempi reali»). Non contano: partenze da
+  un altro cliente o da casa, interventi creati dal tecnico stesso, secondo buono dello stesso intervento, viaggi oltre 3
+  volte la durata + 30 minuti (tocco dimenticato). I prezzi già fatti non cambiano: i prossimi diritti di uscita usano la
+  durata nuova.
+- Ogni trimestre (al primo caricamento del titolare dopo la fine): proposta della resa del lavoro misurata (ore
+  fatturabili / ore pagate) e minuti medi per presidio; approvando cambia la regola resa_lavoro_perc. Resa sotto l'80% per
+  2 mesi chiusi = avviso al titolare. Finestra «📊 Tempi reali» (titolare e capo tecnico): resa per mese, minuti per
+  presidio, registro.
+- F16.44 (sql/122): tempi_reali_mesi_cliente dà i mesi di tempi reali del cliente.
+- NON FATTO: presidi «per tipo» obbligatori (vanno con il buono se spuntati, nessun controllo); ore pagate dalle presenze
+  vere (oggi dal primo Parto all'ultimo Rientrato, almeno la giornata delle Regole); minuti per presidio applicati a una
+  regola (non c'è una regola dei minuti per presidio: solo da leggere); ricalcolo della durata se un buono già usato viene
+  corretto o eliminato (la durata resta).
+- Guide info-tec-41, info-ct-80, info-tit-155. Prova test/tempi-reali.spec.js.

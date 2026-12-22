@@ -49,6 +49,12 @@ ritorno_causa, ritorno_mezzo_id (solo dal database), ricambio_sostituito, ricamb
 (appuntamenti annullati dal cliente o spostati/tolti con poco preavviso, ore di preavviso dal database, addebito gratis |
 da_decidere | addebitare | non_addebitare; leggono titolare, capo_tecnico e segreteria, scrivono SOLO le funzioni e il
 trigger su ordini_lavoro); vedi "Dopo sql/367")
+(schede_lavoro: dopo sql/368, F22.13, DA ESEGUIRE, anche partenza_il, arrivo_il, fine_il, rientro_il (i quattro tocchi
+del tecnico con l'ora del telefono), partenza_da (base | cliente | altro), presidi_per_tipo, viaggio_min e viaggio_sede_id,
+tempi_telefono, tempi_corretti_da/_da_nome/_il/_motivo (solo dal database o con le RPC); TABELLA NUOVA ritarature_tempi
+(registro delle durate delle sedi alzate da sole con prima e dopo, proposte al titolare: durata più bassa, resa del
+trimestre; avvisi della resa bassa; leggono titolare, capo_tecnico e commerciale, scrivono SOLO le funzioni); vedi
+"Dopo sql/368")
 (sedi_cliente: dopo sql/124, F16.46, DA ESEGUIRE, anche km_base, durata_base_min, pedaggi_euro, base_id,
 km_fonte, km_link, km_calcolato_il, km_verificato_da/_nome/_il, sede_provvisoria, zona_giro, accesso_* e
 spese_accesso_euro calcolata; si scrivono solo con la RPC salva_dati_sede; RPC sedi_da_verificare; vedi
@@ -4811,7 +4817,8 @@ vigore del contratto (quello dei 12 mesi solo come informazione)?; anche sotto i
 (oggi nulla è automatico)?; «lascia andare» = nessun aumento, il contratto non cambia stato; appalto pubblico
 escluso; costo = costo_ultimo come sql/119; un preventivo nuovo collegato al rinnovo fa ripartire la proposta
 (le righe decise sul vecchio non valgono più); la segreteria vede anche il motivo del titolare; riga del report
-del venerdì rinviata a F24.2; tempi reali in attesa di F22.13.
+del venerdì rinviata a F24.2; tempi reali in attesa di F22.13 (dal 22/12 sql/368 crea
+tempi_reali_mesi_cliente: con sql/368 eseguito il contratto esce da «in attesa» dopo 3 mesi di buoni con i tempi).
 Dopo sql/123 (F16.45 calcolo delle provvigioni; piano del titolare, decisioni di Toli E10 ed E12, vincoli di Erika del
 10/12/2026; DA ESEGUIRE: preparato e provato il 10/12 su una copia del database locale con 94, 95 e 120; in produzione
 DOPO sql/120 (INDISPENSABILE: senza, il file si ferma; quindi anche 94 e 95, ordine 94 → 95 → 120 → 123), la
@@ -7177,6 +7184,70 @@ reperibile; riga fuori orario, proposta e maggiorazione calcolate dall'ora, ness
 ROLLBACK: 363-reperibilita-ROLLBACK.sql (editor, contiene drop: si perdono i turni; fascia e reperibile delle chiamate
 copiati nelle note interne, avvisi aperti chiusi «Annullato: sql/363 tolto», regola del sabato tolta se vuota).
 
+Dopo sql/368 (F22.13 tempi reali dei buoni e ritaratura; la scheda della task riservava sql/198, già usato: numero
+dato dal coordinatore il 22/12; regola di Erika: nessun blocco nuovo, solo avvisi e conferme; DA ESEGUIRE: preparato e
+provato il 22/12 su copie del database locale (f2110_base + 94, 96, 114, 124, 357-367; per le prove del sito anche 95 e
+120): 368-tempi-reali-ritaratura-PROVA.sql «PROVA sql/368 OK» (buono senza rientro salvato e poi «Sono rientrato»,
+rientro nel futuro o di 5 ore fa rifiutato, update degli orari da console rifiutato a tecnico e segreteria, tocchi fuori
+ordine e partenza senza «da dove» rifiutati (23514), due uscite +20% = durata 30 → 36 da sola con registro e avviso ad
+Acquisti, partenza dal cliente di prima non misurata, due uscite più veloci = una sola proposta 36 → 24, decisione solo
+del titolare con il motivo, proposta superata se l'ufficio cambia la durata, viaggio oltre 3 volte + 30 minuti non
+contato, interventi creati dal tecnico stesso e secondo buono dello stesso intervento non misurati, correzione solo di
+capo tecnico e titolare con il motivo e l'ora del telefono conservata, riepilogo con resa 66,7% e minuti per presidio
+11,3/10, proposta del trimestre e avviso della resa sotto l'80%, approvazione = regola resa_lavoro_perc 66,7 con lo
+storico, letture per ruolo, funzioni interne chiuse); ROLLBACK con schema identico (pg_dump -s); test/tempi-reali.spec.js
+TUTTO OK con sql/368 (tecnico a 390, capo tecnico, segreteria, commerciale, titolare, console) e, su una copia senza, con
+F2213_SENZA=1; regressioni casi-uscita, giri-zona, buono-fattura-ripartenza con e senza sql/368; matrice dei permessi:
+righe di ritarature_tempi senza differenze). In produzione: backup (sql/BACKUP.md), ANTEPRIMA in fondo al file
+(atteso gia_eseguito false, sql124 true, sql114 true, avvisi true, registro true), "CONFERMATO DA TOLI: sql/368", il file
+(niente drop né delete: va anche dal server MCP), poi 368-tempi-reali-ritaratura-REGISTRO-CANCELLAZIONI.sql DALL'EDITOR,
+CONTROLLO in fondo (atteso colonne 13, vincoli 5, trigger_buono 2, tabella 1, rls true, policy 1, registro 1,
+cancellazioni_registrate 1 (0 prima del -REGISTRO-CANCELLAZIONI), regole 3, funzioni 15, interne_chiuse true,
+scrittura_diretta false, anon false, attivo true, righe 0). RICHIEDE 07, 62, 65, 114, 124 (si ferma da solo se mancano;
+NON richiede 357-367); facoltativo 67. ROLLBACK dall'editor (drop): si perdono i tocchi e il registro, restano le durate
+già cambiate e la resa già approvata.
+COLONNE NUOVE su schede_lavoro: partenza_il, arrivo_il, fine_il, rientro_il (timestamptz, vincolo
+schede_lavoro_tempi_ordine_check con tempi_buono_in_ordine: in ordine e al massimo 36 ore tra il primo e l'ultimo),
+partenza_da (base | cliente | altro, obbligatoria con la partenza), presidi_per_tipo (jsonb {tipo: numero}, vincolo con
+presidi_per_tipo_validi), viaggio_min (1-1440) e viaggio_sede_id (-> sedi_cliente, set null), tempi_telefono (i tocchi del
+telefono al primo salvataggio; '{}' = buono nato con sql/368: le liste guardano solo questi), tempi_corretti_da (->
+utenti), _da_nome, _il, _motivo. TRIGGER trg_schede_lavoro_tempi_reali (before insert or update, schede_lavoro_tempi_
+reali): all'insert scrive tempi_telefono e vuota le correzioni; all'update da un utente gli orari e le colonne del database
+cambiano solo con il flag di transazione toli.tempi_buono = 'correzione' (correggi_tempi_buono) o 'rientro'
+(segna_rientro_buoni: solo il rientro che manca), altrimenti 42501; editor libero. Viaggio misurato (viaggio_min) solo con
+partenza dalla base, arrivo, buono non eliminato, intervento NON creato dallo stesso tecnico (ordini_lavoro.creato_da) e
+uno per intervento; sede = quella dell'intervento o la principale del cliente. TRIGGER trg_schede_lavoro_tempi_ritaratura
+(after insert or update): chiama ritaratura_durata_valuta (interna) e non ferma MAI il buono (errori = warning).
+RITARATURA (ritaratura_durata_valuta): ultime N uscite (regola ritaratura_durata_uscite, 2) della sede non ancora usate e
+nate dopo l'ultima riga della sede; viaggio oltre 3 × durata + 30 = nessun calcolo; tutte oltre durata × (1 +
+ritaratura_durata_perc/100, 15%) = sedi_cliente.durata_base_min alla media per eccesso (flag toli.salva_dati_sede di
+sql/124, dati_sede_aggiornati_da_nome «Tempi reali dei buoni», registro delle azioni di sql/124 con prima e dopo), riga
+'durata_sede_alzata' 'applicata' e avviso 'durata_sede_alzata' a commerciale (Acquisti); le proposte al ribasso aperte
+della sede diventano 'superata'; tutte sotto durata × (1 − 15%) = riga 'durata_sede_ribasso' 'da_decidere' e decisione
+'decisione_durata_sede' al titolare (una sola aperta per sede). TABELLA NUOVA ritarature_tempi (id, tipo
+durata_sede_alzata | durata_sede_ribasso | trimestre | resa_bassa, sede_id, cliente_id, periodo_dal/_al, valore_prima,
+valore_dopo, schede uuid[], dati jsonb, stato applicata | da_decidere | accettata | rifiutata | superata | in_linea |
+senza_dati | avviso, deciso_da/_da_nome/_il, motivo, creato_il, aggiornato_il; unico per tipo e periodo_dal per trimestre
+e resa_bassa): RLS, policy ritarature_tempi_lettura (titolare, anche l'informatico, capo_tecnico, commerciale), grant
+solo select, 10 righe in sql/matrice_permessi.csv, trg_registro_azioni (aggiornato_il fuori; "or delete" nel
+-REGISTRO-CANCELLAZIONI). REGOLE NUOVE: ritaratura_durata_perc 15 (prezzi), ritaratura_durata_uscite 2 (prezzi),
+resa_minima_avviso_perc 80 (margini). RPC (security definer, search_path vuoto, anon nessun execute):
+segna_rientro_buoni(p_ora) → numero di buoni (tecnico, capo_tecnico, titolare: solo i propri buoni di oggi e ieri senza
+rientro e con la fine; ora non oltre 15 minuti avanti né 3 ore indietro rispetto al database, altrimenti 22023);
+correggi_tempi_buono(p_scheda_id, p_partenza, p_arrivo, p_fine, p_rientro, p_partenza_da, p_motivo) → jsonb (capo_tecnico,
+titolare; motivo almeno 5 lettere; orari in ordine); decidi_ritaratura_tempi(p_id, p_scelta accetta | rifiuta, p_motivo)
+→ jsonb (titolare; durata: la sede prende la proposta, o 'superata' se la durata è cambiata nel frattempo; trimestre:
+salva_regola('resa_lavoro_perc', resa misurata) con lo storico delle regole; chiude la decisione con l'esito);
+tempi_reali_aggiorna() → jsonb (titolare; trimestre di calendario chiuso: proposta 'trimestre' da_decidere con la
+decisione 'decisione_tempi_trimestre' se la resa misurata differisce di almeno 1 punto dalla regola, altrimenti in_linea
+o senza_dati; ultimi 2 mesi chiusi sotto resa_minima_avviso_perc = riga 'resa_bassa' e avviso 'tempi_resa_bassa'; una
+volta per periodo; il sito la chiama al caricamento di «Cosa tocca a me» del titolare, niente pg_cron);
+tempi_reali_riepilogo(p_dal, p_al) → jsonb (titolare, capo_tecnico; al massimo 13 mesi). Interne: tempi_reali_calcolo
+(giorni di un tecnico con tutti i buoni completi: ore pagate = primo Parto → ultimo Rientrato, almeno giornata_prezzo_ore;
+fatturabili = Σ (fine − partenza) + ultimo ritorno; minuti per presidio = (fine − arrivo) / presidi del buono, pesati per
+tipo), tempi_regola, tempi_sede_scheda, ritaratura_durata_valuta, tempi_reali_mesi_cliente(uuid) (mesi tra il primo e
+l'ultimo buono con arrivo e fine del cliente: la usa sql/122, F16.44, per «in attesa dei tempi reali»). tempi_reali_attivo()
+→ true. Sito: js/183 (vedi docs/service-manutenzioni.md «Tempi reali dei buoni (F22.13)»).
 Dopo sql/367 (F22.12 casi dell'uscita; la scheda della task riservava sql/197, già usato: numero dato dal coordinatore
 il 22/12; regola di Erika: nessun blocco nuovo sui flussi di prima, nessun importo cambia da solo; DA ESEGUIRE: preparato
 e provato il 22/12 su copie del database locale (f2110_base + 94, 95, 96, 114, 115, 120, 124, 357-366):

@@ -2361,6 +2361,8 @@
       <div style="display:flex;gap:4px;margin-top:10px" id="tsbar"></div>
     </div>
     <div class="sp on" id="ts0">
+      <!-- F22.13 — TEMPI DELL'USCITA (js/183, solo con sql/368: senza, il riquadro resta nascosto) -->
+      <div class="card" id="tc-tempi-uscita" style="display:none"></div>
       <div class="card">
         <div class="f"><label>Intervento assegnato</label><select id="tc-odl" onchange="preloadFromOdl()"><option value="">— Seleziona intervento o compila manualmente —</option></select></div>
         <div id="tec-odl-info" style="display:none"></div>
@@ -2462,6 +2464,8 @@
     </div>
     <div class="sp" id="ts4">
       <div class="card"><div style="font-size:14px;font-weight:600;margin-bottom:14px">Riepilogo e chiusura</div><div id="triepilogo"></div></div>
+      <!-- F22.13 — TEMPI DELL'USCITA nel passo Chiusura (js/183, solo con sql/368) -->
+      <div class="card" id="tc-tempi-uscita-chiusura" style="display:none"></div>
       <div class="f"><label>Ora fine</label><input type="time" id="tc17"></div>
       <div class="f"><label>Nome firmatario cliente</label><input type="text" id="tc18"></div>
       <!-- F22.4 — presa visione della non conformità grave (js/11) -->
@@ -6037,6 +6041,24 @@
       </div>
       <div class="al2 w">Con «Sostituito ricambio» senza voci il buono non si chiude: il sito ti chiede se togliere l'esito (OK) o tornare a scrivere i ricambi (Annulla). Per le altre cose dimenticate (motivo, foto, causa) il sito chiede solo una conferma. Dopo il salvataggio questi dati li corregge solo il titolare. Fino all'aggiornamento del database il riquadro non c'è.</div>
 
+      <h4 id="info-tec-41">41. ⏱️ Tempi dell'uscita: Parto, Arrivato, Finito, Rientrato</h4>
+      <p>
+        Quando serve: ogni uscita. In <b>Esegui intervento</b> trovi il riquadro <b>⏱️ Tempi dell'uscita</b> in alto (passo Dati) e di nuovo nel passo Chiusura. Vale l'ora del telefono: gli orari non si scrivono a mano.
+      </p>
+      <ul>
+        <li>Prima di partire scegli <b>Da dove parti</b> (base o magazzino, cliente di prima, casa o altro) e tocca <b>🚐 Parto</b>.</li>
+        <li>Quando arrivi tocca <b>📍 Arrivato</b> (scrive anche «Ora inizio»); quando hai finito il lavoro tocca <b>✅ Finito</b> (scrive anche «Ora fine»).</li>
+        <li>Quando torni in sede tocca <b>🏠 Rientrato</b>. Se salvi il buono quando sei ancora dal cliente va bene: dopo, in «Cosa tocca a me», apri <b>🏠 Buoni senza l'ora di rientro</b> e premi <b>🏠 Sono rientrato adesso</b>. L'ora va su tutti i buoni di oggi (e di ieri) che non ce l'hanno.</li>
+        <li>I bottoni vanno in ordine. Toccato per sbaglio? Toccalo di nuovo: il sito chiede se rifarlo con l'ora di adesso (i tocchi dopo si cancellano).</li>
+        <li>I tocchi restano sul telefono anche se chiudi la pagina, finché non salvi il buono.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Esci dal magazzino alle 8:00 (🚐 Parto), arrivi alle 8:36 (📍 Arrivato), finisci alle 9:36 (✅ Finito), salvi il buono e torni in sede alle 10:10: in «Cosa tocca a me» premi «🏠 Sono rientrato adesso».
+      </div>
+      <div class="al2 w">Se mancano Parto, Arrivato o Finito il sito chiede conferma prima di salvare; senza Rientrato il buono si salva ma resta «da completare» finché non premi «Sono rientrato». Dopo il salvataggio gli orari li corregge solo il capo tecnico con il motivo, anche quando hai dimenticato il rientro per più di 3 ore. I viaggi dalla base servono a misurare la durata del viaggio verso la sede: tocca i bottoni nel momento giusto. Fino all'aggiornamento del database il riquadro non c'è.</div>
+
+
 
 
       <h4>Regole pratiche</h4>
@@ -7202,6 +7224,22 @@
         Alle 13 di lunedì il cliente annulla l'appuntamento di martedì alle 9: mancano 20 ore, quindi il titolare trova la proposta di addebito della visita.
       </div>
       <div class="al2 w">Premere due volte registra un solo annullamento. Quando è l'azienda a spostare l'appuntamento usa «↩️ Rimanda alla segreteria» e scrivi nel motivo che è colpa nostra: se mancano meno di 24 ore il titolare lo vede e sceglie «Non addebitare». La causa del ritorno la sceglie il tecnico e la corregge solo il titolare. Fino all'aggiornamento del database il bottone e la riga non ci sono.</div>
+
+      <h4 id="info-ct-80">80. ⏱️ Orari dei buoni e durata del viaggio delle sedi</h4>
+      <p>
+        Quando serve: un buono ha gli orari mancanti o sbagliati (telefono scarico, bottone toccato in ritardo), oppure vuoi vedere i tempi reali dei tecnici.
+      </p>
+      <ul>
+        <li>Il tecnico tocca <b>🚐 Parto</b>, <b>📍 Arrivato</b>, <b>✅ Finito</b> e <b>🏠 Rientrato</b> con l'ora del telefono. In «Cosa tocca a me» trovi <b>⏱️ Buoni degli ultimi 30 giorni con gli orari mancanti</b>: per ogni buono premi <b>✏️ Correggi orari</b>, scrivi gli orari giusti, da dove è partito e il <b>motivo</b>. L'ora mandata dal telefono resta registrata.</li>
+        <li>Lo stesso bottone <b>✏️ Correggi orari</b> c'è nel buono, nel riquadro <b>⏱️ Tempi dell'uscita</b> (orari, viaggio, tempo dal cliente, presidi controllati per tipo).</li>
+        <li>Durata del viaggio della sede: quando 2 uscite di fila dalla base verso la stessa sede sono più lente di oltre il 15% della durata salvata, la durata si alza da sola (media delle due) e Acquisti riceve l'avviso. Se sono più veloci di oltre il 15% parte solo una proposta al titolare. Gli interventi creati dal tecnico stesso e le partenze da un altro cliente non contano.</li>
+        <li><b>📊 Tempi reali</b> (bottone nella finestra degli orari mancanti): resa reale per mese (ore fatturabili su ore pagate), minuti medi per presidio e registro delle durate.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Sede a 30 minuti: due uscite dalla base da 36 minuti (+20%) e la durata diventa 36 minuti. Due uscite da 24 minuti: la durata resta 36, il titolare trova la proposta di abbassarla a 24.
+      </div>
+      <div class="al2 w">Solo tu e il titolare correggete gli orari, sempre con il motivo; il tecnico, la segreteria e gli altri sono rifiutati dal database anche da console. Le proposte (durata più bassa, resa del trimestre) le decide solo il titolare. Fino all'aggiornamento del database la riga e il riquadro non ci sono.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -9599,6 +9637,22 @@
         Sede a 20 km, chiamata urgente di oggi, attesa 9:00-9:40, ZTL 10 €: nella bozza trovi diritto di uscita urgente 80 × 1,5 = 120 €, 2 quarti d'ora di attesa e 14,08 € di spese di accesso.
       </div>
       <div class="al2 w">Solo tu decidi gli addebiti degli annullamenti e degli spostamenti e solo tu correggi attesa, secondo tecnico, spese, ritorno e ricambi di un buono: il database rifiuta gli altri anche da console. Gli euro della scheda accesso della sede non cambiano da soli: aggiornali nei Dati della sede. Fino all'aggiornamento del database tutto questo non c'è.</div>
+
+      <h4 id="info-tit-155">155. 📊 Tempi reali dei tecnici: durata delle sedi e resa del trimestre</h4>
+      <p>
+        Quando serve: i tecnici registrano nel buono partenza, arrivo, fine e rientro. Con questi tempi il gestionale ritara la durata del viaggio delle sedi e ogni 3 mesi ti propone la resa del lavoro. Nessun prezzo già fatto cambia.
+      </p>
+      <ul>
+        <li><b>Durata della sede</b>: 2 uscite di fila dalla base più lente di oltre il 15% = la durata si alza da sola (Acquisti riceve l'avviso, i prossimi diritti di uscita la usano). 2 uscite più veloci di oltre il 15% = solo una proposta: la trovi in <b>Decisioni</b> («⬇️ Durata della sede più bassa») o in «Cosa tocca a me» → <b>📊 Tempi reali: proposte da decidere</b>.</li>
+        <li><b>Ogni trimestre</b> (quando apri il gestionale dopo la fine del trimestre): proposta della <b>resa del lavoro</b> misurata (ore fatturabili su ore pagate) contro quella delle Regole, con i minuti medi per presidio. <b>✅ Approva</b> cambia la regola «resa del lavoro» (resta nello storico delle Regole); <b>❌ Rifiuta</b> la lascia com'è. Sempre con il motivo.</li>
+        <li>Se la resa resta sotto l'80% per 2 mesi di fila ricevi l'avviso <b>⚠️ Resa reale dei tecnici bassa</b>.</li>
+        <li>Le soglie (15%, 2 uscite, 80%) sono nelle Regole: «Durata del viaggio della sede», «Quante uscite di fila», «Resa reale dei tecnici».</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Un tecnico parte alle 8:00, ha due buoni (8:30-10:30 e 11:00-12:40) e rientra alle 13:30: 320 minuti fatturabili su 8 ore pagate = resa 66,7%. Con le Regole all'85% il trimestre ti propone 66,7%.
+      </div>
+      <div class="al2 w">Le ore pagate di un giorno sono dal primo «Parto» all'ultimo «Rientrato», almeno la giornata delle Regole; contano solo i giorni con tutti i buoni completi. Se l'ufficio cambia la durata della sede dopo una proposta, approvandola il sito ti dice che è superata. Solo tu decidi le proposte: il database rifiuta gli altri anche da console. Fino all'aggiornamento del database tutto questo non c'è.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -16638,6 +16692,7 @@
 <script defer src="js/180-fuori-contratto-venditore.js?v=202612211626"></script>
 <script defer src="js/181-giri-zona.js?v=202612211626"></script>
 <script defer src="js/182-casi-uscita.js?v=202612211626"></script>
+<script defer src="js/183-tempi-reali.js?v=202612211626"></script>
 <script defer src="js/19-init.js?v=202612211626"></script>
 
 

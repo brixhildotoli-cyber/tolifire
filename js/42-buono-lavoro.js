@@ -942,6 +942,8 @@ async function caricaBuonoLavoroScheda(id) {
   if (d.fuoriOrario) html += htmlFuoriOrarioBuono(d.fuoriOrario, s, prezziVisibili);
   // F22.12 (js/182, sql/367): attesa, secondo tecnico, spesa di accesso, ritorno, ricambi del tecnico
   if (typeof htmlCasiUscitaBuono === 'function') html += await htmlCasiUscitaBuono(s, d, prezziVisibili).catch(function(e) { console.warn('Casi dell\'uscita:', e); return ''; });
+  // F22.13 (js/183, sql/368): i quattro tocchi del tecnico, viaggio misurato, presidi per tipo, correzione del capo tecnico
+  if (typeof htmlTempiUscitaBuono === 'function') html += await htmlTempiUscitaBuono(s).catch(function(e) { console.warn('Tempi dell\'uscita:', e); return ''; });
 
   // Lavori fuori contratto
   html += titoletto('Lavori fuori contratto (da preventivare o fatturare a parte)');
