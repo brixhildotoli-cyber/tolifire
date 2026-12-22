@@ -3517,7 +3517,9 @@ altro nel gestionale chiede la MFA; nessun file del sito la usa ancora (CA.22).
 ROLLBACK: 304-...-ROLLBACK.sql (editor, contiene drop; si ferma se ci sono dati o file).
 Condizione: nessun dato vero, contratti compresi, prima che il titolare abbia iscritto
 la verifica in due passaggi e prima di R.85 (o di una decisione scritta di Toli).
-Dopo sql/305 (CA.3, calendario bancario e calendario fiscale della Cassa; DA ESEGUIRE dopo
+Dopo sql/305 (CA.3, calendario bancario e calendario fiscale della Cassa; ESEGUITO in produzione il 22/12/2026 via MCP
+con il suo -REGISTRO-CANCELLAZIONI (backup pre304, CONTROLLO come atteso, slitta ok; differenze con Festività: 24/12/2026
+in più e 04/10/2027 mancante, da correggere in Impostazioni > Festività); era DA ESEGUIRE dopo
 sql/304: backup, "CONFERMATO DA TOLI: sql/305", file (senza drop né delete),
 -REGISTRO-CANCELLAZIONI dall'editor, controllo in fondo atteso 18, 84, 6, 0, 0, 2, 0, 5, 0, 0,
 2, 2, 2, 0, ok; provato in locale con 305-...-PROVA.sql come supabase_admin: 114 ok tre volte,
