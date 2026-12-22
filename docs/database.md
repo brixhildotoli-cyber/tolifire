@@ -7286,7 +7286,7 @@ clienti_periodicita_canone ridefinita: uguale a sql/361 ma le colonne del canone
 dell'abbonamento (flag toli.abbonamento = 'si'). Sito: js/39 (proposta e riquadro nella scheda Periodicità, PDF,
 righeAbbonamentoBuono), js/177, js/179, js/43, js/03, js/54; guide info-rap-70, info-seg-83.
 
-Dopo sql/371 (correzione di sql/366, giri per zona; DA ESEGUIRE, provato il 22/12 su copia locale): giro_regola
+Dopo sql/371 (correzione di sql/366, giri per zona; ESEGUITO in produzione il 22/12/2026 via MCP, backup pre371, CONTROLLO plpgsql|30|7|f|f): giro_regola
 leggeva le regole con leggi_regola, che per una chiave assente si ferma («Regola sconosciuta»), quindi il valore di base
 non arrivava mai; in produzione mancano 9 delle 11 regole dei giri (nascono con sql/94 e 114) e salvare un giro si
 fermava con «Regola sconosciuta: costo_mezzo_giorno». Ora giro_regola è plpgsql e, se la lettura si ferma, usa il
