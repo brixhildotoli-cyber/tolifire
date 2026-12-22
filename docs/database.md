@@ -732,7 +732,7 @@ Dopo sql/47 (F11.3, ESEGUITO il 30/10): salva_presentazione_riba,
 elimina_presentazione_riba, segna_presentazione_riba_inviata,
 registra_esito_riba, annulla_esito_riba, registra_sollecito,
 esito_sollecito, elimina_sollecito.
-Dopo sql/372 (F23.1, DA ESEGUIRE): solleciti_dovuti, cliente_bloccato,
+Dopo sql/372 (F23.1, ESEGUITO il 22/12/2026): solleciti_dovuti, cliente_bloccato,
 solleciti_dovuti_attivo (js/184); vedi "Dopo sql/372".
 Dopo sql/42 (decisioni del 29/10, eseguito il 29/10): preventivo_firmato_commessa,
 salva_fase_commessa_ore; cambia_stato_ordine_fornitore ridefinita (in
@@ -7303,7 +7303,8 @@ valore di base. Stessa firma e stessi permessi (chiusa a authenticated e anon); 
 Dopo sql/372 (F23.1 incassi: elenco dei solleciti dovuti e cliente bloccato; la scheda della task riservava sql/200,
 già usato: numero dato dal coordinatore il 22/12; decisioni D10 di Toli (il gestionale prepara l'elenco, la segreteria
 conferma l'invio, NIENTE invio automatico) e D11 (esito SDI con l'export Aruba, altra task); regola di Erika: nessun
-blocco nuovo, solo avvisi e conferme; DA ESEGUIRE: preparato e provato il 22/12 su copie del database locale
+blocco nuovo, solo avvisi e conferme; ESEGUITO in produzione il 22/12/2026 via MCP (backup pre304,
+ANTEPRIMA f/t/t/4, CONTROLLO 4|t|f|t|3|4); preparato e provato il 22/12 su copie del database locale
 (f2110_base): 372-...-PROVA.sql «PROVA sql/372 OK» (sollecito 1 a 8 giorni, 5 giorni fuori, pagata, in RIBA e
 contestata fuori, pagata in parte sul residuo, sollecito 2 a 31 giorni con un sollecito, diffida a 65 con due, recupero
 20 giorni dopo la diffida e non 5, promessa «📅 Paga il…» in corso fuori e passata dentro; l'elenco non scrive niente,
