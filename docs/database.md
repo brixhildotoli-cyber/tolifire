@@ -752,6 +752,8 @@ consuntivo_commessa_attivo (js/186); vedi "Dopo sql/374".
 Dopo sql/375 (F23.3, DA ESEGUIRE): fatture_fornitori_aumenti, decidi_aumento_fattura_fornitore,
 riferimento_offerta_ordine_fornitore, categoria_aumento_fattura, aumenti_fatture_fornitori_attivo
 (js/185, js/27); interna fattura_fornitore_aumenti (solo service_role); vedi "Dopo sql/375".
+Dopo sql/330 (CA.10, DA ESEGUIRE): fattura_xml_fatturapa, fatturapa_xml_attivo (js/187 di F23.6;
+nel ramo cassa anche js/132a); vedi "F23.6 export delle fatture verso Aruba".
 Dopo sql/42 (decisioni del 29/10, eseguito il 29/10): preventivo_firmato_commessa,
 salva_fase_commessa_ore; cambia_stato_ordine_fornitore ridefinita (in
 più: 'confermato' da 'arrivato', solo titolare, con motivo).
@@ -7497,6 +7499,30 @@ sono eseguiti), "CONFERMATO DA TOLI: sql/375", il file (niente drop né delete: 
 sito 5, interna_chiusa true, anon 0, search_path 6, registro 1, cancellazioni 1, decisioni 0, categoria
 materie_prime, attivo true). ROLLBACK: 375-prezzi-bloccati-aumenti-fattura-ROLLBACK.sql (dall'EDITOR: drop e
 delete; si ferma se ci sono decisioni; le regole restano se sql/313 è eseguito).
+
+F23.6 export delle fatture verso Aruba ed esito SDI (decisione D11 di Toli: le fatture restano emesse dal gestionale;
+E5: natura N6.x nell'XML). NESSUN SQL NUOVO (numero 376 non usato): la scheda chiedeva un generatore JS e le colonne
+esito_sdi/_il/_nota/_file con la RPC registra_esito_sdi; correzioni del coordinatore del 23/12: lo stato SDI c'è già
+(fatture.stato_sdi e stato_sdi_il di sql/308, li scrive SOLO il collegamento Aruba di CA.11; dal sito 42501, provato
+anche dalla console della segreteria) e il generatore dell'XML c'è già nel database: fattura_xml_fatturapa di sql/330
+(CA.10, preparato e controllato l'11/12, DA ESEGUIRE, nel ramo cassa con js/132a). Per non avere due generatori
+che si separano, js/187 NON rifà l'XML: chiama fattura_xml_fatturapa (aggiunta a RPC_SOLA_LETTURA_DB di js/01) e
+aggiunge lo scarico singolo («🧾 XML per Aruba» nella fattura emessa o annullata, solo se js/132a non c'è) e a blocchi
+(riquadro «🧾 Export per Aruba» nella pagina Fatture: fatture e note di credito emesse nel periodo in un .zip fatto
+con XLSX.CFB come js/155, al massimo 500, quelle con errori fuori dallo zip con il motivo, stato SDI accanto se c'è).
+Solo titolare e segreteria (il contabile non si usa: niente riquadro; la funzione del database lo ammette come
+sql/330). Senza sql/330 (fatturapa_xml_attivo 404) nulla di nuovo. Provato il 23/12 su una copia del database
+locale (f2110_base + 357-367, 369-372, 304-306 con i -REGISTRO, con 308; poi + sql/330 come postgres, controllo
+16 7 2 t t 0) con test/export-aruba.spec.js e i dati FINTI di test/export-aruba-dati.sql: senza 330 TUTTO OK
+(F236_SENZA=1); con 330 TUTTO OK: con i dati dell'azienda finti, fuori dallo zip con il motivo la fattura senza
+codice né PEC, quella del condominio (tipo e causale della ritenuta non caricati) e quella d'anticipo (TD01 o TD02
+non deciso); caricate per prova RT02/A e TD02, 7 XML VALIDI per lo schema ufficiale 1.2.2 (xmllint con
+strumenti/fatturapa del ramo cassa): ordinaria 22%, riga N1 + split payment (EsigibilitaIVA S, si paga 1050),
+inversione contabile N6.7, condominio con DatiRitenuta, nota di credito TD04 con la fattura collegata, fattura
+annullata, anticipo TD02; XML singolo valido; tecnico, rappresentante, commerciale, capo tecnico rifiutati dal
+database (42501). PRIMA DELL'USO: sql/330 in produzione, dati dell'azienda e del trasmittente caricati con la fonte,
+le decisioni del commercialista (anticipo TD01/TD02, ritenuta del condominio, rimessa diretta e RID) e la domanda
+9.a a Toli (numerazione di Aruba). Esiti dello SDI dal file di Aruba o da n8n: restano a CA.11.
 
 Dopo sql/368 (F22.13 tempi reali dei buoni e ritaratura; la scheda della task riservava sql/198, già usato: numero
 dato dal coordinatore il 22/12; regola di Erika: nessun blocco nuovo, solo avvisi e conferme; DA ESEGUIRE: preparato e

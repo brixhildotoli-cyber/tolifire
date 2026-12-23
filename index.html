@@ -2051,6 +2051,9 @@
   <!-- F11.3 — insoluti e solleciti (js/45, solo con sql/47) -->
   <div id="fat-solleciti-box" class="card" style="display:none;margin-bottom:14px"></div>
 
+  <!-- F23.6 — export degli XML FatturaPA verso Aruba (js/187, titolare e segreteria, solo con la funzione del database) -->
+  <div id="fat-aruba-box" class="card" style="display:none;margin-bottom:14px"></div>
+
   <div id="fat-body"><div class="load">Caricamento...</div></div>
 </div>
 
@@ -9852,6 +9855,24 @@
       <div class="al2 i">Oggi vedi offerte, PDF, affidabilità, ordini e la frase sui prezzi nel PDF dell'ordine. Dettaglio per posizione, costo arrivato, acconti da approvare e aumenti in fattura compaiono dopo l'aggiornamento del database.</div>
       <div class="al2 w">Il confronto che sceglie da solo la combinazione migliore, la deroga con il motivo e la coda delle varianti per l'ingegnere non ci sono ancora: il costo per ogni fornitore in più (30 €) scritto nelle Regole oggi non cambia niente.</div>
 
+      <h4 id="info-tit-161">161. 🧾 Fatture elettroniche: l'XML da caricare in Aruba</h4>
+      <p>
+        Quando serve: le fatture e le note di credito le emetti nel gestionale come oggi (numero, scadenze, PDF di cortesia); allo SDI le manda Aruba. Per caricarle in Aruba serve il file XML della fattura elettronica: lo prepara il gestionale.
+      </p>
+      <ul>
+        <li><b>Una fattura</b>: apri la fattura emessa (o annullata) e premi <b>🧾 XML per Aruba</b>, accanto a <b>📄 Scarica PDF</b>. Scarica un file con il nome che vuole lo SDI (IT, codice fiscale di chi trasmette e un codice di 5 caratteri, per esempio <b>IT02490980501_33GCJ.xml</b>).</li>
+        <li><b>Tutte quelle di un periodo</b>: in <b>💰 Fatture</b>, sotto RiBa e solleciti, apri <b>🧾 Export per Aruba</b>, scegli le date e premi <b>📦 Scarica gli XML del periodo</b>. Arriva un file .zip con un XML per ogni fattura e nota di credito emessa: lo estrai e carichi i file in Aruba.</li>
+        <li><b>Fuori dallo zip</b>: le fatture con un dato che manca o non torna non hanno l'XML. Le vedi elencate in rosso con il motivo (per esempio «Manca il codice destinatario (SDI) o la PEC del cliente»): si sistema il dato e si scaricano di nuovo, dalla fattura o dal riquadro.</li>
+        <li>Nell'XML ci sono già le righe escluse dall'IVA (N1), la scissione dei pagamenti dei clienti pubblici, l'inversione contabile (N6.x), la ritenuta del condominio, le rate e, nelle note di credito, la fattura che stornano.</li>
+        <li><b>Esito dello SDI</b>: quando arriverà il collegamento con Aruba lo vedi nella fattura («📨 Stato SDI: scartata») e accanto a ogni riga dell'export. Nessuno lo scrive a mano.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        A fine mese la segreteria scarica gli XML dal 1° al 31: 41 documenti nello zip, 1 fuori perché il cliente nuovo non ha codice destinatario né PEC. Lo chiama, scrive il codice nella scheda del cliente e scarica l'XML di quella fattura dalla fattura stessa.
+      </div>
+      <div class="al2 i">Il bottone e il riquadro compaiono dopo l'aggiornamento del database e dopo che sono stati caricati i dati dell'azienda per la fattura elettronica (ragione sociale, regime fiscale, sede, REA, trasmittente), con la loro fonte. Fino ad allora le fatture si caricano in Aruba come oggi.</div>
+      <div class="al2 w">Da decidere con te e il commercialista prima di usarlo: quale numerazione usa Aruba (deve essere la stessa del gestionale, senza fatture fatte direttamente in Aruba con la stessa serie), se la fattura d'anticipo è TD01 o TD02, tipo e causale della ritenuta del condominio. Finché mancano, quelle fatture restano fuori dallo zip con il motivo.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -11166,6 +11187,24 @@
         Ordine a EMME con sconto 70% e spese di trasporto nell'ordine: in fattura il trasporto non è un aumento. Una riga «Incremento temporaneo materie prime» che nell'ordine non c'era sì: sotto la tolleranza paghi con la nota, sopra aspetti il titolare.
       </div>
       <div class="al2 i">Il riquadro delle fatture dei fornitori, gli acconti e il controllo degli aumenti compaiono dopo l'aggiornamento del database; fino ad allora paghi come oggi.</div>
+
+      <h4 id="info-seg-88">88. 🧾 Fatture elettroniche: l'XML da caricare in Aruba</h4>
+      <p>
+        Quando serve: dopo aver emesso fatture e note di credito nel gestionale, per caricarle in Aruba che le manda allo SDI. Il numero resta quello del gestionale.
+      </p>
+      <ul>
+        <li><b>Una fattura</b>: apri la fattura emessa (o annullata) e premi <b>🧾 XML per Aruba</b>, accanto a <b>📄 Scarica PDF</b>. Il file ha il nome che vuole lo SDI (per esempio <b>IT02490980501_33GCJ.xml</b>): lo carichi così com'è in Aruba.</li>
+        <li><b>Tutte quelle di un periodo</b>: in <b>💰 Fatture</b>, sotto RiBa e solleciti, apri <b>🧾 Export per Aruba</b>, scegli le date (di solito il mese) e premi <b>📦 Scarica gli XML del periodo</b>. Arriva un file .zip: lo estrai e carichi in Aruba i file che contiene.</li>
+        <li><b>Fuori dallo zip</b>: una fattura con un dato che manca o non torna non ha l'XML ed è elencata in rosso con il motivo. Sistema il dato (di solito nella scheda del cliente, Fatturazione) e scaricala di nuovo dalla fattura. In giallo trovi gli avvisi da controllare, che non fermano il file.</li>
+        <li>Non devi scegliere niente per l'IVA: righe escluse (N1), scissione dei pagamenti dei clienti pubblici, inversione contabile (N6.x), ritenuta del condominio e rate le mette il gestionale dai dati della fattura.</li>
+        <li><b>Esito dello SDI</b>: quando arriverà il collegamento con Aruba lo vedi nella fattura («📨 Stato SDI: consegnata» o «scartata») e accanto a ogni riga dell'export. Una fattura <b>scartata</b> va corretta e rimandata: senti il titolare.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Fatture di dicembre: <b>Emesse dal</b> 01/12 <b>al</b> 31/12, <b>📦 Scarica gli XML del periodo</b>. Lo zip ha 41 file; la fattura 2026/0107 è fuori con «Manca il codice destinatario (SDI) o la PEC del cliente». Chiedi il codice al cliente, lo scrivi nella scheda del cliente, apri la fattura e premi <b>🧾 XML per Aruba</b>.
+      </div>
+      <div class="al2 i">Il bottone e il riquadro compaiono dopo l'aggiornamento del database e dopo che il titolare ha fatto caricare i dati dell'azienda per la fattura elettronica. Fino ad allora carichi le fatture in Aruba come oggi.</div>
+      <div class="al2 w">Non fare fatture direttamente in Aruba con la stessa numerazione del gestionale: due fatture con lo stesso numero vengono scartate. Le fatture d'anticipo e quelle dei condomini con la ritenuta restano fuori dallo zip finché il commercialista non ha deciso come scriverle.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -16977,6 +17016,7 @@
 <script defer src="js/184-solleciti-dovuti.js?v=202612230850"></script>
 <script defer src="js/185-fatture-fornitori.js?v=202612230850"></script>
 <script defer src="js/186-consuntivo-commessa.js?v=202612230850"></script>
+<script defer src="js/187-export-aruba.js?v=202612230850"></script>
 <script defer src="js/19-init.js?v=202612230850"></script>
 
 
