@@ -743,6 +743,8 @@ solleciti_dovuti_attivo (js/184); vedi "Dopo sql/372".
 Dopo sql/373 (F23.2, DA ESEGUIRE): fatture_fornitori_pagabili, richiedi_acconto_ordine,
 decidi_acconto_ordine, fatture_fornitori_pagabili_attivo (js/185); interna
 fattura_fornitore_pagabilita (solo service_role); vedi "Dopo sql/373".
+Dopo sql/374 (F23.5, DA ESEGUIRE): consuntivo_commessa (SOLO titolare),
+consuntivo_commessa_attivo (js/186); vedi "Dopo sql/374".
 Dopo sql/42 (decisioni del 29/10, eseguito il 29/10): preventivo_firmato_commessa,
 salva_fase_commessa_ore; cambia_stato_ordine_fornitore ridefinita (in
 più: 'confermato' da 'arrivato', solo titolare, con motivo).
@@ -7403,6 +7405,39 @@ true, fatture 0), "CONFERMATO DA TOLI: sql/373", il file (niente drop né delete
 scrittura_acconti 0, funzioni 5, sito 4, interna_chiusa true, anon 0, search_path 5, registro 2, cancellazioni 2, righe
 0, attivo true). ROLLBACK: 373-fatture-fornitori-pagabili-acconti-ROLLBACK.sql (dall'EDITOR: contiene drop; si ferma se
 ci sono collegamenti o acconti).
+
+Dopo sql/374 (F23.5 consuntivo e margine reale della commessa; la scheda della task riservava sql/202, già usato:
+numero dato dal coordinatore il 22/12; AGGIORNAMENTO VINCOLANTE del 02/12: fatture_fornitori (sql/306) si legge SOLO
+dentro la funzione, sommata, attraverso il collegamento fattura ↔ ordine di sql/373; regola di Erika: nessun blocco
+nuovo; DA ESEGUIRE, preparato e provato il 22-23/12 su copie del database locale (f2110_base + 357-367, 369-372,
+304-306 con i -REGISTRO, come la produzione; e la stessa + sql/373): 374-...-PROVA.sql «PROVA sql/374 OK» (37 ok, due
+volte di fila, con e senza sql/373), ROLLBACK con le impronte delle funzioni identiche alla copia senza 374 e
+riesecuzione; test/consuntivo-commessa.spec.js TUTTO OK con sql/374 e, su una copia senza, TUTTO OK).
+RICHIEDE 07, 30, 31, 37, 38, 62, 149 (si ferma da solo); FACOLTATIVI 306 + 373 (fatture dei fornitori collegate).
+NESSUNA TABELLA NUOVA, NESSUNA COLONNA: matrice dei permessi invariata, niente -REGISTRO-CANCELLAZIONI. Nessuna funzione
+esistente cambiata. FUNZIONI (security definer, search_path vuoto): consuntivo_commessa(commessa) → jsonb, SOLO
+titolare (informatico = titolare; con «Entra come» un altro ruolo e tutti gli altri ruoli 42501 anche da console;
+22023 senza commessa, P0002 se non c'è): PREVISTO ricavo = commesse.importo_imponibile + imponibile dei preventivi dei
+lavori extra accettati (come importi_extra_commesse di sql/56), costo = Σ quantità × costo_unitario delle voci del
+preventivo e degli extra (come il margine dell'editor, js/75), ore stimate delle lavorazioni; REALE costo = ordini ai
+fornitori non annullati (anche da approvare, contati a parte) + consumabili e noli non annullati (costo vuoto = 0,
+contati a parte) + ore dei dipendenti nel giornale senza quelle da confermare × costo_operaio_giorno /
+giornata_prezzo_ore (Regole; 150 € e 8 ore se mancano) + importo_lordo dei SAL dei subappaltatori (ordini non
+annullati; ordinato e ore dei subappaltatori a parte); stesso ricavo; margine € e % previsto e reale; aree materiali
+(categorie materiale, trasporto, servizio, altro ↔ ordini), consumabili_noli (nolo ↔ richieste di integrazione),
+manodopera (manodopera ↔ ore + SAL) con lo scostamento; fatturato_cliente (fatture emesse della commessa e d'anticipo
+del preventivo meno le note di credito collegate, solo informazione); fatture_fornitori (solo con 306 + 373: numero e
+imponibile sommato, note di credito TD04/TD08 in meno, sugli ordini e sugli ordini ai subappaltatori; SOLO controllo,
+NON sommato al costo). Solo lettura. consuntivo_commessa_attivo() (tutti gli autenticati). SITO: js/186 (riquadro
+«📊 Consuntivo e margine reale», #cmd-consuntivo nella scheda «Commessa e documenti» dopo la fattura finale, solo
+titolare; causali dalle aree sopra 50 € e il 5% del previsto, ore oltre la stima, lavori extra; avvisi gialli: ore
+da confermare, noli senza costo, subappalti non ancora a SAL, fatture dei fornitori sopra l'ordinato, margine reale
+sotto margine_minimo_totale). Guida info-tit-158. js/49 (Ore cantiere) NON cambia: la vede anche il capo tecnico,
+niente costi lì. In produzione: backup (sql/BACKUP.md), ANTEPRIMA in fondo al file (gia_eseguito false,
+subappalti_149 true, regole_62 true, costo_giorno 1, fatture_306 true, collegamenti_373 false o true dopo sql/373),
+"CONFERMATO DA TOLI: sql/374", il file (niente drop né delete: va anche dal server MCP), CONTROLLO in fondo
+(funzioni 2, definer 1, search_path 2, anon false, attivo true). ROLLBACK: 374-consuntivo-margine-reale-ROLLBACK.sql
+(dall'EDITOR: contiene drop; nessun dato si perde).
 
 Dopo sql/368 (F22.13 tempi reali dei buoni e ritaratura; la scheda della task riservava sql/198, già usato: numero
 dato dal coordinatore il 22/12; regola di Erika: nessun blocco nuovo, solo avvisi e conferme; DA ESEGUIRE: preparato e

@@ -2138,6 +2138,8 @@
     <div id="cmd-fascicolo"></div>
     <!-- F9.2: fattura finale con l'anticipo scalato (js/38, attiva con sql/39) -->
     <div id="cmd-fattura-finale"></div>
+    <!-- F23.5: consuntivo e margine reale, solo titolare (js/186, attivo con sql/374) -->
+    <div id="cmd-consuntivo"></div>
     <!-- F8.3: % di avanzamento in breve (js/34, attivo con sql/36) -->
     <div id="cmd-avanzamento"></div>
     <!-- F8.4: ore stimate contro effettive in breve (js/35, attivo con sql/37) -->
@@ -9762,6 +9764,23 @@
       </div>
       <div class="al2 i">Fino all'aggiornamento del database riquadro e bottoni non ci sono.</div>
 
+      <h4 id="info-tit-158">158. 📊 Consuntivo e margine reale della commessa</h4>
+      <p>
+        Quando serve: alla chiusura di una commessa (o durante i lavori) per sapere quanto hai guadagnato davvero rispetto al preventivo e perché.
+      </p>
+      <ul>
+        <li>Apri la commessa, scheda <b>📁 Commessa e documenti</b>, riquadro <b>📊 Consuntivo e margine reale</b>: lo vedi solo tu (capo tecnico, tecnici, rappresentanti e ingegnere no).</li>
+        <li><b>Margine previsto</b>: imponibile della commessa più i lavori extra accettati, meno il costo delle voci del preventivo.</li>
+        <li><b>Margine reale</b>: stesso ricavo meno i costi veri: ordini ai fornitori non annullati, consumabili e noli, ore dei dipendenti nel giornale × costo giorno uomo (regola «Costo giorno uomo» in Impostazioni › Regole), SAL dei subappaltatori.</li>
+        <li>La tabella divide i costi in materiali, consumabili e noli, manodopera; sotto, le <b>Causali degli scostamenti</b> spiegano le differenze più grandi (oltre 50 € e il 5% del previsto).</li>
+        <li><b>▾ Da dove vengono i numeri</b> mostra ordini, ore, giorni uomo, SAL e il fatturato al cliente.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Commessa porte REI da 10.000 €, preventivo con 6.000 € di costi (margine previsto 40%). In cantiere servono 4 giorni uomo in più e un nolo di piattaforma non previsto: il margine reale scende al 30% e le causali dicono «Manodopera +600 €» e «Consumabili e noli: non previsti nel preventivo».
+      </div>
+      <div class="al2 w">Le ore ancora da confermare e i noli senza costo non sono contati: il riquadro lo segnala in giallo. Fino all'aggiornamento del database il riquadro non c'è.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -16854,6 +16873,7 @@
 <script defer src="js/183-tempi-reali.js?v=202612221658"></script>
 <script defer src="js/184-solleciti-dovuti.js?v=202612221658"></script>
 <script defer src="js/185-fatture-fornitori.js?v=202612221658"></script>
+<script defer src="js/186-consuntivo-commessa.js?v=202612221658"></script>
 <script defer src="js/19-init.js?v=202612221658"></script>
 
 

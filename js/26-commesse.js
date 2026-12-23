@@ -337,6 +337,8 @@ async function caricaSchedaCommessa(commessaId) {
   ['cmd-cronoprogramma', 'cmd-avanzamento', 'cmd-avanzamento-cantiere'].forEach(function(id) { if (ge(id)) ge(id).innerHTML = ''; });
   ['cmd-giornale', 'cmd-foto-subappaltatori', 'cmd-ore', 'cmd-ore-compatto'].forEach(function(id) { if (ge(id)) ge(id).innerHTML = ''; });
   ['cmd-lavori-extra', 'cmd-lavori-extra-avviso', 'cmd-lavori-extra-compatto', 'cmd-chiusura', 'cmd-dichiarazione', 'cmd-fascicolo', 'cmd-fattura-finale'].forEach(function(id) { if (ge(id)) ge(id).innerHTML = ''; });
+  // F23.5: consuntivo e margine reale (js/186, con sql/374), solo titolare
+  if (ge('cmd-consuntivo')) ge('cmd-consuntivo').innerHTML = '';
   // F20.15: varianti (js/168, con sql/344)
   ['cmd-varianti', 'cmd-varianti-avviso', 'cmd-varianti-compatto'].forEach(function(id) { if (ge(id)) ge(id).innerHTML = ''; });
   // F8.1: scheda cantiere (js/32): sceglie la scheda da mostrare.
@@ -421,6 +423,8 @@ async function caricaSchedaCommessa(commessaId) {
   // sql/39), prima del riepilogo per la chiusura che ne usa la checklist.
   if (typeof caricaFatturaFinaleCommessa === 'function') await caricaFatturaFinaleCommessa(commessa);
   if (typeof caricaRiepilogoChiusuraCommessa === 'function') await caricaRiepilogoChiusuraCommessa(commessa);
+  // F23.5: consuntivo e margine reale, solo titolare (js/186, con sql/374)
+  if (typeof caricaConsuntivoCommessa === 'function') caricaConsuntivoCommessa(commessa).catch(function(e) { console.warn('Consuntivo della commessa:', e); });
   // F9.1: dichiarazione di corretta messa in opera (js/37), in fine
   // lavori e chiusa; riusa la cartella documenti letta sopra.
   if (typeof caricaDichiarazioneCommessa === 'function') await caricaDichiarazioneCommessa(commessa);
