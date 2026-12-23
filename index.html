@@ -5423,6 +5423,23 @@
       </div>
       <div class="al2 i">Fino all'aggiornamento del database riquadro e bottone non ci sono e tutto funziona come prima.</div>
 
+      <h4 id="info-com-85">85. 🔒 Prezzi bloccati nel PDF dell'ordine e aumenti in fattura</h4>
+      <p>
+        Quando serve: quando crei un ordine al fornitore e quando una fattura porta righe come «Incremento temporaneo materie prime/trasporti» che nell'ordine non c'erano.
+      </p>
+      <ul>
+        <li>Il PDF dell'ordine (<b>🛒 Crea ordine e PDF</b> o <b>📄 PDF</b>) scrive sempre, sotto il totale, <b>Prezzi come da offerta; nessun incremento (materie prime, trasporti, imballi) non indicato nell'offerta</b> (negli ordini liberi «…nell'ordine»).</li>
+        <li>Se l'offerta è inserita per posizione (<b>📋 Dettaglio per posizione</b>), nei Riferimenti compare <b>Riferimento: Vostra offerta n. … del …</b>: è la revisione in vigore quando hai creato l'ordine.</li>
+        <li>Se nell'offerta hai scelto l'aumento <b>clausola aperta</b>, la frase diventa <b>aumenti solo se comunicati e accettati per iscritto prima della spedizione</b>: un aumento che il fornitore non ti ha scritto prima non è dovuto.</li>
+        <li>Spese di trasporto, imballo o aumenti previsti dall'offerta (a parte, con importo, aumento fisso o in %) mettili tra le voci dell'ordine: così in fattura non risultano «non previsti».</li>
+        <li>In <b>💰 Fatture</b> vedi la fattura «⛔ Non pagabile» con «Aumento non previsto nell'ordine», senza importi: decide il titolare. Se il fornitore ti chiede spiegazioni, rispondi con il numero dell'offerta del PDF.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Offerta EMME n. 145 del 02/12/2026 a prezzi bloccati: il PDF dice «Riferimento: Vostra offerta n. 145 del 02/12/2026» e «nessun incremento… non indicato nell'offerta». In fattura arrivano 80 € di «Incremento temporaneo materie prime»: la fattura è ferma finché il titolare non decide.
+      </div>
+      <div class="al2 i">La frase sui prezzi c'è da subito; il numero dell'offerta e il controllo delle fatture compaiono dopo l'aggiornamento del database.</div>
+
 <h4>Checklist prima dell’invio</h4>
 
   <ul>
@@ -9781,6 +9798,21 @@
       </div>
       <div class="al2 w">Le ore ancora da confermare e i noli senza costo non sono contati: il riquadro lo segnala in giallo. Fino all'aggiornamento del database il riquadro non c'è.</div>
 
+      <h4 id="info-tit-159">159. 🔒 Aumenti in fattura non previsti nell'ordine: decidi tu</h4>
+      <p>
+        Quando serve: quando in «Cosa tocca a me» vedi <b>🧾 Aumenti in fattura da decidere</b>. Un fornitore ha messo in fattura una riga che nell'ordine non c'era («Incremento temporaneo materie prime/trasporti», trasporto, imballo) e supera la tolleranza.
+      </p>
+      <ul>
+        <li>Gli ordini dicono al fornitore «Prezzi come da offerta; nessun incremento non indicato nell'offerta» (con la clausola aperta: «aumenti solo se comunicati e accettati per iscritto prima della spedizione»).</li>
+        <li>Tolleranza: in <b>⚙️ Impostazioni › Regole</b>, gruppo offerte: <b>offerte_tolleranza_aumenti_perc</b> (1%) e <b>offerte_tolleranza_aumenti_euro</b> (20 €); vale il minore. Con 0 € conta solo la percentuale. Sotto: la fattura si paga con la nota; sopra: è «⛔ Non pagabile» finché non decidi.</li>
+        <li>In <b>💰 Fatture</b>, riquadro <b>🧾 Fatture dei fornitori</b>, sotto la fattura: <b>✅ Accetta l'aumento</b> (la fattura torna pagabile) o <b>✖ Non dovuto</b> con il motivo (la segreteria paga senza l'aumento o chiede la nota di credito). Si decide una volta sola.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Fattura EMME: 1.000 € di estintori. Con 2 € di incremento: sotto la tolleranza (1% = 10 €), passa con la nota. Con 80 €: «⛔ Non pagabile»; premi <b>✖ Non dovuto</b> e scrivi «offerta a prezzi bloccati»: la segreteria lo vede e chiede la nota di credito.
+      </div>
+      <div class="al2 w">È un avviso: niente si blocca da solo. Funziona sulle fatture collegate a un ordine e solo dopo l'aggiornamento del database.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -11063,6 +11095,23 @@
         SAL al 50% di un subappaltatore con ordine da 10.000 € e ritenuta 5%: SAL di 5.000 € lordi, ritenuta 250 €, netto 4.750 €; la proposta è il netto della fattura meno 250 €.
       </div>
       <div class="al2 w">È un avviso: il gestionale non blocca il pagamento e il pagamento non si registra da qui. Fino all'aggiornamento del database il riquadro non c'è.</div>
+
+      <h4 id="info-seg-86">86. 🔒 Aumenti in fattura non previsti nell'ordine («Incremento materie prime»)</h4>
+      <p>
+        Quando serve: quando nella fattura di un fornitore c'è una riga che nell'ordine non c'era, per esempio «Incremento temporaneo materie prime/trasporti», spese di trasporto, imballo o bancale. Gli ordini dicono al fornitore «Prezzi come da offerta; nessun incremento non indicato nell'offerta».
+      </p>
+      <ul>
+        <li>In <b>💰 Fatture</b>, riquadro <b>🧾 Fatture dei fornitori: si possono pagare?</b>, sotto la fattura trovi la riga dell'aumento con l'importo.</li>
+        <li><b>ℹ️ Accettata con nota</b>: l'aumento è piccolo (fino all'1% della merce e 20 €, vale il minore): la fattura resta <b>✅ Pagabile</b>; segna la nota quando paghi.</li>
+        <li><b>⛔ Non pagabile</b> con «Aumento non previsto nell'ordine»: è oltre la tolleranza e decide il titolare (gli arriva in «Cosa tocca a me»). Non pagare finché non decide.</li>
+        <li>Dopo la decisione: <b>✅ Aumento accettato</b> = si paga tutto; <b>✖ Aumento non dovuto</b> = si paga senza l'aumento o si chiede al fornitore la nota di credito.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Fattura EMME da 1.000 € di estintori più «Incremento temporaneo materie prime» di 2 €: «ℹ️ accettata con nota», la paghi.<br>
+        Stessa fattura con 80 € di incremento: «⛔ Non pagabile» finché il titolare non sceglie; se scrive «Non dovuto: offerta a prezzi bloccati» paghi 1.000 € + IVA e chiedi la nota di credito di 80 €.
+      </div>
+      <div class="al2 w">È un avviso: il gestionale non blocca il pagamento. Il controllo funziona sulle fatture collegate a un ordine e solo dopo l'aggiornamento del database; prima tutto resta come oggi.</div>
 
 <h4>Regole pratiche</h4>
 

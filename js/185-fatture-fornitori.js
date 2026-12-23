@@ -36,6 +36,14 @@
 // Senza sql/373 (fatture_fornitori_pagabili_attivo assente) riquadro,
 // righe degli acconti e voci di Cosa tocca a me non compaiono; la
 // proposta del SAL dipende solo da sql/180.
+// F23.3 (sql/375, facoltativo): aumenti in fattura non presenti nell'ordine
+// («Incremento materie prime», trasporto, imballo): sotto la tolleranza
+// (regole offerte_tolleranza_aumenti_perc 1% e _euro 20 €, vale il minore)
+// la fattura resta pagabile con la nota; sopra diventa «Non pagabile»
+// finché il titolare non sceglie «✅ Accetta l'aumento» o «✖ Non dovuto»
+// (con il motivo). Importi solo a titolare e segreteria. Voce di «Cosa
+// tocca a me» del titolare «Aumenti in fattura da decidere». Senza
+// sql/375 tutto come prima.
 // =====================================================================
 
 let fattureFornitoriPagabiliAttive = null;   // null = da verificare (sql/373)
@@ -82,7 +90,98 @@ async function leggiFattureFornitoriPagabili() {
   if (!vedeFattureFornitori() || !(await verificaFattureFornitoriPagabiliDisponibili())) return null;
   const { data, error } = await db.rpc('fatture_fornitori_pagabili');
   if (error) return { errore: error };
-  return { righe: Array.isArray(data) ? data : [] };
+  const righe = Array.isArray(data) ? data : [];
+  await unisciAumentiFattureFornitori(righe); // F23.3 (sql/375)
+  return { righe: righe };
+}
+
+// ── F23.3: aumenti in fattura non presenti nell'ordine (sql/375) ────────
+const ESITI_AUMENTO_FATTURA = {
+  tolleranza: { classe: 'i', icona: 'ℹ️' },
+  da_decidere: { classe: 'w', icona: '⛔' },
+  accettato: { classe: 'i', icona: '✅' },
+  non_dovuto: { classe: 'w', icona: '✖' }
+};
+
+async function leggiAumentiFattureFornitori() {
+  if (!vedeFattureFornitori() || typeof verificaAumentiFattureFornitoriDisponibili !== 'function' ||
+      !(await verificaAumentiFattureFornitoriDisponibili())) return null;
+  const { data, error } = await db.rpc('fatture_fornitori_aumenti');
+  if (error) { console.warn('Aumenti in fattura:', error.message); return null; }
+  return Array.isArray(data) ? data : [];
+}
+
+// Aggiunge x.aumento alle fatture e rende «non pagabile» quella con un
+// aumento sopra la tolleranza ancora da decidere dal titolare.
+async function unisciAumentiFattureFornitori(righe) {
+  if (!righe.length) return;
+  let aumenti = null;
+  try { aumenti = await leggiAumentiFattureFornitori(); } catch (e) { aumenti = null; }
+  if (!aumenti || !aumenti.length) return;
+  const perFattura = {};
+  aumenti.forEach(function(a) { perFattura[a.fattura_id] = a; });
+  righe.forEach(function(x) {
+    const a = perFattura[x.fattura_id];
+    if (!a) return;
+    x.aumento = a;
+    // il motivo lo spiega il riquadro dell'aumento (htmlAumentoFatturaFornitore)
+    if (a.esito === 'da_decidere' && x.stato === 'pagabile') x.stato = 'non_pagabile';
+  });
+}
+
+function testoRegolaTolleranzaAumenti(a) {
+  const perc = a.perc !== null && a.perc !== undefined ? String(Number(a.perc)).replace('.', ',') + '%' : '1%';
+  const eur = Number(a.euro) > 0 ? euro(a.euro) : '';
+  return eur ? 'fino a ' + perc + ' della merce e ' + eur + ', vale il minore' : 'fino a ' + perc + ' della merce';
+}
+
+function htmlAumentoFatturaFornitore(x) {
+  const a = x.aumento;
+  if (!a || !ESITI_AUMENTO_FATTURA[a.esito]) return '';
+  const e = ESITI_AUMENTO_FATTURA[a.esito];
+  const importi = vedeImportiFattureFornitori();
+  const righe = (Array.isArray(a.righe) ? a.righe : []).map(function(r) {
+    return '«' + esc(r.descrizione || '') + '»' + (importi && r.importo !== null && r.importo !== undefined ? ' ' + esc(euro(r.importo)) : '');
+  }).join(', ');
+  const d = a.decisione || null;
+  let testo = '';
+  if (a.esito === 'tolleranza') {
+    testo = 'Riga non prevista nell\'ordine, accettata con nota perché sotto la tolleranza (' + esc(testoRegolaTolleranzaAumenti(a)) + '): ' + righe +
+      '. Segna la nota al pagamento.';
+  } else if (a.esito === 'da_decidere') {
+    testo = '<b>Aumento non previsto nell\'ordine</b>: ' + righe +
+      (importi && a.totale !== null && a.totale !== undefined
+        ? ((a.righe || []).length > 1 ? ' = <b>' + esc(euro(a.totale)) + '</b>' : '') + ', oltre la tolleranza di ' + esc(euro(a.tetto)) : '') +
+      '. Non pagabile finché il titolare non decide.';
+  } else if (a.esito === 'accettato') {
+    testo = 'Aumento accettato dal titolare' + (d && d.deciso_da_nome ? ' (' + esc(d.deciso_da_nome) + (d.deciso_il ? ', ' + esc(fd(String(d.deciso_il).slice(0, 10))) : '') + ')' : '') +
+      ': ' + righe + (d && d.motivo ? ' · ' + esc(d.motivo) : '') + '.';
+  } else {
+    testo = '<b>Aumento non dovuto</b>, deciso dal titolare' + (d && d.deciso_da_nome ? ' (' + esc(d.deciso_da_nome) + (d.deciso_il ? ', ' + esc(fd(String(d.deciso_il).slice(0, 10))) : '') + ')' : '') +
+      ': ' + righe + (d && d.motivo ? ' · motivo: ' + esc(d.motivo) : '') +
+      '. Si paga senza l\'aumento' + (importi && d && d.totale_aumenti !== null && d.totale_aumenti !== undefined ? ' (' + esc(euro(d.totale_aumenti)) + ' + IVA)' : '') +
+      ' o si chiede la nota di credito al fornitore.';
+  }
+  return '<div class="al2 ' + e.classe + '" data-aumento-fattura="' + esc(a.esito) + '" style="margin:6px 0 0;font-size:12px">' + e.icona + ' ' + testo +
+    (a.esito === 'da_decidere' && ROLE === 'titolare'
+      ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' +
+        '<button type="button" class="btn sm p" data-id="' + esc(x.fattura_id) + '" onclick="decidiAumentoFatturaFornitore(this.dataset.id, true)">✅ Accetta l\'aumento</button>' +
+        '<button type="button" class="btn sm" style="color:var(--r)" data-id="' + esc(x.fattura_id) + '" onclick="decidiAumentoFatturaFornitore(this.dataset.id, false)">✖ Non dovuto</button></div>'
+      : '') +
+    '</div>';
+}
+
+async function decidiAumentoFatturaFornitore(fatturaId, accettato) {
+  let motivo = null;
+  if (!accettato) {
+    motivo = prompt('Perché l\'aumento non è dovuto? (obbligatorio, es. «offerta a prezzi bloccati»)', '');
+    if (motivo === null) return;
+    if (motivo.trim().length < 3) { toast('Scrivi il motivo', 'err'); return; }
+  } else if (!confirm('Accetti l\'aumento? La fattura torna pagabile (se non mancano altri documenti).')) return;
+  const { error } = await db.rpc('decidi_aumento_fattura_fornitore', { p_fattura_id: fatturaId, p_accettato: accettato, p_motivo: motivo });
+  if (error) { toast('Non salvato: ' + error.message, 'err'); return; }
+  toast(accettato ? 'Aumento accettato ✓' : 'Aumento segnato come non dovuto ✓', 'ok');
+  if (ge('fat-fornitori-box') && ge('fat-fornitori-box').style.display !== 'none') await caricaFattureFornitori();
 }
 
 async function leggiAccontiFornitori(soloDaApprovare) {
@@ -160,6 +259,7 @@ function htmlFatturaFornitore(x) {
       ? '<div style="font-size:12px">💡 Proposta: <b>' + esc(euro(x.proposta)) + '</b> (netto meno la ritenuta di garanzia del SAL)</div>' : '') +
     (motivi.length && x.stato !== 'pagabile' ? '<div class="al2 ' + (x.stato === 'non_pagabile' ? 'w' : 'i') + '" style="margin:6px 0 0;font-size:12px">' +
       motivi.map(function(m) { return '<div>• ' + esc(m) + '</div>'; }).join('') + '</div>' : '') +
+    htmlAumentoFatturaFornitore(x) +
     (coll.length ? '<div style="font-size:12px;color:var(--m);margin-top:4px">' + coll.map(function(c) { return '<div>🔗 ' + esc(testoCollegamentoFornitore(c)) + '</div>'; }).join('') + '</div>' : '') +
     (x.stato === 'senza_ordine' && (x.rif_ordini || x.rif_ddt) ? '<div style="font-size:12px;color:var(--m);margin-top:4px">Nel file della fattura: ' +
       (x.rif_ordini ? 'ordine ' + esc(x.rif_ordini) : '') + (x.rif_ordini && x.rif_ddt ? ' · ' : '') + (x.rif_ddt ? 'DDT ' + esc(x.rif_ddt) : '') + '</div>' : '') +
@@ -207,7 +307,7 @@ async function caricaFattureFornitori() {
   const righe = r.righe.filter(function(x) { return filtro === 'tutte' || x.stato === filtro; });
   const aperto = box.querySelector('details') ? box.querySelector('details').open : true;
   let html = '<details' + (aperto ? ' open' : '') + '><summary style="cursor:pointer;font-size:14px;font-weight:600">🧾 Fatture dei fornitori: si possono pagare?</summary>' +
-    '<div style="font-size:12px;color:var(--m);margin:6px 0">Arrivano da Aruba. «Non pagabile» = mancano documenti o passaggi dell\'ordine: sistemali dalla commessa. ' +
+    '<div style="font-size:12px;color:var(--m);margin:6px 0">Arrivano da Aruba. «Non pagabile» = mancano documenti o passaggi dell\'ordine (sistemali dalla commessa) o c\'è un aumento non previsto nell\'ordine che decide il titolare. ' +
       'È un avviso: il pagamento non si registra da qui.</div>' +
     (r.righe.length ? '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0">' +
       '<select id="fat-forn-filtro" onchange="caricaFattureFornitori()" style="width:auto;max-width:100%">' +
@@ -443,6 +543,19 @@ if (typeof registraFonteToccaAMe === 'function') {
     titolo: 'Fatture dei fornitori ferme per i documenti',
     vai: function() { vaiAFattureFornitori(); },
     conta: contaNonPagabili
+  });
+  // F23.3 (sql/375): aumenti sopra la tolleranza da decidere
+  registraFonteToccaAMe({
+    id: 'aumenti-fatture-fornitori-da-decidere', ruoli: ['titolare'], icona: '🧾', priorita: 40,
+    titolo: 'Aumenti in fattura da decidere (non previsti nell\'ordine)',
+    vai: function() { vaiAFattureFornitori(); },
+    conta: async function(giro) {
+      if (!(await verificaFattureFornitoriPagabiliDisponibili())) return null;
+      if (typeof verificaAumentiFattureFornitoriDisponibili !== 'function' || !(await verificaAumentiFattureFornitoriDisponibili())) return null;
+      const r = giro && giro.memo ? await giro.memo('fatture-fornitori-pagabili', leggiFattureFornitoriPagabili) : await leggiFattureFornitoriPagabili();
+      if (!r || r.errore) return null;
+      return r.righe.filter(function(x) { return x.aumento && x.aumento.esito === 'da_decidere'; }).length;
+    }
   });
   registraFonteToccaAMe({
     id: 'acconti-fornitori-da-approvare', ruoli: ['titolare'], icona: '💶', priorita: 40,

@@ -21,6 +21,12 @@
 // (cambia_stato_ordine_fornitore di sql/42; senza sql/42 niente bottone).
 // F13.6 (sql/240): la data di arrivo promessa all'ordine resta salvata
 // (arrivo_previsto_iniziale, la scrive il database); senza sql/240 non compare.
+// F23.3 (prezzi bloccati): il PDF dell'ordine ha sempre la frase sui prezzi
+// («nessun incremento (materie prime, trasporti, imballi) non indicato
+// nell'offerta»; ordini liberi: «nell'ordine»). Con sql/375 e sql/241 anche
+// «Riferimento: Vostra offerta n. X del gg/mm/aaaa» (la revisione in vigore
+// quando l'ordine è nato) e, con l'aumento a «clausola aperta», «aumenti
+// solo se comunicati e accettati per iscritto prima della spedizione».
 // =====================================================================
 
 const ETICHETTE_STATO_ORDINE_FORNITORE = {
@@ -728,6 +734,54 @@ async function salvaStatoOrdineFornitore() {
 // ── PDF dell'ordine ─────────────────────────────────────────────────
 // Rilegge ordine e commessa dal database e restituisce { doc, nomeFile,
 // ordine } (null se qualcosa non va: il messaggio lo mostra lei).
+// ── F23.3: riferimento all'offerta e prezzi bloccati nel PDF ─────────
+let aumentiFattureFornitoriAttivi = null; // null = da verificare (sql/375)
+const RUOLI_RIFERIMENTO_OFFERTA_ORDINE = ['titolare', 'segreteria', 'commerciale'];
+
+async function verificaAumentiFattureFornitoriDisponibili() {
+  if (aumentiFattureFornitoriAttivi !== null) return aumentiFattureFornitoriAttivi;
+  try {
+    const { data, error } = await db.rpc('aumenti_fatture_fornitori_attivo');
+    if (!error) aumentiFattureFornitoriAttivi = data === true;
+    else if (error.code === 'PGRST202' || error.code === '42883' || /aumenti_fatture_fornitori_attivo/i.test(error.message || '')) aumentiFattureFornitoriAttivi = false;
+    else return false; // errore momentaneo: si riprova la prossima volta
+  } catch (e) {
+    return false;
+  }
+  return aumentiFattureFornitoriAttivi;
+}
+
+// { numero_offerta, data_offerta, revisione, aumento_tipo } o null (ordine libero,
+// senza offerta per posizione, senza sql/375 o sql/241, ruolo senza il dato)
+async function leggiRiferimentoOffertaOrdine(ordine) {
+  if (!ordine || ordine.origine === 'libero' || !ordine.preventivo_fornitore_id) return null;
+  if (!RUOLI_RIFERIMENTO_OFFERTA_ORDINE.includes(ROLE)) return null;
+  if (!(await verificaAumentiFattureFornitoriDisponibili())) return null;
+  try {
+    const { data, error } = await db.rpc('riferimento_offerta_ordine_fornitore', { p_ordine_id: ordine.id });
+    if (error) { console.warn('Riferimento all\'offerta:', error.message); return null; }
+    return data && typeof data === 'object' && (data.numero_offerta || data.data_offerta || data.aumento_tipo) ? data : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function testoRiferimentoOffertaOrdine(rif) {
+  if (!rif || (!rif.numero_offerta && !rif.data_offerta)) return '';
+  return 'Riferimento: Vostra offerta' + (rif.numero_offerta ? ' n. ' + rif.numero_offerta : '') +
+    (rif.data_offerta ? ' del ' + fd(rif.data_offerta) : '');
+}
+
+function testoPrezziBloccatiOrdine(ordine, rif) {
+  if (ordine && ordine.origine === 'libero') {
+    return 'Prezzi come da presente ordine; nessun incremento (materie prime, trasporti, imballi) non indicato nell\'ordine.';
+  }
+  if (rif && rif.aumento_tipo === 'clausola_aperta') {
+    return 'Prezzi come da offerta; aumenti solo se comunicati e accettati per iscritto prima della spedizione.';
+  }
+  return 'Prezzi come da offerta; nessun incremento (materie prime, trasporti, imballi) non indicato nell\'offerta.';
+}
+
 async function creaPdfOrdineFornitore(ordineId) {
   if (!vedePrezziAcquisto()) {
     toast('Il PDF dell\'ordine ha i prezzi d\'acquisto: non disponibile per il tuo ruolo', 'err');
@@ -747,6 +801,7 @@ async function creaPdfOrdineFornitore(ordineId) {
   }
 
   const voci = (ordine.ordini_fornitori_voci || []).sort(function(a, b) { return a.posizione - b.posizione; });
+  const riferimentoOfferta = await leggiRiferimentoOffertaOrdine(ordine); // F23.3
 
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -802,8 +857,9 @@ async function creaPdfOrdineFornitore(ordineId) {
   const righeRiferimenti = [
     'Commessa: ' + (ordine.commesse?.codice || ''),
     ordine.tipologia ? 'Vs. offerta: ' + tipologiaLeggibileOrdine(ordine.tipologia) : 'Come da Vs. offerta',
+    testoRiferimentoOffertaOrdine(riferimentoOfferta),
     'Consegna richiesta entro: ' + fd(ordine.arrivo_previsto)
-  ];
+  ].filter(Boolean);
 
   let yS = y + 6;
   righeFornitore.forEach(function(riga) {
@@ -864,6 +920,15 @@ async function creaPdfOrdineFornitore(ordineId) {
   y += 10;
 
   doc.setFontSize(9);
+  // F23.3: prezzi bloccati (frase fissa; clausola aperta dall'offerta per posizione)
+  const prezziBloccati = doc.splitTextToSize(testoPrezziBloccatiOrdine(ordine, riferimentoOfferta), destra - margine - 14);
+  if (y + prezziBloccati.length * 4.5 > 275) { doc.addPage(); y = 20; }
+  doc.setFont('helvetica', 'bold');
+  doc.text('Prezzi', margine, y);
+  doc.setFont('helvetica', 'normal');
+  doc.text(prezziBloccati, margine + 14, y);
+  y += prezziBloccati.length * 4.5 + 4;
+
   if (ordine.note) {
     doc.setFont('helvetica', 'bold');
     doc.text('Note', margine, y);

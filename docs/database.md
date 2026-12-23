@@ -233,6 +233,10 @@ scrive solo con richiedi_acconto_ordine e decidi_acconto_ordine, js/185) e
 fatture_fornitori_ordini (collegamento fattura del fornitore ↔ ordine o ordine al
 subappaltatore con il SAL; nessun permesso a nessuno, la scriverà solo CA.26); vedi
 "Dopo sql/373".
+Dopo sql/375 (F23.3, DA ESEGUIRE): fatture_fornitori_aumenti_decisioni (decisione del
+titolare sugli aumenti in fattura non presenti nell'ordine, una per fattura; lettura
+titolare e segreteria; si scrive solo con decidi_aumento_fattura_fornitore, js/185);
+vedi "Dopo sql/375".
 Dopo sql/31 (F6.2, eseguito il 27/10, non richiede 28-30):
 commesse_richieste_integrazione (sola lettura; si scrive solo con le RPC
 apri_richiesta_integrazione, evadi_richiesta_integrazione e
@@ -745,6 +749,9 @@ decidi_acconto_ordine, fatture_fornitori_pagabili_attivo (js/185); interna
 fattura_fornitore_pagabilita (solo service_role); vedi "Dopo sql/373".
 Dopo sql/374 (F23.5, DA ESEGUIRE): consuntivo_commessa (SOLO titolare),
 consuntivo_commessa_attivo (js/186); vedi "Dopo sql/374".
+Dopo sql/375 (F23.3, DA ESEGUIRE): fatture_fornitori_aumenti, decidi_aumento_fattura_fornitore,
+riferimento_offerta_ordine_fornitore, categoria_aumento_fattura, aumenti_fatture_fornitori_attivo
+(js/185, js/27); interna fattura_fornitore_aumenti (solo service_role); vedi "Dopo sql/375".
 Dopo sql/42 (decisioni del 29/10, eseguito il 29/10): preventivo_firmato_commessa,
 salva_fase_commessa_ore; cambia_stato_ordine_fornitore ridefinita (in
 più: 'confermato' da 'arrivato', solo titolare, con motivo).
@@ -7438,6 +7445,54 @@ subappalti_149 true, regole_62 true, costo_giorno 1, fatture_306 true, collegame
 "CONFERMATO DA TOLI: sql/374", il file (niente drop né delete: va anche dal server MCP), CONTROLLO in fondo
 (funzioni 2, definer 1, search_path 2, anon false, attivo true). ROLLBACK: 374-consuntivo-margine-reale-ROLLBACK.sql
 (dall'EDITOR: contiene drop; nessun dato si perde).
+
+Dopo sql/375 (F23.3 prezzi bloccati e aumenti «materie prime» dopo l'ordine; numero dato dal coordinatore il 23/12;
+la scheda diceva «nessun SQL nuovo», ma le righe delle fatture (sql/306) non le legge nessun ruolo, la tolleranza va
+nelle Regole e la decisione del titolare va salvata: serve un file; regola di Erika: nessun blocco nuovo; DA
+ESEGUIRE, preparato e provato il 23/12 su copie del database locale (f2110_base + 357-367, 369-372, 304-306 con i
+-REGISTRO, come la produzione; con e senza 241 + 373): 375-...-PROVA.sql «PROVA sql/375 OK» (45 controlli con 241 e
+373, 22 senza: tutto resta spento), ROLLBACK con lo schema identico (pg_dump) e riesecuzione, matrice: le 10 righe
+nuove giuste e nessuna differenza in più rispetto alla copia senza; test/prezzi-bloccati-aumenti.spec.js TUTTO OK
+con 375 + 241 + 373 e, su una copia senza 375, TUTTO OK; fatture-fornitori, ordini-sopra-offerta, ordini-liberi
+TUTTO OK con 375). RICHIEDE 07, 62, 67, 71, 306 (tutti in produzione; si ferma da solo); FACOLTATIVI 241 (offerta
+per posizione) e 373 (collegamento fattura ↔ ordine), letti solo se ci sono; NON richiede 313. REGOLE (gruppo
+offerte, le stesse chiavi e righe di sql/313 con «where not exists»: chi arriva prima le inserisce; se 375 va prima
+di 313, l'ANTEPRIMA di 313 trova regole_gia_presenti 2 e il CONTROLLO resta 7): offerte_tolleranza_aumenti_perc 1 e
+offerte_tolleranza_aumenti_euro 20 (O5, vale il minore; 0 € = solo la percentuale). TABELLA NUOVA
+fatture_fornitori_aumenti_decisioni (id, fattura_id unico → fatture_fornitori, accettato, totale_aumenti, motivo
+obbligatorio (3 caratteri) per il «non dovuto», deciso_da/_nome/_il): RLS, lettura titolare (informatico) e segreteria
+con ruolo_corrente(), nessuna scrittura diretta; registro delle azioni (cancellazioni nel -REGISTRO-CANCELLAZIONI);
+matrice 10 righe. FUNZIONI (security definer salvo la prima, search_path vuoto): categoria_aumento_fattura(testo)
+(immutable: materie_prime incremento/aumento/maggiorazione/adeguamento/sovrapprezzo/supplemento/contributo/rincaro/
+materie prime | trasporto trasporto/spedizione/sponda/corriere/porto | imballo imballo/bancale/pallet | null);
+fattura_fornitore_aumenti(fattura) INTERNA (solo service_role, per CA.17, CA.12 e il Regista) → jsonb esito
+senza_ordine (senza 373 o senza ordine al fornitore collegato) | nessuno | tolleranza (totale delle righe fuori
+ordine <= minore tra % della merce = imponibile meno gli aumenti, e soglia in euro) | da_decidere | accettato |
+non_dovuto, righe (posizione, descrizione, importo, categoria), totale, base, tetto, perc, euro, ordini, decisione;
+una riga è «nell'ordine» se un ordine collegato non annullato ha una voce della stessa categoria o se l'offerta (241,
+revisione in vigore quando l'ordine è nato) la prevede: aumento fisso o percentuale (la clausola aperta no), trasporto
+a parte/franco o con importo o sponda, imballo con importo. fatture_fornitori_aumenti() (titolare, segreteria,
+commerciale; gli altri 42501): fatture da pagare (stessi filtri di sql/373) con esito tolleranza, da_decidere,
+accettato, non_dovuto; importi solo a titolare e segreteria; al massimo 500. decidi_aumento_fattura_fornitore(fattura,
+accettato, motivo) SOLO titolare («Entra come» con un altro ruolo 42501), una volta sola (23505), solo da_decidere
+(23514). riferimento_offerta_ordine_fornitore(ordine) (titolare, segreteria, commerciale; il rappresentante no) →
+numero_offerta, data_offerta, revisione, aumento_tipo; null senza 241, ordini liberi o senza offerta per posizione.
+aumenti_fatture_fornitori_attivo(). NON tocca le funzioni di sql/373: fattura_fornitore_pagabilita resta com'è, il
+sito unisce i due esiti; CA.17/CA.12 dovranno leggere anche fattura_fornitore_aumenti. SITO: js/27 (PDF dell'ordine:
+sotto il totale «Prezzi come da offerta; nessun incremento (materie prime, trasporti, imballi) non indicato
+nell'offerta», ordini liberi «…nell'ordine», SEMPRE, anche senza 375; con 375 + 241 nei Riferimenti «Riferimento:
+Vostra offerta n. X del gg/mm/aaaa» e con la clausola aperta «aumenti solo se comunicati e accettati per iscritto
+prima della spedizione»; verificaAumentiFattureFornitoriDisponibili, leggiRiferimentoOffertaOrdine), js/185
+(leggiFattureFornitoriPagabili unisce fatture_fornitori_aumenti: da_decidere = «⛔ Non pagabile»; riquadro
+dell'aumento sotto la fattura con «✅ Accetta l'aumento» / «✖ Non dovuto» per il titolare; Cosa tocca a me del
+titolare «Aumenti in fattura da decidere»; la segreteria li conta nelle non pagabili). Guide info-com-85,
+info-seg-86, info-tit-159. In produzione: backup (sql/BACKUP.md), ANTEPRIMA in fondo al file (gia_eseguito false,
+prerequisiti true, regole_gia_presenti 0 (2 se 313 è già eseguito), collegamenti_373 e offerte_241 false finché non
+sono eseguiti), "CONFERMATO DA TOLI: sql/375", il file (niente drop né delete: va anche dal server MCP),
+-REGISTRO-CANCELLAZIONI dall'editor, CONTROLLO in fondo (tabella 1, policy 1, scrittura 0, regole 2, funzioni 6,
+sito 5, interna_chiusa true, anon 0, search_path 6, registro 1, cancellazioni 1, decisioni 0, categoria
+materie_prime, attivo true). ROLLBACK: 375-prezzi-bloccati-aumenti-fattura-ROLLBACK.sql (dall'EDITOR: drop e
+delete; si ferma se ci sono decisioni; le regole restano se sql/313 è eseguito).
 
 Dopo sql/368 (F22.13 tempi reali dei buoni e ritaratura; la scheda della task riservava sql/198, già usato: numero
 dato dal coordinatore il 22/12; regola di Erika: nessun blocco nuovo, solo avvisi e conferme; DA ESEGUIRE: preparato e
