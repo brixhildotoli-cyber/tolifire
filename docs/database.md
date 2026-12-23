@@ -7524,6 +7524,29 @@ database (42501). PRIMA DELL'USO: sql/330 in produzione, dati dell'azienda e del
 le decisioni del commercialista (anticipo TD01/TD02, ritenuta del condominio, rimessa diretta e RID) e la domanda
 9.a a Toli (numerazione di Aruba). Esiti dello SDI dal file di Aruba o da n8n: restano a CA.11.
 
+F23.7 avviso di incoerenza tra il regime IVA della fattura e il cliente (aggiornamento vincolante del 03/12: la natura
+N6.1-N6.9 c'è già con sql/308, vincoli e salva_bozza_fattura NON toccati; NESSUN SQL, il numero 204 non è usato).
+Sito: js/188-avviso-regime-iva.js, riquadro giallo «⚠️ Regime IVA da controllare» (id mfat-regime, sotto il
+promemoria della finestra m-fattura) nella bozza e nella fattura emessa SOLO per titolare e segreteria, mai un blocco.
+Casi: split payment in fattura e non nel cliente o il contrario; righe N6.x per un cliente privato (tipo_cliente) o
+senza partita IVA, per un cliente senza reverse_charge (ordinario), con natura diversa da natura_reverse_charge;
+cliente in reverse charge con la fattura con IVA (nella bozza lo dice già js/166, non ripetuto); ritenuta del
+condominio a chi non è condominio_ritenuta (nella bozza: l'emissione verrà rifiutata) o condominio senza ritenuta;
+cliente in_procedura. Nella fattura emessa i dati vengono da fattura_importi_fiscali (riepilogo per natura,
+split_payment, ritenuta_aliquota, segnalazioni condominio_senza_ritenuta e cliente_in_procedura), nella bozza dalle
+scelte della maschera (js/43, js/132); nessun conto rifatto, nessuna scrittura. Nota di credito esclusa (segue la sua
+fattura). Riga gialla nella finestra di emissione dalla bozza con il numero degli avvisi. Senza
+campi_fiscali_fatture_attivi nulla di nuovo; senza condizioni_contrattuali_attive (sql/342) solo i controlli del
+reverse charge e del tipo di cliente mancano. Provato il 23/12 su una copia del database locale (f2110_base +
+357-367, 369-372, 304-306 con i -REGISTRO) con test/avviso-regime-iva.spec.js e i dati FINTI di
+test/avviso-regime-iva-dati.sql: TUTTO OK (10 fatture emesse con il testo atteso per segreteria e titolare, due in
+regola senza avviso, bozza con spunta split e N6.7 che fanno comparire e sparire l'avviso, salvataggio non bloccato,
+riga nella finestra di emissione, tecnico, rappresentante, commerciale, capo tecnico e contabile senza riquadro,
+importi fiscali negati dal database a tecnico, rappresentante e capo tecnico, senza la funzione dei campi fiscali come
+prima, fatture emesse identiche prima e dopo); test/fatture-segreteria.spec.js TUTTO OK sulla stessa copia. Guide:
+info-seg-89, info-tit-162. RIMANDATO a dopo CA.10/CA.11 (Cassa): lettura dall'XML delle fatture importate (lo stesso
+controllo varrà per quelle).
+
 Dopo sql/368 (F22.13 tempi reali dei buoni e ritaratura; la scheda della task riservava sql/198, già usato: numero
 dato dal coordinatore il 22/12; regola di Erika: nessun blocco nuovo, solo avvisi e conferme; DA ESEGUIRE: preparato e
 provato il 22/12 su copie del database locale (f2110_base + 94, 96, 114, 124, 357-367; per le prove del sito anche 95 e

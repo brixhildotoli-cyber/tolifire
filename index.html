@@ -9873,6 +9873,23 @@
       <div class="al2 i">Il bottone e il riquadro compaiono dopo l'aggiornamento del database. Finché non sono caricati i dati dell'azienda per la fattura elettronica (ragione sociale, regime fiscale, sede, REA, trasmittente), con la loro fonte, ogni fattura resta fuori dallo zip con il dato che manca: fino ad allora le fatture si caricano in Aruba come oggi.</div>
       <div class="al2 w">Da decidere con te e il commercialista prima di usarlo: quale numerazione usa Aruba (deve essere la stessa del gestionale, senza fatture fatte direttamente in Aruba con la stessa serie), se la fattura d'anticipo è TD01 o TD02, tipo e causale della ritenuta del condominio. Finché mancano, quelle fatture restano fuori dallo zip con il motivo.</div>
 
+      <h4 id="info-tit-162">162. ⚠️ Fatture: regime IVA diverso da quello del cliente</h4>
+      <p>
+        Quando serve: nella bozza e nella fattura emessa compare in alto il riquadro giallo <b>⚠️ Regime IVA da controllare</b> quando la fattura e la scheda del cliente non coincidono. Lo vedete tu e la segreteria; non blocca né il salvataggio né l'emissione.
+      </p>
+      <ul>
+        <li><b>Split payment</b> nella fattura e non nel cliente, o il contrario.</li>
+        <li><b>Inversione contabile</b> (N6.x) per un cliente ordinario, per un privato o per chi non ha partita IVA; natura diversa da quella del cliente; cliente in reverse charge con la fattura con l'IVA.</li>
+        <li><b>Ritenuta del condominio</b> mancante per un condominio sostituto d'imposta (nella fattura emessa: l'incasso non è sicuro) o messa a chi non è condominio (all'emissione viene rifiutata).</li>
+        <li><b>Cliente in procedura concorsuale</b>.</li>
+        <li>I numeri non li ricalcola il riquadro: nella fattura emessa usa il riepilogo IVA e le segnalazioni che il database dà per quella fattura.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Una fattura emessa al Comune di Prova senza split payment: il riquadro dice «Il cliente è in split payment, la fattura no». La fattura emessa non si corregge: decidi con il commercialista se annullarla con <b>🔁 Annulla con nota di credito</b> e rifarla.
+      </div>
+      <div class="al2 w">La lettura dall'XML delle fatture importate arriverà con il collegamento ad Aruba: fino ad allora il controllo vale per le fatture fatte nel gestionale.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -11205,6 +11222,24 @@
       </div>
       <div class="al2 i">Il bottone e il riquadro compaiono dopo l'aggiornamento del database. Finché il titolare non fa caricare i dati dell'azienda per la fattura elettronica, ogni fattura resta fuori dallo zip con il dato che manca: fino ad allora carichi le fatture in Aruba come oggi.</div>
       <div class="al2 w">Non fare fatture direttamente in Aruba con la stessa numerazione del gestionale: due fatture con lo stesso numero vengono scartate. Le fatture d'anticipo e quelle dei condomini con la ritenuta restano fuori dallo zip finché il commercialista non ha deciso come scriverle.</div>
+
+      <h4 id="info-seg-89">89. ⚠️ Fatture: regime IVA diverso da quello del cliente</h4>
+      <p>
+        Quando serve: apri una bozza o una fattura emessa e in alto, sotto il titolo, compare il riquadro giallo <b>⚠️ Regime IVA da controllare</b>. Il gestionale ha confrontato la fattura con la scheda del cliente e qualcosa non coincide. È solo un avviso: puoi salvare ed emettere lo stesso.
+      </p>
+      <ul>
+        <li><b>Split payment</b>: la fattura ha la spunta <b>Split payment</b> e il cliente no, o il contrario (il cliente è un ente pubblico in split payment e la fattura ha l'IVA normale).</li>
+        <li><b>Inversione contabile</b> (reverse charge, N6.3, N6.7…): righe senza IVA per un cliente che nella scheda non è in reverse charge, per un <b>privato</b> o per un cliente senza partita IVA; oppure una natura diversa da quella della scheda; oppure il cliente è in reverse charge e la fattura ha l'IVA (va bene solo per una vendita di soli materiali).</li>
+        <li><b>Ritenuta del condominio</b>: cliente condominio sostituto d'imposta e fattura senza ritenuta (va bene solo per una vendita di materiali; per un appalto rimetti la spunta in <b>🧾 Dati fiscali</b>), oppure ritenuta su un cliente che non è segnato condominio: in questo caso l'emissione viene rifiutata.</li>
+        <li><b>Cliente in procedura concorsuale</b>: niente solleciti, senti il commercialista.</li>
+        <li>Nella bozza correggi la fattura (spunta <b>Split payment</b>, <b>IVA delle righe</b>, spunta della ritenuta) oppure la scheda del cliente (<b>✏️ Modifica</b>, scheda Fatturazione) e riapri la bozza: l'avviso sparisce quando i due coincidono. Nella finestra <b>📤 Emetti fattura</b> una riga gialla ricorda quanti avvisi ci sono.</li>
+        <li>Fattura già emessa: non si corregge. Se è sbagliata si annulla con <b>🔁 Annulla con nota di credito</b> e se ne fa una nuova: prima senti il titolare.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>
+        Fattura per la Rossi Impianti Srl con le righe in N6.7 (inversione contabile), ma nella scheda del cliente il reverse charge non è spuntato. Nel riquadro giallo leggi «Righe in inversione contabile N6.7, ma nella scheda del cliente il reverse charge non c'è». Chiedi al titolare se il lavoro è davvero del comparto edile: se sì spunti il reverse charge nella scheda del cliente, se no rimetti «Con IVA (normale)» in <b>IVA delle righe</b>.
+      </div>
+      <div class="al2 i">Il riquadro lo vedete tu e il titolare. Quando le fatture arriveranno anche dall'XML importato, lo stesso controllo varrà per quelle.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -17017,6 +17052,7 @@
 <script defer src="js/185-fatture-fornitori.js?v=202612230850"></script>
 <script defer src="js/186-consuntivo-commessa.js?v=202612230850"></script>
 <script defer src="js/187-export-aruba.js?v=202612230850"></script>
+<script defer src="js/188-avviso-regime-iva.js?v=202612230850"></script>
 <script defer src="js/19-init.js?v=202612230850"></script>
 
 
