@@ -7593,7 +7593,7 @@ tec-43, com-87, rap-72, ing-55. Senza sql/376: nessun riquadro (email_avvisi_att
 trg_registro_azioni sulle tre tabelle (destinatari e impronta non registrati), cancellazioni nel
 376-...-REGISTRO-CANCELLAZIONI (editor; rieseguendo il file principale va rieseguito anche questo). ROLLBACK:
 376-...-ROLLBACK.sql (editor: drop delle 14 funzioni e delle 3 tabelle; spegnere prima il workflow). PROVE (23/12):
-376-...-PROVA.sql «PROVA sql/376 OK (62 controlli)» due volte di fila; ROLLBACK con lo schema identico (pg_dump -s)
+376-...-PROVA.sql «PROVA sql/376 OK (72 controlli)» due volte di fila (con i casi della maschera degli importi: 1,234.50 €, 1.234,50 €, €1,234,567.89, EUR, euro, numeri senza simbolo che restano; corretta il 23/12 dopo il controllo, rifatta su una copia nuova); ROLLBACK con lo schema identico (pg_dump -s)
 e riesecuzione; matrice dei permessi: le tre tabelle come nel CSV (le altre differenze della copia c'erano già senza
 376); chiamate di n8n simulate con curl/fetch sul PostgREST locale (senza chiave e con la chiave sbagliata 401, avviso
 scaduto di prova del tecnico nell'email con oggetto «TOLI Fire: 1 avviso da fare (1 scaduto)» e link, seconda
@@ -7626,7 +7626,11 @@ ACCENDERE L'INVIO (Erika, DOPO sql/376 in produzione; nessuna email parte prima)
      per email alle» (Edge Function di F14.6), la mattina di n8n non prepara niente: tenerne accesa una sola (oggi è
      spento).
   Spegnere: disattivare il workflow in n8n (il sito resta uguale). Errori: un indirizzo sbagliato non ferma gli altri
-  (onError continua); esecuzioni con errore salvate in n8n.
+  (onError continua); esecuzioni con errore salvate in n8n. ATTENZIONE: la preparazione è segnata in
+  avvisi_email_invii PRIMA che n8n mandi le email (il database non sa se l'invio è riuscito): se l'SMTP fallisce non
+  c'è un secondo tentativo automatico (n8n che riparte riceve «già preparato oggi» e nessuna email). Si rilancia a
+  mano: «Execute workflow» con "p_ripeti": true nel corpo del nodo HTTP (poi toglierlo), dopo aver guardato in n8n
+  quali email non sono partite (con p_ripeti ripartono tutte quelle del momento, anche a chi l'aveva già ricevuta).
 
 Dopo sql/368 (F22.13 tempi reali dei buoni e ritaratura; la scheda della task riservava sql/198, già usato: numero
 dato dal coordinatore il 22/12; regola di Erika: nessun blocco nuovo, solo avvisi e conferme; DA ESEGUIRE: preparato e
