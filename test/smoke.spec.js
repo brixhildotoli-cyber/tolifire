@@ -48,7 +48,7 @@ const ATTESE = {
   titolare: ['dashboard', 'calendario', 'piano-mensile', 'trattative', 'preventivi-titolare', 'preventivo-detail',
     'progetti-da-preventivare', 'presidi', 'workflow', 'interventi', 'clienti', 'documenti', 'fatture', 'catalogo',
     'impostazioni', 'cliente-detail', 'progetto-detail', 'fornitore-detail', 'tecnico', 'sopralluogo', 'commesse',
-    'commessa-detail', 'team-subappalti', 'scheda-documenti', 'ore-cantiere', 'decisioni', 'info',
+    'commessa-detail', 'team-subappalti', 'scheda-documenti', 'ore-cantiere', 'decisioni', 'report-venerdi', 'info',
     'fornitori', 'progetti', 'verifiche-tecniche', 'preventivi', 'richieste-acquisto', 'gare'],
   capo_tecnico: ['dashboard', 'calendario', 'calendario-team', 'piano-mensile', 'presidi', 'interventi', 'tecnico',
     'clienti', 'documenti', 'cliente-detail', 'commesse', 'commessa-detail', 'team-subappalti', 'scheda-documenti',
