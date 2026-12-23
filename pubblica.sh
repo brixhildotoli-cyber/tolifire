@@ -11,8 +11,8 @@ cd ~/Desktop/GESTIONALE
 if [[ "$(git branch --show-current)" != "sviluppo" ]]; then
   echo "❌ Non sei sul branch sviluppo: pubblicazione fermata."; exit 1
 fi
-if ! git diff --quiet -- index.html || ! git diff --cached --quiet -- index.html; then
-  echo "❌ index.html ha modifiche non salvate (commit): pubblicazione fermata."; exit 1
+if ! git diff --quiet -- index.html js/191-novita-emergenza.js || ! git diff --cached --quiet -- index.html js/191-novita-emergenza.js; then
+  echo "❌ index.html o js/191-novita-emergenza.js hanno modifiche non salvate (commit): pubblicazione fermata."; exit 1
 fi
 
 git fetch origin
@@ -25,9 +25,10 @@ sed -i '' -E \
   -e "s#(src=\"js/[^\"?]+\.js)(\?v=[0-9]+)?\"#\1?v=$V\"#g" \
   -e "s#(href=\"style\.css)(\?v=[0-9]+)?\"#\1?v=$V\"#g" \
   index.html
-# F24.3: le novità ancora senza data (dal: 'rilascio' in js/191) prendono
-# la data di oggi: è il giorno da cui il gestionale le applica.
-sed -i '' -E "s#dal: 'rilascio'#dal: '$(date +%Y-%m-%d)'#g" js/191-novita-emergenza.js
+# F24.3: le novità senza SQL ancora senza data (segnaposto del rilascio in
+# js/191) prendono la data di oggi, il giorno da cui il gestionale le applica.
+# Solo le righe delle novità («  { id: ...»); quelle «dopo-sql» restano.
+sed -i '' -E "/^  \{ id: '/s#dal: 'rilascio'#dal: '$(date +%Y-%m-%d)'#" js/191-novita-emergenza.js
 git add index.html js/191-novita-emergenza.js
 git commit -q -m "Pubblicazione $V: numero di versione dei file"
 

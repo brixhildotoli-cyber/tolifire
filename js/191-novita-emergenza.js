@@ -10,9 +10,16 @@
 //    righe compaiono nella guida del ruolo (sezione «🆕 Novità», riquadro
 //    .guida-novita riempito da loadInfo di js/02).
 //    REGOLA PER I TASK SUCCESSIVI: ogni rilascio aggiunge qui la sua riga
-//    (ruoli, titolo, testo, sezione della guida di ogni ruolo) con
-//    dal: 'rilascio': pubblica.sh la sostituisce con la data della
-//    pubblicazione. 'rilascio' non ancora pubblicato = data di oggi.
+//    (ruoli, titolo, testo, sezione della guida di ogni ruolo). Data:
+//    - novità senza SQL: segnaposto RILASCIO (la parola tra apici, in
+//      minuscolo) che pubblica.sh cambia nella data della pubblicazione
+//      (solo nelle righe che iniziano con «  { id:»); non ancora
+//      pubblicata = data di oggi;
+//    - novità che dipende da un SQL: serve = la funzione *_attivo/_attiva
+//      del suo file e segnaposto DOPO-SQL (pubblica.sh non lo tocca): non
+//      compare né conta come vista finché la funzione non risponde true;
+//      senza data si legge «Attiva da poco»; chi segna il SQL ESEGUITO in
+//      docs scrive qui la data dell'esecuzione.
 // 2. GESTIONALE FERMO: riquadro «🆘 Gestionale fermo» in cima a Info per
 //    tutti i ruoli, con la procedura (chi lo dichiara, chi chiama la
 //    programmatrice e in quanto tempo: regola risposta_gestionale_fermo_ore
@@ -53,7 +60,7 @@ const NOVITA_RILASCI = [
   { id: 'F23.7', dal: '2026-12-23', ruoli: ['titolare', 'segreteria'], titolo: '⚠️ Regime IVA diverso da quello del cliente',
     testo: 'Riquadro giallo nella fattura quando il regime IVA non torna con il cliente (split payment, inversione contabile, ritenuta).',
     sezioni: { titolare: 'info-tit-162', segreteria: 'info-seg-89' } },
-  { id: 'F24.1', dal: 'rilascio', ruoli: TUTTI_I_RUOLI_NOVITA, titolo: '✉️ Email degli avvisi',
+  { id: 'F24.1', dal: 'dopo-sql', serve: 'email_avvisi_attiva', ruoli: TUTTI_I_RUOLI_NOVITA, titolo: '✉️ Email degli avvisi',
     testo: 'Nella finestra 🔔 Avvisi scegli se ricevere alle 8:00 l\'email con i tuoi avvisi scaduti o da fare oggi.',
     sezioni: { titolare: 'info-tit-163', segreteria: 'info-seg-90', contabile: 'info-con-16', capo_tecnico: 'info-ct-81', tecnico: 'info-tec-43', commerciale: 'info-com-87', rappresentante: 'info-rap-72', ingegnere: 'info-ing-55' } },
   { id: 'F24.2', dal: 'rilascio', ruoli: ['titolare'], titolo: '📊 Report del venerdì',
@@ -61,6 +68,9 @@ const NOVITA_RILASCI = [
     sezioni: { titolare: 'info-tit-164' } },
   { id: 'F24.3', dal: 'rilascio', ruoli: TUTTI_I_RUOLI_NOVITA, titolo: '🆘 Gestionale fermo: moduli di emergenza',
     testo: 'In Info la procedura «gestionale fermo» e i moduli di carta (scheda di rilievo, buono di lavoro, giornale di cantiere) da stampare e tenere pronti.',
+    sezioni: { titolare: 'info-tit-166', segreteria: 'info-seg-92', contabile: 'info-con-18', capo_tecnico: 'info-ct-83', tecnico: 'info-tec-45', commerciale: 'info-com-89', rappresentante: 'info-rap-74', ingegnere: 'info-ing-57' } },
+  { id: 'F24.3b', dal: 'dopo-sql', serve: 'moduli_emergenza_attivo', ruoli: TUTTI_I_RUOLI_NOVITA, titolo: '✍️ Moduli di emergenza reinseriti',
+    testo: 'Dopo un guasto, chi ha reinserito un modulo di carta lo segna da Info: la pratica mostra «📄 Da modulo di emergenza» con il giorno del guasto.',
     sezioni: { titolare: 'info-tit-166', segreteria: 'info-seg-92', contabile: 'info-con-18', capo_tecnico: 'info-ct-83', tecnico: 'info-tec-45', commerciale: 'info-com-89', rappresentante: 'info-rap-74', ingegnere: 'info-ing-57' } }
 ];
 
@@ -71,15 +81,40 @@ function versioneSito() {
   return m ? m[1] : '';
 }
 
+// Data della novità: AAAA-MM-GG; segnaposto del rilascio = oggi (non ancora
+// pubblicata); con «serve» e senza data = null («Attiva da poco»)
 function dataNovita(n) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(n.dal || '') ? n.dal : dataLocaleISO();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(n.dal || '')) return n.dal;
+  return n.serve ? null : dataLocaleISO();
 }
 
-function novitaDelRuolo(ruolo) {
-  return NOVITA_RILASCI
-    .filter(function(n) { return n.ruoli.includes(ruolo); })
+// La funzione *_attivo del SQL della novità: true / false (null = non si sa, es. rete)
+const NOVITA_ATTIVE = {};
+async function novitaAttiva(n) {
+  if (!n.serve) return true;
+  if (NOVITA_ATTIVE[n.serve] !== undefined) return NOVITA_ATTIVE[n.serve];
+  if (typeof db === 'undefined' || !db) return null;
+  try {
+    const { data, error } = await db.rpc(n.serve);
+    if (!error) { NOVITA_ATTIVE[n.serve] = data === true; return NOVITA_ATTIVE[n.serve]; }
+    if (error.code === 'PGRST202' || error.code === '42883' || /Could not find|does not exist/i.test(error.message || '')) { NOVITA_ATTIVE[n.serve] = false; return false; }
+  } catch (e) { /* rete */ }
+  return null;
+}
+
+// Solo le novità del ruolo già attive (quelle con il SQL che manca restano fuori)
+async function novitaDelRuolo(ruolo) {
+  const elenco = NOVITA_RILASCI.filter(function(n) { return n.ruoli.includes(ruolo); });
+  const attive = await Promise.all(elenco.map(novitaAttiva));
+  return elenco
+    .filter(function(n, i) { return attive[i] === true; })
     .map(function(n) { return Object.assign({}, n, { data: dataNovita(n) }); })
-    .sort(function(a, b) { return a.data < b.data ? 1 : a.data > b.data ? -1 : 0; });
+    .sort(function(a, b) { const x = a.data || '9999', y = b.data || '9999'; return x < y ? 1 : x > y ? -1 : 0; });
+}
+
+// Novità del ruolo che aspettano il loro SQL (non contano come viste)
+function novitaInAttesa(ruolo) {
+  return NOVITA_RILASCI.filter(function(n) { return n.serve && n.ruoli.includes(ruolo) && NOVITA_ATTIVE[n.serve] !== true; }).map(function(n) { return n.id; });
 }
 
 function chiaveNovita() {
@@ -98,7 +133,7 @@ function salvaNovitaViste(stato) {
 
 function htmlRigaNovita(n, conBottone) {
   const sezione = n.sezioni && n.sezioni[ROLE];
-  return '<li class="novita-riga" data-novita="' + esc(n.id) + '"><div><span class="bx bblue">Dal ' + esc(fd(n.data)) + '</span> <b>' + esc(n.titolo) + '</b></div>' +
+  return '<li class="novita-riga" data-novita="' + esc(n.id) + '"><div><span class="bx bblue">' + (n.data ? 'Dal ' + esc(fd(n.data)) : 'Attiva da poco') + '</span> <b>' + esc(n.titolo) + '</b></div>' +
     '<div class="novita-testo">' + esc(n.testo) + '</div>' +
     (conBottone && sezione ? '<button type="button" class="btn sm" data-sezione="' + esc(sezione) + '" onclick="leggiNovitaNellaGuida(this.dataset.sezione)">📖 Leggi nella guida</button>' : '') +
     (!conBottone && sezione ? '<a href="#' + esc(sezione) + '" data-sezione="' + esc(sezione) + '" onclick="return vaiSezioneGuida(this.dataset.sezione)">Leggi ›</a>' : '') +
@@ -106,7 +141,7 @@ function htmlRigaNovita(n, conBottone) {
 }
 
 // forza = apri comunque (prova); senza versione (sito senza ?v=) non si apre
-function controllaNovitaRilascio(forza) {
+async function controllaNovitaRilascio(forza) {
   try {
     if (typeof ENTRA_COME !== 'undefined' && ENTRA_COME) return;
     if (!ROLE) return;
@@ -116,13 +151,15 @@ function controllaNovitaRilascio(forza) {
     const versione = versioneSito();
     if (!versione && !forza) return;
     const stato = leggiNovitaViste();
-    if (!forza && stato && stato.versione === versione) return;
+    // stessa versione: si ricontrolla solo se c'erano novità in attesa del loro SQL
+    if (!forza && stato && stato.versione === versione && !(stato.attese && stato.attese.length)) return;
     const viste = (stato && stato.viste) || [];
     const limite = stato ? null : aggiungiGiorniISO(dataLocaleISO(), -NOVITA_GIORNI_PRIMO_ACCESSO);
-    const tutte = novitaDelRuolo(ROLE);
-    const nuove = tutte.filter(function(n) { return !viste.includes(n.id) && (!limite || n.data >= limite); });
-    // Da ora tutte quelle del ruolo sono viste (non si riaprono a ogni accesso)
-    salvaNovitaViste({ versione: versione, viste: Array.from(new Set(viste.concat(tutte.map(function(n) { return n.id; })))) });
+    const tutte = await novitaDelRuolo(ROLE);
+    const nuove = tutte.filter(function(n) { return !viste.includes(n.id) && (!limite || !n.data || n.data >= limite); });
+    // Da ora quelle attive del ruolo sono viste (non si riaprono a ogni accesso);
+    // quelle che aspettano il SQL restano fuori e si ricontrollano al prossimo accesso
+    salvaNovitaViste({ versione: versione, viste: Array.from(new Set(viste.concat(tutte.map(function(n) { return n.id; })))), attese: novitaInAttesa(ROLE) });
     if (!nuove.length) return;
     mostraFinestraNovita(nuove);
   } catch (e) { console.warn('Novità:', e); }
@@ -168,15 +205,16 @@ function leggiNovitaNellaGuida(sezione) {
 }
 
 // Riquadro .guida-novita nella guida del ruolo (chiamata da loadInfo di js/02)
-function riempiNovitaGuida(guida, ruolo) {
+async function riempiNovitaGuida(guida, ruolo) {
   if (!guida) return;
-  guida.querySelectorAll('.guida-novita').forEach(function(box) {
-    const elenco = novitaDelRuolo(box.getAttribute('data-ruolo') || ruolo);
+  aggiornaRiquadroEmergenza();
+  const scatole = Array.prototype.slice.call(guida.querySelectorAll('.guida-novita'));
+  for (const box of scatole) {
+    const elenco = await novitaDelRuolo(box.getAttribute('data-ruolo') || ruolo);
     box.innerHTML = elenco.length
       ? '<ul class="novita-elenco">' + elenco.map(function(n) { return htmlRigaNovita(n, false); }).join('') + '</ul>'
       : '<div class="sub">Nessuna novità per ora.</div>';
-  });
-  aggiornaRiquadroEmergenza();
+  }
 }
 
 // Dopo il login (anche dopo js/47 e js/57, che avvolgono boot)

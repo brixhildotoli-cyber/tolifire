@@ -7666,8 +7666,15 @@ pagina; non con Entra come; non nelle prove automatiche salvo window.NOVITA_ANCH
 NOVITA_RILASCI del ruolo non ancora viste (al primo accesso solo quelle degli ultimi 30 giorni) e la data da cui il
 gestionale le applica, «📖 Leggi nella guida», «Ho letto». Le stesse righe nella guida di ogni ruolo (sezione «🆕
 Novità: cosa cambia e da quando», riquadro .guida-novita). REGOLA PER I TASK SUCCESSIVI: ogni rilascio aggiunge la
-sua riga a NOVITA_RILASCI con dal: 'rilascio' (ruoli, titolo, testo, sezione della guida per ruolo); pubblica.sh
-sostituisce 'rilascio' con la data della pubblicazione e committa anche js/191. 2) GESTIONALE FERMO: in cima a Info
+sua riga a NOVITA_RILASCI (ruoli, titolo, testo, sezione della guida per ruolo). Novità SENZA SQL: dal: 'rilascio';
+pubblica.sh cambia il segnaposto nella data della pubblicazione (solo nelle righe «  { id: '...»), committa anche
+js/191 e si ferma se js/191 ha modifiche non salvate. Novità che dipende da un SQL: serve: '<funzione *_attivo del
+suo file>' e dal: 'dopo-sql' (pubblica.sh non lo tocca): finché la funzione non risponde true la novità non compare
+né nella finestrella né nella guida e non conta come vista (sul dispositivo resta «in attesa» e si ricontrolla a
+ogni accesso, anche senza un rilascio nuovo); attiva e senza data si legge «Attiva da poco»; chi segna il SQL
+ESEGUITO in questo file scrive in js/191 la data dell'esecuzione al posto di 'dopo-sql'. Oggi: F24.1 (serve
+email_avvisi_attiva, sql/376) e F24.3b «✍️ Moduli di emergenza reinseriti» (serve moduli_emergenza_attivo, sql/377)
+in attesa; F24.2 e F24.3 (procedura e PDF) con 'rilascio'. La finestrella ha z-index 150, sotto le finestre (.mbg 200). 2) GESTIONALE FERMO: in cima a Info
 il riquadro «🆘 Gestionale fermo: procedura e moduli di emergenza» per tutti: chi lo dichiara (titolare o capo
 tecnico con il pulsante di n8n, email a tutti con testo fisso), chi chiama la programmatrice (il titolare) ed entro
 quanto (regola risposta_gestionale_fermo_ore di sql/62, 4 ore lav. se non cambiata; nessuna regola nuova), i 3

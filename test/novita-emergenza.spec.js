@@ -344,8 +344,9 @@ async function attendiFile(prima, quanti, ms) {
       sessioni.push(s);
       await attendi(1800);
       const nov = await s.page.evaluate(() => { const b = document.getElementById('novita-finestra'); return b && b.style.display !== 'none' ? b.innerText : ''; });
-      if (!/Novità nel gestionale/.test(nov) || !/Gestionale fermo: moduli di emergenza/.test(nov) || !/Dal \d\d\/\d\d\/\d{4}/.test(nov)) KO(ruolo + ': finestra delle novità «' + nov.slice(0, 200) + '»');
+      if (!/Novità nel gestionale/.test(nov) || !/Gestionale fermo: moduli di emergenza/.test(nov) || !/Dal \d\d\/\d\d\/\d{4}/.test(nov) || /Email degli avvisi/.test(nov) || !/Moduli di emergenza reinseriti/.test(nov)) KO(ruolo + ': finestra delle novità «' + nov.slice(0, 300) + '»');
       else ok(ruolo + ': finestra «🆕 Novità» al primo accesso (' + (nov.match(/Dal \d\d\/\d\d\/\d{4}/g) || []).length + ' novità con la data)');
+      if (ruolo === 'titolare') { const z = await s.page.evaluate(() => [getComputedStyle(document.getElementById('novita-finestra')).zIndex, getComputedStyle(document.querySelector('.mbg')).zIndex]); if (!(Number(z[0]) < Number(z[1]))) KO('z-index della finestrella ' + z.join(' / ')); else ok('finestrella sotto le finestre (z-index ' + z.join(' < ') + ')'); }
       if (ruolo === 'tecnico') await s.page.screenshot({ path: path.join(CARTELLA_OUT, 'novita-tecnico-390.png') });
       // «📖 Leggi nella guida» apre Info sulla sezione
       await s.page.evaluate(() => { const b = document.querySelector('#novita-finestra button[data-sezione]'); if (b) b.click(); });
@@ -363,18 +364,20 @@ async function attendiFile(prima, quanti, ms) {
       }, pref, n);
       if (g.pagina !== 'pg-info' || g.guida !== 'guida-' + ruolo) KO(ruolo + ': guida non aperta ' + JSON.stringify([g.pagina, g.guida]));
       else if (!/Novità: cosa cambia e da quando/.test(g.nov) || !/Gestionale fermo: cosa fare/.test(g.fermo) || !/Gestionale fermo/.test(g.indice)) KO(ruolo + ': sezioni della guida mancanti');
-      else if (!/Dal \d\d\/\d\d\/\d{4}/.test(g.lista) || !/Email degli avvisi/.test(g.lista)) KO(ruolo + ': novità nella guida «' + g.lista.slice(0, 150) + '»');
+      else if (!/Dal \d\d\/\d\d\/\d{4}/.test(g.lista) || /Email degli avvisi/.test(g.lista) || !/Attiva da poco ✍️ Moduli di emergenza reinseriti/.test(g.lista.replace(/\s+/g, ' '))) KO(ruolo + ': novità nella guida «' + g.lista.slice(0, 300) + '»');
       else if (!/Scheda di rilievo \(PDF\)/.test(g.riquadro) || g.ore !== '4 ore lavorative' || !g.segna || g.famiglie.length < 2 || g.finestra !== 'none') KO(ruolo + ': riquadro di Info ' + JSON.stringify({ ore: g.ore, segna: g.segna, famiglie: g.famiglie.length, finestra: g.finestra }));
       else ok(ruolo + ': guida-' + ruolo + ' con info-' + pref + '-' + (n + 1) + ' (novità con la data) e info-' + pref + '-' + (n + 2) + ' (gestionale fermo), riquadro dei moduli (' + g.famiglie.length + ' lavorazioni, risposta entro ' + g.ore + '), «✍️ Segna» visibile');
       // secondo accesso con la stessa versione: niente finestra; versione nuova senza novità non viste: niente
-      const ancora = await s.page.evaluate(() => { controllaNovitaRilascio(false); const a = document.getElementById('novita-finestra').style.display;
-        const k = chiaveNovita(); const st = JSON.parse(localStorage.getItem(k)); st.versione = '000000000000'; localStorage.setItem(k, JSON.stringify(st));
-        controllaNovitaRilascio(false); const b = document.getElementById('novita-finestra').style.display;
-        st.versione = '000000000000'; st.viste = st.viste.filter(x => x !== 'F24.3'); localStorage.setItem(k, JSON.stringify(st));
-        controllaNovitaRilascio(false); const c = document.getElementById('novita-finestra').innerText; chiudiFinestraNovita();
-        return [a, b, c]; });
+      const ancora = await s.page.evaluate(async () => { await controllaNovitaRilascio(false); const a = document.getElementById('novita-finestra').style.display;
+        const k = chiaveNovita(); const st = JSON.parse(localStorage.getItem(k)); const viste0 = st.viste.join(','), attese0 = (st.attese || []).join(',');
+        st.versione = '000000000000'; localStorage.setItem(k, JSON.stringify(st));
+        await controllaNovitaRilascio(false); const b = document.getElementById('novita-finestra').style.display;
+        const st2 = JSON.parse(localStorage.getItem(k)); st2.versione = '000000000000'; st2.viste = st2.viste.filter(x => x !== 'F24.3'); localStorage.setItem(k, JSON.stringify(st2));
+        await controllaNovitaRilascio(false); const c = document.getElementById('novita-finestra').innerText; chiudiFinestraNovita();
+        return [a, b, c, viste0, attese0]; });
       if (ancora[0] !== 'none' || ancora[1] !== 'none' || !/moduli di emergenza/.test(ancora[2]) || /Email degli avvisi/.test(ancora[2])) KO(ruolo + ': novità ripetute ' + JSON.stringify(ancora).slice(0, 200));
-      else if (ruolo === 'titolare') ok('stessa versione: la finestra non si riapre; versione nuova: solo le novità non viste');
+      else if (/F24\.1/.test(ancora[3]) || ancora[4] !== 'F24.1' || !/F24\.3b/.test(ancora[3])) KO(ruolo + ': viste/attese ' + JSON.stringify(ancora.slice(3)));
+      else if (ruolo === 'titolare') ok('stessa versione: la finestra non si riapre; versione nuova: solo le novità non viste; senza sql/376 «Email degli avvisi» non compare e resta in attesa (viste ' + ancora[3] + ', attese ' + ancora[4] + ')');
       await chiudi(s);
     }
 
@@ -462,6 +465,9 @@ async function attendiFile(prima, quanti, ms) {
     fs.readdirSync(DL).filter(f => /^Modulo emergenza/.test(f)).forEach(f => fs.unlinkSync(path.join(DL, f)));
     const prima2 = fs.readdirSync(DL);
     const vis = await sz.page.evaluate(() => getComputedStyle(document.getElementById('info-emergenza-segna')).display);
+    const listaSz = await sz.page.evaluate(() => { const g = document.querySelector('.guida-ruolo[style*="block"] .guida-novita'); return g ? g.innerText : ''; });
+    if (/Moduli di emergenza reinseriti|Email degli avvisi/.test(listaSz) || !/Gestionale fermo: moduli di emergenza/.test(listaSz)) KO('senza sql/377: novità nella guida «' + listaSz.slice(0, 300) + '»');
+    else ok('senza sql/377 (e senza sql/376): nella guida né «✍️ Moduli di emergenza reinseriti» né «✉️ Email degli avvisi», c\'è «🆘 Gestionale fermo»');
     await sz.page.evaluate(() => scaricaModuloEmergenza('buono'));
     const n2 = await attendiFile(prima2, 1);
     if (vis !== 'none' || !n2.length) KO('senza sql/377: bottone ' + vis + ', PDF ' + n2.length); else ok('senza sql/377: niente «✍️ Segna», il buono di emergenza si scarica lo stesso');
