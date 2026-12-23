@@ -436,6 +436,33 @@ presenti nell'ordine: fino al minore tra 1% e 20 € (Regole) la fattura
 resta pagabile con la nota, sopra è «⛔ Non pagabile» finché il titolare
 non sceglie «✅ Accetta l'aumento» o «✖ Non dovuto». Vedi
 docs/database.md, "Dopo sql/375".
+GIRO DELLE OFFERTE DEI FORNITORI (F23.4, versione ridotta decisa da Erika
+il 23/12: F17.4 e F17.5 restano ferme dal 13/11). Solo guide, nessun SQL:
+info-com-86, info-tit-160, info-seg-87 riassumono il giro di oggi e
+rimandano alle guide dei passi (com-30, 35, 36, 37, 62, 64, 65, 67, 84,
+85; tit-50, 51, 115, 118, 157, 159; seg-85, 86). Capo tecnico, tecnico,
+rappresentante e ingegnere: nessuna guida nuova (non vedono le offerte né
+i prezzi d'acquisto). Stato degli SQL del giro in produzione al 23/12:
+sql/100 stati del fornitore ESEGUITO 13/11; sql/126 scadenze delle
+richieste, sql/128 ordini liberi, sql/227 solo Acquisti ordina, sql/245
+affidabilità ESEGUITI 16/11; sql/240 allegati delle offerte al titolare e
+data di arrivo promessa iniziale ESEGUITO 04/11; sql/241 offerta per
+posizione (dettaglio, inserimento rapido, certificati) DA ESEGUIRE;
+sql/313 costo arrivato in cantiere DA ESEGUIRE (dopo 241); sql/373
+fatture dei fornitori pagabili e acconti DA ESEGUIRE; sql/375 aumenti in
+fattura e numero dell'offerta nel PDF DA ESEGUIRE (la frase dei prezzi
+bloccati nel PDF c'è già senza SQL). sql/242-244, riservati dal piano al
+confronto, non esistono. Restano per F17.4/F17.5 (non fatte): tabella di
+confronto e combinazione migliore, scelta per posizione, deroga con motivo
+e conferma del titolare, coda delle varianti dell'ingegnere e libreria
+delle equivalenze, campo del rappresentante «materiale in cantiere entro»,
+e quindi il criterio di F23.4 «ordine senza l'ingegnere quando le offerte
+sono verdi, una sola valutazione con una variante conveniente». Oggi la
+scelta la fa Acquisti con «Scelto per il preventivo» e l'ingegnere non
+vede le offerte. Prova del 23/12 su una copia con 241, 313, 373, 375:
+offerte-strutturate, offerte-fornitori-rapide, costo-arrivato-offerta,
+affidabilita-fornitori, stati-fornitore, ordini-sopra-offerta,
+prezzi-bloccati-aumenti TUTTO OK; guide aperte da test/guide-giro-offerte.spec.js.
 
 Passi 8-9, consumabili e noli (F6.2, js/28-richieste-integrazione.js;
 sql/31-richieste-integrazione eseguito il 27/10, richiede 26, non 28, 29 né
