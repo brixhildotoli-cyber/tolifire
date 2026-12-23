@@ -747,7 +747,7 @@ solleciti_dovuti_attivo (js/184); vedi "Dopo sql/372".
 Dopo sql/373 (F23.2, ESEGUITO il 23/12/2026): fatture_fornitori_pagabili, richiedi_acconto_ordine,
 decidi_acconto_ordine, fatture_fornitori_pagabili_attivo (js/185); interna
 fattura_fornitore_pagabilita (solo service_role); vedi "Dopo sql/373".
-Dopo sql/374 (F23.5, DA ESEGUIRE): consuntivo_commessa (SOLO titolare),
+Dopo sql/374 (F23.5, ESEGUITO il 23/12/2026): consuntivo_commessa (SOLO titolare),
 consuntivo_commessa_attivo (js/186); vedi "Dopo sql/374".
 Dopo sql/375 (F23.3, DA ESEGUIRE): fatture_fornitori_aumenti, decidi_aumento_fattura_fornitore,
 riferimento_offerta_ordine_fornitore, categoria_aumento_fattura, aumenti_fatture_fornitori_attivo
@@ -7416,7 +7416,7 @@ scrittura_acconti 0, funzioni 5, sito 4, interna_chiusa true, anon 0, search_pat
 0, attivo true). ROLLBACK: 373-fatture-fornitori-pagabili-acconti-ROLLBACK.sql (dall'EDITOR: contiene drop; si ferma se
 ci sono collegamenti o acconti).
 
-Dopo sql/374 (F23.5 consuntivo e margine reale della commessa; la scheda della task riservava sql/202, già usato:
+Dopo sql/374 (F23.5 consuntivo e margine reale della commessa; ESEGUITO il 23/12/2026 via MCP dopo il backup pre373 e "CONFERMATO DA TOLI: sql/374"; ANTEPRIMA f/t/t/1/t/t (dopo 373), CONTROLLO 2/1/2/f/t come atteso; la scheda della task riservava sql/202, già usato:
 numero dato dal coordinatore il 22/12; AGGIORNAMENTO VINCOLANTE del 02/12: fatture_fornitori (sql/306) si legge SOLO
 dentro la funzione, sommata, attraverso il collegamento fattura ↔ ordine di sql/373; regola di Erika: nessun blocco
 nuovo; DA ESEGUIRE, preparato e provato il 22-23/12 su copie del database locale (f2110_base + 357-367, 369-372,
