@@ -124,7 +124,7 @@ function disegnaAvvisoRegime() {
   box.innerHTML = '<div class="al2 w" style="margin-bottom:10px;font-size:13px;overflow-wrap:anywhere"><b>⚠️ Regime IVA da controllare</b>' +
     '<ul style="margin:6px 0 4px;padding-left:18px">' + avvisi.map(function(t) { return '<li style="margin-bottom:3px">' + t + '</li>'; }).join('') + '</ul>' +
     '<div style="font-size:11px;color:var(--m)">' + (b.modificabile
-      ? 'È solo un avviso: puoi salvare ed emettere lo stesso. I dati del cliente si cambiano dalla scheda del cliente, Fatturazione.'
+      ? 'È solo un avviso: puoi salvare ed emettere lo stesso (tranne la ritenuta a chi non è condominio, che non si salva). I dati del cliente si cambiano dalla scheda del cliente, Fatturazione.'
       : 'È solo un avviso. Se la fattura è sbagliata non si corregge: si annulla con la nota di credito (senti il titolare).') + '</div></div>';
 }
 
