@@ -71,7 +71,7 @@ function htmlBoxEmailAvvisi(d) {
       (d.sera_prevista ? spunta('avem-sera', d.sera, 'alle 17:00 la <b>sintesi</b> (commesse da prendere in carico, domande, materiali in ritardo, spese con esito)') : '') +
     '</div>';
   if (!d.ha_email) h += '<div class="al2 w" style="margin:6px 0">Nella tua anagrafica non c\'è l\'email: le email non possono arrivarti. ' + (ROLE === 'titolare' ? 'Va aggiunta nell\'anagrafica della persona.' : 'Chiedi al titolare di aggiungerla.') + '</div>';
-  if (d.come) h += '<div style="font-size:12px;color:var(--m)">Con «Entra come» vedi le scelte di questa persona ma non le cambi: le email sono una scelta di ognuno.</div>';
+  if (d.come) h += '<div style="font-size:12px;color:var(--m)">Con «Entra come» qui vedi le TUE scelte e la TUA anteprima, non quelle di questa persona, e non le cambi: le email sono una scelta di ognuno.</div>';
   h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' +
     '<button type="button" class="btn sm" onclick="anteprimaMiaEmailAvvisi(\'mattina\')">👁️ La mia email delle 8:00</button>' +
     (d.sera_prevista ? '<button type="button" class="btn sm" onclick="anteprimaMiaEmailAvvisi(\'sera\')">👁️ La mia sintesi delle 17:00</button>' : '') +
