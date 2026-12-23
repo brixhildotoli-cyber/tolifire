@@ -12,8 +12,10 @@
 // 2. Segreteria: stessi esiti con gli importi (2,00 € / 80,00 €, tolleranza 10,00 €), «Cosa tocca a me».
 // 3. Titolare: «Aumenti in fattura da decidere», «✖ Non dovuto» con il motivo → fattura pagabile, decisione salvata.
 // 4. Capo tecnico, tecnico, rappresentante da console: le RPC nuove rifiutate (42501); capo tecnico senza PDF.
+// Con F233_SOLO375=1 (copia con sql/375 SENZA 241 e 373): frase fissa senza numero dell'offerta, nessun riquadro delle
+//    fatture, RPC nuove ancora chiuse ai ruoli senza prezzi, nessun errore.
 // Con F233_SENZA=1 (copia SENZA sql/375): PDF con la sola frase fissa, nessuna richiesta nuova, nessun errore.
-// Uso: cd test && SMOKE_REST_URL=http://127.0.0.1:<porta> SMOKE_DB_NAME=<copia> [F233_SENZA=1] F233_DOWNLOAD=<cartella> node prezzi-bloccati-aumenti.spec.js
+// Uso: cd test && SMOKE_REST_URL=http://127.0.0.1:<porta> SMOKE_DB_NAME=<copia> [F233_SENZA=1 | F233_SOLO375=1] F233_DOWNLOAD=<cartella> node prezzi-bloccati-aumenti.spec.js
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -309,7 +311,10 @@ const idDi = t => { const m = String(t).match(/[0-9a-f]{8}-[0-9a-f-]{27}/); if (
   if (SENZA === conSql) fermati(SENZA ? 'F233_SENZA=1 ma la copia ha sql/375' : 'la copia non ha sql/375 (usa F233_SENZA=1)');
   const con373 = psql("select count(*) from pg_proc where proname = 'fatture_fornitori_pagabili_attivo'") === '1';
   const con241 = psql("select count(*) from pg_class where relname = 'preventivi_fornitori_offerte'") === '1';
-  if (!SENZA && (!con373 || !con241)) fermati('la copia con sql/375 deve avere anche 241 e 373');
+  const SOLO375 = CONF.F233_SOLO375 === '1';
+  if (SOLO375 && (con373 || con241)) fermati('F233_SOLO375=1 ma la copia ha sql/241 o sql/373');
+  if (!SENZA && !SOLO375 && (!con373 || !con241)) fermati('la copia con sql/375 deve avere anche 241 e 373 (o usa F233_SOLO375=1)');
+  const conRif = conSql && con241, conAum = conSql && con373;
   const srv = await avviaSito();
   const url = 'http://127.0.0.1:' + srv.address().port + '/index.html';
   const utenti = await rest('/utenti?select=id,email,nome,cognome,ruolo,attivo,capo_rappresentanti&attivo=eq.true&order=id', tokenServizio());
@@ -381,21 +386,22 @@ const idDi = t => { const m = String(t).match(/[0-9a-f]{8}-[0-9a-f-]{27}/); if (
     if (!tA) KO('PDF dell\'ordine non creato per Acquisti');
     else {
       const fisso = /Prezzi come da offerta; nessun incremento/.test(tA) && /materie prime, trasporti, imballi/.test(tA) && /indicato nell'offerta/.test(tA);
-      const rif = /Riferimento: Vostra offerta n\. EMME 145 del 02\/12\/2026/.test(tA);
+      const rif = /Come da Vs\. offerta n\. EMME 145 del 02\/12\/2026/.test(tA);
+      if (/Come da Vs\. offerta.*Come da Vs\. offerta/.test(tA) || /Riferimento: Vostra/.test(tA)) KO('PDF con l\'offerta ripetuta');
       if (!fisso) KO('PDF senza la frase sui prezzi bloccati');
       else ok('Acquisti: PDF dell\'ordine con «Prezzi come da offerta; nessun incremento (materie prime, trasporti, imballi) non indicato nell\'offerta»');
-      if (conSql && !rif) KO('PDF senza «Riferimento: Vostra offerta n. EMME 145 del 02/12/2026»');
-      else if (conSql) ok('Acquisti: PDF con «Riferimento: Vostra offerta n. EMME 145 del 02/12/2026»');
-      if (!conSql && /Vostra offerta n\./.test(tA)) KO('senza sql/375 il PDF ha il riferimento');
-      else if (!conSql) ok('senza sql/375: PDF con la sola frase fissa, senza il numero dell\'offerta');
+      if (conRif && !rif) KO('PDF senza «Come da Vs. offerta n. EMME 145 del 02/12/2026»');
+      else if (conRif) ok('Acquisti: PDF con «Come da Vs. offerta n. EMME 145 del 02/12/2026» in una riga sola');
+      if (!conRif && /offerta n\./.test(tA)) KO((conSql ? 'senza sql/241' : 'senza sql/375') + ' il PDF ha il riferimento');
+      else if (!conRif) ok((conSql ? 'sql/375 senza sql/241' : 'senza sql/375') + ': PDF con la sola frase fissa, senza il numero dell\'offerta');
     }
     const tL = await pdfOrdine(sCom, ordL, 'ordine-libero-acquisti.pdf');
-    if (!tL || !/Prezzi come da presente ordine; nessun incremento/.test(tL) || !/indicato nell'ordine/.test(tL) || /Vostra offerta n\./.test(tL)) KO('PDF dell\'ordine libero: ' + (tL ? 'testo diverso' : 'non creato'));
+    if (!tL || !/Prezzi come da presente ordine; nessun incremento/.test(tL) || !/indicato nell'ordine/.test(tL) || /offerta n\./.test(tL)) KO('PDF dell\'ordine libero: ' + (tL ? 'testo diverso' : 'non creato'));
     else ok('ordine libero: «Prezzi come da presente ordine; nessun incremento … non indicato nell\'ordine», senza riferimento');
     if (con241) {
       psql(R + "update public.preventivi_fornitori_offerte set aumento_tipo = 'clausola_aperta' where preventivo_fornitore_id = " + q(pf));
       const tC = await pdfOrdine(sCom, ordA, 'ordine-clausola-aperta-acquisti.pdf');
-      if (conSql) {
+      if (conRif) {
         if (!tC || !/aumenti solo se comunicati e accettati per iscritto prima della/.test(tC)) KO('PDF con clausola aperta senza la frase');
         else ok('clausola aperta: «Prezzi come da offerta; aumenti solo se comunicati e accettati per iscritto prima della spedizione»');
       }
@@ -405,7 +411,7 @@ const idDi = t => { const m = String(t).match(/[0-9a-f]{8}-[0-9a-f-]{27}/); if (
       await vaiFatture(sCom);
       await filtra(sCom, 'tutte');
       const rB = await rigaForn(sCom, fB), rA = await rigaForn(sCom, fA);
-      if (conSql) {
+      if (conAum) {
         if (!/Non pagabile/.test(rB) || !/Aumento non previsto nell'ordine/.test(rB) || /80,00|10,00/.test(rB)) KO('Acquisti, fattura da 80 €: ' + rB);
         else ok('Acquisti: fattura con 80 € di incremento «⛔ Non pagabile · Aumento non previsto nell\'ordine», senza importi');
         if (!/Pagabile/.test(rA) || /Non pagabile/.test(rA) || !/accettata con nota/.test(rA) || /2,00/.test(rA)) KO('Acquisti, fattura da 2 €: ' + rA);
@@ -423,7 +429,7 @@ const idDi = t => { const m = String(t).match(/[0-9a-f]{8}-[0-9a-f-]{27}/); if (
     await login(sSeg, seg);
     await attendiQuiete(sSeg.stato, 3000);
     const tamSeg = await leggiTamTutte(sSeg);
-    if (conSql) {
+    if (conAum) {
       await vaiFatture(sSeg);
       await filtra(sSeg, 'tutte');
       const rB = await rigaForn(sSeg, fB), rA = await rigaForn(sSeg, fA);
@@ -434,13 +440,15 @@ const idDi = t => { const m = String(t).match(/[0-9a-f]{8}-[0-9a-f-]{27}/); if (
       else ok('segreteria: fattura con 2 € «✅ Pagabile», accettata con nota (fino a 1% della merce e 20,00 €)');
       if (/Accetta l'aumento|Non dovuto/.test(rB)) KO('segreteria con i bottoni del titolare');
       { const el = await sSeg.page.$('#fat-fornitori-box'); if (el) await el.screenshot({ path: path.join(CARTELLA_OUT, 'aumenti-segreteria-1280.png') }); }
+    }
+    if (conRif) {
       const tS = await pdfOrdine(sSeg, ordA, 'ordine-offerta-segreteria.pdf');
-      if (!tS || !/Vostra offerta n\. EMME 145/.test(tS)) KO('PDF della segreteria senza riferimento'); else ok('segreteria: stesso PDF con il riferimento all\'offerta');
+      if (!tS || !/Vs\. offerta n\. EMME 145/.test(tS)) KO('PDF della segreteria senza riferimento'); else ok('segreteria: stesso PDF con il riferimento all\'offerta');
     }
     await chiudi(sSeg);
 
     // ── 3. Titolare ──
-    if (conSql) {
+    if (conAum) {
       const sTit = await apriSito(browser, url); sessioni.push(sTit);
       await login(sTit, tit);
       await attendiQuiete(sTit.stato, 3000);

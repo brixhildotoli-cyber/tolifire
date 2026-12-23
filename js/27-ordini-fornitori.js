@@ -24,7 +24,7 @@
 // F23.3 (prezzi bloccati): il PDF dell'ordine ha sempre la frase sui prezzi
 // («nessun incremento (materie prime, trasporti, imballi) non indicato
 // nell'offerta»; ordini liberi: «nell'ordine»). Con sql/375 e sql/241 anche
-// «Riferimento: Vostra offerta n. X del gg/mm/aaaa» (la revisione in vigore
+// «Come da Vs. offerta n. X del gg/mm/aaaa» (la revisione in vigore
 // quando l'ordine è nato) e, con l'aumento a «clausola aperta», «aumenti
 // solo se comunicati e accettati per iscritto prima della spedizione».
 // =====================================================================
@@ -766,10 +766,10 @@ async function leggiRiferimentoOffertaOrdine(ordine) {
   }
 }
 
+// « n. X del gg/mm/aaaa» da aggiungere a «Come da Vs. offerta» (vuoto se manca)
 function testoRiferimentoOffertaOrdine(rif) {
   if (!rif || (!rif.numero_offerta && !rif.data_offerta)) return '';
-  return 'Riferimento: Vostra offerta' + (rif.numero_offerta ? ' n. ' + rif.numero_offerta : '') +
-    (rif.data_offerta ? ' del ' + fd(rif.data_offerta) : '');
+  return (rif.numero_offerta ? ' n. ' + rif.numero_offerta : '') + (rif.data_offerta ? ' del ' + fd(rif.data_offerta) : '');
 }
 
 function testoPrezziBloccatiOrdine(ordine, rif) {
@@ -856,10 +856,11 @@ async function creaPdfOrdineFornitore(ordineId) {
   ].filter(Boolean);
   const righeRiferimenti = [
     'Commessa: ' + (ordine.commesse?.codice || ''),
-    ordine.tipologia ? 'Vs. offerta: ' + tipologiaLeggibileOrdine(ordine.tipologia) : 'Come da Vs. offerta',
-    testoRiferimentoOffertaOrdine(riferimentoOfferta),
+    // F23.3: con l'offerta per posizione nella stessa riga « n. X del gg/mm/aaaa»
+    (ordine.tipologia ? 'Vs. offerta: ' + tipologiaLeggibileOrdine(ordine.tipologia) + (testoRiferimentoOffertaOrdine(riferimentoOfferta) ? ',' : '') : 'Come da Vs. offerta') +
+      testoRiferimentoOffertaOrdine(riferimentoOfferta),
     'Consegna richiesta entro: ' + fd(ordine.arrivo_previsto)
-  ].filter(Boolean);
+  ];
 
   let yS = y + 6;
   righeFornitore.forEach(function(riga) {

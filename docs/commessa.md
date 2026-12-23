@@ -429,7 +429,7 @@ PREZZI BLOCCATI E AUMENTI IN FATTURA (F23.3, js/27 + js/185 + sql/375, da
 eseguire): il PDF dell'ordine scrive sempre «Prezzi come da offerta;
 nessun incremento (materie prime, trasporti, imballi) non indicato
 nell'offerta» (ordini liberi: «…nell'ordine»); con sql/375 e sql/241
-anche «Riferimento: Vostra offerta n. X del …» e, con la clausola
+anche «Come da Vs. offerta n. X del …» e, con la clausola
 aperta, «aumenti solo se comunicati e accettati per iscritto prima della
 spedizione». Righe di aumento, trasporto o imballo della fattura non
 presenti nell'ordine: fino al minore tra 1% e 20 € (Regole) la fattura

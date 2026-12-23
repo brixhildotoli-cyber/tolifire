@@ -7450,10 +7450,10 @@ Dopo sql/375 (F23.3 prezzi bloccati e aumenti «materie prime» dopo l'ordine; n
 la scheda diceva «nessun SQL nuovo», ma le righe delle fatture (sql/306) non le legge nessun ruolo, la tolleranza va
 nelle Regole e la decisione del titolare va salvata: serve un file; regola di Erika: nessun blocco nuovo; DA
 ESEGUIRE, preparato e provato il 23/12 su copie del database locale (f2110_base + 357-367, 369-372, 304-306 con i
--REGISTRO, come la produzione; con e senza 241 + 373): 375-...-PROVA.sql «PROVA sql/375 OK» (45 controlli con 241 e
-373, 22 senza: tutto resta spento), ROLLBACK con lo schema identico (pg_dump) e riesecuzione, matrice: le 10 righe
+-REGISTRO, come la produzione; con e senza 241 + 373): 375-...-PROVA.sql «PROVA sql/375 OK» in tutte le combinazioni
+(375 da solo 51 controlli, con 241 51, con 373 73, con 241 + 373 75; correzioni del controllo indipendente del 23/12: parole strette e righe uguali alle voci dell'ordine), ROLLBACK con lo schema identico (pg_dump) e riesecuzione, matrice: le 10 righe
 nuove giuste e nessuna differenza in più rispetto alla copia senza; test/prezzi-bloccati-aumenti.spec.js TUTTO OK
-con 375 + 241 + 373 e, su una copia senza 375, TUTTO OK; fatture-fornitori, ordini-sopra-offerta, ordini-liberi
+con 375 + 241 + 373, con 375 da solo (F233_SOLO375=1) e, su una copia senza 375 (F233_SENZA=1), TUTTO OK; fatture-fornitori, ordini-sopra-offerta, ordini-liberi
 TUTTO OK con 375). RICHIEDE 07, 62, 67, 71, 306 (tutti in produzione; si ferma da solo); FACOLTATIVI 241 (offerta
 per posizione) e 373 (collegamento fattura ↔ ordine), letti solo se ci sono; NON richiede 313. REGOLE (gruppo
 offerte, le stesse chiavi e righe di sql/313 con «where not exists»: chi arriva prima le inserisce; se 375 va prima
@@ -7463,13 +7463,17 @@ fatture_fornitori_aumenti_decisioni (id, fattura_id unico → fatture_fornitori,
 obbligatorio (3 caratteri) per il «non dovuto», deciso_da/_nome/_il): RLS, lettura titolare (informatico) e segreteria
 con ruolo_corrente(), nessuna scrittura diretta; registro delle azioni (cancellazioni nel -REGISTRO-CANCELLAZIONI);
 matrice 10 righe. FUNZIONI (security definer salvo la prima, search_path vuoto): categoria_aumento_fattura(testo)
-(immutable: materie_prime incremento/aumento/maggiorazione/adeguamento/sovrapprezzo/supplemento/contributo/rincaro/
-materie prime | trasporto trasporto/spedizione/sponda/corriere/porto | imballo imballo/bancale/pallet | null);
+(immutable, parole strette: materie_prime = «materie prime», «incremento», aumento/supplemento/maggiorazione/
+sovrapprezzo/rincaro/adeguamento seguiti entro 2 parole da prezzi/listino/materie/costi/tariffe o con una %;
+trasporto = spese/costo/contributo/servizio di trasporto/spedizione/consegna/sponda/corriere, riga che inizia con
+trasporto/spedizione/corriere, porto franco/assegnato, franco destino/partenza/cantiere; imballo = imballo/
+imballaggio, bancale o pallet da solo o con reso/cauzione/a perdere; NON: Contributo RAEE/CONAI, lavori di
+adeguamento, Supplemento per colore RAL, Aumento di potenza, Sponda idraulica, Kit porto d'armi, Pallet di cartelli);
 fattura_fornitore_aumenti(fattura) INTERNA (solo service_role, per CA.17, CA.12 e il Regista) → jsonb esito
 senza_ordine (senza 373 o senza ordine al fornitore collegato) | nessuno | tolleranza (totale delle righe fuori
 ordine <= minore tra % della merce = imponibile meno gli aumenti, e soglia in euro) | da_decidere | accettato |
 non_dovuto, righe (posizione, descrizione, importo, categoria), totale, base, tetto, perc, euro, ordini, decisione;
-una riga è «nell'ordine» se un ordine collegato non annullato ha una voce della stessa categoria o se l'offerta (241,
+una riga è «nell'ordine» se è uguale (o contenuta, almeno 8 lettere) a una voce di un ordine collegato, se un ordine collegato non annullato ha una voce della stessa categoria o se l'offerta (241,
 revisione in vigore quando l'ordine è nato) la prevede: aumento fisso o percentuale (la clausola aperta no), trasporto
 a parte/franco o con importo o sponda, imballo con importo. fatture_fornitori_aumenti() (titolare, segreteria,
 commerciale; gli altri 42501): fatture da pagare (stessi filtri di sql/373) con esito tolleranza, da_decidere,
@@ -7480,8 +7484,8 @@ numero_offerta, data_offerta, revisione, aumento_tipo; null senza 241, ordini li
 aumenti_fatture_fornitori_attivo(). NON tocca le funzioni di sql/373: fattura_fornitore_pagabilita resta com'è, il
 sito unisce i due esiti; CA.17/CA.12 dovranno leggere anche fattura_fornitore_aumenti. SITO: js/27 (PDF dell'ordine:
 sotto il totale «Prezzi come da offerta; nessun incremento (materie prime, trasporti, imballi) non indicato
-nell'offerta», ordini liberi «…nell'ordine», SEMPRE, anche senza 375; con 375 + 241 nei Riferimenti «Riferimento:
-Vostra offerta n. X del gg/mm/aaaa» e con la clausola aperta «aumenti solo se comunicati e accettati per iscritto
+nell'offerta», ordini liberi «…nell'ordine», SEMPRE, anche senza 375; con 375 + 241 nei Riferimenti «Come da
+Vs. offerta n. X del gg/mm/aaaa» (nella stessa riga, senza ripeterla) e con la clausola aperta «aumenti solo se comunicati e accettati per iscritto
 prima della spedizione»; verificaAumentiFattureFornitoriDisponibili, leggiRiferimentoOffertaOrdine), js/185
 (leggiFattureFornitoriPagabili unisce fatture_fornitori_aumenti: da_decidere = «⛔ Non pagabile»; riquadro
 dell'aumento sotto la fattura con «✅ Accetta l'aumento» / «✖ Non dovuto» per il titolare; Cosa tocca a me del
