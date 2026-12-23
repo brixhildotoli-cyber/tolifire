@@ -237,6 +237,11 @@ Dopo sql/375 (F23.3, ESEGUITO il 23/12/2026): fatture_fornitori_aumenti_decision
 titolare sugli aumenti in fattura non presenti nell'ordine, una per fattura; lettura
 titolare e segreteria; si scrive solo con decidi_aumento_fattura_fornitore, js/185);
 vedi "Dopo sql/375".
+Dopo sql/376 (F24.1, DA ESEGUIRE): avvisi_email_preferenze (scelta di ognuno sulle email degli
+avvisi: mattina, sera; lettura della propria riga, il titolare tutte; si scrive solo con
+imposta_mia_email_avvisi, js/189), avvisi_email_invii (registro delle email preparate per n8n,
+senza indirizzi; lettura del titolare), avvisi_email_chiave (impronta della chiave dedicata di n8n,
+nessun permesso); vedi "Dopo sql/376".
 Dopo sql/31 (F6.2, eseguito il 27/10, non richiede 28-30):
 commesse_richieste_integrazione (sola lettura; si scrive solo con le RPC
 apri_richiesta_integrazione, evadi_richiesta_integrazione e
@@ -752,6 +757,9 @@ consuntivo_commessa_attivo (js/186); vedi "Dopo sql/374".
 Dopo sql/375 (F23.3, ESEGUITO il 23/12/2026): fatture_fornitori_aumenti, decidi_aumento_fattura_fornitore,
 riferimento_offerta_ordine_fornitore, categoria_aumento_fattura, aumenti_fatture_fornitori_attivo
 (js/185, js/27); interna fattura_fornitore_aumenti (solo service_role); vedi "Dopo sql/375".
+Dopo sql/376 (F24.1, DA ESEGUIRE): mia_email_avvisi, imposta_mia_email_avvisi, anteprima_email_avvisi,
+email_avvisi_attiva (js/189); per n8n avvisi_da_notificare (anon + chiave dedicata); dall'editor
+imposta_chiave_email_avvisi; interne email_avvisi_*; vedi "Dopo sql/376".
 Dopo sql/330 (CA.10, DA ESEGUIRE): fattura_xml_fatturapa, fatturapa_xml_attivo (js/187 di F23.6;
 nel ramo cassa anche js/132a); vedi "F23.6 export delle fatture verso Aruba".
 Dopo sql/42 (decisioni del 29/10, eseguito il 29/10): preventivo_firmato_commessa,
@@ -7547,6 +7555,78 @@ importi fiscali negati dal database a tecnico, rappresentante e capo tecnico, se
 prima, fatture emesse identiche prima e dopo); test/fatture-segreteria.spec.js TUTTO OK sulla stessa copia. Guide:
 info-seg-89, info-tit-162. RIMANDATO a dopo CA.10/CA.11 (Cassa): lettura dall'XML delle fatture importate (lo stesso
 controllo varrà per quelle).
+
+Dopo sql/376 (F24.1 email degli avvisi: riepilogo delle 8:00 e sintesi delle 17:00 mandati da n8n; la scheda della
+task riservava sql/205, già usato: numero dato dal coordinatore il 23/12; DA ESEGUIRE, preparato e provato il 23/12 su
+una copia del database locale (f2110_base + 357-367, 369-372, 304-306 con i -REGISTRO); richiede 07, 30, 31, 63, 65,
+67, 70, 128, 268 e pgcrypto (si ferma da solo); NON richiede la parte esterna di F14.6 (Edge Function, VAPID, Brevo):
+legge solo la tabella avvisi di F14.5 e, se c'è, avvisi_invio_impostazioni di sql/66; il file NON ha drop né
+cancellazioni (server MCP); CONTROLLO in fondo (atteso tabelle 3, policy 2, scrittura 0, funzioni 14, sito 4, anon 1,
+interne_chiuse true, search_path 14, registro 3, cancellazioni 3, preferenze 0, invii 0, chiave false, maschera true,
+attivo true); ANTEPRIMA: gia_eseguito false, prerequisiti true, persone_con_email, riepilogo_66 false; matrice: 30
+righe in sql/matrice_permessi.csv). COSA FA: avvisi_da_notificare(p_chiave, p_momento 'mattina' | 'sera',
+p_sito_url, p_prova, p_ripeti) → jsonb {momento, giorno, prova, esito, gia_preparato, persone, email: [{utente_id,
+nome, ruolo, email, oggetto, testo, html, voci}]}: la chiama il workflow n8n con la chiave pubblica del sito (anon) e
+la chiave dedicata nell'intestazione x-toli-chiave (o p_chiave); il database tiene solo l'impronta sha256
+(avvisi_email_chiave, come controllo_orario_n8n di sql/63); senza chiave o con la chiave sbagliata 42501 (HTTP 401).
+MATTINA: a ogni persona attiva con l'email valida in anagrafica e la mattina accesa i SUOI avvisi aperti con la
+scadenza passata o di oggi (ora italiana), con le regole di miei_avvisi senza «tutti» (suoi, del suo ruolo, risaliti
+a lui come responsabile o titolare; informatico = titolare); sezioni «⏰ Scaduti» e «📅 Da fare oggi», massimo 40 voci
+per sezione («… e altre N»), link SITO#/avviso/<id>; chi non ne ha non è nell'elenco. SERA: solo capo tecnico e
+titolare con la sera accesa: «📁 Commesse da prendere in carico» (stato materiali_ordinati), «❓ Domande» (aperte a
+lui o al suo ruolo; al capo tecnico le risposte arrivate oggi alle sue; al titolare anche quelle di tutti oltre la
+scadenza), «🚚 Materiali in ritardo» (ordini ai fornitori ordinati/confermati e consumabili/noli evasi con l'arrivo
+previsto passato, commesse aperte, come js/29), «🧾 Spese con esito oggi» (ordini liberi approvati o non approvati
+oggi, sql/128; richieste di acquisto prese in carico, inviate, arrivate o annullate oggi, sql/268); sezioni vuote
+tolte, tutte vuote = niente email. PREZZI: per capo tecnico, tecnico, rappresentante e ingegnere ogni importo in euro
+dei testi diventa «(importo nel gestionale)» (email_avvisi_testo_ruolo); l'importo degli ordini liberi solo al
+titolare. HTML con i testi protetti (email_avvisi_html). Solo nei giorni lavorativi (giorno_lavorativo; p_prova
+anche negli altri), una volta al giorno per momento (indice unico su giorno e momento; la seconda chiamata dà
+gia_preparato e nessuna email, p_ripeti = di nuovo; p_prova = senza limiti, segnata prova). Se il riepilogo della
+Edge Function di sql/66 è acceso (riepilogo_attivo) la mattina non prepara niente (niente doppioni). Le email NON le
+manda il database: le manda n8n. RPC del sito (js/189-email-avvisi.js, riquadro «✉️ Email degli avvisi» in cima alla
+finestra 🔔 Avvisi, avvolge apriAvvisi come js/59): mia_email_avvisi (mattina, sera, sera_prevista, ha_email, come;
+al titolare anche spente, senza_email, chiave_impostata, ultime 6 preparazioni), imposta_mia_email_avvisi(mattina,
+sera) (solo per sé, NON con «Entra come»: 42501), anteprima_email_avvisi(momento, indirizzo) (la propria email di
+oggi senza mandarla, anche se spenta o senza email), email_avvisi_attiva. Guide: info-tit-163, seg-90, con-16, ct-81,
+tec-43, com-87, rap-72, ing-55. Senza sql/376: nessun riquadro (email_avvisi_attiva 404), nessun errore. REGISTRO:
+trg_registro_azioni sulle tre tabelle (destinatari e impronta non registrati), cancellazioni nel
+376-...-REGISTRO-CANCELLAZIONI (editor; rieseguendo il file principale va rieseguito anche questo). ROLLBACK:
+376-...-ROLLBACK.sql (editor: drop delle 14 funzioni e delle 3 tabelle; spegnere prima il workflow). PROVE (23/12):
+376-...-PROVA.sql «PROVA sql/376 OK (62 controlli)» due volte di fila; ROLLBACK con lo schema identico (pg_dump -s)
+e riesecuzione; matrice dei permessi: le tre tabelle come nel CSV (le altre differenze della copia c'erano già senza
+376); chiamate di n8n simulate con curl/fetch sul PostgREST locale (senza chiave e con la chiave sbagliata 401, avviso
+scaduto di prova del tecnico nell'email con oggetto «TOLI Fire: 1 avviso da fare (1 scaduto)» e link, seconda
+chiamata del giorno vuota, sera solo capo tecnico e titolare, anon non legge le tabelle);
+test/email-avvisi.spec.js TUTTO OK (riquadro per i 7 ruoli usati, sintesi solo capo tecnico e titolare, anteprima del
+tecnico a 390 px con l'avviso scaduto, email spenta → fuori dall'elenco di n8n, titolare vede chi l'ha spenta,
+console del tecnico senza le scelte degli altri, senza sql/376 finestra Avvisi come prima).
+ACCENDERE L'INVIO (Erika, DOPO sql/376 in produzione; nessuna email parte prima):
+  1. Chiave dedicata, dall'editor SQL: select encode(extensions.gen_random_bytes(32), 'hex') as chiave; poi
+     select public.imposta_chiave_email_avvisi('<la chiave>'); copiarla SUBITO nella credenziale di n8n (punto 3),
+     MAI in un file del repository, in un messaggio o in un log. Per cambiarla: rifare il punto 1 e aggiornare la
+     credenziale.
+  2. n8n (istanza esistente): Workflows → Import from File → n8n/email-avvisi.json del repository. Arriva SPENTO
+     (active false), fuso orario Europe/Rome, trigger alle 8:00 e alle 17:00 dal lunedì al venerdì (le festività le
+     salta il database).
+  3. Nodo «Prepara le email (database)»: Credential → Create new → «Custom Auth» con
+     {"headers": {"apikey": "<chiave pubblica anon del sito, quella di js/01>", "x-toli-chiave": "<chiave del punto 1>"}}.
+  4. Nodo «Configurazione (DA COMPILARE)»: indirizzo_supabase = https://<ref del progetto>.supabase.co (senza / in
+     fondo), indirizzo_sito = l'indirizzo del sito dei dipendenti con / in fondo (per i link #/avviso/...).
+  5. Nodo «Manda l'email (DA CONFIGURARE)»: credenziale SMTP della posta aziendale (es. Microsoft 365:
+     smtp.office365.com, porta 587, STARTTLS, una casella con SMTP AUTH attivo) e mittente (fromEmail) un indirizzo
+     aziendale di quella casella. In alternativa il nodo «Microsoft Outlook» (Send a message) con gli stessi campi:
+     a = {{ $json.email }}, oggetto = {{ $json.oggetto }}, corpo HTML = {{ $json.html }}.
+  6. PROVA senza mandare a tutti: nel nodo HTTP aggiungere per una volta "p_prova": true al corpo e lanciare «Execute
+     workflow» partendo da «Momento: mattina»: guardare l'uscita del nodo HTTP (elenco email) e, se va, scollegare il
+     nodo email o mandare solo il primo elemento. In alternativa ognuno vede la sua con «👁️ La mia email delle 8:00».
+     Poi togliere p_prova.
+  7. Attivare il workflow (Active). Controllo: il titolare in 🔔 Avvisi → ✉️ Email degli avvisi → 👥 Chi le ha spente
+     e invii vede «Ultime preparazioni» (giorno, persone, voci). Se in ⚙️ Impostazioni degli invii è acceso «Riepilogo
+     per email alle» (Edge Function di F14.6), la mattina di n8n non prepara niente: tenerne accesa una sola (oggi è
+     spento).
+  Spegnere: disattivare il workflow in n8n (il sito resta uguale). Errori: un indirizzo sbagliato non ferma gli altri
+  (onError continua); esecuzioni con errore salvate in n8n.
 
 Dopo sql/368 (F22.13 tempi reali dei buoni e ritaratura; la scheda della task riservava sql/198, già usato: numero
 dato dal coordinatore il 22/12; regola di Erika: nessun blocco nuovo, solo avvisi e conferme; DA ESEGUIRE: preparato e

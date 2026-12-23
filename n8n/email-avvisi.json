@@ -1,0 +1,131 @@
+{
+  "name": "TOLI Fire - Email degli avvisi (8:00 e 17:00)",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Rome",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all"
+  },
+  "nodes": [
+    {
+      "id": "a1f0c001-0000-4000-8000-000000000001",
+      "name": "Alle 8:00 (lun-ven)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0],
+      "parameters": {
+        "rule": { "interval": [ { "field": "cronExpression", "expression": "0 8 * * 1-5" } ] }
+      }
+    },
+    {
+      "id": "a1f0c001-0000-4000-8000-000000000002",
+      "name": "Alle 17:00 (lun-ven)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 220],
+      "parameters": {
+        "rule": { "interval": [ { "field": "cronExpression", "expression": "0 17 * * 1-5" } ] }
+      }
+    },
+    {
+      "id": "a1f0c001-0000-4000-8000-000000000003",
+      "name": "Momento: mattina",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [240, 0],
+      "parameters": {
+        "mode": "manual",
+        "assignments": { "assignments": [ { "id": "m1", "name": "momento", "value": "mattina", "type": "string" } ] },
+        "options": {}
+      }
+    },
+    {
+      "id": "a1f0c001-0000-4000-8000-000000000004",
+      "name": "Momento: sera",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [240, 220],
+      "parameters": {
+        "mode": "manual",
+        "assignments": { "assignments": [ { "id": "s1", "name": "momento", "value": "sera", "type": "string" } ] },
+        "options": {}
+      }
+    },
+    {
+      "id": "a1f0c001-0000-4000-8000-000000000005",
+      "name": "Configurazione (DA COMPILARE)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [480, 110],
+      "notes": "Scrivere l'indirizzo del progetto Supabase (https://<ref>.supabase.co, senza / in fondo) e l'indirizzo del sito usato dai dipendenti (con / in fondo). Nessuna chiave qui: le chiavi stanno SOLO nella credenziale del nodo successivo.",
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": { "assignments": [
+          { "id": "c1", "name": "indirizzo_supabase", "value": "https://DA-COMPILARE.supabase.co", "type": "string" },
+          { "id": "c2", "name": "indirizzo_sito", "value": "https://DA-COMPILARE/", "type": "string" }
+        ] },
+        "options": {}
+      }
+    },
+    {
+      "id": "a1f0c001-0000-4000-8000-000000000006",
+      "name": "Prepara le email (database)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [720, 110],
+      "notes": "Credenziale 'Custom Auth' da creare in n8n con: {\"headers\": {\"apikey\": \"<chiave pubblica anon del sito>\", \"x-toli-chiave\": \"<chiave dedicata impostata con imposta_chiave_email_avvisi>\"}}. Mai scrivere le chiavi nei parametri del nodo.",
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.indirizzo_supabase }}/rest/v1/rpc/avvisi_da_notificare",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [ { "name": "Content-Type", "value": "application/json" } ] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_momento: $json.momento, p_sito_url: $json.indirizzo_sito }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "a1f0c001-0000-4000-8000-000000000007",
+      "name": "Una email per persona",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [960, 110],
+      "notes": "Chi non ha avvisi scaduti o di oggi (o niente per la sintesi) non è nell'elenco: nessuna email. Elenco vuoto (giorno non lavorativo, già preparato oggi) = il workflow si ferma qui.",
+      "parameters": { "fieldToSplitOut": "email", "options": {} }
+    },
+    {
+      "id": "a1f0c001-0000-4000-8000-000000000008",
+      "name": "Manda l'email (DA CONFIGURARE)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1200, 110],
+      "onError": "continueRegularOutput",
+      "notes": "Credenziale SMTP da creare in n8n (es. Microsoft 365 o il servizio di posta dell'azienda). Mittente: un indirizzo aziendale verificato, da scrivere al posto di DA-COMPILARE. Un errore su una persona non ferma le altre.",
+      "parameters": {
+        "fromEmail": "DA-COMPILARE",
+        "toEmail": "={{ $json.email }}",
+        "subject": "={{ $json.oggetto }}",
+        "emailFormat": "both",
+        "text": "={{ $json.testo }}",
+        "html": "={{ $json.html }}",
+        "options": { "appendAttribution": false }
+      }
+    }
+  ],
+  "connections": {
+    "Alle 8:00 (lun-ven)": { "main": [ [ { "node": "Momento: mattina", "type": "main", "index": 0 } ] ] },
+    "Alle 17:00 (lun-ven)": { "main": [ [ { "node": "Momento: sera", "type": "main", "index": 0 } ] ] },
+    "Momento: mattina": { "main": [ [ { "node": "Configurazione (DA COMPILARE)", "type": "main", "index": 0 } ] ] },
+    "Momento: sera": { "main": [ [ { "node": "Configurazione (DA COMPILARE)", "type": "main", "index": 0 } ] ] },
+    "Configurazione (DA COMPILARE)": { "main": [ [ { "node": "Prepara le email (database)", "type": "main", "index": 0 } ] ] },
+    "Prepara le email (database)": { "main": [ [ { "node": "Una email per persona", "type": "main", "index": 0 } ] ] },
+    "Una email per persona": { "main": [ [ { "node": "Manda l'email (DA CONFIGURARE)", "type": "main", "index": 0 } ] ] }
+  },
+  "pinData": {},
+  "meta": { "templateCredsSetupCompleted": false }
+}
