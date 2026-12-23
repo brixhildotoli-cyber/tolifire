@@ -25,7 +25,10 @@ sed -i '' -E \
   -e "s#(src=\"js/[^\"?]+\.js)(\?v=[0-9]+)?\"#\1?v=$V\"#g" \
   -e "s#(href=\"style\.css)(\?v=[0-9]+)?\"#\1?v=$V\"#g" \
   index.html
-git add index.html
+# F24.3: le novità ancora senza data (dal: 'rilascio' in js/191) prendono
+# la data di oggi: è il giorno da cui il gestionale le applica.
+sed -i '' -E "s#dal: 'rilascio'#dal: '$(date +%Y-%m-%d)'#g" js/191-novita-emergenza.js
+git add index.html js/191-novita-emergenza.js
 git commit -q -m "Pubblicazione $V: numero di versione dei file"
 
 git push origin sviluppo:gestionale_new

@@ -1610,3 +1610,18 @@ html.natale #com-greet-data::after, html.natale #ing-greet-data::after { content
 .scelta-bottoni label:has(input:checked){border-color:var(--g);background:var(--gl);color:var(--g)}
 .scelta-bottoni label:has(input:checked)::before{content:"✓";font-weight:800}
 .scelta-bottoni label:has(input:focus-visible){outline:2px solid var(--g);outline-offset:2px}
+
+/* F24.3 (js/191): finestra delle novità e riquadro del gestionale fermo in Info */
+.novita-finestra{position:fixed;right:16px;bottom:16px;z-index:900;width:380px;max-width:calc(100vw - 24px);max-height:70vh;overflow:auto;background:#fff;border:0.5px solid rgba(0,0,0,.15);border-left:4px solid #378ADD;border-radius:var(--rs);box-shadow:0 8px 28px rgba(0,0,0,.18);padding:12px 14px}
+.novita-finestra .x{position:absolute;top:4px;right:8px;border:none;background:none;font-size:20px;line-height:1;cursor:pointer;color:var(--m)}
+.novita-titolo{font-size:15px;font-weight:700;margin-bottom:2px;padding-right:24px}
+.novita-sotto{font-size:12px;color:var(--m);margin-bottom:6px}
+.novita-elenco{list-style:none;margin:0;padding:0}
+.novita-riga{padding:6px 0;border-top:0.5px solid rgba(0,0,0,.08);font-size:13px}
+.novita-riga:first-child{border-top:none}
+.novita-testo{font-size:12px;color:var(--m);margin:2px 0 4px}
+.novita-azioni{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}
+@media (max-width:600px){.novita-finestra{right:12px;left:12px;bottom:12px;width:auto}}
+.info-emergenza-passi{font-size:13px;margin:8px 0 10px;padding-left:20px}
+.info-emergenza-passi li{margin-bottom:4px}
+.info-emergenza-bottoni{display:flex;gap:6px;flex-wrap:wrap}

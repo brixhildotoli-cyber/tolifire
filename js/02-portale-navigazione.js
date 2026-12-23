@@ -672,6 +672,8 @@ function loadInfo(ruoloGuida) {
     ge('info-titolo').textContent =
       guidaAttiva.getAttribute('data-titolo') || 'Informazioni';
     costruisciIndiceGuida(guidaAttiva);
+    // F24.3 (js/191): novità del ruolo con la data, riquadro del gestionale fermo
+    if (typeof riempiNovitaGuida === 'function') riempiNovitaGuida(guidaAttiva, ruolo);
   } else {
     // Non si svuota #info-contenuto: le guide degli altri ruoli restano
     // (un nuovo login nella stessa pagina deve ritrovarle).
@@ -684,6 +686,7 @@ function loadInfo(ruoloGuida) {
       ge('info-contenuto').prepend(avviso);
     }
     avviso.style.display = '';
+    if (typeof aggiornaRiquadroEmergenza === 'function') aggiornaRiquadroEmergenza();
   }
 }
 

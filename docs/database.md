@@ -242,6 +242,10 @@ avvisi: mattina, sera; lettura della propria riga, il titolare tutte; si scrive 
 imposta_mia_email_avvisi, js/189), avvisi_email_invii (registro delle email preparate per n8n,
 senza indirizzi; lettura del titolare), avvisi_email_chiave (impronta della chiave dedicata di n8n,
 nessun permesso); vedi "Dopo sql/376".
+Dopo sql/377 (F24.3, DA ESEGUIRE): moduli_emergenza_reinseriti (pratiche reinserite da un modulo di
+emergenza di carta: tipo scheda/buono/giornale, riga di progetti_tecnici_schede/schede_lavoro/commesse_giornale,
+data del guasto, chi e quando; lettura titolare, segreteria, capo tecnico, Acquisti, ingegnere tutte, gli altri le
+proprie; si scrive solo con segna_da_modulo_emergenza, js/191); vedi "Dopo sql/377".
 Dopo sql/31 (F6.2, eseguito il 27/10, non richiede 28-30):
 commesse_richieste_integrazione (sola lettura; si scrive solo con le RPC
 apri_richiesta_integrazione, evadi_richiesta_integrazione e
@@ -760,6 +764,8 @@ riferimento_offerta_ordine_fornitore, categoria_aumento_fattura, aumenti_fatture
 Dopo sql/376 (F24.1, DA ESEGUIRE): mia_email_avvisi, imposta_mia_email_avvisi, anteprima_email_avvisi,
 email_avvisi_attiva (js/189); per n8n avvisi_da_notificare (anon + chiave dedicata); dall'editor
 imposta_chiave_email_avvisi; interne email_avvisi_*; vedi "Dopo sql/376".
+Dopo sql/377 (F24.3, DA ESEGUIRE): moduli_emergenza_attivo, pratiche_per_modulo_emergenza,
+segna_da_modulo_emergenza (js/191); vedi "Dopo sql/377".
 Dopo sql/330 (CA.10, DA ESEGUIRE): fattura_xml_fatturapa, fatturapa_xml_attivo (js/187 di F23.6;
 nel ramo cassa anche js/132a); vedi "F23.6 export delle fatture verso Aruba".
 Dopo sql/42 (decisioni del 29/10, eseguito il 29/10): preventivo_firmato_commessa,
@@ -7650,6 +7656,52 @@ report: azioni «come» del registro, resi, lavorazioni senza modello, deleghe u
 test/report-venerdi.spec.js su una copia di f2110_base (PostgREST a parte): 3 avvisi scaduti di prova (2 a un
 tecnico, uno risalito al capo tecnico, 1 alla segreteria) mostrati per persona come nel database; integrazioni per
 venditore e commesse per stato come nel database; gli altri 6 ruoli senza voce né pagina; senza sql/65 nessun errore.
+
+Dopo sql/377 (F24.3 guida in app e modulo di emergenza; numero dato dal coordinatore il 23/12). DA ESEGUIRE
+(backup, ANTEPRIMA, file dal server MCP o dall'editor, -REGISTRO-CANCELLAZIONI dall'editor, CONTROLLO in fondo al
+file). SITO (js/191-novita-emergenza.js, caricato dopo js/190; js/02 loadInfo lo chiama): 1) NOVITÀ: dopo il login
+si confronta il numero di versione ?v= di js/19-init.js con quello salvato in localStorage («toli_novita_<id
+utente>», con try/catch); se è diverso si apre in basso la finestrella «🆕 Novità nel gestionale» (non blocca la
+pagina; non con Entra come; non nelle prove automatiche salvo window.NOVITA_ANCHE_IN_PROVA) con le righe di
+NOVITA_RILASCI del ruolo non ancora viste (al primo accesso solo quelle degli ultimi 30 giorni) e la data da cui il
+gestionale le applica, «📖 Leggi nella guida», «Ho letto». Le stesse righe nella guida di ogni ruolo (sezione «🆕
+Novità: cosa cambia e da quando», riquadro .guida-novita). REGOLA PER I TASK SUCCESSIVI: ogni rilascio aggiunge la
+sua riga a NOVITA_RILASCI con dal: 'rilascio' (ruoli, titolo, testo, sezione della guida per ruolo); pubblica.sh
+sostituisce 'rilascio' con la data della pubblicazione e committa anche js/191. 2) GESTIONALE FERMO: in cima a Info
+il riquadro «🆘 Gestionale fermo: procedura e moduli di emergenza» per tutti: chi lo dichiara (titolare o capo
+tecnico con il pulsante di n8n, email a tutti con testo fisso), chi chiama la programmatrice (il titolare) ed entro
+quanto (regola risposta_gestionale_fermo_ore di sql/62, 4 ore lav. se non cambiata; nessuna regola nuova), i 3
+moduli PDF (jsPDF, nessun dato del database): scheda di rilievo per lavorazione (campi del blocco comune e della
+lavorazione dal catalogo di sql/75 con le opzioni dei menu, * = serve al prezzo, tabella delle posizioni con i campi
+per posizione; senza catalogo campi generici), buono di lavoro (campi della scheda di lavoro, presidi controllati,
+firme), giornale di cantiere (presenti e ore, lavori fatti, problemi). Guide: info-tit-165/166, seg-91/92,
+con-17/18, ct-82/83, tec-44/45, com-88/89, rap-73/74, ing-56/57. 3) CON sql/377: «✍️ Segna un modulo reinserito»
+(finestra m-modulo-emergenza: tipo, giorno del guasto, pratica tra le MIE dal guasto a oggi, nota) e «I tuoi ultimi
+moduli reinseriti»; segno «📄 Da modulo di emergenza · guasto del …» nel buono di lavoro (js/42), nel giorno del
+giornale di cantiere (js/35) e sotto le tab della scheda di rilievo (js/18a); sezione «📄 Moduli di emergenza
+reinseriti» (ultimi 7 giorni, per persona) nel report del venerdì (js/190) e nel testo per la riunione. Senza
+sql/377 (moduli_emergenza_attivo 404) niente bottone né segni, i PDF si scaricano lo stesso.
+DATABASE: tabella moduli_emergenza_reinseriti (unica per tipo + riga, nota <= 500), RLS con una policy di lettura
+(titolare/informatico, segreteria, capo_tecnico, commerciale, ingegnere tutte; gli altri reinserito_da = auth.uid()),
+nessun permesso di scrittura ai ruoli. pratiche_per_modulo_emergenza(tipo, guasto) → le mie pratiche (schede di
+rilievo compilate da me, non il blocco comune; buoni non eliminati del tecnico; giorni del giornale scritti da me)
+dal guasto a oggi, max 30, con segnata sì/no, niente importi. segna_da_modulo_emergenza(tipo, riga, guasto, nota):
+solo chi ha compilato la pratica (anche il titolare solo le sue), non con Entra come (42501), guasto da oggi a 60
+giorni fa e non dopo la pratica (22023), pratica inesistente P0002, una volta (23505). REGISTRO: trg_registro_azioni,
+cancellazioni nel 377-...-REGISTRO-CANCELLAZIONI. ROLLBACK: 377-...-ROLLBACK.sql (editor, si ferma se ci sono
+pratiche segnate). Matrice: 10 righe in matrice_permessi.csv. PROVE (23/12, copia f243 del template f2110_base):
+377-...-PROVA.sql «PROVA sql/377 OK (36 controlli)»; CONTROLLO come atteso; ROLLBACK, ANTEPRIMA (gia_eseguito false,
+regola_fermo 4) e riesecuzione due volte; matrice: la tabella come nel CSV (le altre differenze della copia c'erano
+già); test/novita-emergenza.spec.js TUTTO OK (8 ruoli: finestra delle novità al primo accesso e non al secondo, guida
+con le due sezioni, riquadro con 4 ore lavorative; i 3 PDF scaricati, la scheda delle porte REI con i campi del
+catalogo; tecnico a 390 px segna un buono con il guasto di ieri, la segreteria lo vede nel buono, giorno del giornale
+del capo tecnico, report del venerdì; senza sql/377 niente bottone e PDF scaricabili).
+N8N (pulsante del gestionale fermo): n8n/gestionale-fermo.json, da importare SPENTO: modulo (Form Trigger) con
+«Cosa comunichi» (Gestionale fermo / di nuovo funzionante), «Chi dichiara» (Titolare / Capo tecnico), nota; testo
+fisso dell'email per i due casi; un'email con tutti in copia nascosta. Da configurare in n8n: credenziale Basic Auth
+del modulo (solo titolare e capo tecnico), destinatari nei due nodi «Testo fisso» (MAI nel repository), credenziale
+SMTP e mittente nel nodo dell'email; il link del modulo si salva nei preferiti del telefono di titolare e capo
+tecnico. Non legge il database (quando il gestionale è fermo potrebbe non rispondere).
 
 Dopo sql/368 (F22.13 tempi reali dei buoni e ritaratura; la scheda della task riservava sql/198, già usato: numero
 dato dal coordinatore il 22/12; regola di Erika: nessun blocco nuovo, solo avvisi e conferme; DA ESEGUIRE: preparato e

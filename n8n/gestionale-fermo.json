@@ -1,0 +1,256 @@
+{
+  "name": "TOLI Fire - Gestionale fermo (pulsante)",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Rome",
+    "saveDataSuccessExecution": "all",
+    "saveDataErrorExecution": "all"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "basicAuth",
+        "formTitle": "TOLI Fire - Gestionale fermo",
+        "formDescription": "Solo titolare e capo tecnico. Manda a tutti l'email con il testo fisso.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Cosa comunichi",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Gestionale fermo"
+                  },
+                  {
+                    "option": "Gestionale di nuovo funzionante"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Chi dichiara",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Titolare"
+                  },
+                  {
+                    "option": "Capo tecnico"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Nota (facoltativa)",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Email inviata a tutti."
+            }
+          }
+        }
+      },
+      "name": "Pulsante: Gestionale fermo (DA CONFIGURARE)",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a1f24301-0000-4000-8000-000000000001",
+      "webhookId": "f243-gestionale-fermo"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json['Cosa comunichi'] }}",
+              "rightValue": "Gestionale fermo",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Fermo o ripristino?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "a1f24301-0000-4000-8000-000000000002"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "31",
+              "name": "destinatari",
+              "value": "DA-COMPILARE (indirizzi di tutti, separati da virgola)",
+              "type": "string"
+            },
+            {
+              "id": "32",
+              "name": "oggetto",
+              "value": "TOLI Fire: GESTIONALE FERMO - usate i moduli di emergenza",
+              "type": "string"
+            },
+            {
+              "id": "33",
+              "name": "testo",
+              "value": "=Il gestionale TOLI Fire è FERMO da {{ $now.setZone('Europe/Rome').toFormat('dd/MM/yyyy HH:mm') }} (dichiarato da: {{ $('Pulsante: Gestionale fermo (DA CONFIGURARE)').item.json['Chi dichiara'] }}).\n\nCosa fare da adesso:\n- Non provate a salvare nel gestionale: lavorate sui moduli di emergenza di carta (scheda di rilievo, buono di lavoro, giornale di cantiere), quelli stampati da Info.\n- Scrivete su ogni modulo il giorno del guasto e il vostro nome.\n- La programmatrice la chiama il titolare.\n- Riceverete un'altra email quando il gestionale funziona di nuovo.\n\n{{ $('Pulsante: Gestionale fermo (DA CONFIGURARE)').item.json['Nota (facoltativa)'] || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Testo fisso: fermo (DA COMPILARE i destinatari)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        480,
+        -120
+      ],
+      "id": "a1f24301-0000-4000-8000-000000000003"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "41",
+              "name": "destinatari",
+              "value": "DA-COMPILARE (indirizzi di tutti, separati da virgola)",
+              "type": "string"
+            },
+            {
+              "id": "42",
+              "name": "oggetto",
+              "value": "TOLI Fire: gestionale di nuovo funzionante - reinserite i moduli entro 24 ore",
+              "type": "string"
+            },
+            {
+              "id": "43",
+              "name": "testo",
+              "value": "=Il gestionale TOLI Fire funziona DI NUOVO da {{ $now.setZone('Europe/Rome').toFormat('dd/MM/yyyy HH:mm') }} (comunicato da: {{ $('Pulsante: Gestionale fermo (DA CONFIGURARE)').item.json['Chi dichiara'] }}).\n\nEntro 24 ore ognuno reinserisce nel gestionale i moduli di emergenza che ha compilato (come sempre), poi in Info preme «Segna un modulo reinserito» con il giorno del guasto.\nIl report del venerdì conta i moduli reinseriti.\n\n{{ $('Pulsante: Gestionale fermo (DA CONFIGURARE)').item.json['Nota (facoltativa)'] || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Testo fisso: ripristino (DA COMPILARE i destinatari)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        480,
+        120
+      ],
+      "id": "a1f24301-0000-4000-8000-000000000004"
+    },
+    {
+      "parameters": {
+        "fromEmail": "DA-COMPILARE",
+        "toEmail": "DA-COMPILARE",
+        "subject": "={{ $json.oggetto }}",
+        "emailFormat": "text",
+        "text": "={{ $json.testo }}",
+        "options": {
+          "appendAttribution": false,
+          "bccEmail": "={{ $json.destinatari }}"
+        }
+      },
+      "name": "Manda l'email a tutti (DA CONFIGURARE)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        740,
+        0
+      ],
+      "id": "a1f24301-0000-4000-8000-000000000005"
+    }
+  ],
+  "connections": {
+    "Pulsante: Gestionale fermo (DA CONFIGURARE)": {
+      "main": [
+        [
+          {
+            "node": "Fermo o ripristino?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fermo o ripristino?": {
+      "main": [
+        [
+          {
+            "node": "Testo fisso: fermo (DA COMPILARE i destinatari)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Testo fisso: ripristino (DA COMPILARE i destinatari)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Testo fisso: fermo (DA COMPILARE i destinatari)": {
+      "main": [
+        [
+          {
+            "node": "Manda l'email a tutti (DA CONFIGURARE)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Testo fisso: ripristino (DA COMPILARE i destinatari)": {
+      "main": [
+        [
+          {
+            "node": "Manda l'email a tutti (DA CONFIGURARE)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

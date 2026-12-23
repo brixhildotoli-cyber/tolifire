@@ -2873,6 +2873,30 @@
     </div>
   </div>
 
+  <!-- F24.3: gestionale fermo, procedura e moduli di emergenza (js/191) -->
+  <details class="so-riquadro" id="info-emergenza">
+    <summary>🆘 Gestionale fermo: procedura e moduli di emergenza</summary>
+    <ol class="info-emergenza-passi">
+      <li><b>Chi lo dichiara</b>: il titolare o il capo tecnico, con il pulsante di n8n «🆘 Gestionale fermo»: a tutti arriva un'email con un testo fisso.</li>
+      <li><b>Chi chiama la programmatrice</b>: il titolare. Deve rispondere entro <b class="regola-fermo-ore">4 ore lavorative</b>.</li>
+      <li><b>Intanto</b>: si lavora sui moduli di carta qui sotto. Stampane qualche copia adesso e tienila pronta.</li>
+      <li><b>Al ripristino</b>: entro 24 ore chi ha compilato il modulo lo reinserisce nel gestionale e lo segna «da modulo di emergenza».</li>
+    </ol>
+    <div class="f">
+      <label for="info-emergenza-famiglia">Scheda di rilievo: lavorazione</label>
+      <select id="info-emergenza-famiglia"><option value="altra">Altra lavorazione (campi generici)</option></select>
+    </div>
+    <div class="info-emergenza-bottoni">
+      <button type="button" class="btn" onclick="scaricaModuloEmergenza('scheda')">📄 Scheda di rilievo (PDF)</button>
+      <button type="button" class="btn" onclick="scaricaModuloEmergenza('buono')">🧾 Buono di lavoro (PDF)</button>
+      <button type="button" class="btn" onclick="scaricaModuloEmergenza('giornale')">📓 Giornale di cantiere (PDF)</button>
+    </div>
+    <div id="info-emergenza-segna" style="display:none;margin-top:10px">
+      <button type="button" class="btn p" onclick="apriSegnaModuloEmergenza()">✍️ Segna un modulo reinserito</button>
+      <div id="info-emergenza-miei"></div>
+    </div>
+  </details>
+
   <div id="info-contenuto">
 
     <!-- GUIDA RAPPRESENTANTE -->
@@ -4079,6 +4103,29 @@
         <b>Esempio</b><br>Alle 8:00 ti arriva l'email con l'integrazione del progetto da mandare (scaduta ieri) e il preventivo da far approvare al cliente che scade oggi: tocchi <b>Apri</b> e sei sulla scheda.
       </div>
       <div class="al2 w">L'email arriva all'indirizzo scritto nella tua anagrafica: se manca, il riquadro te lo dice e non ti arriva niente (chiedi al titolare di aggiungerlo). Le email partono da quando il titolare e Erika accendono l'invio: prima puoi già scegliere e guardare l'anteprima.</div>
+
+      <h4 id="info-rap-73">73. 🆕 Novità: cosa cambia e da quando</h4>
+      <p>
+        Dopo ogni aggiornamento del gestionale, al primo accesso si apre in basso la finestra <b>🆕 Novità nel gestionale</b> con le cose nuove per il tuo ruolo e la <b>data da cui il gestionale le applica</b>. <b>📖 Leggi nella guida</b> apre la sezione giusta; <b>Ho letto</b> la chiude e non si riapre fino al prossimo aggiornamento.
+      </p>
+      <p>Le novità per te, con la data:</p>
+      <div class="guida-novita" data-ruolo="rappresentante"><div class="sub">Le novità compaiono qui.</div></div>
+      <div class="al2 i">Ogni aggiornamento aggiorna anche questa guida: se una regola ti sembra nuova, qui trovi da quando vale.</div>
+
+      <h4 id="info-rap-74">74. 🆘 Gestionale fermo: cosa fare e moduli di emergenza</h4>
+      <p>
+        Se il gestionale non funziona per tutti (non si apre, non salva), il lavoro non si ferma: si usano i <b>moduli di emergenza</b> di carta.
+      </p>
+      <ul>
+        <li><b>Chi lo dichiara.</b> Lo dichiarano il <b>titolare</b> o il <b>capo tecnico</b> con un pulsante: ti arriva un'email con un testo fisso («Gestionale fermo»). Quando torna a funzionare arriva l'email del ripristino. Se il gestionale non va e l'email non è arrivata, avvisa il capo tecnico o il titolare.</li>
+        <li><b>Chi chiama la programmatrice.</b> La programmatrice la chiama il <b>titolare</b>: tu non devi chiamarla. Deve rispondere entro <b class="regola-fermo-ore">4 ore lavorative</b>.</li>
+        <li><b>I moduli.</b> In cima a questa pagina, riquadro <b>🆘 Gestionale fermo: procedura e moduli di emergenza</b>: <b>📄 Scheda di rilievo</b> (scegli prima la famiglia: stessi campi della scheda del gestionale), <b>🧾 Buono di lavoro</b>, <b>📓 Giornale di cantiere</b>. <b>Stampane qualche copia adesso</b> (ufficio, furgone): con il gestionale fermo potresti non riuscire a scaricarli.</li>
+        <li><b>Al ripristino.</b> Entro <b>24 ore</b> chi ha compilato il modulo lo reinserisce nel gestionale come sempre, poi in Info preme <b>✍️ Segna un modulo reinserito</b>: sceglie cosa ha reinserito, il <b>giorno del guasto</b> e la pratica, e preme <b>Segna</b>. La pratica mostra <b>📄 Da modulo di emergenza · guasto del …</b>. Il report del venerdì li conta.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>Il gestionale è fermo e sei al sopralluogo: compili la <b>scheda di rilievo</b> di carta della famiglia giusta (es. Porte e portoni REI). Al ripristino, entro 24 ore, la scrivi nel progetto come sempre e in Info premi <b>✍️ Segna un modulo reinserito</b> → <b>Scheda di rilievo</b>.
+      </div>
+      <div class="al2 w">Il bottone <b>✍️ Segna un modulo reinserito</b> compare con l'aggiornamento del database: se non lo vedi ancora, reinserisci il modulo come sempre. Lo segna solo chi ha compilato la pratica (non con «Entra come»).</div>
 
       <h4>Regole pratiche</h4>
 
@@ -5515,6 +5562,29 @@
       </div>
       <div class="al2 w">L'email arriva all'indirizzo scritto nella tua anagrafica: se manca, il riquadro te lo dice e non ti arriva niente (chiedi al titolare di aggiungerlo). Le email partono da quando il titolare e Erika accendono l'invio: prima puoi già scegliere e guardare l'anteprima.</div>
 
+      <h4 id="info-com-88">88. 🆕 Novità: cosa cambia e da quando</h4>
+      <p>
+        Dopo ogni aggiornamento del gestionale, al primo accesso si apre in basso la finestra <b>🆕 Novità nel gestionale</b> con le cose nuove per il tuo ruolo e la <b>data da cui il gestionale le applica</b>. <b>📖 Leggi nella guida</b> apre la sezione giusta; <b>Ho letto</b> la chiude e non si riapre fino al prossimo aggiornamento.
+      </p>
+      <p>Le novità per te, con la data:</p>
+      <div class="guida-novita" data-ruolo="commerciale"><div class="sub">Le novità compaiono qui.</div></div>
+      <div class="al2 i">Ogni aggiornamento aggiorna anche questa guida: se una regola ti sembra nuova, qui trovi da quando vale.</div>
+
+      <h4 id="info-com-89">89. 🆘 Gestionale fermo: cosa fare e moduli di emergenza</h4>
+      <p>
+        Se il gestionale non funziona per tutti (non si apre, non salva), il lavoro non si ferma: si usano i <b>moduli di emergenza</b> di carta.
+      </p>
+      <ul>
+        <li><b>Chi lo dichiara.</b> Lo dichiarano il <b>titolare</b> o il <b>capo tecnico</b> con un pulsante: ti arriva un'email con un testo fisso («Gestionale fermo»). Quando torna a funzionare arriva l'email del ripristino. Se il gestionale non va e l'email non è arrivata, avvisa il capo tecnico o il titolare.</li>
+        <li><b>Chi chiama la programmatrice.</b> La programmatrice la chiama il <b>titolare</b>: tu non devi chiamarla. Deve rispondere entro <b class="regola-fermo-ore">4 ore lavorative</b>.</li>
+        <li><b>I moduli.</b> In cima a questa pagina, riquadro <b>🆘 Gestionale fermo: procedura e moduli di emergenza</b>: <b>📄 Scheda di rilievo</b> (scegli prima la famiglia: stessi campi della scheda del gestionale), <b>🧾 Buono di lavoro</b>, <b>📓 Giornale di cantiere</b>. <b>Stampane qualche copia adesso</b> (ufficio, furgone): con il gestionale fermo potresti non riuscire a scaricarli.</li>
+        <li><b>Al ripristino.</b> Entro <b>24 ore</b> chi ha compilato il modulo lo reinserisce nel gestionale come sempre, poi in Info preme <b>✍️ Segna un modulo reinserito</b>: sceglie cosa ha reinserito, il <b>giorno del guasto</b> e la pratica, e preme <b>Segna</b>. La pratica mostra <b>📄 Da modulo di emergenza · guasto del …</b>. Il report del venerdì li conta.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>Il gestionale è fermo: annota su carta le richieste ai fornitori e gli ordini fatti per telefono e reinseriscili al ripristino, entro 24 ore.
+      </div>
+      <div class="al2 w">Il bottone <b>✍️ Segna un modulo reinserito</b> compare con l'aggiornamento del database: se non lo vedi ancora, reinserisci il modulo come sempre. Lo segna solo chi ha compilato la pratica (non con «Entra come»).</div>
+
 <h4>Checklist prima dell’invio</h4>
 
   <ul>
@@ -6248,6 +6318,29 @@
         <b>Esempio</b><br>Alle 8:00 ti arriva «TOLI Fire: 1 avviso da fare (1 scaduto)»: il buono di ieri da chiudere. Dal telefono tocchi <b>Apri</b> e lo sistemi. Se preferisci guardare solo la campanella, togli la spunta in <b>✉️ Email degli avvisi</b>.
       </div>
       <div class="al2 w">L'email arriva all'indirizzo scritto nella tua anagrafica: se manca, il riquadro te lo dice e non ti arriva niente (chiedi al titolare di aggiungerlo). Le email partono da quando il titolare e Erika accendono l'invio: prima puoi già scegliere e guardare l'anteprima.</div>
+
+      <h4 id="info-tec-44">44. 🆕 Novità: cosa cambia e da quando</h4>
+      <p>
+        Dopo ogni aggiornamento del gestionale, al primo accesso si apre in basso la finestra <b>🆕 Novità nel gestionale</b> con le cose nuove per il tuo ruolo e la <b>data da cui il gestionale le applica</b>. <b>📖 Leggi nella guida</b> apre la sezione giusta; <b>Ho letto</b> la chiude e non si riapre fino al prossimo aggiornamento.
+      </p>
+      <p>Le novità per te, con la data:</p>
+      <div class="guida-novita" data-ruolo="tecnico"><div class="sub">Le novità compaiono qui.</div></div>
+      <div class="al2 i">Ogni aggiornamento aggiorna anche questa guida: se una regola ti sembra nuova, qui trovi da quando vale.</div>
+
+      <h4 id="info-tec-45">45. 🆘 Gestionale fermo: cosa fare e moduli di emergenza</h4>
+      <p>
+        Se il gestionale non funziona per tutti (non si apre, non salva), il lavoro non si ferma: si usano i <b>moduli di emergenza</b> di carta.
+      </p>
+      <ul>
+        <li><b>Chi lo dichiara.</b> Lo dichiarano il <b>titolare</b> o il <b>capo tecnico</b> con un pulsante: ti arriva un'email con un testo fisso («Gestionale fermo»). Quando torna a funzionare arriva l'email del ripristino. Se il gestionale non va e l'email non è arrivata, avvisa il capo tecnico o il titolare.</li>
+        <li><b>Chi chiama la programmatrice.</b> La programmatrice la chiama il <b>titolare</b>: tu non devi chiamarla. Deve rispondere entro <b class="regola-fermo-ore">4 ore lavorative</b>.</li>
+        <li><b>I moduli.</b> In cima a questa pagina, riquadro <b>🆘 Gestionale fermo: procedura e moduli di emergenza</b>: <b>📄 Scheda di rilievo</b> (scegli prima la famiglia: stessi campi della scheda del gestionale), <b>🧾 Buono di lavoro</b>, <b>📓 Giornale di cantiere</b>. <b>Stampane qualche copia adesso</b> (ufficio, furgone): con il gestionale fermo potresti non riuscire a scaricarli.</li>
+        <li><b>Al ripristino.</b> Entro <b>24 ore</b> chi ha compilato il modulo lo reinserisce nel gestionale come sempre, poi in Info preme <b>✍️ Segna un modulo reinserito</b>: sceglie cosa ha reinserito, il <b>giorno del guasto</b> e la pratica, e preme <b>Segna</b>. La pratica mostra <b>📄 Da modulo di emergenza · guasto del …</b>. Il report del venerdì li conta.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>Il gestionale è fermo e sei dal cliente: compili il <b>buono di lavoro</b> di carta e lo fai firmare. Al ripristino, entro 24 ore, crei la scheda come sempre e poi in Info premi <b>✍️ Segna un modulo reinserito</b>, scegli <b>Buono di lavoro</b>, il giorno del guasto e il buono appena inserito, <b>Segna</b>.
+      </div>
+      <div class="al2 w">Il bottone <b>✍️ Segna un modulo reinserito</b> compare con l'aggiornamento del database: se non lo vedi ancora, reinserisci il modulo come sempre. Lo segna solo chi ha compilato la pratica (non con «Entra come»).</div>
 
       <h4>Regole pratiche</h4>
 
@@ -7446,6 +7539,29 @@
         <b>Esempio</b><br>Alle 17:00 ti arriva «TOLI Fire: sintesi delle 17:00 (3 cose da guardare)»: 1 commessa con i materiali ordinati da prendere in carico, 1 ordine in ritardo di 3 giorni, la tua richiesta di acquisto dei guanti arrivata. Tocchi <b>Apri</b> sulla commessa e segni <b>Presa in carico</b> da Stato e storico.
       </div>
       <div class="al2 w">L'email arriva all'indirizzo scritto nella tua anagrafica: se manca, il riquadro te lo dice e non ti arriva niente (chiedi al titolare di aggiungerlo). Le email partono da quando il titolare e Erika accendono l'invio: prima puoi già scegliere e guardare l'anteprima.</div>
+
+      <h4 id="info-ct-82">82. 🆕 Novità: cosa cambia e da quando</h4>
+      <p>
+        Dopo ogni aggiornamento del gestionale, al primo accesso si apre in basso la finestra <b>🆕 Novità nel gestionale</b> con le cose nuove per il tuo ruolo e la <b>data da cui il gestionale le applica</b>. <b>📖 Leggi nella guida</b> apre la sezione giusta; <b>Ho letto</b> la chiude e non si riapre fino al prossimo aggiornamento.
+      </p>
+      <p>Le novità per te, con la data:</p>
+      <div class="guida-novita" data-ruolo="capo_tecnico"><div class="sub">Le novità compaiono qui.</div></div>
+      <div class="al2 i">Ogni aggiornamento aggiorna anche questa guida: se una regola ti sembra nuova, qui trovi da quando vale.</div>
+
+      <h4 id="info-ct-83">83. 🆘 Gestionale fermo: cosa fare e moduli di emergenza</h4>
+      <p>
+        Se il gestionale non funziona per tutti (non si apre, non salva), il lavoro non si ferma: si usano i <b>moduli di emergenza</b> di carta.
+      </p>
+      <ul>
+        <li><b>Chi lo dichiara.</b> Lo dichiari <b>tu</b> o il titolare, con il pulsante di n8n <b>🆘 Gestionale fermo</b> (il link salvato nei preferiti del telefono): a tutti arriva un'email con un testo fisso. Quando torna a funzionare, con lo stesso pulsante scegli <b>Gestionale di nuovo funzionante</b>.</li>
+        <li><b>Chi chiama la programmatrice.</b> La programmatrice la chiama il <b>titolare</b>: tu non devi chiamarla. Deve rispondere entro <b class="regola-fermo-ore">4 ore lavorative</b>.</li>
+        <li><b>I moduli.</b> In cima a questa pagina, riquadro <b>🆘 Gestionale fermo: procedura e moduli di emergenza</b>: <b>📄 Scheda di rilievo</b> (scegli prima la famiglia: stessi campi della scheda del gestionale), <b>🧾 Buono di lavoro</b>, <b>📓 Giornale di cantiere</b>. <b>Stampane qualche copia adesso</b> (ufficio, furgone): con il gestionale fermo potresti non riuscire a scaricarli.</li>
+        <li><b>Al ripristino.</b> Entro <b>24 ore</b> chi ha compilato il modulo lo reinserisce nel gestionale come sempre, poi in Info preme <b>✍️ Segna un modulo reinserito</b>: sceglie cosa ha reinserito, il <b>giorno del guasto</b> e la pratica, e preme <b>Segna</b>. La pratica mostra <b>📄 Da modulo di emergenza · guasto del …</b>. Il report del venerdì li conta.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>Il gestionale è fermo dalle 8:00: premi <b>🆘 Gestionale fermo</b>, il caposquadra compila il <b>giornale di cantiere</b> di carta e i tecnici i <b>buoni</b>. Al ripristino reinserisci il giornale (<b>📓 Un altro giorno</b> per il giorno del guasto) e lo segni in Info con <b>✍️ Segna un modulo reinserito</b>.
+      </div>
+      <div class="al2 w">Il bottone <b>✍️ Segna un modulo reinserito</b> compare con l'aggiornamento del database: se non lo vedi ancora, reinserisci il modulo come sempre. Lo segna solo chi ha compilato la pratica (non con «Entra come»).</div>
 
 <h4>Regole pratiche</h4>
 
@@ -10012,6 +10128,29 @@
       <div class="al2 i">Per provarlo crea tre avvisi con <b>🔔</b> &gt; <b>🧪 Avviso di prova</b> con la scadenza già passata, per due persone diverse: nel report compaiono sotto i loro nomi con <b>🧪 prova</b>. Chiudili con <b>✓ Fatto</b> o <b>✖ Annulla</b> quando hai finito.</div>
       <div class="al2 w">I 5 giorni lavorativi per dire «ferma» sono una prima scelta: se vuoi un altro numero dillo a Erika. Alcune righe promesse dagli altri moduli (azioni fatte con «Entra come», resi, deleghe usate, tempi dalla fine lavori all'invio) arriveranno più avanti.</div>
 
+      <h4 id="info-tit-165">165. 🆕 Novità: cosa cambia e da quando</h4>
+      <p>
+        Dopo ogni aggiornamento del gestionale, al primo accesso si apre in basso la finestra <b>🆕 Novità nel gestionale</b> con le cose nuove per il tuo ruolo e la <b>data da cui il gestionale le applica</b>. <b>📖 Leggi nella guida</b> apre la sezione giusta; <b>Ho letto</b> la chiude e non si riapre fino al prossimo aggiornamento.
+      </p>
+      <p>Le novità per te, con la data:</p>
+      <div class="guida-novita" data-ruolo="titolare"><div class="sub">Le novità compaiono qui.</div></div>
+      <div class="al2 i">Ogni aggiornamento aggiorna anche questa guida: se una regola ti sembra nuova, qui trovi da quando vale.</div>
+
+      <h4 id="info-tit-166">166. 🆘 Gestionale fermo: cosa fare e moduli di emergenza</h4>
+      <p>
+        Se il gestionale non funziona per tutti (non si apre, non salva), il lavoro non si ferma: si usano i <b>moduli di emergenza</b> di carta.
+      </p>
+      <ul>
+        <li><b>Chi lo dichiara.</b> Lo dichiari <b>tu</b> o il capo tecnico, con il pulsante di n8n <b>🆘 Gestionale fermo</b> (il link salvato nei preferiti del telefono): a tutti arriva un'email con un testo fisso (gestionale fermo da quando, si lavora sui moduli di carta). Quando torna a funzionare, con lo stesso pulsante scegli <b>Gestionale di nuovo funzionante</b>: parte l'email del ripristino.</li>
+        <li><b>Chi chiama la programmatrice.</b> <b>Chiami tu la programmatrice</b> (o chi hai deciso): deve rispondere entro <b class="regola-fermo-ore">4 ore lavorative</b>. Il tempo lo cambi in <b>Impostazioni › Regole</b>, «Risposta della programmatrice quando il gestionale è fermo».</li>
+        <li><b>I moduli.</b> In cima a questa pagina, riquadro <b>🆘 Gestionale fermo: procedura e moduli di emergenza</b>: <b>📄 Scheda di rilievo</b> (scegli prima la famiglia: stessi campi della scheda del gestionale), <b>🧾 Buono di lavoro</b>, <b>📓 Giornale di cantiere</b>. <b>Stampane qualche copia adesso</b> (ufficio, furgone): con il gestionale fermo potresti non riuscire a scaricarli.</li>
+        <li><b>Al ripristino.</b> Entro <b>24 ore</b> chi ha compilato il modulo lo reinserisce nel gestionale come sempre, poi in Info preme <b>✍️ Segna un modulo reinserito</b>: sceglie cosa ha reinserito, il <b>giorno del guasto</b> e la pratica, e preme <b>Segna</b>. La pratica mostra <b>📄 Da modulo di emergenza · guasto del …</b>. Il report del venerdì li conta.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>Lunedì alle 9:00 il gestionale non si apre. Premi <b>🆘 Gestionale fermo</b> su n8n, chiami la programmatrice; i tecnici usano i buoni di carta. Martedì alle 11:00 torna: premi <b>Gestionale di nuovo funzionante</b>. Entro mercoledì alle 11:00 ognuno reinserisce i suoi moduli e li segna; venerdì nel <b>📊 Report del venerdì</b> trovi «📄 Moduli di emergenza reinseriti» con chi e quanti.
+      </div>
+      <div class="al2 w">Il bottone <b>✍️ Segna un modulo reinserito</b> compare con l'aggiornamento del database: se non lo vedi ancora, reinserisci il modulo come sempre. Lo segna solo chi ha compilato la pratica (non con «Entra come»).</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -11378,6 +11517,29 @@
       </div>
       <div class="al2 w">L'email arriva all'indirizzo scritto nella tua anagrafica: se manca, il riquadro te lo dice e non ti arriva niente (chiedi al titolare di aggiungerlo). Le email partono da quando il titolare e Erika accendono l'invio: prima puoi già scegliere e guardare l'anteprima.</div>
 
+      <h4 id="info-seg-91">91. 🆕 Novità: cosa cambia e da quando</h4>
+      <p>
+        Dopo ogni aggiornamento del gestionale, al primo accesso si apre in basso la finestra <b>🆕 Novità nel gestionale</b> con le cose nuove per il tuo ruolo e la <b>data da cui il gestionale le applica</b>. <b>📖 Leggi nella guida</b> apre la sezione giusta; <b>Ho letto</b> la chiude e non si riapre fino al prossimo aggiornamento.
+      </p>
+      <p>Le novità per te, con la data:</p>
+      <div class="guida-novita" data-ruolo="segreteria"><div class="sub">Le novità compaiono qui.</div></div>
+      <div class="al2 i">Ogni aggiornamento aggiorna anche questa guida: se una regola ti sembra nuova, qui trovi da quando vale.</div>
+
+      <h4 id="info-seg-92">92. 🆘 Gestionale fermo: cosa fare e moduli di emergenza</h4>
+      <p>
+        Se il gestionale non funziona per tutti (non si apre, non salva), il lavoro non si ferma: si usano i <b>moduli di emergenza</b> di carta.
+      </p>
+      <ul>
+        <li><b>Chi lo dichiara.</b> Lo dichiarano il <b>titolare</b> o il <b>capo tecnico</b> con un pulsante: ti arriva un'email con un testo fisso («Gestionale fermo»). Quando torna a funzionare arriva l'email del ripristino. Se il gestionale non va e l'email non è arrivata, avvisa il capo tecnico o il titolare.</li>
+        <li><b>Chi chiama la programmatrice.</b> La programmatrice la chiama il <b>titolare</b>: tu non devi chiamarla. Deve rispondere entro <b class="regola-fermo-ore">4 ore lavorative</b>.</li>
+        <li><b>I moduli.</b> In cima a questa pagina, riquadro <b>🆘 Gestionale fermo: procedura e moduli di emergenza</b>: <b>📄 Scheda di rilievo</b> (scegli prima la famiglia: stessi campi della scheda del gestionale), <b>🧾 Buono di lavoro</b>, <b>📓 Giornale di cantiere</b>. <b>Stampane qualche copia adesso</b> (ufficio, furgone): con il gestionale fermo potresti non riuscire a scaricarli.</li>
+        <li><b>Al ripristino.</b> Entro <b>24 ore</b> chi ha compilato il modulo lo reinserisce nel gestionale come sempre, poi in Info preme <b>✍️ Segna un modulo reinserito</b>: sceglie cosa ha reinserito, il <b>giorno del guasto</b> e la pratica, e preme <b>Segna</b>. La pratica mostra <b>📄 Da modulo di emergenza · guasto del …</b>. Il report del venerdì li conta.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>Il gestionale è fermo dalla mattina: prendi nota su carta di telefonate e appuntamenti. Se un tecnico ti porta un buono di carta, ricordagli che al ripristino lo reinserisce <b>lui</b> entro 24 ore e lo segna «da modulo di emergenza».
+      </div>
+      <div class="al2 w">Il bottone <b>✍️ Segna un modulo reinserito</b> compare con l'aggiornamento del database: se non lo vedi ancora, reinserisci il modulo come sempre. Lo segna solo chi ha compilato la pratica (non con «Entra come»).</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -11720,6 +11882,29 @@
         <b>Esempio</b><br>Alle 8:00 ti arriva l'email con l'avviso scaduto ieri: tocchi <b>Apri</b> e lo chiudi con <b>✓ Fatto</b>.
       </div>
       <div class="al2 w">L'email arriva all'indirizzo scritto nella tua anagrafica: se manca, il riquadro te lo dice e non ti arriva niente (chiedi al titolare di aggiungerlo). Le email partono da quando il titolare e Erika accendono l'invio: prima puoi già scegliere e guardare l'anteprima.</div>
+
+      <h4 id="info-con-17">17. 🆕 Novità: cosa cambia e da quando</h4>
+      <p>
+        Dopo ogni aggiornamento del gestionale, al primo accesso si apre in basso la finestra <b>🆕 Novità nel gestionale</b> con le cose nuove per il tuo ruolo e la <b>data da cui il gestionale le applica</b>. <b>📖 Leggi nella guida</b> apre la sezione giusta; <b>Ho letto</b> la chiude e non si riapre fino al prossimo aggiornamento.
+      </p>
+      <p>Le novità per te, con la data:</p>
+      <div class="guida-novita" data-ruolo="contabile"><div class="sub">Le novità compaiono qui.</div></div>
+      <div class="al2 i">Ogni aggiornamento aggiorna anche questa guida: se una regola ti sembra nuova, qui trovi da quando vale.</div>
+
+      <h4 id="info-con-18">18. 🆘 Gestionale fermo: cosa fare e moduli di emergenza</h4>
+      <p>
+        Se il gestionale non funziona per tutti (non si apre, non salva), il lavoro non si ferma: si usano i <b>moduli di emergenza</b> di carta.
+      </p>
+      <ul>
+        <li><b>Chi lo dichiara.</b> Lo dichiarano il <b>titolare</b> o il <b>capo tecnico</b> con un pulsante: ti arriva un'email con un testo fisso («Gestionale fermo»). Quando torna a funzionare arriva l'email del ripristino. Se il gestionale non va e l'email non è arrivata, avvisa il capo tecnico o il titolare.</li>
+        <li><b>Chi chiama la programmatrice.</b> La programmatrice la chiama il <b>titolare</b>: tu non devi chiamarla. Deve rispondere entro <b class="regola-fermo-ore">4 ore lavorative</b>.</li>
+        <li><b>I moduli.</b> In cima a questa pagina, riquadro <b>🆘 Gestionale fermo: procedura e moduli di emergenza</b>: <b>📄 Scheda di rilievo</b> (scegli prima la famiglia: stessi campi della scheda del gestionale), <b>🧾 Buono di lavoro</b>, <b>📓 Giornale di cantiere</b>. <b>Stampane qualche copia adesso</b> (ufficio, furgone): con il gestionale fermo potresti non riuscire a scaricarli.</li>
+        <li><b>Al ripristino.</b> Entro <b>24 ore</b> chi ha compilato il modulo lo reinserisce nel gestionale come sempre, poi in Info preme <b>✍️ Segna un modulo reinserito</b>: sceglie cosa ha reinserito, il <b>giorno del guasto</b> e la pratica, e preme <b>Segna</b>. La pratica mostra <b>📄 Da modulo di emergenza · guasto del …</b>. Il report del venerdì li conta.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>Il gestionale è fermo: le registrazioni le prepari su carta e le reinserisci al ripristino, entro 24 ore.
+      </div>
+      <div class="al2 w">Il bottone <b>✍️ Segna un modulo reinserito</b> compare con l'aggiornamento del database: se non lo vedi ancora, reinserisci il modulo come sempre. Lo segna solo chi ha compilato la pratica (non con «Entra come»).</div>
 
       <h4>Checklist</h4>
 
@@ -12729,6 +12914,29 @@
         <b>Esempio</b><br>Alle 8:00 ti arriva l'email con il progetto da verificare che scade oggi: tocchi <b>Apri</b> e sei nella coda della verifica tecnica.
       </div>
       <div class="al2 w">L'email arriva all'indirizzo scritto nella tua anagrafica: se manca, il riquadro te lo dice e non ti arriva niente (chiedi al titolare di aggiungerlo). Le email partono da quando il titolare e Erika accendono l'invio: prima puoi già scegliere e guardare l'anteprima.</div>
+
+      <h4 id="info-ing-56">56. 🆕 Novità: cosa cambia e da quando</h4>
+      <p>
+        Dopo ogni aggiornamento del gestionale, al primo accesso si apre in basso la finestra <b>🆕 Novità nel gestionale</b> con le cose nuove per il tuo ruolo e la <b>data da cui il gestionale le applica</b>. <b>📖 Leggi nella guida</b> apre la sezione giusta; <b>Ho letto</b> la chiude e non si riapre fino al prossimo aggiornamento.
+      </p>
+      <p>Le novità per te, con la data:</p>
+      <div class="guida-novita" data-ruolo="ingegnere"><div class="sub">Le novità compaiono qui.</div></div>
+      <div class="al2 i">Ogni aggiornamento aggiorna anche questa guida: se una regola ti sembra nuova, qui trovi da quando vale.</div>
+
+      <h4 id="info-ing-57">57. 🆘 Gestionale fermo: cosa fare e moduli di emergenza</h4>
+      <p>
+        Se il gestionale non funziona per tutti (non si apre, non salva), il lavoro non si ferma: si usano i <b>moduli di emergenza</b> di carta.
+      </p>
+      <ul>
+        <li><b>Chi lo dichiara.</b> Lo dichiarano il <b>titolare</b> o il <b>capo tecnico</b> con un pulsante: ti arriva un'email con un testo fisso («Gestionale fermo»). Quando torna a funzionare arriva l'email del ripristino. Se il gestionale non va e l'email non è arrivata, avvisa il capo tecnico o il titolare.</li>
+        <li><b>Chi chiama la programmatrice.</b> La programmatrice la chiama il <b>titolare</b>: tu non devi chiamarla. Deve rispondere entro <b class="regola-fermo-ore">4 ore lavorative</b>.</li>
+        <li><b>I moduli.</b> In cima a questa pagina, riquadro <b>🆘 Gestionale fermo: procedura e moduli di emergenza</b>: <b>📄 Scheda di rilievo</b> (scegli prima la famiglia: stessi campi della scheda del gestionale), <b>🧾 Buono di lavoro</b>, <b>📓 Giornale di cantiere</b>. <b>Stampane qualche copia adesso</b> (ufficio, furgone): con il gestionale fermo potresti non riuscire a scaricarli.</li>
+        <li><b>Al ripristino.</b> Entro <b>24 ore</b> chi ha compilato il modulo lo reinserisce nel gestionale come sempre, poi in Info preme <b>✍️ Segna un modulo reinserito</b>: sceglie cosa ha reinserito, il <b>giorno del guasto</b> e la pratica, e preme <b>Segna</b>. La pratica mostra <b>📄 Da modulo di emergenza · guasto del …</b>. Il report del venerdì li conta.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>Il gestionale è fermo durante un sopralluogo: usi la <b>scheda di rilievo</b> di carta della lavorazione. Al ripristino la reinserisci nel progetto entro 24 ore e la segni con <b>✍️ Segna un modulo reinserito</b> → <b>Scheda di rilievo</b>.
+      </div>
+      <div class="al2 w">Il bottone <b>✍️ Segna un modulo reinserito</b> compare con l'aggiornamento del database: se non lo vedi ancora, reinserisci il modulo come sempre. Lo segna solo chi ha compilato la pratica (non con «Entra come»).</div>
 
 <h4>Checklist veloce prima di chiudere la giornata</h4>
 
@@ -15043,6 +15251,41 @@
     </div>
   </div>
 </div>
+<!-- F24.3: pratica reinserita da modulo di emergenza (js/191, solo con sql/377) -->
+<div class="mbg" id="m-modulo-emergenza">
+  <div class="modal" style="max-width:560px">
+    <button class="x" onclick="closeM('m-modulo-emergenza')">×</button>
+    <h3>✍️ Segna un modulo reinserito</h3>
+    <div style="font-size:13px;color:var(--m);margin-bottom:10px">Hai reinserito nel gestionale un modulo di carta compilato mentre era fermo? Segnalo qui: la pratica risulterà «📄 Da modulo di emergenza» con il giorno del guasto. Va fatto entro 24 ore dal ripristino.</div>
+    <div class="f">
+      <label for="mme-tipo">Cosa hai reinserito *</label>
+      <select id="mme-tipo" onchange="caricaPraticheModuloEmergenza()">
+        <option value="buono">🧾 Buono di lavoro</option>
+        <option value="giornale">📓 Giornale di cantiere</option>
+        <option value="scheda">📄 Scheda di rilievo</option>
+      </select>
+    </div>
+    <div class="f">
+      <label for="mme-guasto">Giorno del guasto *</label>
+      <input type="date" id="mme-guasto" onchange="caricaPraticheModuloEmergenza()">
+    </div>
+    <div class="f">
+      <label for="mme-pratica">Pratica reinserita *</label>
+      <select id="mme-pratica"></select>
+      <div id="mme-pratiche-info" style="font-size:11px;color:var(--m);margin-top:2px"></div>
+    </div>
+    <div class="f">
+      <label for="mme-note">Nota (facoltativa)</label>
+      <input type="text" id="mme-note" maxlength="500" placeholder="es. buono di carta n. 12">
+    </div>
+    <div id="mme-avviso"></div>
+    <div class="ma">
+      <button class="btn" onclick="closeM('m-modulo-emergenza')">Annulla</button>
+      <button class="btn p" id="mme-salva" onclick="salvaModuloEmergenza()">Segna</button>
+    </div>
+  </div>
+</div>
+
 <!-- F8.4: foto veloci di un giorno del giornale (js/35) -->
 <input type="file" id="gnc-foto-rapide" accept="image/*" multiple style="display:none" onchange="caricaFotoRapideGiornale(this)">
 
@@ -17223,6 +17466,7 @@
 <script defer src="js/188-avviso-regime-iva.js?v=202612231127"></script>
 <script defer src="js/189-email-avvisi.js?v=202612231127"></script>
 <script defer src="js/190-report-venerdi.js?v=202612231127"></script>
+<script defer src="js/191-novita-emergenza.js?v=202612231127"></script>
 <script defer src="js/19-init.js?v=202612231127"></script>
 
 
