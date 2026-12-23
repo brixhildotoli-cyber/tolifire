@@ -2832,6 +2832,26 @@
   <div id="dec-elenco"></div>
 </div>
 
+<div class="page" id="pg-report-venerdi">
+  <div class="sh">
+    <div>
+      <div class="st">📊 Report del venerdì</div>
+      <div style="font-size:12px;color:var(--m);margin-top:3px">La fotografia della settimana per la riunione: pratiche ferme, avvisi scaduti per persona, pratiche da integrare per venditore e decisioni che aspettano te.</div>
+      <div style="font-size:12px;color:var(--m);margin-top:3px" id="rv-data"></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" type="button" onclick="copiaTestoReportVenerdi()" title="Copia il report in testo semplice">📋 Copia il testo</button>
+      <button class="btn" type="button" onclick="loadReportVenerdi()" title="Rileggi">↻ Aggiorna</button>
+    </div>
+  </div>
+  <div class="g4 rv-riepilogo" id="rv-riepilogo"></div>
+  <div id="rv-contenuto"></div>
+  <details class="so-riquadro" id="rv-testo-box">
+    <summary>📋 Testo per la riunione</summary>
+    <textarea id="rv-testo" readonly rows="12" style="font-family:ui-monospace,Menlo,monospace;font-size:12px"></textarea>
+  </details>
+</div>
+
 <div class="page" id="pg-info">
   <div class="sh">
     <div>
@@ -9973,6 +9993,24 @@
         <b>Esempio</b><br>Lunedì alle 8:00 ti arriva «TOLI Fire: 3 avvisi da fare (2 scaduti)» con i due scaduti e quello di oggi. Alle 17:00 la sintesi: 1 commessa da prendere in carico e 1 ordine libero approvato (con l'importo). In <b>👥 Chi le ha spente</b> vedi che un tecnico l'ha tolta: è una sua scelta, gli avvisi li vede comunque nella campanella.
       </div>
       <div class="al2 w">L'email arriva all'indirizzo scritto nella tua anagrafica: se manca, il riquadro te lo dice e non ti arriva niente (va aggiunto nell'anagrafica della persona). Le email partono da quando il titolare e Erika accendono l'invio: prima puoi già scegliere e guardare l'anteprima. Se è acceso anche il <b>Riepilogo per email</b> delle notifiche (⚙️ Impostazioni degli invii), l'email delle 8:00 nuova non parte per non mandarne due: tienine accesa una sola.</div>
+
+      <h4 id="info-tit-164">164. 📊 Report del venerdì: cosa è fermo e chi è in ritardo</h4>
+      <p>
+        Per la riunione del venerdì nel menu c'è <b>📊 Report del venerdì</b>, subito dopo <b>⚖️ Decisioni</b> (solo per te). Il venerdì lo trovi anche in fondo a <b>Cosa tocca a me</b>. Legge i dati di adesso: non scrive niente e non manda niente.
+      </p>
+      <ul>
+        <li>In alto quattro numeri: <b>pratiche ferme</b>, <b>avvisi scaduti</b> (e di quante persone), <b>pratiche da integrare dai venditori</b>, <b>decisioni in attesa</b>.</li>
+        <li><b>⏸ Pratiche ferme per stato</b>: le commesse aperte e i progetti tecnici in verifica, da preventivare, da Acquisti o in preventivazione, stato per stato. <b>Ferma</b> = nello stesso stato da almeno <b>5 giorni lavorativi</b>; accanto c'è la più ferma. Apri la riga sotto la tabella per l'elenco e <b>Apri ›</b> per la scheda.</li>
+        <li><b>🔔 Avvisi scaduti per persona</b>: per ognuno quanti avvisi ha con la scadenza passata, quanti sono già <b>risaliti</b> e il ritardo del più vecchio. Gli avvisi mandati a tutto un ruolo stanno sotto <b>Tutto il ruolo …</b>; quelli di prova hanno <b>🧪 prova</b>.</li>
+        <li><b>🔧 Pratiche rimandate da integrare, per venditore</b>: per ogni rappresentante i progetti che aspettano la sua integrazione, quanti sono <b>oltre il tempo per rispondere</b>, quanti non ha ancora letto e da quanto aspetta il più vecchio.</li>
+        <li><b>⚖️ Decisioni del titolare in attesa</b>: le decisioni da approvare o rifiutare e le tue righe di Cosa tocca a me (preventivi, anticipi, prezzi al rinnovo...). Si decide sempre dalla pagina <b>⚖️ Decisioni</b>: il bottone <b>⚖️ Vai alle Decisioni ›</b> ti porta lì.</li>
+        <li><b>📋 Copia il testo</b> copia tutto il report in testo semplice, da incollare nel verbale della riunione o in un messaggio; lo stesso testo è in <b>📋 Testo per la riunione</b> in fondo. <b>↻ Aggiorna</b> lo rilegge.</li>
+      </ul>
+      <div class="info-esempio">
+        <b>Esempio</b><br>Venerdì alle 9:00 apri <b>📊 Report del venerdì</b>: «2 pratiche ferme», «3 avvisi scaduti di 2 persone». Nella tabella degli avvisi vedi un tecnico con 2 scaduti (il più vecchio da 4 giorni lavorativi, 1 risalito) e la segreteria con 1. Apri la riga del tecnico, poi <b>Apri ›</b> sull'avviso: arrivi alla scheda e ne parlate in riunione. Prima di chiudere premi <b>📋 Copia il testo</b> e lo incolli nel verbale.
+      </div>
+      <div class="al2 i">Per provarlo crea tre avvisi con <b>🔔</b> &gt; <b>🧪 Avviso di prova</b> con la scadenza già passata, per due persone diverse: nel report compaiono sotto i loro nomi con <b>🧪 prova</b>. Chiudili con <b>✓ Fatto</b> o <b>✖ Annulla</b> quando hai finito.</div>
+      <div class="al2 w">I 5 giorni lavorativi per dire «ferma» sono una prima scelta: se vuoi un altro numero dillo a Erika. Alcune righe promesse dagli altri moduli (azioni fatte con «Entra come», resi, deleghe usate, tempi dalla fine lavori all'invio) arriveranno più avanti.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -17184,6 +17222,7 @@
 <script defer src="js/187-export-aruba.js?v=202612231127"></script>
 <script defer src="js/188-avviso-regime-iva.js?v=202612231127"></script>
 <script defer src="js/189-email-avvisi.js?v=202612231127"></script>
+<script defer src="js/190-report-venerdi.js?v=202612231127"></script>
 <script defer src="js/19-init.js?v=202612231127"></script>
 
 

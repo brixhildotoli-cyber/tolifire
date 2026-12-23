@@ -7632,6 +7632,25 @@ ACCENDERE L'INVIO (Erika, DOPO sql/376 in produzione; nessuna email parte prima)
   mano: «Execute workflow» con "p_ripeti": true nel corpo del nodo HTTP (poi toglierlo), dopo aver guardato in n8n
   quali email non sono partite (con p_ripeti ripartono tutte quelle del momento, anche a chi l'aveva già ricevuta).
 
+F24.2 Report del venerdì (minimo), NESSUN SQL NUOVO (23/12): js/190-report-venerdi.js, pagina pg-report-venerdi
+(voce «📊 Report del venerdì» del menu, PAGINE_RUOLO e NAV del solo titolare; l'informatico ha ROLE titolare). Solo
+letture con le RLS del titolare: commesse (non chiuse né annullate) e commesse_storico (ultimo ingresso nello stato),
+progetti_tecnici in in_verifica_tecnica, pronto_per_preventivo, inviato_a_commerciale, in_preventivazione e
+progetti_tecnici_storico (stato_successivo; altrimenti aggiornato_il); «ferma» = nello stesso stato da almeno 5 giorni
+lavorativi (REPORT_VENERDI_FERMA_GG, scelta dichiarata da confermare con Toli); avvisi aperti con la scadenza passata
+(sql/65, tutte le righe: policy del titolare) per destinatario (persona, o «Tutto il ruolo …» se senza
+destinatario_id), con risaliti, urgenti e prove; progetti_tecnici 'da_integrare' per rappresentante_id, con
+integrazione letta o no e «oltre il tempo» dalle scadenze del motore (integrazioniOltreTAM('scade_il') di js/46);
+decisioni aperte (leggiDecisioniAperte di js/60) e fonti del titolare di «Cosa tocca a me»
+(leggiFontiToccaAMePerPagina di js/46, senza avvisi-aperti e decisioni-titolare). «📋 Copia il testo» = il report in
+testo semplice (anche per l'app esterna «Organo di controllo»). In js/46 la fonte 'report-venerdi' (tipo info, solo il
+venerdì). Senza sql/65: avvisi e decisioni «non ancora attivi», il resto c'è. Guida info-tit-164. NON ancora nel
+report: azioni «come» del registro, resi, lavorazioni senza modello, deleghe usate, giorni fine lavori → invio
+(giorni_fine_lavori_invio), proposte di rinnovo (queste ci sono già come riga di Cosa tocca a me). PROVA (23/12):
+test/report-venerdi.spec.js su una copia di f2110_base (PostgREST a parte): 3 avvisi scaduti di prova (2 a un
+tecnico, uno risalito al capo tecnico, 1 alla segreteria) mostrati per persona come nel database; integrazioni per
+venditore e commesse per stato come nel database; gli altri 6 ruoli senza voce né pagina; senza sql/65 nessun errore.
+
 Dopo sql/368 (F22.13 tempi reali dei buoni e ritaratura; la scheda della task riservava sql/198, già usato: numero
 dato dal coordinatore il 22/12; regola di Erika: nessun blocco nuovo, solo avvisi e conferme; DA ESEGUIRE: preparato e
 provato il 22/12 su copie del database locale (f2110_base + 94, 96, 114, 124, 357-367; per le prove del sito anche 95 e

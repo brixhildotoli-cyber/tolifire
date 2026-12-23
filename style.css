@@ -1454,6 +1454,15 @@ pre {
 .dec-fonte .tam-num{min-width:26px;text-align:center;border-radius:10px;padding:1px 8px;font-weight:700;background:#fff7ed;color:#c2410c}
 .dec-fonte.urgente .tam-num{background:var(--rl);color:var(--r)}
 .btn.dec-no{color:var(--r)}
+/* F24.2 — Report del venerdì del titolare (js/190) */
+.rv-riepilogo{margin:4px 0 14px}
+.rv-num{font-size:24px;font-weight:700;line-height:1.1}
+.rv-lab{font-size:12px;color:var(--m);margin-top:3px}
+.rv-titolo{font-size:15px;font-weight:700;margin-bottom:3px}
+.rv-sotto{font-size:12px;color:var(--m);margin-bottom:10px}
+.rv-sotto2{font-size:13px;font-weight:600;margin:12px 0 6px}
+.rv-dettaglio{margin-top:8px}
+@media (max-width:700px){.rv-riepilogo{grid-template-columns:1fr 1fr}.rv-sezione th,.rv-sezione td{padding:7px 8px;white-space:nowrap}}
 @media (max-width:600px){
   .dec-azioni .btn{min-height:40px;flex:1 1 auto}
   .dec-m-bottoni{flex-wrap:wrap}

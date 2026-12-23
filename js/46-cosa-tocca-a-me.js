@@ -1564,6 +1564,19 @@ registraFonteToccaAMe({
   }
 });
 
+// ── F24.2: il venerdì, in fondo al riquadro del titolare, l'etichetta
+// "📊 Report del venerdì" porta alla pagina del report (js/190). Gli
+// altri giorni non c'è (il report resta nel menu).
+registraFonteToccaAMe({
+  id: 'report-venerdi', ruoli: ['titolare'], icona: '📊', tipo: 'info',
+  titolo: 'Report del venerdì',
+  vai: { pagina: 'report-venerdi' },
+  conta: function() {
+    if (new Date().getDay() !== 5 || !funzioneEsiste('loadReportVenerdi')) return null;
+    return { testo: 'aprilo per la riunione' };
+  }
+});
+
 // ── Titolare: dati da sapere (in fondo al riquadro, non "da fare") ──
 registraFonteToccaAMe({
   id: 'commesse-per-stato', ruoli: ['titolare'], icona: '📁', tipo: 'info',

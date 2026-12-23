@@ -612,7 +612,7 @@ function buildNav() {
 
 // Pagine accessibili per ruolo
 const PAGINE_RUOLO = {
-  titolare:       ['dashboard','calendario','piano-mensile','trattative','preventivi-titolare','preventivo-detail','progetti-da-preventivare','presidi','workflow','interventi','clienti','documenti','fatture','catalogo','impostazioni','cliente-detail','progetto-detail','fornitore-detail', 'tecnico','sopralluogo','commesse','commessa-detail','team-subappalti','scheda-documenti','ore-cantiere','decisioni','richieste-acquisto','gare','info'],
+  titolare:       ['dashboard','calendario','piano-mensile','trattative','preventivi-titolare','preventivo-detail','progetti-da-preventivare','presidi','workflow','interventi','clienti','documenti','fatture','catalogo','impostazioni','cliente-detail','progetto-detail','fornitore-detail', 'tecnico','sopralluogo','commesse','commessa-detail','team-subappalti','scheda-documenti','ore-cantiere','decisioni','report-venerdi','richieste-acquisto','gare','info'],
   capo_tecnico:   ['dashboard','calendario','calendario-team','piano-mensile','presidi','interventi','tecnico','clienti','documenti','cliente-detail','commesse','commessa-detail','team-subappalti','scheda-documenti','ore-cantiere','richieste-acquisto','info'],
   segreteria:     ['dashboard','calendario','workflow','presidi','interventi','tecnico','clienti','documenti','fatture','catalogo','cliente-detail', 'fornitore-detail','commesse','commessa-detail','team-subappalti','scheda-documenti','richieste-acquisto','gare','info'],
   contabile:      ['dashboard','workflow','fatture','documenti','catalogo','info'],
@@ -747,6 +747,7 @@ function gotoPage(id){
   if(id==='richieste-acquisto'&&typeof loadRichiesteAcquisto==='function')loadRichiesteAcquisto(); // richieste di acquisto, js/74 (sql/268)
   if(id==='gare'&&typeof loadGare==='function')loadGare(); // gare, js/77 (sql/113)
   if(id==='decisioni'&&typeof loadDecisioni==='function')loadDecisioni(); // F14.7, js/60
+  if(id==='report-venerdi'&&typeof loadReportVenerdi==='function')loadReportVenerdi(); // F24.2, js/190
   if(id==='preventivazione') loadPreventivazione();
   if(id==='sopralluogo' && ROLE!=='rappresentante' && ROLE!=='titolare'){toast('Accesso non consentito','err');return;}
   if(id === 'info') loadInfo();
