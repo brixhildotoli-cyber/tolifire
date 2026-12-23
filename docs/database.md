@@ -227,7 +227,7 @@ elimina_documento_commessa, js/26)
 Dopo sql/30 (F6.1, eseguito il 27/10): ordini_fornitori, ordini_fornitori_voci
 (sola lettura; si scrivono solo con le RPC crea_ordine_fornitore e
 cambia_stato_ordine_fornitore, js/27)
-Dopo sql/373 (F23.2, DA ESEGUIRE): ordini_fornitori_acconti (acconto al fornitore
+Dopo sql/373 (F23.2, ESEGUITO il 23/12/2026): ordini_fornitori_acconti (acconto al fornitore
 sull'ordine con l'OK del titolare; lettura titolare, segreteria, commerciale; si
 scrive solo con richiedi_acconto_ordine e decidi_acconto_ordine, js/185) e
 fatture_fornitori_ordini (collegamento fattura del fornitore ↔ ordine o ordine al
@@ -744,7 +744,7 @@ registra_esito_riba, annulla_esito_riba, registra_sollecito,
 esito_sollecito, elimina_sollecito.
 Dopo sql/372 (F23.1, ESEGUITO il 22/12/2026): solleciti_dovuti, cliente_bloccato,
 solleciti_dovuti_attivo (js/184); vedi "Dopo sql/372".
-Dopo sql/373 (F23.2, DA ESEGUIRE): fatture_fornitori_pagabili, richiedi_acconto_ordine,
+Dopo sql/373 (F23.2, ESEGUITO il 23/12/2026): fatture_fornitori_pagabili, richiedi_acconto_ordine,
 decidi_acconto_ordine, fatture_fornitori_pagabili_attivo (js/185); interna
 fattura_fornitore_pagabilita (solo service_role); vedi "Dopo sql/373".
 Dopo sql/374 (F23.5, DA ESEGUIRE): consuntivo_commessa (SOLO titolare),
@@ -7361,7 +7361,8 @@ regole 4), "CONFERMATO DA TOLI: sql/372", il file (niente drop né delete: va an
 372-solleciti-dovuti-cliente-bloccato-ROLLBACK.sql (dall'EDITOR: contiene drop; nessun dato si perde).
 
 Dopo sql/373 (F23.2 fatture dei fornitori: «pagabile / non pagabile» con il motivo e acconto al fornitore con l'OK del
-titolare; la scheda della task riservava sql/201, già usato: numero dato dal coordinatore il 22/12; AGGIORNAMENTO
+titolare; ESEGUITO il 23/12/2026 via MCP dopo il backup pre373 e "CONFERMATO DA TOLI: sql/373", con il
+-REGISTRO-CANCELLAZIONI; ANTEPRIMA f/t/t/t/t/0, CONTROLLO 2/2/0/0/5/4/t/0/5/2/2/0/t come atteso; la scheda della task riservava sql/201, già usato: numero dato dal coordinatore il 22/12; AGGIORNAMENTO
 VINCOLANTE del 02/12: fatture_fornitori, scadenze e righe le crea sql/306 (CA.7) e le scrive SOLO l'import di CA.7
 (Z-02); questo file NON le crea, NON le scrive e NON aggiunge loro colonne; scadenziario (CA.17,
 scadenziario_fornitori_seg), pagamento (CA.12, segna_pagata) e abbinamento fattura ↔ ordine (CA.26, Z-24) NON sono
