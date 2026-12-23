@@ -233,7 +233,7 @@ scrive solo con richiedi_acconto_ordine e decidi_acconto_ordine, js/185) e
 fatture_fornitori_ordini (collegamento fattura del fornitore ↔ ordine o ordine al
 subappaltatore con il SAL; nessun permesso a nessuno, la scriverà solo CA.26); vedi
 "Dopo sql/373".
-Dopo sql/375 (F23.3, DA ESEGUIRE): fatture_fornitori_aumenti_decisioni (decisione del
+Dopo sql/375 (F23.3, ESEGUITO il 23/12/2026): fatture_fornitori_aumenti_decisioni (decisione del
 titolare sugli aumenti in fattura non presenti nell'ordine, una per fattura; lettura
 titolare e segreteria; si scrive solo con decidi_aumento_fattura_fornitore, js/185);
 vedi "Dopo sql/375".
@@ -749,7 +749,7 @@ decidi_acconto_ordine, fatture_fornitori_pagabili_attivo (js/185); interna
 fattura_fornitore_pagabilita (solo service_role); vedi "Dopo sql/373".
 Dopo sql/374 (F23.5, ESEGUITO il 23/12/2026): consuntivo_commessa (SOLO titolare),
 consuntivo_commessa_attivo (js/186); vedi "Dopo sql/374".
-Dopo sql/375 (F23.3, DA ESEGUIRE): fatture_fornitori_aumenti, decidi_aumento_fattura_fornitore,
+Dopo sql/375 (F23.3, ESEGUITO il 23/12/2026): fatture_fornitori_aumenti, decidi_aumento_fattura_fornitore,
 riferimento_offerta_ordine_fornitore, categoria_aumento_fattura, aumenti_fatture_fornitori_attivo
 (js/185, js/27); interna fattura_fornitore_aumenti (solo service_role); vedi "Dopo sql/375".
 Dopo sql/330 (CA.10, DA ESEGUIRE): fattura_xml_fatturapa, fatturapa_xml_attivo (js/187 di F23.6;
@@ -7449,7 +7449,7 @@ subappalti_149 true, regole_62 true, costo_giorno 1, fatture_306 true, collegame
 (funzioni 2, definer 1, search_path 2, anon false, attivo true). ROLLBACK: 374-consuntivo-margine-reale-ROLLBACK.sql
 (dall'EDITOR: contiene drop; nessun dato si perde).
 
-Dopo sql/375 (F23.3 prezzi bloccati e aumenti «materie prime» dopo l'ordine; numero dato dal coordinatore il 23/12;
+Dopo sql/375 (F23.3 prezzi bloccati e aumenti «materie prime» dopo l'ordine; ESEGUITO il 23/12/2026 via MCP dopo il backup pre373 e "CONFERMATO DA TOLI: sql/375", con il -REGISTRO-CANCELLAZIONI; ANTEPRIMA f/t/0/t/f (dopo 373, senza 241), CONTROLLO 1/1/0/2/6/5/t/0/6/1/1/0/materie_prime/t come atteso; numero dato dal coordinatore il 23/12;
 la scheda diceva «nessun SQL nuovo», ma le righe delle fatture (sql/306) non le legge nessun ruolo, la tolleranza va
 nelle Regole e la decisione del titolare va salvata: serve un file; regola di Erika: nessun blocco nuovo; DA
 ESEGUIRE, preparato e provato il 23/12 su copie del database locale (f2110_base + 357-367, 369-372, 304-306 con i
