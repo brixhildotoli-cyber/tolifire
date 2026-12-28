@@ -320,7 +320,7 @@ async function attendiFile(prima, quanti, ms) {
 
 (async () => {
   fs.mkdirSync(DL, { recursive: true });
-  if (!/^f243_/.test(CONF.SMOKE_DB_NAME || '')) fermati('SMOKE_DB_NAME deve essere una copia f243_...');
+  if (!/^f24[0-9]_/.test(CONF.SMOKE_DB_NAME || '')) fermati('SMOKE_DB_NAME deve essere una copia f24N_... (f243_, f245_...)');
   const fallimenti = [], righe = [];
   const KO = m => fallimenti.push(m);
   const ok = m => righe.push(m);
@@ -376,7 +376,11 @@ async function attendiFile(prima, quanti, ms) {
         await controllaNovitaRilascio(false); const c = document.getElementById('novita-finestra').innerText; chiudiFinestraNovita();
         return [a, b, c, viste0, attese0]; });
       if (ancora[0] !== 'none' || ancora[1] !== 'none' || !/moduli di emergenza/.test(ancora[2]) || /Email degli avvisi/.test(ancora[2])) KO(ruolo + ': novità ripetute ' + JSON.stringify(ancora).slice(0, 200));
-      else if (/F24\.1/.test(ancora[3]) || ancora[4] !== 'F24.1' || !/F24\.3b/.test(ancora[3])) KO(ruolo + ': viste/attese ' + JSON.stringify(ancora.slice(3)));
+      // in attesa: le novità del ruolo con «serve» la cui funzione non c'è nella copia (oggi F24.1, F24.4, F24.5b…)
+      const conServe = await s.page.evaluate(r => NOVITA_RILASCI.filter(n => n.serve && n.ruoli.includes(r)).map(n => ({ id: n.id, serve: n.serve })), ruolo);
+      const atteseAttese = conServe.filter(n => psql("select to_regprocedure('public." + n.serve.replace(/[^a-z0-9_]/g, '') + "()') is null") === 't').map(n => n.id);
+      const viste0 = ancora[3].split(',');
+      if (ancora[4] !== atteseAttese.join(',') || atteseAttese.some(id => viste0.includes(id)) || !viste0.includes('F24.3b')) KO(ruolo + ': viste/attese ' + JSON.stringify(ancora.slice(3)) + ' attese previste ' + atteseAttese.join(','));
       else if (ruolo === 'titolare') ok('stessa versione: la finestra non si riapre; versione nuova: solo le novità non viste; senza sql/376 «Email degli avvisi» non compare e resta in attesa (viste ' + ancora[3] + ', attese ' + ancora[4] + ')');
       await chiudi(s);
     }

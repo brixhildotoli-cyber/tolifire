@@ -449,6 +449,59 @@ async function sezioni(s, corte) {
       if (e !== 'ok' || (x.attesa || '').indexOf(SEGNO + ' capo_tecnico') >= 0) KO('capo tecnico ✓ Fatto: ' + e + ' «' + (x.attesa || '').slice(0, 200) + '»'); else ok('capo tecnico segna ✓ Fatto: l\'attesa sparisce al titolare');
     }
 
+    // ── 3b. «▾ Mostra tutti» resta aperto: ✓ Fatto, ↻, altra pagina e Indietro ──
+    const aspettaRiquadro = async () => { await attendi(1500); await st.page.waitForFunction(() => !toccaAMeInCaricamento, { timeout: 30000 }); await attendiQuiete(st.stato, 800); };
+    const statoMostra = () => st.page.evaluate(() => { const d = document.querySelector('#' + BOX_TOCCA_A_ME[ROLE] + ' .tam-sez[data-sez="ritardo"] > .tam-righe > details[data-lista-resto]'); return d ? (d.open ? 'aperto' : 'chiuso') : 'manca'; });
+    await sezioni(st, true);
+    await st.page.evaluate(() => { const d = document.querySelector('#' + BOX_TOCCA_A_ME[ROLE] + ' .tam-sez[data-sez="ritardo"] > .tam-righe > details[data-lista-resto] > summary'); if (d) d.click(); });
+    await attendi(300);
+    const m0 = await statoMostra();
+    if (m0 !== 'aperto') KO('titolare: «▾ Mostra tutti» di «In ritardo» non si apre (' + m0 + ')');
+    else {
+      // ✓ Fatto su un avviso (come la finestra 🔔 Avvisi: segna_avviso_fatto e ricaricaDopoAzioneAvviso di js/58)
+      const e = await st.page.evaluate(async id => { const r = await db.rpc('segna_avviso_fatto', { p_id: id, p_esito: 'fatto (prova F24.5)' }); if (r.error) return r.error.message; await ricaricaDopoAzioneAvviso(); return 'ok'; }, ids.titolare);
+      await aspettaRiquadro();
+      const m1 = await statoMostra();
+      // ↻ del riquadro
+      await st.page.evaluate(() => document.querySelector('#' + BOX_TOCCA_A_ME[ROLE] + ' .tam-agg').click());
+      await aspettaRiquadro();
+      const m2 = await statoMostra();
+      // altra pagina e freccia indietro
+      await st.page.evaluate(() => gotoPage('commesse'));
+      await attendiQuiete(st.stato, 1500);
+      await st.page.goBack();
+      await aspettaRiquadro();
+      await attendi(2500);
+      const m3 = await statoMostra();
+      // solo js/47 (riquadro che non ricorda niente, come dopo un nuovo caricamento): Indietro lo riapre
+      await st.page.evaluate(() => gotoPage('commesse'));
+      await attendiQuiete(st.stato, 1500);
+      await st.page.evaluate(() => { Object.keys(sezioniAperteTAM).forEach(k => delete sezioniAperteTAM[k]); });
+      await st.page.goBack();
+      await aspettaRiquadro();
+      await attendi(2500);
+      const m4 = await statoMostra();
+      const pg = await st.page.evaluate(() => (document.querySelector('.page.on') || {}).id);
+      if (e !== 'ok' || m1 !== 'aperto' || m2 !== 'aperto' || m3 !== 'aperto' || m4 !== 'aperto' || pg !== 'pg-dashboard') KO('titolare: «▾ Mostra tutti» dopo ✓ Fatto ' + m1 + ' (' + e + '), dopo ↻ ' + m2 + ', dopo Indietro ' + m3 + ', solo js/47 ' + m4 + ' (pagina ' + pg + ')');
+      else ok('titolare: «▾ Mostra tutti» di «In ritardo» resta aperto dopo ✓ Fatto, dopo ↻ e tornando con Indietro da Commesse (anche con il solo js/47)');
+      // richiuso dall'utente: resta chiuso al ↻
+      await st.page.evaluate(() => { const d = document.querySelector('#' + BOX_TOCCA_A_ME[ROLE] + ' .tam-sez[data-sez="ritardo"] > .tam-righe > details[data-lista-resto] > summary'); if (d) d.click(); });
+      await attendi(300);
+      await st.page.evaluate(() => document.querySelector('#' + BOX_TOCCA_A_ME[ROLE] + ' .tam-agg').click());
+      await aspettaRiquadro();
+      const m5 = await statoMostra();
+      if (m5 !== 'chiuso') KO('titolare: richiuso «▾ Mostra tutti» si riapre al ↻ (' + m5 + ')'); else ok('titolare: richiuso dall\'utente, «▾ Mostra tutti» resta chiuso al ↻');
+    }
+    // «N cose» senza doppioni: righe delle fonti tranne «🔔 Avvisi aperti» + avvisi aperti
+    const conta = await st.page.evaluate(async () => {
+      const box = document.getElementById(BOX_TOCCA_A_ME[ROLE]);
+      const tot = Number(((box.querySelector('.tam-totale') || {}).textContent || '').replace(/\D/g, ''));
+      const fonti = [...box.querySelectorAll('.tam-riga[data-fonte]')].filter(b => b.dataset.fonte !== 'avvisi-aperti').length;
+      const aperti = (await leggiMieiAvvisi(false) || []).filter(a => a.stato === 'aperto').length;
+      return { tot, fonti, aperti };
+    });
+    if (conta.tot !== conta.fonti + conta.aperti) KO('titolare: «N cose» ' + JSON.stringify(conta)); else ok('titolare: «' + conta.tot + ' cose» = ' + conta.fonti + ' righe delle fonti + ' + conta.aperti + ' avvisi aperti (la riga «🔔 Avvisi aperti» non si conta due volte)');
+
     // ── 4. senza sql/379 ──
     const sz = await sessioneCome(browser, url, primo('segreteria'), LARGHEZZA, true);
     sessioni.push(sz);

@@ -7789,7 +7789,10 @@ con apriRottaScheda se il ruolo la può aprire) e «📅 Scadenze 7 gg» (avvisi
 con un tocco nella finestra 🔔 Avvisi (apriAvvisi(id)). Nessuna riga tolta: la riga «🔔 Avvisi aperti» resta e conta
 anche gli avvisi oltre 7 giorni; liste con listaCorta(…, 5) per sezione (mostraTutteToccaAMe(true) /
 toccaAMeTutteAperte le apre tutte, come prima); sezioni vuote non disegnate. Una fonte può dire la sua sezione con
-sezione: 'ora' | 'ritardo' | 'settimana' (anche nel risultato di conta). Senza sql/379 (in_attesa_di_altri_attivo
+sezione: 'ora' | 'ritardo' | 'settimana' (anche nel risultato di conta). Correzioni del controllo (28/12): i «▾ Mostra tutti» aperti
+restano aperti a ogni nuovo disegno (↻, ✓ Fatto, aggiornamento da solo, Indietro) finché l'utente non li richiude
+(sezioniAperteTAM, aggiornato dal toggle dei <details> e letto prima di ogni disegno; ogni sezione ha un id per
+js/47); «N cose» conta ogni cosa una volta: righe delle fonti tranne «🔔 Avvisi aperti» + avvisi aperti. Senza sql/379 (in_attesa_di_altri_attivo
 404) la sezione «In attesa di altri» non compare, le altre tre sì. Novità F24.5 (dal 'rilascio') e F24.5b (serve
 in_attesa_di_altri_attivo, dal 'dopo-sql') in js/191. Guide info-tit-168, seg-94, con-20, ct-85, tec-47, com-91,
 rap-76, ing-59.

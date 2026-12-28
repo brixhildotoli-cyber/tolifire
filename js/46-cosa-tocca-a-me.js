@@ -77,7 +77,6 @@ const BOX_TOCCA_A_ME = {
   ingegnere: 'tam-ingegnere',
   contabile: 'tam-contabile'
 };
-const RIGHE_TOCCA_A_ME_VISIBILI = 6;   // le altre dietro "Mostra altre"
 const FONTI_TOCCA_A_ME_INSIEME = 4;    // fonti lette in parallelo
 
 const FONTI_TOCCA_A_ME = [];
@@ -109,6 +108,10 @@ const SEZIONE_FONTE_TAM = {
 // avvisi (miei_avvisi) e "in attesa di altri" (sql/379) del caricamento in corso
 let avvisiTAM = { miei: null, attesa: null };
 let inAttesaDiAltriAttiva = null;   // sql/379: null = da chiedere al database
+// sezioni con «▾ Mostra tutti» aperto (id sezione → true): restano aperte a
+// ogni nuovo disegno (↻, ✓ Fatto, aggiornamento da solo, Indietro di js/47)
+// finché l'utente non le richiude; le aggiorna l'evento toggle dei <details>.
+const sezioniAperteTAM = {};
 
 function registraFonteToccaAMe(fonte) {
   if (!fonte || !fonte.id || typeof fonte.conta !== 'function' || !Array.isArray(fonte.ruoli)) {
@@ -272,17 +275,18 @@ function disegnaToccaAMe(box, fonti, risultati, finito) {
   avv.settimana.forEach(function(a) { sezioni.settimana.push(htmlAvvisoToccaAMe(a, 'settimana')); });
   (avvisiTAM.attesa || []).forEach(function(a) { sezioni.attesa.push(htmlAttesaToccaAMe(a)); });
   const daFare = sezioni.ora.length + sezioni.ritardo.length + sezioni.settimana.length;
+  // «N cose»: ogni cosa una volta sola. Con gli avvisi elencati uno per uno
+  // la riga «🔔 Avvisi aperti» non si conta: si contano gli avvisi aperti
+  // (anche quelli oltre i 7 giorni, che stanno solo in quella riga).
+  const avvisiAperti = Array.isArray(avvisiTAM.miei) ? avvisiTAM.miei.filter(function(a) { return a.stato === 'aperto'; }).length : null;
+  const totaleCose = avvisiAperti === null ? righe.length
+    : righe.filter(function(x) { return x.f.id !== 'avvisi-aperti'; }).length + avvisiAperti;
   const attese = fonti.filter(function(f) { return !(f.id in risultati); }).length;
-
-  // "▾ Mostra tutti" aperti restano aperti quando il riquadro si ridisegna
-  const aperte = {};
-  box.querySelectorAll('.tam-sez[data-sez] > .tam-righe > details[open]').forEach(function(d) {
-    aperte[d.closest('.tam-sez').dataset.sez] = true;
-  });
 
   let corpo = SEZIONI_TAM.filter(function(s) { return sezioni[s.id].length; }).map(function(s) {
     const elenco = sezioni[s.id];
-    return '<div class="tam-sez tam-sez-' + s.id + '" data-sez="' + s.id + '">' +
+    // id proprio: js/47 (Indietro) riconosce ogni «▾ Mostra tutti» dalla sua sezione
+    return '<div class="tam-sez tam-sez-' + s.id + '" id="tam-sez-' + s.id + '" data-sez="' + s.id + '">' +
       '<div class="tam-sez-tit">' + esc(s.titolo) + ' <span class="tam-sez-n">' + elenco.length + '</span></div>' +
       '<div class="tam-righe">' + (toccaAMeTutteAperte ? elenco.join('') : listaCorta(elenco, 5)) + '</div>' +
     '</div>';
@@ -301,19 +305,34 @@ function disegnaToccaAMe(box, fonti, risultati, finito) {
     }).join('') + '</div>'
     : '';
 
+  // prima di ridisegnare: lo stato dei «▾ Mostra tutti» ancora sulla pagina
+  // (anche quelli riaperti da js/47 tornando indietro, che non danno toggle)
+  box.querySelectorAll('.tam-sez[data-sez] > .tam-righe > details[data-lista-resto]').forEach(function(d) {
+    sezioniAperteTAM[d.closest('.tam-sez').dataset.sez] = d.open;
+  });
   box.innerHTML =
     '<div class="tam-card">' +
       '<div class="tam-head">' +
         '<span class="tam-titolo">📌 Cosa tocca a me</span>' +
-        (daFare ? '<span class="tam-totale">' + daFare + (daFare === 1 ? ' cosa' : ' cose') + '</span>' : '') +
+        (daFare && totaleCose ? '<span class="tam-totale">' + totaleCose + (totaleCose === 1 ? ' cosa' : ' cose') + '</span>' : '') +
         '<span class="tam-stato">' + (finito ? '' : (attese ? '⏳' : '')) + '</span>' +
         '<button type="button" class="tam-agg" title="Aggiorna" aria-label="Aggiorna" onclick="caricaToccaAMe()">↻</button>' +
       '</div>' +
       corpo + chips +
     '</div>';
-  Object.keys(aperte).forEach(function(id) {
-    const d = box.querySelector('.tam-sez[data-sez="' + id + '"] > .tam-righe > details');
-    if (d) d.open = true;
+  if (!box.dataset.tamToggle) {
+    box.dataset.tamToggle = '1';
+    // toggle non risale: si ascolta in cattura sul riquadro (che resta)
+    box.addEventListener('toggle', function(e) {
+      const d = e.target;
+      const sez = d && d.matches && d.matches('details[data-lista-resto]') && d.closest('.tam-sez[data-sez]');
+      if (sez) sezioniAperteTAM[sez.dataset.sez] = d.open;
+    }, true);
+  }
+  Object.keys(sezioniAperteTAM).forEach(function(id) {
+    if (!sezioniAperteTAM[id]) return;
+    const d = box.querySelector('.tam-sez[data-sez="' + id + '"] > .tam-righe > details[data-lista-resto]');
+    if (d && !d.open) d.open = true;
   });
 }
 
