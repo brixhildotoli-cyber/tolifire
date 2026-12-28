@@ -7776,12 +7776,17 @@ cancellazione, poi 380-...-CONTROLLO.sql; richiede 07, 21, 24, 28, 46, 65, 71 e 
 (niente righe nella matrice, niente registro), nessun indice. DATABASE (sola lettura, SECURITY DEFINER con search_path
 '', owner postgres; cruscotto_solo_titolare() dà 42501 se ruolo_corrente() non è 'titolare' (l'informatico vale
 titolare) o manca l'utente, anche al titolare che lavora «Entra come» un altro; anon nessun permesso):
-pipeline_euro() → 8 righe (fase, ordine, titolo, n, importo, senza_importo, nota): progetti (progetti tecnici aperti
-senza un preventivo uscito dalla bozza, importo_stimato, senza_importo = quanti non ce l'hanno), preventivi_inviati
-(inviato/inviato_a_rappresentante non sostituiti, totale_imponibile), accettati (senza commessa non annullata),
-attesa_anticipo, commesse (approvata … in corso, importo_imponibile), fine_lavori, fatturato (fatture emesse non note
-di credito né eliminate con residuo = totale − pagamenti non annullati, IVA compresa), incassato (pagamenti degli
-ultimi 30 giorni, IVA compresa). SCELTA DICHIARATA da confermare da Toli: fasi 1-6 in imponibile, 7-8 IVA compresa,
+pipeline_euro() → 8 righe (fase, ordine, titolo, n, importo, senza_importo, nota), importi arrotondati a 2 decimali,
+lo stesso euro in una sola fase: progetti (progetti tecnici aperti senza un preventivo già inviato: restano con il
+preventivo in bozza, in_attesa_approvazione o approvato; importo_stimato, senza_importo = quanti non ce l'hanno),
+preventivi_inviati (inviato/inviato_a_rappresentante non sostituiti, totale_imponibile), accettati (senza commessa non
+annullata) e attesa_anticipo meno l'anticipo già fatturato (fattura origine 'anticipo' emessa o numero registrato a
+mano di sql/25: il più alto dei due), commesse (approvata … in corso) e fine_lavori = importo_imponibile meno anticipo e
+altre fatture emesse sulla commessa; a fine_lavori solo senza fattura finale (origine 'finale' emessa o
+fattura_finale_numero registrato a mano), fatturato (fatture tipo 'fattura' emesse non eliminate: residuo delle rate
+non pagate, importo − importo_pagato, come incasso_commessa di sql/353, così le note di credito parziali di sql/54
+che riducono le rate contano; senza rate il totale se non pagata; IVA compresa), incassato (pagamenti degli ultimi 30
+giorni, IVA compresa). Correzioni del controllo del 28/12. SCELTA DICHIARATA da confermare da Toli: fasi 1-6 in imponibile, 7-8 IVA compresa,
 incassato su 30 giorni. casi_gravi_aperti() → (tipo, rif_id, titolo, dettaglio, quando, giorni, commessa_id,
 commessa_codice, stato), max 100 per tipo: eventi_sicurezza non chiusi (infortunio, quasi_incidente, danno: mai
 eventi_sicurezza_sanitari), ispezioni_cantiere non annullate con prescrizioni da fare o commessa ancora sospesa
@@ -7799,10 +7804,10 @@ nuovoGiroToccaAMe) + per i tecnici gli interventi dei giorni scorsi ancora piani
 resta aperta ai nuovi disegni) con «🔴 In ritardo» (avvisi scaduti uno per uno: tocco = finestra 🔔 Avvisi con «Tutti
 gli avvisi aperti» su quell'avviso, da lì Apri o ✓ Fatto), «📌 Da fare» e «👤 Persone» con «👁️ Entra come»
 (entraCome di F14.17); «💶 Pipeline in €» (tocco = pagina della fase). Dopo ✓ Fatto/Annulla di un avviso si rilegge
-(ricaricaDopoAzioneAvviso avvolta). Lavorando «Entra come» il riquadro non c'è. Senza sql/380
+(ricaricaDopoAzioneAvviso avvolta: solo cruscotto_persone e avvisi in ritardo, 1,5 s dopo l'ultima azione, non le fonti). Lavorando «Entra come» il riquadro non c'è. Senza sql/380
 (cruscotto_titolare_attivo 404) nessun riquadro e nessun errore. Novità F24.6 (serve cruscotto_titolare_attivo, dal
 'dopo-sql') in js/191; guida info-tit-169.
-PROVE (28/12, copia f246 del template f2110_base): 380-...-PROVA.sql «PROVA sql/380 OK (49 controlli)» (titolare e
+PROVE (28/12, copia f246 del template f2110_base): 380-...-PROVA.sql «PROVA sql/380 OK (62 controlli)» (dopo le correzioni anche: progetto con preventivo in approvazione e approvato resta nei progetti, anticipo fatturato tolto da fine lavori, commesse e attesa anticipo senza contarlo due volte con quello registrato a mano, fattura finale emessa o registrata a mano fuori dalla fine lavori, nota di credito parziale che riduce la rata, importi a 2 decimali) (titolare e
 informatico sì; segreteria, capo tecnico, tecnico, Acquisti, rappresentante, ingegnere 42501 su tutte e tre; anon e
 senza utente 42501; «Entra come» tecnico 42501; ogni fase della pipeline si muove con i dati di prova, progetto con
 preventivo inviato esce dai progetti, accettato con commessa esce dagli accettati, pagamento di 40 giorni fa fuori

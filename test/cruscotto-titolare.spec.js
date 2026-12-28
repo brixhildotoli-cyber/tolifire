@@ -382,11 +382,16 @@ async function cruscotto(s) {
     // sblocca: ✓ Fatto dalla finestra
     await st.page.evaluate(id => { const b = document.querySelector('#avv-' + id + ' .btn.p'); if (b) b.click(); }, idAvviso);
     await attendi(400);
+    const rpcPrima = st.stato.rpc.slice();
     await st.page.evaluate(() => { ge('avc-esito').value = 'sbloccata dal cruscotto (prova F24.6)'; ge('avc-conferma').click(); });
     await attendiQuiete(st.stato, 2500);
     const statoDb = psql('select stato from public.avvisi where id = ' + idAvviso);
     await st.page.evaluate(() => closeM('m-avvisi'));
-    await attendi(500);
+    await attendi(1800);
+    await attendiQuiete(st.stato, 500);
+    const nuove = st.stato.rpc.slice(rpcPrima.length);
+    if (!nuove.includes('cruscotto_persone') || nuove.includes('pipeline_euro') || nuove.includes('casi_gravi_aperti')) KO('dopo ✓ Fatto rilette: ' + nuove.join(','));
+    else ok('dopo ✓ Fatto rilette solo persone e avvisi in ritardo (' + nuove.filter(r => /cruscotto|pipeline|casi/.test(r)).join(', ') + '), non pipeline né fonti');
     const dopo = await st.page.evaluate(id => !!document.querySelector('#tit-cruscotto .cru-avviso[data-avviso="' + id + '"]'), idAvviso);
     if (statoDb !== 'fatto' || dopo) KO('sblocco: stato ' + statoDb + ', ancora nel cruscotto ' + dopo); else ok('sbloccata: ✓ Fatto → avviso «fatto» nel database, sparito dal cruscotto');
 

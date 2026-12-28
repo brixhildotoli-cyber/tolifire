@@ -241,7 +241,7 @@ function htmlPipelineCruscotto(righe) {
         '<span class="cru-fase-n">' + f.n + (f.n === 1 ? ' pratica' : ' pratiche') + esc(extra) + '</span>' +
       '</button>';
   }).join('') + '</div>' +
-  '<div class="cru-nota">Fasi 1-6 in imponibile; fatturato e incassato IVA compresa (incassato degli ultimi 30 giorni).</div>';
+  '<div class="cru-nota">Ogni euro sta in una sola fase: dalle commesse si toglie quello già fatturato (anticipo compreso). Fasi 1-6 in imponibile; fatturato (rate non pagate) e incassato (ultimi 30 giorni) IVA compresa.</div>';
 }
 
 function disegnaCruscottoTitolare() {
@@ -321,13 +321,30 @@ function apriCasoCruscotto(i) {
   toast('Apri la sezione dal menu', 'ok');
 }
 
-// Dopo ✓ Fatto / ✖ Annulla di un avviso (js/58) il cruscotto si rilegge.
+// Dopo ✓ Fatto / ✖ Annulla di un avviso (js/58) si rileggono SOLO le persone
+// (cruscotto_persone) e gli avvisi in ritardo, non le fonti dei 6 ruoli: una
+// volta, 1,5 secondi dopo l'ultima azione (più azioni di fila = una lettura).
+let timerAvvisiCruscotto = null;
+async function aggiornaAvvisiCruscotto() {
+  const d = CRUSCOTTO.dati;
+  const box = ge('tit-cruscotto');
+  if (!d || !box || box.offsetParent === null || !cruscottoPerMe()) return;
+  const mio = CRUSCOTTO.giro;
+  const [persone, ritardi] = await Promise.all([rpcCruscotto('cruscotto_persone'), avvisiInRitardoCruscotto()]);
+  if (mio !== CRUSCOTTO.giro || CRUSCOTTO.dati !== d) return;   // nel frattempo un caricamento intero
+  if (persone) d.persone = persone;
+  if (ritardi) d.ritardi = ritardi;
+  disegnaCruscottoTitolare();
+}
+function aggiornaAvvisiCruscottoPiuTardi() {
+  clearTimeout(timerAvvisiCruscotto);
+  timerAvvisiCruscotto = setTimeout(function() { aggiornaAvvisiCruscotto().catch(function(e) { console.warn('Cruscotto:', e); }); }, 1500);
+}
 if (typeof ricaricaDopoAzioneAvviso === 'function') {
   const ricaricaDopoAzioneAvvisoPrimaCruscotto = ricaricaDopoAzioneAvviso;
   ricaricaDopoAzioneAvviso = async function() {
     const r = await ricaricaDopoAzioneAvvisoPrimaCruscotto.apply(this, arguments);
-    const box = ge('tit-cruscotto');
-    if (box && box.offsetParent !== null && cruscottoPerMe()) caricaCruscottoTitolare().catch(function(e) { console.warn('Cruscotto:', e); });
+    if (cruscottoPerMe()) aggiornaAvvisiCruscottoPiuTardi();
     return r;
   };
 }
