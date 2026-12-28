@@ -462,4 +462,5 @@ async function cruscotto(s) {
   console.log('Schermate: ' + CARTELLA_OUT);
   if (fallimenti.length) { fallimenti.forEach(f => console.log('FALLITO: ' + f)); console.log('FALLITO'); process.exit(1); }
   console.log('TUTTO OK');
+  process.exit(0);
 })();
