@@ -316,7 +316,7 @@ function attendiDownload(cartella, ms) {
     await login(s, tit);
     const elenco = await s.page.evaluate(async () => await preventiviConCategoriaSottoSoglia());
     await attendiQuiete(s.stato, 2500);
-    const riga = await s.page.evaluate(() => { const box = document.querySelector('#tam-titolare'); if (!box) return 'niente box'; const altre = [...box.querySelectorAll('button')].find(b => /Mostra altre/.test(b.textContent)); if (altre) altre.click(); return box.innerText.includes('categoria sotto il 20%') || box.innerText.slice(0, 400); });
+    const riga = await s.page.evaluate(() => { const box = document.querySelector('#tam-titolare'); if (!box) return 'niente box'; const altre = [...box.querySelectorAll('button')].find(b => /Mostra altre/.test(b.textContent)); if (altre) altre.click(); box.querySelectorAll('details').forEach(d => { d.open = true; }); /* F24.5: liste corte per sezione */ return box.innerText.includes('categoria sotto il 20%') || box.innerText.slice(0, 400); });
     if (!elenco || !elenco.includes(prevId)) KO('titolare: il preventivo non è tra quelli con una categoria sotto il 20%: ' + JSON.stringify(elenco));
     else righe.push('titolare: il preventivo è tra quelli con una categoria sotto il 20%' + (riga === true ? ' (riga in Cosa tocca a me)' : ''));
     if (riga !== true) KO('titolare: manca la riga in Cosa tocca a me: ' + JSON.stringify(riga));

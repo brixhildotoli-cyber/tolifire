@@ -1367,6 +1367,16 @@ pre {
 .tam-info{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .tam-chip{font:inherit;font-size:12px;background:var(--bl);color:var(--b);border:0;border-radius:12px;padding:4px 10px;cursor:pointer;text-align:left;max-width:100%;overflow-wrap:anywhere}
 .tam-chip-nota{color:var(--m)}
+/* F24.5: le 4 sezioni del riquadro (js/46) */
+.tam-sez{margin-top:8px}
+.tam-sez-tit{font-size:12px;font-weight:700;color:var(--t);padding:2px 2px 0;display:flex;align-items:center;gap:6px}
+.tam-sez-n{font-size:11px;font-weight:600;color:var(--m)}
+.tam-sez-ritardo .tam-sez-tit{color:var(--r)}
+.tam-righe>details{grid-column:1/-1}
+.tam-righe>details>summary{margin:4px 0}
+.tam-avviso .tam-num,.tam-attesa .tam-num{font-weight:600;font-size:11px;white-space:nowrap}
+.tam-attesa .tam-num{background:var(--bl);color:var(--b)}
+.tam-attesa.urgente .tam-num{background:var(--rl);color:var(--r)}
 .tam-evidenza{animation:tamEvidenza 1.8s ease-out}
 @keyframes tamEvidenza{0%{box-shadow:0 0 0 3px rgba(239,159,39,.85);border-radius:12px}100%{box-shadow:0 0 0 0 rgba(239,159,39,0);border-radius:12px}}
 @media (max-width: 700px){

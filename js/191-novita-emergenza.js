@@ -74,7 +74,13 @@ const NOVITA_RILASCI = [
     sezioni: { titolare: 'info-tit-166', segreteria: 'info-seg-92', contabile: 'info-con-18', capo_tecnico: 'info-ct-83', tecnico: 'info-tec-45', commerciale: 'info-com-89', rappresentante: 'info-rap-74', ingegnere: 'info-ing-57' } },
   { id: 'F24.4', dal: 'dopo-sql', serve: 'ricerca_globale_attiva', ruoli: TUTTI_I_RUOLI_NOVITA, titolo: '🔍 Cerca in tutto il gestionale',
     testo: 'In alto nella barra, anche dal telefono: scrivi un nome, 3 cifre della P.IVA, una matricola o un numero di preventivo, fattura o DDT e apri subito la scheda. Trovi solo quello che il tuo ruolo può aprire.',
-    sezioni: { titolare: 'info-tit-167', segreteria: 'info-seg-93', contabile: 'info-con-19', capo_tecnico: 'info-ct-84', tecnico: 'info-tec-46', commerciale: 'info-com-90', rappresentante: 'info-rap-75', ingegnere: 'info-ing-58' } }
+    sezioni: { titolare: 'info-tit-167', segreteria: 'info-seg-93', contabile: 'info-con-19', capo_tecnico: 'info-ct-84', tecnico: 'info-tec-46', commerciale: 'info-com-90', rappresentante: 'info-rap-75', ingegnere: 'info-ing-58' } },
+  { id: 'F24.5', dal: 'rilascio', ruoli: TUTTI_I_RUOLI_NOVITA, titolo: '📌 Cosa tocca a me in sezioni',
+    testo: 'In cima alla dashboard le cose sono divise in «Da fare ora», «In ritardo» (con i giorni) e «Scadenze 7 gg»; gli avvisi si vedono uno per uno e si aprono con un tocco.',
+    sezioni: { titolare: 'info-tit-168', segreteria: 'info-seg-94', contabile: 'info-con-20', capo_tecnico: 'info-ct-85', tecnico: 'info-tec-47', commerciale: 'info-com-91', rappresentante: 'info-rap-76', ingegnere: 'info-ing-59' } },
+  { id: 'F24.5b', dal: 'dopo-sql', serve: 'in_attesa_di_altri_attivo', ruoli: TUTTI_I_RUOLI_NOVITA, titolo: '⏳ In attesa di altri',
+    testo: 'In «Cosa tocca a me» le cose partite da te che ora aspettano un altro: con chi e da quanti giorni.',
+    sezioni: { titolare: 'info-tit-168', segreteria: 'info-seg-94', contabile: 'info-con-20', capo_tecnico: 'info-ct-85', tecnico: 'info-tec-47', commerciale: 'info-com-91', rappresentante: 'info-rap-76', ingegnere: 'info-ing-59' } }
 ];
 
 // ── 1. Novità ───────────────────────────────────────────────────────────

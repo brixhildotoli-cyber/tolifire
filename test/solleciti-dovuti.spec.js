@@ -392,7 +392,7 @@ const idDi = t => { const m = String(t).match(/[0-9a-f]{8}-[0-9a-f-]{27}/); if (
     const sSeg = await apriSito(browser, url); sessioni.push(sSeg);
     await login(sSeg, seg);
     await attendiQuiete(sSeg.stato, 3000);
-    const tam = await sSeg.page.evaluate(async () => { const b = document.getElementById('tam-segreteria'); const altre = b && Array.from(b.querySelectorAll('button')).find(x => /Mostra altre/i.test(x.textContent)); if (altre) { altre.click(); await new Promise(r => setTimeout(r, 300)); } return b ? b.innerText : ''; });
+    const tam = await sSeg.page.evaluate(async () => { const b = document.getElementById('tam-segreteria'); const altre = b && Array.from(b.querySelectorAll('button')).find(x => /Mostra altre/i.test(x.textContent)); if (altre) { altre.click(); await new Promise(r => setTimeout(r, 300)); } if (b) b.querySelectorAll('details').forEach(d => { d.open = true; }); /* F24.5 */ return b ? b.innerText : ''; });
     if (conSql) {
       if (!/Solleciti da inviare/.test(tam)) KO('Cosa tocca a me della segreteria senza «Solleciti da inviare»: ' + tam.slice(0, 400)); else ok('segreteria: in «Cosa tocca a me» la riga «📨 Solleciti da inviare: manda e conferma l\'invio»');
       if (!/fattur[ae] d'anticipo da emettere entro 1 giorno lavorativo · \d+ in ritardo/.test(tam)) KO('riga degli anticipi senza la fattura d\'anticipo in ritardo: ' + (tam.match(/.*nticip.*/g) || []).join(' | '));

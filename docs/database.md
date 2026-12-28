@@ -768,6 +768,8 @@ Dopo sql/377 (F24.3, DA ESEGUIRE): moduli_emergenza_attivo, pratiche_per_modulo_
 segna_da_modulo_emergenza (js/191); vedi "Dopo sql/377".
 Dopo sql/378 (F24.4, DA ESEGUIRE): cerca(p_testo) (SECURITY INVOKER), ricerca_globale_attiva (js/192);
 vedi "Dopo sql/378".
+Dopo sql/379 (F24.5, DA ESEGUIRE): in_attesa_di_altri() (SECURITY DEFINER), in_attesa_di_altri_attivo
+(js/46); vedi "Dopo sql/379".
 Dopo sql/330 (CA.10, DA ESEGUIRE): fattura_xml_fatturapa, fatturapa_xml_attivo (js/187 di F23.6;
 nel ramo cassa anche js/132a); vedi "F23.6 export delle fatture verso Aruba".
 Dopo sql/42 (decisioni del 29/10, eseguito il 29/10): preventivo_firmato_commessa,
@@ -7749,6 +7751,41 @@ rappresentante e capo dei rappresentanti con e senza seguito, nessun importo, % 
 come atteso; ROLLBACK e riesecuzione; test/ricerca-globale.spec.js TUTTO OK (22 controlli: 8 ruoli + capo dei
 rappresentanti a 390 px, aperture di cliente, sede con Invio, presidio, DDT, preventivo del rappresentante,
 fornitore; 1280 px; senza sql/378 nessun bottone e nessun errore).
+
+Dopo sql/379 (F24.5 dashboard a 4 sezioni, «In attesa di altri»; numero dato dal coordinatore il 28/12). DA ESEGUIRE
+(backup, ANTEPRIMA, file anche dal server MCP: niente drop, CONTROLLO in fondo al file; richiede 65 e 71, si ferma
+senza). NESSUNA TABELLA NUOVA (niente righe nella matrice, niente registro); un indice parziale nuovo
+avvisi_creato_da_aperti_379_idx su avvisi (creato_da) where stato = 'aperto'. DATABASE: in_attesa_di_altri() →
+righe (id, tipo, testo, con_chi, con_ruolo, risalito, rif_tabella, rif_id, scadenza, creato_il, giorni, scaduto): gli
+avvisi APERTI con creato_da = chi chiama (utente_effettivo, anche con «Entra come») che vanno a un altro (persona
+diversa o ruolo diverso dal suo), esclusi quelli del motore delle scadenze (scadenza_id: li crea il controllo orario,
+anche lanciato dal titolare); con chi = destinatario_nome o il ruolo; risalito = 'titolare' o il responsabile se è già
+risalito; giorni da quando è nato (ora italiana); max 100, i più vecchi prima. SECURITY DEFINER con search_path ''
+(scelta del 28/12): la policy avvisi_lettura di sql/65 non fa leggere l'avviso a chi l'ha messo in moto; allargarla gli
+darebbe tutte le colonne con select; la funzione dà solo queste colonne e solo le sue righe. Importi in euro del testo
+nascosti («€ …») per capo tecnico, tecnico, rappresentante e ingegnere (prezzi d'acquisto chiusi a quei ruoli).
+in_attesa_di_altri_attivo() → true. Anon: nessun permesso. SITO (js/46, style.css .tam-sez*): il riquadro «📌 Cosa
+tocca a me» di ogni dashboard (anche capo tecnico, tecnico, rappresentante) diviso in «📌 Da fare ora» (righe delle
+fonti non in ritardo + avvisi di miei_avvisi senza scadenza o che scadono oggi), «🔴 In ritardo» (righe delle fonti
+con livello 'urgente', tranne quelle di SEZIONE_FONTE_TAM che non sono un ritardo, + avvisi scaduti con i giorni),
+«⏳ In attesa di altri» (questa RPC: con chi, da quanti giorni, rossa se scaduta; il tocco apre la scheda del record
+con apriRottaScheda se il ruolo la può aprire) e «📅 Scadenze 7 gg» (avvisi dei prossimi 7 giorni); un avviso si apre
+con un tocco nella finestra 🔔 Avvisi (apriAvvisi(id)). Nessuna riga tolta: la riga «🔔 Avvisi aperti» resta e conta
+anche gli avvisi oltre 7 giorni; liste con listaCorta(…, 5) per sezione (mostraTutteToccaAMe(true) /
+toccaAMeTutteAperte le apre tutte, come prima); sezioni vuote non disegnate. Una fonte può dire la sua sezione con
+sezione: 'ora' | 'ritardo' | 'settimana' (anche nel risultato di conta). Senza sql/379 (in_attesa_di_altri_attivo
+404) la sezione «In attesa di altri» non compare, le altre tre sì. Novità F24.5 (dal 'rilascio') e F24.5b (serve
+in_attesa_di_altri_attivo, dal 'dopo-sql') in js/191. Guide info-tit-168, seg-94, con-20, ct-85, tec-47, com-91,
+rap-76, ing-59.
+PROVE (28/12, copia f245 del template f2110_base): 379-...-PROVA.sql «PROVA sql/379 OK (15 controlli)» (7 avvisi di
+prova del titolare in attesa, non quello a sé stesso, ogni destinatario li vede in miei_avvisi e non in attesa, il
+giorno dopo scaduto con 2 giorni, chiuso = sparito, importi nascosti al tecnico e visibili ad Acquisti, motore
+escluso, «Entra come» tecnico, anon senza permesso, senza utente nessuna riga); ANTEPRIMA e CONTROLLO come attesi;
+ROLLBACK e riesecuzione; test/dashboard-sezioni.spec.js TUTTO OK (8 ruoli: avviso di prova in «Da fare ora», il
+giorno dopo in «In ritardo» con «In ritardo di 1 giorno», al mittente in «In attesa di altri» e poi rosso con «⏰
+scaduto»; Scadenze 7 gg; tocco sull'avviso e sull'attesa della commessa; tecnico a 390 px; senza sql/379); smoke
+test 9 ruoli TUTTO OK. Le prove che leggevano il riquadro dopo «Mostra altre» (margine-categorie, fatture-fornitori,
+solleciti-dovuti) aprono anche i «▾ Mostra tutti».
 
 Dopo sql/368 (F22.13 tempi reali dei buoni e ritaratura; la scheda della task riservava sql/198, già usato: numero
 dato dal coordinatore il 22/12; regola di Erika: nessun blocco nuovo, solo avvisi e conferme; DA ESEGUIRE: preparato e

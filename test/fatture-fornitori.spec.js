@@ -345,7 +345,7 @@ const idDi = t => { const m = String(t).match(/[0-9a-f]{8}-[0-9a-f-]{27}/); if (
       psql(R + "insert into public.fatture_fornitori_ordini (fattura_id, ordine_subappalto_id, sal_id, metodo) values (" + q(fS) + ', ' + q(osub) + ', ' + q(sal) + ", 'automatico')");
     }
 
-    const leggiTam = (s, id) => s.page.evaluate(async x => { const b = document.getElementById(x); const altre = b && Array.from(b.querySelectorAll('button')).find(y => /Mostra altre/i.test(y.textContent)); if (altre) { altre.click(); await new Promise(r => setTimeout(r, 300)); } return b ? b.innerText : ''; }, id);
+    const leggiTam = (s, id) => s.page.evaluate(async x => { const b = document.getElementById(x); const altre = b && Array.from(b.querySelectorAll('button')).find(y => /Mostra altre/i.test(y.textContent)); if (altre) { altre.click(); await new Promise(r => setTimeout(r, 300)); } if (b) b.querySelectorAll('details').forEach(d => { d.open = true; }); /* F24.5 */ return b ? b.innerText : ''; }, id);
     const leggiTamTutte = s => s.page.evaluate(() => Array.from(document.querySelectorAll('[id^="tam-"]')).map(b => b.innerText).join('\n'));
     const vaiFatture = async s => {
       await s.page.evaluate(() => gotoPage('fatture'));

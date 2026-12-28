@@ -45,6 +45,26 @@
 // dashboard con leggiFontiToccaAMePerPagina e si aprono con
 // vaiFonteToccaAMeDaPagina (pagina "⚖️ Decisioni" del titolare, js/60);
 // riga 'decisioni-titolare' in cima al riquadro del titolare.
+//
+// F24.5 — QUATTRO SEZIONI nello stesso riquadro (piano del titolare):
+//   📌 Da fare ora        righe delle fonti non in ritardo + avvisi miei e
+//                         del mio ruolo (miei_avvisi, sql/65) senza
+//                         scadenza o che scadono oggi, per scadenza;
+//   🔴 In ritardo         righe rosse delle fonti (livello 'urgente') +
+//                         avvisi scaduti, con i giorni di ritardo;
+//   ⏳ In attesa di altri le mie cose ferme su un altro (RPC
+//                         in_attesa_di_altri, sql/379): con chi e da quanto;
+//                         senza sql/379 la sezione non c'è;
+//   📅 Scadenze 7 gg      avvisi che scadono nei prossimi 7 giorni (e le
+//                         fonti con sezione 'settimana').
+// Le fonti si dividono per livello: 'urgente' → In ritardo, le altre → Da
+// fare ora. Una fonte (o il suo risultato) può dire la sua sezione con
+// sezione: 'ora' | 'ritardo' | 'settimana'; SEZIONE_FONTE_TAM qui sotto
+// mette in "Da fare ora" le fonti rosse che non sono un ritardo (es.
+// preventivi da controllare). Nessuna riga tolta: le stesse righe, solo
+// raggruppate; liste lunghe con listaCorta(…, 5); sezioni vuote non
+// disegnate. Gli avvisi aperti oltre i 7 giorni restano contati nella riga
+// "🔔 Avvisi aperti" (finestra con tutti).
 // =====================================================================
 
 const BOX_TOCCA_A_ME = {
@@ -67,6 +87,28 @@ let toccaAMeTutteAperte = false;
 let toccaAMeInCaricamento = false;
 let dashboardInCaricamento = 0;  // >0 mentre loadDash o loadDashRappresentante girano
 let timerAggiornaToccaAMe = null;
+
+// F24.5: sezioni del riquadro, nell'ordine del piano del titolare
+const SEZIONI_TAM = [
+  { id: 'ora', titolo: '📌 Da fare ora' },
+  { id: 'ritardo', titolo: '🔴 In ritardo' },
+  { id: 'attesa', titolo: '⏳ In attesa di altri' },
+  { id: 'settimana', titolo: '📅 Scadenze 7 gg' }
+];
+const GIORNI_SCADENZE_TAM = 7;
+// Fonti rosse che non sono un ritardo (cose da fare subito) e fonti "in
+// scadenza": la loro sezione. Le altre seguono il livello.
+const SEZIONE_FONTE_TAM = {
+  'preventivi-da-controllare': 'ora', 'preventivi-da-rivalidare': 'ora', 'anticipi-segreteria': 'ora',
+  'preventivi-da-approvare': 'ora', 'commesse-da-chiudere': 'ora', 'assenze-da-riassegnare': 'ora',
+  'assenze-clienti-da-avvisare': 'ora', 'omologazioni-diverse': 'ora', 'anagrafiche-commesse': 'ora',
+  'consumabili-noli': 'ora', 'tecnico-buoni-oggi-20': 'ora', 'ordini-liberi-da-approvare': 'ora',
+  'resi-da-gestire': 'ora', 'multe-conducente': 'ora', 'diffide-da-decidere': 'ora',
+  'gare-in-scadenza': 'settimana'
+};
+// avvisi (miei_avvisi) e "in attesa di altri" (sql/379) del caricamento in corso
+let avvisiTAM = { miei: null, attesa: null };
+let inAttesaDiAltriAttiva = null;   // sql/379: null = da chiedere al database
 
 function registraFonteToccaAMe(fonte) {
   if (!fonte || !fonte.id || typeof fonte.conta !== 'function' || !Array.isArray(fonte.ruoli)) {
@@ -165,7 +207,23 @@ async function caricaToccaAMe() {
   const risultati = {};
   risultatiToccaAMe = risultati;
   toccaAMeInCaricamento = true;
+  // F24.5: gli avvisi uno per uno (stessa lettura della riga "🔔 Avvisi
+  // aperti" e della campanella) e le cose in attesa di altri (sql/379)
+  const avvisi = { miei: null, attesa: null };
+  avvisiTAM = avvisi;
   disegnaToccaAMe(box, fonti, risultati, false);
+  const letturaAvvisi = Promise.allSettled([
+    (funzioneEsiste('leggiMieiAvvisi') ? leggiMieiAvvisi(false) : Promise.resolve(null)).then(function(elenco) {
+      if (mio !== giroToccaAMe) return;
+      avvisi.miei = elenco || null;
+      disegnaToccaAMe(box, fonti, risultati, false);
+    }),
+    leggiInAttesaDiAltri().then(function(elenco) {
+      if (mio !== giroToccaAMe) return;
+      avvisi.attesa = elenco || null;
+      disegnaToccaAMe(box, fonti, risultati, false);
+    })
+  ]);
 
   const memo = {};
   const giro = {
@@ -184,6 +242,7 @@ async function caricaToccaAMe() {
       disegnaToccaAMe(box, fonti, risultati, false);
     };
   }), FONTI_TOCCA_A_ME_INSIEME);
+  await letturaAvvisi;
 
   if (mio !== giroToccaAMe) return;
   toccaAMeInCaricamento = false;
@@ -204,22 +263,34 @@ function disegnaToccaAMe(box, fonti, risultati, finito) {
     righe.push({ f: f, r: r });
   });
 
-  const visibili = toccaAMeTutteAperte ? righe : righe.slice(0, RIGHE_TOCCA_A_ME_VISIBILI);
-  const nascoste = righe.length - visibili.length;
+  // F24.5: righe nelle 4 sezioni (fonti per livello, avvisi per scadenza)
+  const sezioni = { ora: [], ritardo: [], attesa: [], settimana: [] };
+  righe.forEach(function(x) { sezioni[sezioneFonteTAM(x.f, x.r)].push(htmlRigaToccaAMe(x.f, x.r)); });
+  const avv = dividiAvvisiTAM(avvisiTAM.miei);
+  avv.ritardo.forEach(function(a) { sezioni.ritardo.push(htmlAvvisoToccaAMe(a, 'ritardo')); });
+  avv.ora.forEach(function(a) { sezioni.ora.push(htmlAvvisoToccaAMe(a, 'ora')); });
+  avv.settimana.forEach(function(a) { sezioni.settimana.push(htmlAvvisoToccaAMe(a, 'settimana')); });
+  (avvisiTAM.attesa || []).forEach(function(a) { sezioni.attesa.push(htmlAttesaToccaAMe(a)); });
+  const daFare = sezioni.ora.length + sezioni.ritardo.length + sezioni.settimana.length;
   const attese = fonti.filter(function(f) { return !(f.id in risultati); }).length;
 
-  let corpo;
-  if (righe.length) {
-    corpo = '<div class="tam-righe">' + visibili.map(function(x) { return htmlRigaToccaAMe(x.f, x.r); }).join('') + '</div>' +
-      (nascoste > 0
-        ? '<button type="button" class="tam-altre" onclick="mostraTutteToccaAMe(true)">Mostra altre ' + nascoste + ' ›</button>'
-        : (toccaAMeTutteAperte && righe.length > RIGHE_TOCCA_A_ME_VISIBILI
-          ? '<button type="button" class="tam-altre" onclick="mostraTutteToccaAMe(false)">Mostra meno</button>'
-          : ''));
-  } else if (!finito) {
-    corpo = '<div class="tam-vuoto attesa">⏳ Controllo cosa c\'è da fare…</div>';
-  } else {
-    corpo = '<div class="tam-vuoto">Niente da fare 🎉</div>';
+  // "▾ Mostra tutti" aperti restano aperti quando il riquadro si ridisegna
+  const aperte = {};
+  box.querySelectorAll('.tam-sez[data-sez] > .tam-righe > details[open]').forEach(function(d) {
+    aperte[d.closest('.tam-sez').dataset.sez] = true;
+  });
+
+  let corpo = SEZIONI_TAM.filter(function(s) { return sezioni[s.id].length; }).map(function(s) {
+    const elenco = sezioni[s.id];
+    return '<div class="tam-sez tam-sez-' + s.id + '" data-sez="' + s.id + '">' +
+      '<div class="tam-sez-tit">' + esc(s.titolo) + ' <span class="tam-sez-n">' + elenco.length + '</span></div>' +
+      '<div class="tam-righe">' + (toccaAMeTutteAperte ? elenco.join('') : listaCorta(elenco, 5)) + '</div>' +
+    '</div>';
+  }).join('');
+  if (!daFare) {
+    corpo = (finito
+      ? '<div class="tam-vuoto">Niente da fare 🎉</div>'
+      : '<div class="tam-vuoto attesa">⏳ Controllo cosa c\'è da fare…</div>') + corpo;
   }
 
   const chips = info.length
@@ -234,12 +305,140 @@ function disegnaToccaAMe(box, fonti, risultati, finito) {
     '<div class="tam-card">' +
       '<div class="tam-head">' +
         '<span class="tam-titolo">📌 Cosa tocca a me</span>' +
-        (righe.length ? '<span class="tam-totale">' + righe.length + (righe.length === 1 ? ' cosa' : ' cose') + '</span>' : '') +
+        (daFare ? '<span class="tam-totale">' + daFare + (daFare === 1 ? ' cosa' : ' cose') + '</span>' : '') +
         '<span class="tam-stato">' + (finito ? '' : (attese ? '⏳' : '')) + '</span>' +
         '<button type="button" class="tam-agg" title="Aggiorna" aria-label="Aggiorna" onclick="caricaToccaAMe()">↻</button>' +
       '</div>' +
       corpo + chips +
     '</div>';
+  Object.keys(aperte).forEach(function(id) {
+    const d = box.querySelector('.tam-sez[data-sez="' + id + '"] > .tam-righe > details');
+    if (d) d.open = true;
+  });
+}
+
+// ── F24.5: sezioni ──────────────────────────────────────────────────
+function sezioneFonteTAM(f, r) {
+  const s = (r && r.sezione) || f.sezione || SEZIONE_FONTE_TAM[f.id];
+  if (s === 'ora' || s === 'ritardo' || s === 'settimana') return s;
+  return ((r && r.livello) || f.livello) === 'urgente' ? 'ritardo' : 'ora';
+}
+
+// Giorno (YYYY-MM-DD, ora italiana) di una data dell'avviso
+function giornoAvvisoTAM(iso) {
+  try { return new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' }); } catch (e) { return String(iso).slice(0, 10); }
+}
+
+// Avvisi aperti → scaduti (in ritardo), senza scadenza o entro oggi (da
+// fare ora), entro 7 giorni (scadenze 7 gg). Oltre: solo nella riga "🔔".
+function dividiAvvisiTAM(elenco) {
+  const out = { ora: [], ritardo: [], settimana: [] };
+  if (!Array.isArray(elenco)) return out;
+  const oggi = dataLocaleISO();
+  const limite = giorniDopoTAM(oggi, GIORNI_SCADENZE_TAM);
+  elenco.forEach(function(a) {
+    if (a.stato !== 'aperto') return;
+    if (a.scadenza && new Date(a.scadenza).getTime() <= Date.now()) { out.ritardo.push(a); return; }
+    const g = a.scadenza ? giornoAvvisoTAM(a.scadenza) : null;
+    if (!g || g <= oggi) out.ora.push(a);
+    else if (g <= limite) out.settimana.push(a);
+  });
+  const perScadenza = function(x, y) {
+    return ((x.scadenza ? new Date(x.scadenza).getTime() : Infinity) - (y.scadenza ? new Date(y.scadenza).getTime() : Infinity)) ||
+      ((y.urgente ? 1 : 0) - (x.urgente ? 1 : 0)) || (Number(y.id) - Number(x.id));
+  };
+  out.ora.sort(perScadenza); out.ritardo.sort(perScadenza); out.settimana.sort(perScadenza);
+  return out;
+}
+
+function giorniTestoTAM(n) {
+  return n === 1 ? '1 giorno' : n + ' giorni';
+}
+
+function htmlAvvisoToccaAMe(a, sezione) {
+  const tipo = (typeof TIPI_AVVISO !== 'undefined' && TIPI_AVVISO[a.tipo]) || { icona: '🔔' };
+  const oggi = dataLocaleISO();
+  let etichetta = '';
+  let nota = '';
+  if (sezione === 'ritardo') {
+    const giorni = Math.max(0, giorniTraISO(giornoAvvisoTAM(a.scadenza), oggi));
+    etichetta = giorni ? giorniTestoTAM(giorni) : 'oggi';
+    nota = giorni ? 'In ritardo di ' + giorniTestoTAM(giorni) : 'Scaduto oggi';
+  } else if (a.scadenza) {
+    const g = giornoAvvisoTAM(a.scadenza);
+    const ora = new Date(a.scadenza).toLocaleTimeString('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' });
+    etichetta = g === oggi ? 'oggi' : fd(g).slice(0, 5);
+    nota = (g === oggi ? 'Entro oggi alle ' : 'Entro il ' + fd(g) + ' alle ') + ora;
+  }
+  const perche = typeof testoPercheAvviso === 'function' ? testoPercheAvviso(a) : '';
+  if (perche) nota = nota ? nota + ' · ' + perche : perche;
+  return '<button type="button" class="tam-riga tam-avviso' + (sezione === 'ritardo' || a.urgente ? ' urgente' : '') + '" data-avviso="' + Number(a.id) + '" onclick="apriAvvisoToccaAMe(this.dataset.avviso)">' +
+    '<span class="tam-ico">' + esc(tipo.icona || '🔔') + '</span>' +
+    '<span class="tam-testo">' + esc(a.testo) + (nota ? '<span class="tam-nota">' + esc(nota) + '</span>' : '') + '</span>' +
+    (etichetta ? '<span class="tam-num">' + esc(etichetta) + '</span>' : '') +
+    '<span class="tam-chev">›</span>' +
+  '</button>';
+}
+
+function apriAvvisoToccaAMe(id) {
+  if (funzioneEsiste('apriAvvisi')) apriAvvisi(id);
+}
+
+// ── F24.5: in attesa di altri (sql/379) ─────────────────────────────
+async function inAttesaDiAltriDisponibile() {
+  if (inAttesaDiAltriAttiva !== null) return inAttesaDiAltriAttiva;
+  try {
+    const { data, error } = await db.rpc('in_attesa_di_altri_attivo');
+    inAttesaDiAltriAttiva = !error && data === true;
+  } catch (e) {
+    return false;   // rete: si riprova al prossimo caricamento
+  }
+  return inAttesaDiAltriAttiva;
+}
+
+// Le mie cose (avvisi nati da una mia azione) ferme su un altro; null senza sql/379
+async function leggiInAttesaDiAltri() {
+  // lavorando "come" un altro senza sql/71 il database risponderebbe per il titolare
+  if (typeof ENTRA_COME !== 'undefined' && ENTRA_COME &&
+      !(typeof verificaEntraComeDatabase === 'function' && await verificaEntraComeDatabase())) return null;
+  if (!(await inAttesaDiAltriDisponibile())) return null;
+  const { data, error } = await db.rpc('in_attesa_di_altri');
+  if (error) { console.warn('In attesa di altri:', error.message); return null; }
+  return data || [];
+}
+
+function conChiAttesaTAM(a) {
+  const ruolo = a.con_ruolo ? etichettaRuolo(a.con_ruolo) : '';
+  if (!a.con_chi || a.con_chi === a.con_ruolo) return ruolo ? 'il ruolo ' + ruolo : '';
+  return a.con_chi + (ruolo ? ' (' + ruolo + ')' : '');
+}
+
+function htmlAttesaToccaAMe(a) {
+  const tipo = (typeof TIPI_AVVISO !== 'undefined' && TIPI_AVVISO[a.tipo]) || { icona: '⏳' };
+  const giorni = Math.max(0, Number(a.giorni) || 0);
+  const parti = ['Aspetta ' + (conChiAttesaTAM(a) || 'un altro')];
+  if (giorni) parti.push('da ' + giorniTestoTAM(giorni));
+  if (a.scaduto) parti.push('⏰ scaduto');
+  if (a.risalito) parti.push('risalito a ' + etichettaRuolo(a.risalito));
+  return '<button type="button" class="tam-riga tam-attesa' + (a.scaduto ? ' urgente' : '') + '" data-attesa="' + Number(a.id) + '" onclick="apriAttesaToccaAMe(this.dataset.attesa)">' +
+    '<span class="tam-ico">' + esc(tipo.icona || '⏳') + '</span>' +
+    '<span class="tam-testo">' + esc(a.testo) + '<span class="tam-nota">' + esc(parti.join(' · ')) + '</span></span>' +
+    '<span class="tam-num">' + esc(giorni ? giorni + ' gg' : 'oggi') + '</span>' +
+    '<span class="tam-chev">›</span>' +
+  '</button>';
+}
+
+// Apre la scheda del record (preventivo, commessa...) se il ruolo la può
+// aprire; l'avviso è di un altro: la finestra "🔔 Avvisi" non lo mostra.
+function apriAttesaToccaAMe(id) {
+  const a = (avvisiTAM.attesa || []).find(function(x) { return String(x.id) === String(id); });
+  if (!a) return;
+  const rec = typeof schedaRecordAvviso === 'function' ? schedaRecordAvviso(a) : null;
+  if (rec && typeof apriRottaScheda === 'function') {
+    apriRottaScheda({ tipo: 'rotta', oggetto: rec.oggetto, id: String(a.rif_id), rotta: '/' + rec.oggetto + '/' + a.rif_id });
+    return;
+  }
+  toast('Lo deve chiudere ' + (conChiAttesaTAM(a) || 'un altro') + ': quando lo fa sparisce da qui', 'ok');
 }
 
 function htmlRigaToccaAMe(f, r) {
@@ -1524,7 +1723,8 @@ registraFonteToccaAMe({
     const urgenti = aperti.filter(function(a) { return a.urgente; }).length;
     const nota = [scaduti ? scaduti + ' scadut' + (scaduti === 1 ? 'o' : 'i') : '',
       risaliti ? risaliti + ' risalit' + (risaliti === 1 ? 'o' : 'i') + ' a te' : ''].filter(Boolean).join(' · ');
-    return { n: aperti.length, nota: nota, livello: (scaduti || urgenti) ? 'urgente' : '' };
+    // F24.5: in "In ritardo" solo con avvisi scaduti (urgenti non scaduti: Da fare ora, in rosso)
+    return { n: aperti.length, nota: nota, livello: (scaduti || urgenti) ? 'urgente' : '', sezione: scaduti ? 'ritardo' : 'ora' };
   }
 });
 
@@ -1559,7 +1759,8 @@ registraFonteToccaAMe({
     return {
       n: elenco.length,
       nota: vecchie ? '⏰ ' + vecchie + ' in attesa da più di 1 giorno lavorativo' : '',
-      livello: (vecchie || elenco.some(function(a) { return a.urgente; })) ? 'urgente' : ''
+      livello: (vecchie || elenco.some(function(a) { return a.urgente; })) ? 'urgente' : '',
+      sezione: vecchie ? 'ritardo' : 'ora'   // F24.5
     };
   }
 });
