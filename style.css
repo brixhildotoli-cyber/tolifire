@@ -1679,3 +1679,27 @@ html.natale #com-greet-data::after, html.natale #ing-greet-data::after { content
 .ricerca-vuota{font-size:13px;color:var(--m);margin-top:10px}
 tr.ricerca-evidenzia td{background:#fff7d6;transition:background .4s}
 @media (max-width:600px){.mbg .ricerca-modal{margin-top:0;padding:16px}}
+
+/* F24.7 — pulsante «🙋 Ho un problema» e casistica (js/194) */
+.hup-barra{display:flex;justify-content:flex-end;margin:6px 4px -4px}
+.hup-btn{border-color:#f59e0b;color:#92400e;background:#fffbeb}
+.hup-cerca{width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid var(--bo);border-radius:10px;font-size:14px;margin:4px 0 8px}
+.hup-sez-tit{font-size:13px;font-weight:700;margin:12px 0 4px}
+.hup-caso{border:0.5px solid var(--bo);border-radius:10px;margin:6px 0;background:var(--w)}
+.hup-caso>summary{cursor:pointer;padding:9px 12px;font-size:13px;list-style:none}
+.hup-caso>summary::-webkit-details-marker{display:none}
+.hup-caso[open]>summary{font-weight:600;border-bottom:0.5px solid var(--bo)}
+.hup-caso.spento{opacity:.6}
+.hup-codice{display:inline-block;min-width:34px;font-size:11px;font-weight:700;color:var(--m)}
+.hup-etichetta{font-size:10px;font-weight:600;padding:1px 6px;border-radius:8px;background:#fef3c7;color:#92400e;white-space:nowrap}
+.hup-corpo{padding:8px 12px 10px;font-size:13px}
+.hup-passi{white-space:pre-wrap;margin:4px 0 6px}
+.hup-meta{font-size:12px;color:var(--m);margin:2px 0}
+.hup-azioni{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.hup-nonprev{border:1px dashed #f59e0b;border-radius:10px;padding:10px 12px;background:#fffbeb}
+.hup-nonprev-riga{border-left:4px solid var(--bo);background:var(--w);border-radius:8px;padding:8px 10px;margin:6px 0;font-size:13px}
+.hup-scelta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}
+.hup-scelta label{display:flex;align-items:center;gap:4px;font-weight:400}
+.hup-tutti>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--b,#2563eb);margin:10px 0 4px}
+.hup-guida-testa{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.hup-guida-testa .hup-cerca{flex:1 1 220px;margin:0}

@@ -83,7 +83,10 @@ const NOVITA_RILASCI = [
     sezioni: { titolare: 'info-tit-168', segreteria: 'info-seg-94', contabile: 'info-con-20', capo_tecnico: 'info-ct-85', tecnico: 'info-tec-47', commerciale: 'info-com-91', rappresentante: 'info-rap-76', ingegnere: 'info-ing-59' } },
   { id: 'F24.6', dal: 'dopo-sql', serve: 'cruscotto_titolare_attivo', ruoli: ['titolare'], titolo: '🧭 Cruscotto del titolare',
     testo: 'In dashboard: casi gravi aperti, una riga per ruolo con da fare e in ritardo (due tocchi per sbloccare la pratica ferma di un altro, o «Entra come»), pipeline in € dai progetti all\'incassato.',
-    sezioni: { titolare: 'info-tit-169' } }
+    sezioni: { titolare: 'info-tit-169' } },
+  { id: 'F24.7', dal: 'dopo-sql', serve: 'casistica_attiva', ruoli: ['titolare', 'segreteria', 'capo_tecnico', 'tecnico', 'commerciale', 'rappresentante', 'ingegnere'], titolo: '🙋 Ho un problema',
+    testo: 'In cima alla dashboard il bottone «🙋 Ho un problema»: i casi del tuo ruolo con cosa fare, chi avvisare ed entro quando. Se il caso non c\'è, «❓ Caso non previsto» con le foto: arriva al tuo responsabile, urgente se il cantiere è fermo.',
+    sezioni: { titolare: 'info-tit-170', segreteria: 'info-seg-95', capo_tecnico: 'info-ct-86', tecnico: 'info-tec-48', commerciale: 'info-com-92', rappresentante: 'info-rap-77', ingegnere: 'info-ing-60' } }
 ];
 
 // ── 1. Novità ───────────────────────────────────────────────────────────

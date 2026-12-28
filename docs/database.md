@@ -246,6 +246,12 @@ Dopo sql/377 (F24.3, DA ESEGUIRE): moduli_emergenza_reinseriti (pratiche reinser
 emergenza di carta: tipo scheda/buono/giornale, riga di progetti_tecnici_schede/schede_lavoro/commesse_giornale,
 data del guasto, chi e quando; lettura titolare, segreteria, capo tecnico, Acquisti, ingegnere tutte, gli altri le
 proprie; si scrive solo con segna_da_modulo_emergenza, js/191); vedi "Dopo sql/377".
+Dopo sql/381 (F24.7, DA ESEGUIRE): casistica (i 233 casi approvati dal titolare per ruolo e scheda, con
+cosa fare, chi viene avvisato, entro quando, disponibile da e comportamento provvisorio, versione; lettura titolare e
+informatico tutte, gli altri ruoli le righe attive del proprio ruolo; si scrive solo con salva_caso_casistica e
+casistica_da_caso_non_previsto, js/194) e casi_non_previsti (l'ultima voce di «🙋 Ho un problema», legata a una domanda di
+sql/70; lettura titolare, chi l'ha scritto e il responsabile del ruolo; nasce solo con segnala_caso_non_previsto); vedi
+"Dopo sql/381".
 Dopo sql/31 (F6.2, eseguito il 27/10, non richiede 28-30):
 commesse_richieste_integrazione (sola lettura; si scrive solo con le RPC
 apri_richiesta_integrazione, evadi_richiesta_integrazione e
@@ -773,6 +779,9 @@ Dopo sql/379 (F24.5, DA ESEGUIRE): in_attesa_di_altri() (SECURITY DEFINER), in_a
 (js/46); vedi "Dopo sql/379".
 Dopo sql/380 (F24.6, DA ESEGUIRE): pipeline_euro(), casi_gravi_aperti(), cruscotto_persone() (SECURITY
 DEFINER, solo titolare), cruscotto_solo_titolare, cruscotto_titolare_attivo (js/193); vedi "Dopo sql/380".
+Dopo sql/381 (F24.7, DA ESEGUIRE): casistica_attiva, segnala_caso_non_previsto, casistica_da_caso_non_previsto,
+salva_caso_casistica (js/194); interna casistica_scheda_da_pagina (nessun permesso); trg_domande_prima ridefinita (due
+rami in più per i casi non previsti); vedi "Dopo sql/381".
 Dopo sql/330 (CA.10, DA ESEGUIRE): fattura_xml_fatturapa, fatturapa_xml_attivo (js/187 di F23.6;
 nel ramo cassa anche js/132a); vedi "F23.6 export delle fatture verso Aruba".
 Dopo sql/42 (decisioni del 29/10, eseguito il 29/10): preventivo_firmato_commessa,
@@ -7769,6 +7778,60 @@ rappresentante e capo dei rappresentanti con e senza seguito, nessun importo, % 
 come atteso; ROLLBACK e riesecuzione; test/ricerca-globale.spec.js TUTTO OK (22 controlli: 8 ruoli + capo dei
 rappresentanti a 390 px, aperture di cliente, sede con Invio, presidio, DDT, preventivo del rappresentante,
 fornitore; 1280 px; senza sql/378 nessun bottone e nessun errore).
+
+Dopo sql/381 (F24.7 casistica e pulsante «🙋 Ho un problema»; la scheda della task riservava sql/208, già usato:
+numero dato dal coordinatore il 28/12). DA ESEGUIRE. ORDINE: backup (sql/BACKUP.md) → 381-...-ANTEPRIMA.sql (atteso
+f|t|t|2|2|4 ore_lav|1 giorni_lav|0: tabelle che non ci sono ancora, domande e motore sì, le 2 righe del motore
+caso_non_previsto*, nessuna con la risalita) → il file DALL'EDITOR SQL (contiene «drop constraint» del vincolo delle
+domande: il server MCP lo rifiuta) → 381-...-REGISTRO-CANCELLAZIONI.sql dall'editor → 381-...-CONTROLLO.sql (atteso
+2|2|0|5|4|0|5|2|2|233|8|2|t|t|0|t: 2 tabelle, 2 policy, nessun permesso di scrittura, 5 funzioni, 4 per il sito, niente
+ad anon, search_path su 5, 2 trigger del registro e 2 con le cancellazioni, 233 casi, 8 ruoli con casi, 2 risalite al
+titolare, vincolo con casi_non_previsti, trg_domande_prima nuova, nessun caso non previsto, casistica_attiva true).
+Richiede 07, 64, 65, 67, 70, 71 (si ferma senza) e si ferma se trg_domande_prima in produzione non è il testo atteso
+(impronta md5). Annullare: 381-...-ROLLBACK.sql dall'editor (si ferma se ci sono casi non previsti, domande collegate o
+casi modificati dal titolare; rimette trg_domande_prima, vincolo e regole com'erano).
+TABELLE NUOVE (RLS attiva, policy per ruolo, 20 righe in matrice_permessi.csv, trigger trg_registro_azioni nato dopo le
+233 righe di partenza): casistica (id, codice unico tipo V1/CO3/X3/N1, ordine, area, ruolo_piano, ruoli text[] dei 8
+ruoli del gestionale, schede text[] dei contesti (dashboard, progetto, preventivo, commessa, cantiere, buono, cliente,
+calendario, avviso..., ovunque), dove, caso, passi, azione, avvisati, entro, disponibile_da (rilascio, vuoto = già oggi),
+disponibile_il (data prevista, vuota: la scrive il titolare), provvisorio («Fino ad allora:» del file dell'area),
+versione, attivo, caso_non_previsto_id; lettura: titolare tutte, gli altri ruoli le righe attive del proprio ruolo:
+è un catalogo di testi, niente prezzi); casi_non_previsti (segnalato_da/nome/ruolo, a_ruolo capo_tecnico o titolare,
+pagina, riferimento, descrizione, cantiere_fermo, domanda_id, casistica_id, trasformato_il; lettura titolare, chi l'ha
+scritto, il ruolo responsabile). Mapping del piano: Commerciale = rappresentante, Acquisti = commerciale, Capo Operativo
+e Resp. Service = capo_tecnico, Caposquadra e Tecnico di manutenzione = tecnico, «Tutti» = tutti i ruoli.
+FUNZIONI (SECURITY DEFINER, search_path '', owner postgres, chiuse ad anon): casistica_attiva() → true;
+segnala_caso_non_previsto(p_descrizione, p_cantiere_fermo, p_pagina, p_riferimento) → jsonb (id, domanda_id, a_ruolo,
+scadenza, regola, urgente): il titolare no (22023); tecnico → domanda al capo tecnico, gli altri ruoli → al titolare;
+la domanda (rif_tabella 'casi_non_previsti') nasce con trg_domande_prima: regola caso_non_previsto_cantiere (4 ore
+lavorative, avviso URGENTE con la notifica sul telefono di sql/66) se il cantiere è fermo, altrimenti caso_non_previsto
+(1 giorno lavorativo); senza risposta il controllo orario la fa salire al titolare (risalita aggiunta alle 2 righe del
+motore, con la riga in regole_scadenze_storico); con «Entra come» vale l'utente effettivo.
+casistica_da_caso_non_previsto(id) → id della riga nuova (solo titolare; la domanda non deve essere più aperta; codice
+N1, N2..., ruolo di chi l'ha scritto, cosa fare = la risposta); salva_caso_casistica(id, jsonb) (solo titolare; id vuoto
+= riga nuova, altrimenti modifica con versione + 1). Vincolo domande_rif_tabella_check con 'casi_non_previsti'.
+SITO (js/194, index.html, style.css .hup-*): bottone «🙋 Ho un problema» sopra «📌 Cosa tocca a me» della dashboard di
+ogni ruolo (le schede dei task successivi lo montano con htmlBottoneHoUnProblema(contesto)): casi della pagina aperta
+(paginaApertaId di js/47 → contesti), «▾ Tutti i tuoi casi», ricerca, per ogni caso cosa fare, chi viene avvisato,
+entro quando, «Vai a…» e, se non ancora disponibile, «⏳ Dal … rilascio. Fino ad allora:» con il provvisorio; ultima
+voce sempre «❓ Caso non previsto» (descrizione, foto = allegati della domanda di js/62, cantiere fermo sì/no) con
+«🗂 I tuoi casi non previsti»; il titolare in più «✏️ Scrivi un caso nuovo», «✏️ Modifica» su ogni caso, «🙋 Casi non
+previsti dei dipendenti» con «📚 Nuova riga della casistica»; «🙋 Apri il caso» negli avvisi e nella domanda;
+nel cruscotto di F24.6 il caso non previsto apre l'elenco; sezione «🙋 Casi non previsti» (ultimi 7 giorni, per
+persona) nel report del venerdì; casistica per ruolo con ricerca nella guida Info (info-tit-170, info-seg-95,
+info-ct-86, info-tec-48, info-com-92, info-rap-77, info-ing-60). Senza sql/381 (casistica_attiva 404) nessun bottone e
+nessun errore. Novità F24.7 (serve casistica_attiva, dal 'dopo-sql') in js/191.
+SCELTE DICHIARATE da confermare da Toli: responsabile tecnico → capo tecnico, tutti gli altri → titolare (se il
+responsabile è il titolare, alla scadenza riceve anche il richiamo «Risalita»); «disponibile da» = rilascio del file
+dell'area, data prevista vuota; casi con solo «Ho un problema» o «qualunque scheda» = ovunque.
+PROVE (28/12, copia f247 del template f2110_base): 381-...-PROVA.sql «PROVA sql/381 OK (67 controlli)»; ANTEPRIMA e
+CONTROLLO come attesi; ROLLBACK (schema identico a prima) e riesecuzione; matrice dei permessi senza differenze sulle 2
+tabelle nuove; test/casistica.spec.js TUTTO OK (capo tecnico: bottone sopra Cosa tocca a me, tutti i suoi casi come nel
+database, casi della dashboard, provvisorio, ricerca; tecnico: caso non previsto con cantiere fermo al capo tecnico, 4
+ore lavorative, urgente, foto, dopo la scadenza risalita urgente al titolare, risposta; report del venerdì; titolare:
+caso trasformato in N1 e modificato (versione 2), Info con Modifica; Info del capo tecnico con ricerca; casi di
+segreteria, Acquisti, rappresentante, ingegnere; senza sql/381 nessun bottone); smoke test 9 ruoli TUTTO OK con e
+senza sql/381.
 
 Dopo sql/380 (F24.6 cruscotto del titolare; la scheda della task riservava sql/207, già usato: numero dato dal
 coordinatore il 28/12). DA ESEGUIRE (backup, 380-...-ANTEPRIMA.sql, il file anche dal server MCP: niente parole di
