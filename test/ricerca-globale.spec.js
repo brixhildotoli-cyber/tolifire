@@ -14,8 +14,6 @@
 // Uso: cd test && SMOKE_REST_URL=http://127.0.0.1:<porta> SMOKE_DB_NAME=<copia f244...> F244_DOWNLOAD=<cartella>
 //      node ricerca-globale.spec.js
 'use strict';
-//      node novita-emergenza.spec.js
-'use strict';
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
