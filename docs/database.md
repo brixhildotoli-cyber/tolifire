@@ -771,6 +771,8 @@ di supporto (SECURITY DEFINER, solo id) ricerca_candidati, ricerca_clienti_visib
 ricerca_rappresentanti_gestiti; vedi "Dopo sql/378".
 Dopo sql/379 (F24.5, DA ESEGUIRE): in_attesa_di_altri() (SECURITY DEFINER), in_attesa_di_altri_attivo
 (js/46); vedi "Dopo sql/379".
+Dopo sql/380 (F24.6, DA ESEGUIRE): pipeline_euro(), casi_gravi_aperti(), cruscotto_persone() (SECURITY
+DEFINER, solo titolare), cruscotto_solo_titolare, cruscotto_titolare_attivo (js/193); vedi "Dopo sql/380".
 Dopo sql/330 (CA.10, DA ESEGUIRE): fattura_xml_fatturapa, fatturapa_xml_attivo (js/187 di F23.6;
 nel ramo cassa anche js/132a); vedi "F23.6 export delle fatture verso Aruba".
 Dopo sql/42 (decisioni del 29/10, eseguito il 29/10): preventivo_firmato_commessa,
@@ -7767,6 +7769,49 @@ rappresentante e capo dei rappresentanti con e senza seguito, nessun importo, % 
 come atteso; ROLLBACK e riesecuzione; test/ricerca-globale.spec.js TUTTO OK (22 controlli: 8 ruoli + capo dei
 rappresentanti a 390 px, aperture di cliente, sede con Invio, presidio, DDT, preventivo del rappresentante,
 fornitore; 1280 px; senza sql/378 nessun bottone e nessun errore).
+
+Dopo sql/380 (F24.6 cruscotto del titolare; la scheda della task riservava sql/207, già usato: numero dato dal
+coordinatore il 28/12). DA ESEGUIRE (backup, 380-...-ANTEPRIMA.sql, il file anche dal server MCP: niente parole di
+cancellazione, poi 380-...-CONTROLLO.sql; richiede 07, 21, 24, 28, 46, 65, 71 e si ferma senza). NESSUNA TABELLA NUOVA
+(niente righe nella matrice, niente registro), nessun indice. DATABASE (sola lettura, SECURITY DEFINER con search_path
+'', owner postgres; cruscotto_solo_titolare() dà 42501 se ruolo_corrente() non è 'titolare' (l'informatico vale
+titolare) o manca l'utente, anche al titolare che lavora «Entra come» un altro; anon nessun permesso):
+pipeline_euro() → 8 righe (fase, ordine, titolo, n, importo, senza_importo, nota): progetti (progetti tecnici aperti
+senza un preventivo uscito dalla bozza, importo_stimato, senza_importo = quanti non ce l'hanno), preventivi_inviati
+(inviato/inviato_a_rappresentante non sostituiti, totale_imponibile), accettati (senza commessa non annullata),
+attesa_anticipo, commesse (approvata … in corso, importo_imponibile), fine_lavori, fatturato (fatture emesse non note
+di credito né eliminate con residuo = totale − pagamenti non annullati, IVA compresa), incassato (pagamenti degli
+ultimi 30 giorni, IVA compresa). SCELTA DICHIARATA da confermare da Toli: fasi 1-6 in imponibile, 7-8 IVA compresa,
+incassato su 30 giorni. casi_gravi_aperti() → (tipo, rif_id, titolo, dettaglio, quando, giorni, commessa_id,
+commessa_codice, stato), max 100 per tipo: eventi_sicurezza non chiusi (infortunio, quasi_incidente, danno: mai
+eventi_sicurezza_sanitari), ispezioni_cantiere non annullate con prescrizioni da fare o commessa ancora sospesa
+(commesse_sospensioni senza ripresa), differenze_cantiere da_decidere e scadenze aperte non di prova delle regole
+caso_non_previsto* (tipo caso_non_previsto, rif_id 's<id>'); ogni parte si salta se la tabella manca.
+cruscotto_persone() → (ruolo, utente_id, nome, attivo, da_fare, in_ritardo, giorni_ritardo, risaliti, prove): avvisi
+aperti per persona (utenti attivi o con avvisi; informatico = titolare) e per ruolo (avvisi a tutto il ruolo, utente_id
+vuoto). SITO (js/193, js/46, js/03, index.html #tit-cruscotto, style.css .cru-*): riquadro «🧭 Cruscotto» nella
+dashboard del titolare subito sotto «📌 Cosa tocca a me» (tessere e riquadri di sempre invariati): «🚨 Casi gravi aperti»
+(tocco = apriDettaglioEventoSicurezza, apriDifferenzeDaDecidere, scheda della commessa o apriPrescrizioniAperte);
+«👥 Ogni ruolo: da fare e in ritardo» (segreteria, capo tecnico, tecnico, Acquisti, rappresentante, ingegnere; niente
+contabile): da fare/in ritardo = avvisi della persona e del ruolo + fonti di «Cosa tocca a me» di quel ruolo che contano
+per il ruolo intero (FONTI_CRUSCOTTO_RUOLO e leggiFontiToccaAMePerRuolo in js/46, lettura condivisa con
+nuovoGiroToccaAMe) + per i tecnici gli interventi dei giorni scorsi ancora pianificati; un tocco apre la riga (<details>,
+resta aperta ai nuovi disegni) con «🔴 In ritardo» (avvisi scaduti uno per uno: tocco = finestra 🔔 Avvisi con «Tutti
+gli avvisi aperti» su quell'avviso, da lì Apri o ✓ Fatto), «📌 Da fare» e «👤 Persone» con «👁️ Entra come»
+(entraCome di F14.17); «💶 Pipeline in €» (tocco = pagina della fase). Dopo ✓ Fatto/Annulla di un avviso si rilegge
+(ricaricaDopoAzioneAvviso avvolta). Lavorando «Entra come» il riquadro non c'è. Senza sql/380
+(cruscotto_titolare_attivo 404) nessun riquadro e nessun errore. Novità F24.6 (serve cruscotto_titolare_attivo, dal
+'dopo-sql') in js/191; guida info-tit-169.
+PROVE (28/12, copia f246 del template f2110_base): 380-...-PROVA.sql «PROVA sql/380 OK (49 controlli)» (titolare e
+informatico sì; segreteria, capo tecnico, tecnico, Acquisti, rappresentante, ingegnere 42501 su tutte e tre; anon e
+senza utente 42501; «Entra come» tecnico 42501; ogni fase della pipeline si muove con i dati di prova, progetto con
+preventivo inviato esce dai progetti, accettato con commessa esce dagli accettati, pagamento di 40 giorni fa fuori
+dall'incassato, fattura pagata esce dal fatturato; infortunio e danno sì e quasi incidente chiuso no; ispezione con
+prescrizione sì e fatta no; caso non previsto sì e di prova no; persona tecnico +2/+1/3 giorni; ruolo segreteria;
+informatico nella riga del titolare); ANTEPRIMA e CONTROLLO come attesi (5|5|0|5|3|t|t); ROLLBACK e riesecuzione;
+test/cruscotto-titolare.spec.js TUTTO OK (riquadro sotto Cosa tocca a me, tessere ancora visibili, 8 fasi, caso grave
+con la sua finestra, 2 tocchi fino all'avviso in ritardo del capo tecnico e ✓ Fatto che lo sblocca, «👁️ Entra come»
+dalla riga ed Esci, 7 ruoli rifiutati dalla console con 42501, 390 px, senza sql/380); smoke test 9 ruoli TUTTO OK.
 
 Dopo sql/379 (F24.5 dashboard a 4 sezioni, «In attesa di altri»; numero dato dal coordinatore il 28/12). DA ESEGUIRE
 (backup, ANTEPRIMA, file anche dal server MCP: niente drop, CONTROLLO in fondo al file; richiede 65 e 71, si ferma

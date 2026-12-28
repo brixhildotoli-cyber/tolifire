@@ -257,6 +257,8 @@
       </div>
       <!-- F12.1 — "Cosa tocca a me" (js/46) -->
       <div id="tam-titolare"></div>
+      <!-- F24.6 — cruscotto del titolare: casi gravi, ruoli, pipeline in € (js/193, solo con sql/380) -->
+      <div id="tit-cruscotto"></div>
       <div id="tit-avviso-lead-sito"></div>
       <div class="tit-period-bar">
         <button class="tit-period-btn" id="tit-period-oggi" onclick="setTitolarePeriodo('oggi')">Oggi</button>
@@ -10330,6 +10332,22 @@
         <b>Esempio</b><br>Da <b>🔔 Avvisi</b> › <b>🧪 Avviso di prova</b> ne mandi uno alla segreteria che scade stasera. La segreteria lo vede in <b>📌 Da fare ora</b> («Entro oggi alle 18:00»); tu lo vedi in <b>⏳ In attesa di altri</b> con «Aspetta … (Segreteria) · da oggi». Se domani non è chiuso, per la segreteria passa in <b>🔴 In ritardo</b> («In ritardo di 1 giorno») e da te diventa rosso con «⏰ scaduto».
       </div>
       <div class="al2 w">La sezione <b>⏳ In attesa di altri</b> compare con l'aggiornamento del database; le altre tre ci sono già.</div>
+      <h4 id="info-tit-169">169. 🧭 Cruscotto: casi gravi, ogni ruolo con da fare e in ritardo, pipeline in €</h4>
+      <p>
+        Nella dashboard, subito sotto <b>📌 Cosa tocca a me</b> (dove in cima ci sono le <b>⚖️ Decisioni da prendere</b>), il riquadro <b>🧭 Cruscotto</b> ti dice in un colpo d'occhio dove l'azienda è ferma. Tessere, grafici e riquadri di sempre restano sotto, come prima.
+      </p>
+      <ul>
+        <li><b>🚨 Casi gravi aperti</b>: infortuni, quasi incidenti e danni non ancora chiusi, ispezioni in cantiere con prescrizioni da fare o con il cantiere sospeso, casi non previsti (differenze dal cantiere da decidere). Toccali per aprire la loro scheda. Se non ce ne sono, la sezione non compare.</li>
+        <li><b>👥 Ogni ruolo: da fare e in ritardo</b>: una riga per Segreteria, Capo tecnico, Tecnici, Acquisti, Rappresentanti, Ingegnere, con quante cose hanno da fare e quante sono in ritardo (rosso). Toccala per aprirla: vedi <b>🔴 In ritardo</b> (gli avvisi scaduti uno per uno, con la persona e i giorni di ritardo, e le righe rosse del loro «Cosa tocca a me»), <b>📌 Da fare</b> e <b>👤 Persone</b>, ognuna con i suoi numeri e il bottone <b>👁️ Entra come</b>.</li>
+        <li><b>💶 Pipeline in €</b>: quanto vale il lavoro in ogni fase, da sinistra a destra: Progetti (importo stimato) → Preventivi inviati → Accettati → In attesa dell'anticipo → Commesse in lavorazione → Fine lavori → Fatturato da incassare → Incassato negli ultimi 30 giorni. Tocca una fase per aprire la sua pagina.</li>
+      </ul>
+      <p>
+        Per sbloccare una pratica ferma di un'altra persona bastano due tocchi: tocca la riga del ruolo, poi l'avviso in ritardo. Si apre la finestra <b>🔔 Avvisi</b> su quell'avviso: <b>Apri</b> la scheda (preventivo, commessa…) e fai tu il passaggio, oppure segna <b>✓ Fatto</b>. Il cruscotto si aggiorna da solo; il bottone <b>↻</b> lo rilegge quando vuoi.
+      </p>
+      <div class="info-esempio">
+        <b>Esempio</b><br>La riga <b>🧰 Capo tecnico</b> dice «3 da fare · 1 in ritardo». La tocchi: in <b>🔴 In ritardo</b> c'è «Commessa 2026/014: tocca a te…» del capo tecnico, «in ritardo di 2 giorni». La tocchi, nella finestra <b>🔔 Avvisi</b> premi <b>Apri la commessa</b> e la fai avanzare tu. Se invece vuoi vedere tutto come lo vede lui, premi <b>👁️ Entra come</b> accanto al suo nome.
+      </div>
+      <div class="al2 w">Il cruscotto compare con l'aggiornamento del database. Lo vedi solo tu (e l'informatico): agli altri ruoli il database lo rifiuta, anche da console. Le fasi da Progetti a Fine lavori sono in imponibile; fatturato e incassato IVA compresa.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -17766,6 +17784,7 @@
 <script defer src="js/190-report-venerdi.js?v=202612281453"></script>
 <script defer src="js/191-novita-emergenza.js?v=202612281453"></script>
 <script defer src="js/192-ricerca-globale.js?v=202612281453"></script>
+<script defer src="js/193-cruscotto-titolare.js?v=202612281453"></script>
 <script defer src="js/19-init.js?v=202612281453"></script>
 
 

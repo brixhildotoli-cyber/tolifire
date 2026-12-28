@@ -80,7 +80,10 @@ const NOVITA_RILASCI = [
     sezioni: { titolare: 'info-tit-168', segreteria: 'info-seg-94', contabile: 'info-con-20', capo_tecnico: 'info-ct-85', tecnico: 'info-tec-47', commerciale: 'info-com-91', rappresentante: 'info-rap-76', ingegnere: 'info-ing-59' } },
   { id: 'F24.5b', dal: 'dopo-sql', serve: 'in_attesa_di_altri_attivo', ruoli: TUTTI_I_RUOLI_NOVITA, titolo: '⏳ In attesa di altri',
     testo: 'In «Cosa tocca a me» le cose partite da te che ora aspettano un altro: con chi e da quanti giorni.',
-    sezioni: { titolare: 'info-tit-168', segreteria: 'info-seg-94', contabile: 'info-con-20', capo_tecnico: 'info-ct-85', tecnico: 'info-tec-47', commerciale: 'info-com-91', rappresentante: 'info-rap-76', ingegnere: 'info-ing-59' } }
+    sezioni: { titolare: 'info-tit-168', segreteria: 'info-seg-94', contabile: 'info-con-20', capo_tecnico: 'info-ct-85', tecnico: 'info-tec-47', commerciale: 'info-com-91', rappresentante: 'info-rap-76', ingegnere: 'info-ing-59' } },
+  { id: 'F24.6', dal: 'dopo-sql', serve: 'cruscotto_titolare_attivo', ruoli: ['titolare'], titolo: '🧭 Cruscotto del titolare',
+    testo: 'In dashboard: casi gravi aperti, una riga per ruolo con da fare e in ritardo (due tocchi per sbloccare la pratica ferma di un altro, o «Entra come»), pipeline in € dai progetti all\'incassato.',
+    sezioni: { titolare: 'info-tit-169' } }
 ];
 
 // ── 1. Novità ───────────────────────────────────────────────────────────

@@ -522,6 +522,10 @@ async function loadDashTitolare(){
   caricaCodaCommercialeTitolare();
   caricaAvvisoLeadSitoTitolare();
   caricaAvvisiPreventiviTitolare();
+  // F24.6: cruscotto del titolare (js/193, solo con sql/380; non si aspetta)
+  if (typeof caricaCruscottoTitolare === 'function') {
+    caricaCruscottoTitolare().catch(function(e){ console.warn('caricaCruscottoTitolare:', e); });
+  }
   // F10.1: contratti di manutenzione in scadenza (js/39, solo con sql/40)
   if (typeof caricaContrattiInScadenzaDashboard === 'function') {
     caricaContrattiInScadenzaDashboard().catch(function(e){ console.warn('caricaContrattiInScadenzaDashboard:', e); });

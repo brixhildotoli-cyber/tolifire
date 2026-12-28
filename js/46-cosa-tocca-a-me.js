@@ -530,6 +530,60 @@ async function leggiFontiToccaAMePerPagina(escludi) {
     .map(function(f) { return { f: f, r: esiti[f.id] }; });
 }
 
+// ── F24.6: le fonti degli altri ruoli per il cruscotto del titolare ────
+// (js/193). Il titolare legge tutto (RLS): qui solo le fonti che contano
+// per il ruolo intero, senza ME.id e senza ROLE nel conteggio (quelle della
+// singola persona, es. i preventivi del rappresentante, restano fuori: per
+// la persona valgono gli avvisi e «👁️ Entra come»). Niente fonti con un
+// effetto (nc-grave-giorno-dopo scrive un avviso). Stesse regole, stessi
+// numeri del riquadro di quel ruolo; una fonte di più ruoli si conta in
+// ognuno.
+const FONTI_CRUSCOTTO_RUOLO = {
+  segreteria: ['anticipi-segreteria', 'sede-cantiere', 'faldoni', 'commesse-da-chiudere', 'appuntamenti',
+    'assenze-clienti-da-avvisare', 'schede-da-approvare', 'schede-da-fatturare', 'fatture-bozze', 'anagrafiche-commesse',
+    'anagrafiche', 'riba-da-presentare', 'distinte-da-portare', 'esiti-riba', 'insoluti-da-sollecitare',
+    'scadute-non-sollecitate', 'documenti-scadenza'],
+  capo_tecnico: ['chiamate-urgenti', 'assenze-da-riassegnare', 'da-pianificare', 'in-ritardo', 'richieste-modifica',
+    'commesse-da-esaminare', 'cantieri-da-avviare', 'giornale', 'materiali-ritardo', 'pronte-ritardo', 'materiali-in-arrivo',
+    'audit-presidi', 'ripartenza', 'periodici-mese', 'reclami-senza-risposta', 'nc-grave-senza-presa-visione',
+    'documenti-scadenza'],
+  tecnico: ['nc-grave-senza-presa-visione'],
+  commerciale: ['progetti-da-preventivare', 'costi-cambiati', 'preventivi-da-rivalidare', 'commesse-da-ordinare',
+    'omologazioni-diverse', 'documenti-fornitori', 'offerte-fornitori', 'consumabili-noli', 'ordini-ritardo'],
+  rappresentante: ['anticipi-rappresentante', 'commesse-da-ordinare', 'sede-cantiere', 'materiali-ritardo'],
+  ingegnere: ['verifiche-tecniche', 'certificati-nuovi']
+};
+
+// Un giro di lettura condiviso tra più ruoli (le letture uguali una volta).
+function nuovoGiroToccaAMe() {
+  const memo = {};
+  return {
+    memo: function(chiave, fn) {
+      if (!memo[chiave]) memo[chiave] = Promise.resolve().then(fn).catch(function(e) { console.warn('Cosa tocca a me (' + chiave + '):', e); return null; });
+      return memo[chiave];
+    }
+  };
+}
+
+// Fonti di un altro ruolo contate dal titolare: [{ f, r, sezione }] solo
+// quelle con qualcosa (sezione 'ora' | 'ritardo' | 'settimana' come il
+// riquadro di quel ruolo). Solo per il titolare reale: «come» un altro null.
+async function leggiFontiToccaAMePerRuolo(ruolo, giro) {
+  if (ROLE !== 'titolare' || (typeof ENTRA_COME !== 'undefined' && ENTRA_COME)) return null;
+  const ids = FONTI_CRUSCOTTO_RUOLO[ruolo] || [];
+  const fonti = ids.map(function(id) { return FONTI_TOCCA_A_ME.find(function(f) { return f.id === id && f.ruoli.includes(ruolo); }); })
+    .filter(Boolean);
+  const g = giro || nuovoGiroToccaAMe();
+  const esiti = {};
+  await eseguiConLimiteTAM(fonti.map(function(f) {
+    return async function() {
+      try { esiti[f.id] = normalizzaToccaAMe(await g.memo('fonte:' + f.id, function() { return f.conta(g); })); } catch (e) { esiti[f.id] = null; }
+    };
+  }), FONTI_TOCCA_A_ME_INSIEME);
+  return fonti.filter(function(f) { const r = esiti[f.id]; return r && f.tipo !== 'info' && Number(r.n) > 0; })
+    .map(function(f) { return { f: f, r: esiti[f.id], sezione: sezioneFonteTAM(f, esiti[f.id]) }; });
+}
+
 // "Apri" di una fonte fuori dalla dashboard: funzione o pagina come il
 // riquadro; un box della dashboard si apre andando sulla dashboard e
 // aspettando che il box si riempia.

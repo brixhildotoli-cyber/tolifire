@@ -1376,6 +1376,37 @@ pre {
 .tam-avviso .tam-num,.tam-attesa .tam-num{font-weight:600;font-size:11px;white-space:nowrap}
 .tam-attesa .tam-num{background:var(--bl);color:var(--b)}
 .tam-attesa.urgente .tam-num{background:var(--rl);color:var(--r)}
+/* F24.6: cruscotto del titolare (js/193) */
+.cru-card{border-left-color:var(--b)}
+.cru-card .tam-titolo{color:var(--b)}
+.cru-ruolo{border-bottom:0.5px solid var(--bo)}
+.cru-ruolo-riga{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 2px;cursor:pointer;list-style:none;flex-wrap:wrap}
+.cru-ruolo-riga::-webkit-details-marker{display:none}
+.cru-ruolo-riga:hover{background:var(--bg)}
+.cru-ruolo[open]>.cru-ruolo-riga .tam-chev{transform:rotate(90deg)}
+.cru-ruolo-nome{flex:1;min-width:110px;font-size:13px;font-weight:600}
+.cru-chip{font-size:11px;font-weight:700;border-radius:11px;padding:3px 8px;background:var(--al);color:var(--a);white-space:nowrap}
+.cru-chip.rosso{background:var(--rl);color:var(--r)}
+.cru-ruolo-corpo{padding:0 2px 8px 24px}
+.cru-persone{display:flex;flex-direction:column}
+.cru-persona{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 2px;border-bottom:0.5px solid var(--bo);font-size:13px}
+.cru-persona-nome{font-weight:600;min-width:120px}
+.cru-persona-num{flex:1;min-width:0;font-size:12px;color:var(--m)}
+.cru-rosso{color:var(--r);font-weight:600}
+.cru-nota-ruolo{font-size:12px;color:var(--m);padding:6px 2px;grid-column:1/-1}
+.cru-pipe{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin-top:6px}
+.cru-fase{display:flex;flex-direction:column;gap:2px;min-width:118px;flex:1 1 118px;background:var(--bg);border:0.5px solid var(--bo);border-radius:10px;padding:8px 10px;text-align:left;cursor:pointer;font:inherit;color:var(--t)}
+.cru-fase:hover{border-color:var(--b)}
+.cru-fase-tit{font-size:11px;color:var(--m);font-weight:600}
+.cru-fase-eur{font-size:15px;font-weight:700}
+.cru-fase-n{font-size:11px;color:var(--m)}
+.cru-freccia{align-self:center;color:var(--m);font-size:13px}
+.cru-nota{font-size:11px;color:var(--m);margin:6px 2px 2px}
+@media (max-width: 700px){
+  .cru-ruolo-corpo{padding-left:4px}
+  .cru-freccia{display:none}
+  .cru-fase{flex:1 1 calc(50% - 6px);min-width:0}
+}
 .tam-evidenza{animation:tamEvidenza 1.8s ease-out}
 @keyframes tamEvidenza{0%{box-shadow:0 0 0 3px rgba(239,159,39,.85);border-radius:12px}100%{box-shadow:0 0 0 0 rgba(239,159,39,0);border-radius:12px}}
 @media (max-width: 700px){
