@@ -767,7 +767,8 @@ imposta_chiave_email_avvisi; interne email_avvisi_*; vedi "Dopo sql/376".
 Dopo sql/377 (F24.3, DA ESEGUIRE): moduli_emergenza_attivo, pratiche_per_modulo_emergenza,
 segna_da_modulo_emergenza (js/191); vedi "Dopo sql/377".
 Dopo sql/378 (F24.4, DA ESEGUIRE): cerca(p_testo) (SECURITY INVOKER), ricerca_globale_attiva (js/192);
-vedi "Dopo sql/378".
+di supporto (SECURITY DEFINER, solo id) ricerca_candidati, ricerca_clienti_visibili,
+ricerca_rappresentanti_gestiti; vedi "Dopo sql/378".
 Dopo sql/379 (F24.5, DA ESEGUIRE): in_attesa_di_altri() (SECURITY DEFINER), in_attesa_di_altri_attivo
 (js/46); vedi "Dopo sql/379".
 Dopo sql/330 (CA.10, DA ESEGUIRE): fattura_xml_fatturapa, fatturapa_xml_attivo (js/187 di F23.6;
@@ -7732,9 +7733,21 @@ cliente_visibile: più stretto della RLS di sql/257 e 349 che gli fa consultare 
 Presidi); persone titolare, segreteria, capo tecnico; fornitori titolare, segreteria, commerciale; fatture titolare,
 segreteria, contabile, commerciale; DDT titolare, segreteria, contabile, capo tecnico, tecnico (i suoi per RLS).
 Perché non SECURITY DEFINER: si dovrebbero ricopiare a mano le regole di lettura di 10 tabelle; con invoker il file
-aggiunge solo restrizioni. ricerca_globale_attiva() → true. Anon: nessun permesso. Ricerca con ilike senza indici
-trigram (tempi sulla copia del 28/12: 25 ms titolare, circa 270 ms rappresentante per le RLS per riga); se in
-produzione diventa lenta: indici pg_trgm in un SQL a parte. SITO (js/192-ricerca-globale.js dopo js/191; avviata da
+aggiunge solo restrizioni. ricerca_globale_attiva() → true. Anon: nessun permesso. VELOCITÀ (correzione del
+controllo del 28/12): ilike non è leakproof, quindi la RLS si valuta su ogni riga prima del testo; per rappresentante
+e tecnico (cliente_visibile riga per riga) su una copia con 60.000 clienti e 300.000 presidi una ricerca vuota
+costava 24 s al tecnico, 52 s al rappresentante, 70 s al capo. Per loro: ricerca_clienti_visibili() e
+ricerca_rappresentanti_gestiti() (SECURITY DEFINER, solo id: le stesse regole di cliente_visibile e
+rappresentante_gestito; definer perché la policy restrittiva dell'appuntamento da fissare nasconde al tecnico
+interventi che cliente_visibile conta), ricerca_candidati(testo) (SECURITY DEFINER, solo id, al massimo 50 per tipo
+con lo stesso ordine, solo tra quei clienti, con gli indici), poi cerca rilegge SOLO quelle righe da SECURITY
+INVOKER con la RLS e tutti i filtri. Indici nuovi con 378 nel nome: impianti(cliente_id), sedi_cliente(cliente_id),
+preventivi(rappresentante_id), preventivi(cliente_id), ordini_lavoro(creato_da) (l'ANTEPRIMA mostra gli indici
+simili già presenti; il ROLLBACK toglie solo quelli con 378). Dopo: 13 ms tecnico, 110 ms rappresentante, 210 ms capo
+sulla stessa copia; risultati identici alla versione di prima confrontati riga per riga (11 utenti × 44 testi sulla
+copia del template, 3 testi × 3 utenti sulla copia gonfiata, con l'intervento nascosto dalla policy
+dell'appuntamento). Gli altri ruoli restano senza filtro (sulla copia gonfiata circa 500 ms titolare, segreteria e
+capo tecnico, 150 ms ingegnere: ilike su 300.000 presidi); se servisse, indici pg_trgm in un SQL a parte. SITO (js/192-ricerca-globale.js dopo js/191; avviata da
 boot in js/01 dopo la campanella; index.html m-ricerca; style.css .nav-cerca, .ricerca-*): bottone «🔍 Cerca» nella
 barra in alto accanto alla campanella (sul telefono solo 🔍), finestra con il campo (risultati mentre si scrive, 300
 ms dall'ultimo tasto; Invio apre il primo), gruppi Clienti, Sedi, Presidi, Preventivi, Progetti, Commesse, Fatture,
@@ -7745,7 +7758,10 @@ presidio = pagina Presidi, vista tabella, cercata sulla matricola; DDT = Documen
 Senza sql/378 (ricerca_globale_attiva 404) il bottone non compare: restano le ricerche delle pagine. Novità F24.4 in
 js/191 con serve ricerca_globale_attiva e dal 'dopo-sql'. Guide info-tit-167, seg-93, con-19, ct-84, tec-46, com-90,
 rap-75, ing-58. NON fatto: ordini ai fornitori, interventi, targhe dei mezzi (si aggiungono nei loro task).
-PROVE (28/12, copia f244 del template f2110_base): 378-...-PROVA.sql «PROVA sql/378 OK (40 controlli)» (tecnico solo
+PROVE (28/12, copia f244 del template f2110_base; rifatte dopo la correzione della velocità sulle copie f244_*:
+PROVA a 47 controlli con i candidati, i clienti visibili, il capo e l'intervento nascosto dalla policy
+dell'appuntamento; ROLLBACK con schema identico a prima (pg_dump); spec e smoke TUTTO OK):
+378-...-PROVA.sql «PROVA sql/378 OK (40 controlli)» (tecnico solo
 il presidio del cliente del suo intervento e i suoi DDT, titolare cliente da 3 cifre della P.IVA, tipi per ruolo,
 rappresentante e capo dei rappresentanti con e senza seguito, nessun importo, % come lettera, anon 42501); CONTROLLO
 come atteso; ROLLBACK e riesecuzione; test/ricerca-globale.spec.js TUTTO OK (22 controlli: 8 ruoli + capo dei
