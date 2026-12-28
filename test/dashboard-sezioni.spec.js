@@ -492,11 +492,11 @@ async function sezioni(s, corte) {
       const m5 = await statoMostra();
       if (m5 !== 'chiuso') KO('titolare: richiuso «▾ Mostra tutti» si riapre al ↻ (' + m5 + ')'); else ok('titolare: richiuso dall\'utente, «▾ Mostra tutti» resta chiuso al ↻');
     }
-    // «N cose» senza doppioni: righe delle fonti tranne «🔔 Avvisi aperti» + avvisi aperti
+    // «N cose» senza doppioni: righe delle fonti tranne «🔔 Avvisi aperti» e «⚖️ Decisioni da prendere» (le decisioni sono avvisi) + avvisi aperti
     const conta = await st.page.evaluate(async () => {
       const box = document.getElementById(BOX_TOCCA_A_ME[ROLE]);
       const tot = Number(((box.querySelector('.tam-totale') || {}).textContent || '').replace(/\D/g, ''));
-      const fonti = [...box.querySelectorAll('.tam-riga[data-fonte]')].filter(b => b.dataset.fonte !== 'avvisi-aperti').length;
+      const fonti = [...box.querySelectorAll('.tam-riga[data-fonte]')].filter(b => b.dataset.fonte !== 'avvisi-aperti' && b.dataset.fonte !== 'decisioni-titolare').length;
       const aperti = (await leggiMieiAvvisi(false) || []).filter(a => a.stato === 'aperto').length;
       return { tot, fonti, aperti };
     });
