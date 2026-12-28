@@ -278,9 +278,11 @@ function disegnaToccaAMe(box, fonti, risultati, finito) {
   // «N cose»: ogni cosa una volta sola. Con gli avvisi elencati uno per uno
   // la riga «🔔 Avvisi aperti» non si conta: si contano gli avvisi aperti
   // (anche quelli oltre i 7 giorni, che stanno solo in quella riga).
+  // Lo stesso per «⚖️ Decisioni da prendere» del titolare: le decisioni sono
+  // avvisi aperti (js/60, leggiDecisioniAperte), già contati qui sotto.
   const avvisiAperti = Array.isArray(avvisiTAM.miei) ? avvisiTAM.miei.filter(function(a) { return a.stato === 'aperto'; }).length : null;
   const totaleCose = avvisiAperti === null ? righe.length
-    : righe.filter(function(x) { return x.f.id !== 'avvisi-aperti'; }).length + avvisiAperti;
+    : righe.filter(function(x) { return x.f.id !== 'avvisi-aperti' && x.f.id !== 'decisioni-titolare'; }).length + avvisiAperti;
   const attese = fonti.filter(function(f) { return !(f.id in risultati); }).length;
 
   let corpo = SEZIONI_TAM.filter(function(s) { return sezioni[s.id].length; }).map(function(s) {
