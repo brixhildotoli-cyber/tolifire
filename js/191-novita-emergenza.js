@@ -71,7 +71,10 @@ const NOVITA_RILASCI = [
     sezioni: { titolare: 'info-tit-166', segreteria: 'info-seg-92', contabile: 'info-con-18', capo_tecnico: 'info-ct-83', tecnico: 'info-tec-45', commerciale: 'info-com-89', rappresentante: 'info-rap-74', ingegnere: 'info-ing-57' } },
   { id: 'F24.3b', dal: 'dopo-sql', serve: 'moduli_emergenza_attivo', ruoli: TUTTI_I_RUOLI_NOVITA, titolo: '✍️ Moduli di emergenza reinseriti',
     testo: 'Dopo un guasto, chi ha reinserito un modulo di carta lo segna da Info: la pratica mostra «📄 Da modulo di emergenza» con il giorno del guasto.',
-    sezioni: { titolare: 'info-tit-166', segreteria: 'info-seg-92', contabile: 'info-con-18', capo_tecnico: 'info-ct-83', tecnico: 'info-tec-45', commerciale: 'info-com-89', rappresentante: 'info-rap-74', ingegnere: 'info-ing-57' } }
+    sezioni: { titolare: 'info-tit-166', segreteria: 'info-seg-92', contabile: 'info-con-18', capo_tecnico: 'info-ct-83', tecnico: 'info-tec-45', commerciale: 'info-com-89', rappresentante: 'info-rap-74', ingegnere: 'info-ing-57' } },
+  { id: 'F24.4', dal: 'dopo-sql', serve: 'ricerca_globale_attiva', ruoli: TUTTI_I_RUOLI_NOVITA, titolo: '🔍 Cerca in tutto il gestionale',
+    testo: 'In alto nella barra, anche dal telefono: scrivi un nome, 3 cifre della P.IVA, una matricola o un numero di preventivo, fattura o DDT e apri subito la scheda. Trovi solo quello che il tuo ruolo può aprire.',
+    sezioni: { titolare: 'info-tit-167', segreteria: 'info-seg-93', contabile: 'info-con-19', capo_tecnico: 'info-ct-84', tecnico: 'info-tec-46', commerciale: 'info-com-90', rappresentante: 'info-rap-75', ingegnere: 'info-ing-58' } }
 ];
 
 // ── 1. Novità ───────────────────────────────────────────────────────────

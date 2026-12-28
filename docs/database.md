@@ -766,6 +766,8 @@ email_avvisi_attiva (js/189); per n8n avvisi_da_notificare (anon + chiave dedica
 imposta_chiave_email_avvisi; interne email_avvisi_*; vedi "Dopo sql/376".
 Dopo sql/377 (F24.3, DA ESEGUIRE): moduli_emergenza_attivo, pratiche_per_modulo_emergenza,
 segna_da_modulo_emergenza (js/191); vedi "Dopo sql/377".
+Dopo sql/378 (F24.4, DA ESEGUIRE): cerca(p_testo) (SECURITY INVOKER), ricerca_globale_attiva (js/192);
+vedi "Dopo sql/378".
 Dopo sql/330 (CA.10, DA ESEGUIRE): fattura_xml_fatturapa, fatturapa_xml_attivo (js/187 di F23.6;
 nel ramo cassa anche js/132a); vedi "F23.6 export delle fatture verso Aruba".
 Dopo sql/42 (decisioni del 29/10, eseguito il 29/10): preventivo_firmato_commessa,
@@ -7709,6 +7711,44 @@ fisso dell'email per i due casi; un'email con tutti in copia nascosta. Da config
 del modulo (solo titolare e capo tecnico), destinatari nei due nodi «Testo fisso» (MAI nel repository), credenziale
 SMTP e mittente nel nodo dell'email; il link del modulo si salva nei preferiti del telefono di titolare e capo
 tecnico. Non legge il database (quando il gestionale è fermo potrebbe non rispondere).
+
+Dopo sql/378 (F24.4 ricerca globale; il piano diceva sql/206, numero dato dal coordinatore il 28/12). DA ESEGUIRE
+(backup, ANTEPRIMA, file anche dal server MCP: niente drop, CONTROLLO in fondo al file). NESSUNA TABELLA NUOVA (niente
+righe nella matrice, niente registro). DATABASE: cerca(p_testo) → righe (tipo, id, titolo, dettaglio, apri_id), fino a
+8 per tipo, almeno 2 caratteri (testo tagliato a 60, % e _ come lettere): clienti (ragione sociale, P.IVA, codice
+fiscale), sedi_cliente (nome, via, città; apri_id = cliente), progetti_tecnici (titolo), preventivi (numero
+dall'inizio o oggetto), commesse (codice o titolo), impianti (matricola, non eliminati), utenti attivi (nome e
+cognome), fornitori (ragione sociale), fatture (numero, non eliminate), ddt (numero dall'inizio, non eliminati). MAI
+importi né prezzi (solo nomi, numeri, date, stato, città, P.IVA). SECURITY INVOKER con search_path '' (scelta del
+28/12): valgono le RLS di chi cerca (ruolo_corrente, anche con «Entra come»), quindi nessuno trova righe che non può
+leggere; in più ogni tipo solo per i ruoli che hanno la pagina dove si apre (PAGINE_RUOLO): clienti e sedi
+titolare, segreteria, commerciale, capo tecnico, rappresentante (rappresentante_gestito, anche il capo per i
+seguiti, sql/161), ingegnere; progetti titolare, commerciale, rappresentante, ingegnere; preventivi titolare,
+commerciale, rappresentante; commesse titolare, segreteria, commerciale, capo tecnico, rappresentante; presidi
+titolare, segreteria, capo tecnico, rappresentante, tecnico (il TECNICO solo dei clienti dei suoi interventi,
+cliente_visibile: più stretto della RLS di sql/257 e 349 che gli fa consultare tutti i presidi nella pagina
+Presidi); persone titolare, segreteria, capo tecnico; fornitori titolare, segreteria, commerciale; fatture titolare,
+segreteria, contabile, commerciale; DDT titolare, segreteria, contabile, capo tecnico, tecnico (i suoi per RLS).
+Perché non SECURITY DEFINER: si dovrebbero ricopiare a mano le regole di lettura di 10 tabelle; con invoker il file
+aggiunge solo restrizioni. ricerca_globale_attiva() → true. Anon: nessun permesso. Ricerca con ilike senza indici
+trigram (tempi sulla copia del 28/12: 25 ms titolare, circa 270 ms rappresentante per le RLS per riga); se in
+produzione diventa lenta: indici pg_trgm in un SQL a parte. SITO (js/192-ricerca-globale.js dopo js/191; avviata da
+boot in js/01 dopo la campanella; index.html m-ricerca; style.css .nav-cerca, .ricerca-*): bottone «🔍 Cerca» nella
+barra in alto accanto alla campanella (sul telefono solo 🔍), finestra con il campo (risultati mentre si scrive, 300
+ms dall'ultimo tasto; Invio apre il primo), gruppi Clienti, Sedi, Presidi, Preventivi, Progetti, Commesse, Fatture,
+DDT, Fornitori, Persone; il sito scarta anche i tipi di pagine non permesse (canAccessPage). Aperture: cliente, sede
+(il suo cliente), progetto, preventivo (rappresentante: «I miei preventivi» cercato sul numero), commessa, fornitore,
+persona (scheda documenti), fattura con apriRottaScheda di js/47 (indirizzi di F14.1, stessi controlli dei link);
+presidio = pagina Presidi, vista tabella, cercata sulla matricola; DDT = Documenti › DDT con la riga evidenziata.
+Senza sql/378 (ricerca_globale_attiva 404) il bottone non compare: restano le ricerche delle pagine. Novità F24.4 in
+js/191 con serve ricerca_globale_attiva e dal 'dopo-sql'. Guide info-tit-167, seg-93, con-19, ct-84, tec-46, com-90,
+rap-75, ing-58. NON fatto: ordini ai fornitori, interventi, targhe dei mezzi (si aggiungono nei loro task).
+PROVE (28/12, copia f244 del template f2110_base): 378-...-PROVA.sql «PROVA sql/378 OK (40 controlli)» (tecnico solo
+il presidio del cliente del suo intervento e i suoi DDT, titolare cliente da 3 cifre della P.IVA, tipi per ruolo,
+rappresentante e capo dei rappresentanti con e senza seguito, nessun importo, % come lettera, anon 42501); CONTROLLO
+come atteso; ROLLBACK e riesecuzione; test/ricerca-globale.spec.js TUTTO OK (22 controlli: 8 ruoli + capo dei
+rappresentanti a 390 px, aperture di cliente, sede con Invio, presidio, DDT, preventivo del rappresentante,
+fornitore; 1280 px; senza sql/378 nessun bottone e nessun errore).
 
 Dopo sql/368 (F22.13 tempi reali dei buoni e ritaratura; la scheda della task riservava sql/198, già usato: numero
 dato dal coordinatore il 22/12; regola di Erika: nessun blocco nuovo, solo avvisi e conferme; DA ESEGUIRE: preparato e

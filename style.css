@@ -1625,3 +1625,17 @@ html.natale #com-greet-data::after, html.natale #ing-greet-data::after { content
 .info-emergenza-passi{font-size:13px;margin:8px 0 10px;padding-left:20px}
 .info-emergenza-passi li{margin-bottom:4px}
 .info-emergenza-bottoni{display:flex;gap:6px;flex-wrap:wrap}
+/* F24.4: ricerca globale (js/192): bottone 🔍 nella barra e finestra m-ricerca */
+.nav-cerca{white-space:nowrap}
+@media (max-width:900px){.nav-cerca-testo{display:none}}
+.mbg .ricerca-modal{max-width:560px;align-self:flex-start;margin-top:6vh;max-height:86vh}
+.ricerca-gruppo{margin-top:12px}
+.ricerca-gruppo-tit{font-size:12px;font-weight:700;color:var(--m);text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px}
+.ricerca-gruppo-tit span{font-weight:400}
+.ricerca-riga{display:block;width:100%;text-align:left;border:0.5px solid var(--bo);background:var(--w);border-radius:var(--rs);padding:9px 11px;margin-bottom:5px;cursor:pointer;font:inherit;color:inherit;min-height:44px;overflow-wrap:anywhere}
+.ricerca-riga:hover,.ricerca-riga:focus{border-color:var(--g);background:var(--gl)}
+.ricerca-riga b{display:block;font-size:14px}
+.ricerca-riga small{display:block;font-size:12px;color:var(--m);margin-top:2px}
+.ricerca-vuota{font-size:13px;color:var(--m);margin-top:10px}
+tr.ricerca-evidenzia td{background:#fff7d6;transition:background .4s}
+@media (max-width:600px){.mbg .ricerca-modal{margin-top:0;padding:16px}}

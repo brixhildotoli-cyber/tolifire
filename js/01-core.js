@@ -1119,6 +1119,10 @@ async function boot(ud,utenteForzato){
   // nulla e la campanella resta nascosta. Le notifiche sul telefono restano
   // spente: il telefono è del titolare (F14.17-F14.18).
   if(typeof avviaAvvisi==='function')avviaAvvisi();
+  // F24.4: bottone 🔍 della ricerca globale nella barra (js/192; senza sql/378
+  // non compare e restano le ricerche delle pagine). Anche con "Entra come":
+  // cerca usa le RLS della persona (ruolo_corrente).
+  if(typeof avviaRicercaGlobale==='function')avviaRicercaGlobale().catch(()=>{});
   // F14.6: notifiche sul telefono degli avvisi urgenti (js/59; senza sql/66
   // o senza configurazione non fa nulla: nessun permesso, nessun service worker)
   if(!ENTRA_COME&&typeof avviaNotifichePush==='function')avviaNotifichePush();
