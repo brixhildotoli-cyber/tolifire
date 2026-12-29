@@ -94,13 +94,14 @@ function renderCalendarioAppuntamenti() {
 
     html += '<div class="cal-day' +
       (data === oggiString ? ' today' : '') +
-      '" onclick="apriNuovoAppuntamento(\'' + data + '\')">' +
+      '" data-giorno="' + data + '" onclick="apriNuovoAppuntamento(\'' + data + '\')">' +
       '<div class="cal-day-n">' + giorno + '</div>';
 
     appuntamentiDelGiorno.forEach(a => {
       const cliente = a.clienti?.ragione_sociale || 'Senza cliente';
 
-      html += '<div class="cal-ev ord" ' +
+      // F24.10: livello «Appuntamenti dei venditori» (js/12)
+      html += '<div class="cal-ev ord" data-liv="appuntamenti" data-persona="' + esc(a.rappresentante_id || '') + '" ' +
         'onclick="event.stopPropagation();modificaAppuntamento(\'' + a.id + '\')">' +
         esc(formatOraApp(a.inizio) + ' · ' + a.titolo + ' — ' + cliente) +
         '</div>';
@@ -110,6 +111,10 @@ function renderCalendarioAppuntamenti() {
   }
 
   body.innerHTML = html;
+  // F24.10: livelli del calendario (scadenze...) nelle stesse celle
+  if (typeof disegnaLivelliCalendario === 'function') {
+    disegnaLivelliCalendario('calendario-appuntamenti', dataLocaleISO(primo), dataLocaleISO(new Date(appAnno, appMese + 1, 0)));
+  }
 
   if (!appDati.length) {
     lista.innerHTML =
@@ -120,7 +125,7 @@ function renderCalendarioAppuntamenti() {
   lista.innerHTML = appDati.map(a => {
     const cliente = a.clienti?.ragione_sociale || 'Senza cliente';
 
-    return '<div class="card" style="margin-bottom:10px">' +
+    return '<div class="card" style="margin-bottom:10px" data-liv="appuntamenti" data-persona="' + esc(a.rappresentante_id || '') + '">' +
       '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">' +
       '<div>' +
       '<div style="font-weight:700">' + esc(a.titolo) + '</div>' +

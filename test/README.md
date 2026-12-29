@@ -225,6 +225,22 @@ stato a due commesse e aggiunge giorno di cantiere e intervento: la copia si
 butta dopo. Le prove che solo un telefono vero può fare (fotocamera, Aggiungi
 a Home, notifiche) sono in `docs/collaudo-primo-rilascio.md` («Prove sul telefono vero»).
 
+## Calendario unico a livelli (F24.10)
+
+`node calendario-livelli.spec.js`, SOLO su una copia del database (nome `f2410_...`,
+`SMOKE_REST_URL=<PostgREST della copia> SMOKE_DB_NAME=<copia>`) con sql/35, sql/69
+e sql/383 eseguiti. Mette oggi un'assenza di un tecnico, un giorno di cantiere con un
+altro tecnico in squadra, un sopralluogo dell'ingegnere, un appuntamento di un
+rappresentante e una scadenza del tecnico (testi «PROVA F24.10»), poi entra con ogni
+ruolo: capo tecnico (la STESSA assenza nel 📅 Calendario e nei 👥 Calendari team,
+livelli spenti e riaccesi, filtri Persona e Ruolo, clic sul cantiere → `#/cantiere/<id>`,
+cantiere nella riga del tecnico in squadra, vista Mese), titolare (livelli dei
+sopralluoghi e degli appuntamenti, riepilogo, «Apri ›» verso il cliente, scelte
+ricordate), segreteria, tecnico (elenco «📌 Altri livelli del mese»), rappresentante,
+ingegnere, commerciale e contabile (nessun calendario) e il titolare senza sql/383
+(RPC 404 simulate: niente livello dei sopralluoghi). Schermate in `F2410_DOWNLOAD`.
+La copia si butta dopo.
+
 ## Prove vecchie sulla copia della produzione (21/12)
 
 Le prove si lanciano anche su una copia del database uguale alla produzione

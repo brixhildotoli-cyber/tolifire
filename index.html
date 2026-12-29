@@ -875,6 +875,8 @@
       <button class="btn p" onclick="apriSchedulazionePersonale()">+ Schedula intervento</button>
     </div>
   </div>
+  <!-- F24.10: livelli e filtri del calendario unico (js/12) -->
+  <div class="cl-barra" id="cl-barra-calendario-tec"></div>
   <!-- Richieste in attesa -->
   <div id="cal-tec-richieste" style="display:none;margin-bottom:14px">
     <div class="card" style="border-left:3px solid var(--a)">
@@ -883,7 +885,9 @@
     </div>
   </div>
   <!-- F8.2: giorni di cantiere in cui sono in squadra (js/33, solo con sql/35) -->
-  <div id="cal-tec-cantieri"></div>
+  <div id="cal-tec-cantieri" data-liv="cantieri" data-persona=""></div>
+  <!-- F24.10: altri livelli del mese (scadenze...) per il tecnico (js/12) -->
+  <div id="cl-elenco-calendario-tec"></div>
   <!-- F8.4: le mie ore in cantiere del mese (js/35, solo con sql/37) -->
   <div id="cal-tec-ore"></div>
   <!-- Lista interventi -->
@@ -915,6 +919,8 @@
     </div>
   </div>
 
+  <!-- F24.10: livelli e filtri del calendario unico (js/12) -->
+  <div class="cl-barra" id="cl-barra-calendario-ingegnere"></div>
   <div class="card">
     <div id="cal-ing-lista">
       <div class="load">Caricamento calendario...</div>
@@ -951,6 +957,8 @@
     <button class="btn" id="cteam-assenza-btn" style="display:none;margin-left:auto" onclick="apriAssenzaPersonale()">🚫 Segna assenza</button>
   </div>
 
+  <!-- F24.10: livelli e filtri del calendario unico (js/12) -->
+  <div class="cl-barra" id="cl-barra-calendario-team"></div>
   <!-- Legenda colori per tipo intervento -->
   <div class="ctm-legenda">
     <span>Tipo intervento:</span>
@@ -975,6 +983,8 @@
       <button class="btn" onclick="apriNuovoIntervento()">+ Pianifica intervento</button>
     </div>
   </div>
+  <!-- F24.10: livelli e filtri del calendario unico (js/12) -->
+  <div class="cl-barra" id="cl-barra-calendario"></div>
   <div class="card">
     <div class="cal-nav">
       <button class="cal-nav-btn" onclick="calPrev()">← Mese precedente</button>
@@ -1655,6 +1665,8 @@
     </button>
   </div>
 
+  <!-- F24.10: livelli e filtri del calendario unico (js/12) -->
+  <div class="cl-barra" id="cl-barra-calendario-appuntamenti"></div>
   <div class="card">
     <div class="cal-nav">
       <button class="cal-nav-btn" onclick="cambiaMeseAppuntamenti(-1)">
@@ -4217,6 +4229,12 @@
         <b>Esempio</b><br>Dal cliente apri <b>🧾 Preventivi</b> e tocca <b>Apri ›</b> sul preventivo n. 245: arrivi in «I miei preventivi» con il numero già cercato. Dalla stessa scheda, <b>📁 Commesse</b> → <b>Apri ›</b> apre la commessa.
       </div>
       <div class="al2 w">Il referente della sede, gli avvisi del cambio e il registro delle modifiche (per chi non è titolare) compaiono con l'aggiornamento del database: fino ad allora la scheda della sede c'è, il referente resta quello del cliente.</div>
+      <h4 id="info-rap-79">79. 📅 I miei appuntamenti a livelli</h4>
+      <p>In <b>📅 I miei appuntamenti</b>, sopra il mese, c'è la riga <b>Livelli</b>: <b>🤝 Appuntamenti venditori</b> (i tuoi) e <b>⏰ Scadenze</b> (le tue). Tocca un bottone per spegnerlo (barrato) o riaccenderlo: spariscono o tornano nel mese e nell'elenco. Gli appuntamenti si creano e si cambiano come prima (tocca il giorno o l'appuntamento).</p>
+      <p>Il titolare e la segreteria vedono i tuoi appuntamenti nel loro Calendario, con il livello <b>🤝 Appuntamenti venditori</b> acceso.</p>
+      <div class="info-esempio">
+        <b>Esempio</b><br>Vuoi vedere solo le scadenze del mese: spegni <b>🤝 Appuntamenti venditori</b>, guardi, poi lo riaccendi.
+      </div>
 
       <h4>Regole pratiche</h4>
 
@@ -5726,6 +5744,11 @@
       <p><b>📚 La casistica del tuo ruolo</b> (cerca una parola, tocca un caso per leggere cosa fare):</p>
       <div class="casistica-guida" data-ruolo="commerciale"></div>
       <div class="al2 w">Il pulsante <b>🙋 Ho un problema</b> e la casistica compaiono con l'aggiornamento del database: fino ad allora, per un problema, chiedi al tuo responsabile come oggi.</div>
+      <h4 id="info-com-93">93. 📅 Calendario unico a livelli (dei colleghi)</h4>
+      <p>I calendari di titolare, segreteria, capo tecnico, tecnici, rappresentanti e ingegnere hanno ora la riga <b>Livelli</b> (Service, Cantieri, Appuntamenti venditori, Sopralluoghi ingegnere, Assenze, Corsi, Scadenze). Per te non cambia niente: non hai una pagina calendario e i tuoi impegni restano nella dashboard come prima.</p>
+      <div class="info-esempio">
+        <b>Esempio</b><br>Ti serve sapere quando parte il cantiere per ordinare il materiale: chiedilo al capo tecnico, che lo vede nel suo Calendario con il livello <b>🏗️ Cantieri</b>.
+      </div>
 
 <h4>Checklist prima dell’invio</h4>
 
@@ -6530,6 +6553,11 @@
       <p><b>📚 La casistica del tuo ruolo</b> (cerca una parola, tocca un caso per leggere cosa fare):</p>
       <div class="casistica-guida" data-ruolo="tecnico"></div>
       <div class="al2 w">Il pulsante <b>🙋 Ho un problema</b> e la casistica compaiono con l'aggiornamento del database: fino ad allora, per un problema, chiedi al tuo responsabile come oggi.</div>
+      <h4 id="info-tec-49">49. 📅 Il mio calendario a livelli</h4>
+      <p>In <b>📅 Il mio calendario</b>, sotto il titolo, c'è la riga <b>Livelli</b>: <b>🔧 Service</b> (i tuoi interventi), <b>🏗️ Cantieri</b> (i giorni di cantiere in cui sei in squadra), <b>📚 Corsi</b>, <b>⏰ Scadenze</b> (le tue). Tocca un bottone per spegnerlo (barrato) o riaccenderlo. Le scadenze del mese sono nel riquadro <b>📌 Altri livelli del mese</b>, giorno per giorno. Bottoni e richieste di modifica restano come prima.</p>
+      <div class="info-esempio">
+        <b>Esempio</b><br>Questa settimana vuoi vedere solo i cantieri: spegni <b>🔧 Service</b> e <b>📚 Corsi</b>. Quando hai finito li riaccendi con un tocco.
+      </div>
 
       <h4>Regole pratiche</h4>
 
@@ -7807,6 +7835,14 @@
         <b>Esempio</b><br>Ti arriva «👤 Referente della sede cambiato: Bianchi, tel. 333…, aggiornato in 1 commessa aperta». Tocchi l'avviso, si apre la scheda della sede, <b>📁 Commesse</b>: la commessa mostra già Bianchi come referente del cantiere.
       </div>
       <div class="al2 w">Il referente della sede, gli avvisi del cambio e il registro delle modifiche (per chi non è titolare) compaiono con l'aggiornamento del database: fino ad allora la scheda della sede c'è, il referente resta quello del cliente.</div>
+      <h4 id="info-ct-88">88. 📅 Calendario unico a livelli: Capo Operativo e Resp. Service</h4>
+      <p>I tuoi due calendari sono due viste dello stesso calendario: <b>📅 Calendario</b> (il mese, da Capo Operativo) e <b>👥 Calendari team</b> (una riga per tecnico, da Resp. Service). In tutti e due c'è la riga <b>Livelli</b>: <b>🔧 Service</b>, <b>🏗️ Cantieri</b>, <b>📐 Sopralluoghi ingegnere</b>, <b>🚫 Assenze</b>, <b>📚 Corsi</b>, <b>⏰ Scadenze</b> (le tue). Tocca un bottone per spegnerlo (barrato) o riaccenderlo; ogni vista ricorda le sue scelte su questo dispositivo.</p>
+      <p>Un'assenza segnata con <b>🚫 Segna assenza</b> compare in tutte e due le viste. Nel Calendario ci sono anche i filtri <b>Persona</b> e <b>Ruolo</b> (<b>✕ Togli i filtri</b> per tornare a tutto); nei Calendari team resta il filtro per tecnico di sempre, e in Giorno e Settimana il cantiere compare nella riga di chi è in squadra.</p>
+      <p>Tocca un impegno: cantiere → commessa sulla scheda <b>🏗️ Cantiere</b>; intervento → la sua finestra; assenza → <b>Segna assenza</b> per cambiarla o toglierla; sopralluogo → riepilogo.</p>
+      <div class="info-esempio">
+        <b>Esempio</b><br>Segni Rossi assente lunedì dai Calendari team. Nel Calendario del mese, lunedì, trovi «🚫 Rossi assente» e, sotto, il cantiere dove era in squadra: lo tocchi, sei nella scheda Cantiere e con <b>↔ Metti</b> scegli un collega libero.
+      </div>
+      <div class="al2 w">Il livello <b>📐 Sopralluoghi ingegnere</b> compare con l'aggiornamento del database. Il resto c'è già.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -10474,6 +10510,14 @@
         <b>Esempio</b><br>Il cliente Rossi Srl ti dice che alla sede di Pontedera ora apre il signor Bianchi. Apri la sede, <b>✏️ Cambia referente</b>, scrivi Bianchi e il telefono, <b>💾 Salva referente</b> e rispondi OK alla domanda sulle 2 commesse aperte: il capo tecnico vede Bianchi nella scheda Cantiere e riceve l'avviso.
       </div>
       <div class="al2 w">Il referente della sede, gli avvisi del cambio e il registro delle modifiche (per chi non è titolare) compaiono con l'aggiornamento del database: fino ad allora la scheda della sede c'è, il referente resta quello del cliente.</div>
+      <h4 id="info-tit-172">172. 📅 Calendario unico a livelli</h4>
+      <p>Nel <b>📅 Calendario</b>, sopra il mese, c'è la riga <b>Livelli</b>: un bottone per ogni tipo di impegno. <b>🔧 Service</b> (interventi), <b>🏗️ Cantieri</b> (giorni di cantiere della squadra), <b>🤝 Appuntamenti venditori</b>, <b>📐 Sopralluoghi ingegnere</b>, <b>🚫 Assenze</b>, <b>📚 Corsi</b>, <b>⏰ Scadenze</b> (le tue). Tocca un bottone per spegnerlo (diventa barrato) o riaccenderlo: gli impegni di quel tipo spariscono o tornano nelle caselle dei giorni. La prima volta sono accesi Service, Cantieri, Assenze e Corsi; le tue scelte restano su questo dispositivo.</p>
+      <p>Sotto i livelli ci sono i filtri <b>Persona</b> e <b>Ruolo</b>: scegli un tecnico per vedere solo i suoi interventi, cantieri e assenze, oppure un ruolo (per esempio Rappresentante con gli appuntamenti accesi). <b>✕ Togli i filtri</b> torna a tutto. Anche l'elenco «Interventi del mese» segue livelli e filtri.</p>
+      <p>Tocca un impegno per aprirlo: un <b>cantiere</b> apre la commessa sulla scheda <b>🏗️ Cantiere</b>; un <b>intervento</b> la sua finestra, come prima; un'<b>assenza</b> la finestra <b>Segna assenza</b> (per cambiarla o toglierla); un <b>appuntamento</b> il riepilogo con <b>Apri ›</b> che porta alla scheda del cliente; un <b>sopralluogo</b> o una <b>scadenza</b> il riepilogo (giorno, ora, chi).</p>
+      <div class="info-esempio">
+        <b>Esempio</b><br>Vuoi sapere se martedì Rossi è libero: nel Calendario scegli <b>Persona: Rossi</b>. Vedi che è in cantiere sulla commessa 2026-014: tocchi il cantiere e sei nella scheda Cantiere della commessa, con la squadra del giorno.
+      </div>
+      <div class="al2 w">Il livello <b>📐 Sopralluoghi ingegnere</b> compare con l'aggiornamento del database: fino ad allora i sopralluoghi li vede solo l'ingegnere nel suo calendario. Il resto c'è già.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -11921,6 +11965,13 @@
         <b>Esempio</b><br>Il cliente comunica il nuovo IBAN e la PEC: <b>Modifica cliente</b> → Fatturazione → <b>Salva cliente</b>. Ti appare «Dati di fatturazione cambiati · avvisati capo tecnico e segreteria» e l'avviso ti ricorda le 2 fatture in bozza da ricontrollare.
       </div>
       <div class="al2 w">Il referente della sede, gli avvisi del cambio e il registro delle modifiche (per chi non è titolare) compaiono con l'aggiornamento del database: fino ad allora la scheda della sede c'è, il referente resta quello del cliente.</div>
+      <h4 id="info-seg-97">97. 📅 Calendario unico a livelli</h4>
+      <p>Nel <b>📅 Calendario</b>, sopra il mese, c'è la riga <b>Livelli</b>: <b>🔧 Service</b> (interventi), <b>🏗️ Cantieri</b>, <b>🤝 Appuntamenti venditori</b>, <b>📐 Sopralluoghi ingegnere</b>, <b>🚫 Assenze</b>, <b>📚 Corsi</b>, <b>⏰ Scadenze</b> (le tue). Tocca un bottone per spegnerlo (barrato) o riaccenderlo. Le tue scelte restano su questo dispositivo.</p>
+      <p>Con i filtri <b>Persona</b> e <b>Ruolo</b> vedi gli impegni di una sola persona o di un ruolo; <b>✕ Togli i filtri</b> torna a tutto. Tocca un impegno per aprirlo: cantiere → commessa sulla scheda <b>🏗️ Cantiere</b>; intervento → la sua finestra; appuntamento → riepilogo con <b>Apri ›</b> verso il cliente; assenza, sopralluogo e scadenza → riepilogo (le assenze le segnano il capo tecnico e il titolare).</p>
+      <div class="info-esempio">
+        <b>Esempio</b><br>Un cliente chiede un intervento giovedì: accendi <b>🚫 Assenze</b> e <b>🏗️ Cantieri</b> e guardi chi è assente o in cantiere quel giorno prima di proporre l'orario.
+      </div>
+      <div class="al2 w">Il livello <b>📐 Sopralluoghi ingegnere</b> compare con l'aggiornamento del database. Il resto c'è già.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -12319,6 +12370,11 @@
         <b>Esempio</b><br>Un avviso che scade oggi è in <b>📌 Da fare ora</b>; domani, se è ancora aperto, è in <b>🔴 In ritardo</b> con i giorni di ritardo.
       </div>
       <div class="al2 w">La sezione <b>⏳ In attesa di altri</b> compare con l'aggiornamento del database; le altre tre ci sono già.</div>
+      <h4 id="info-con-21">21. 📅 Calendario unico a livelli (dei colleghi)</h4>
+      <p>I calendari degli altri ruoli hanno ora la riga <b>Livelli</b> (Service, Cantieri, Appuntamenti venditori, Sopralluoghi ingegnere, Assenze, Corsi, Scadenze). Per te non cambia niente: non hai una pagina calendario.</p>
+      <div class="info-esempio">
+        <b>Esempio</b><br>Per sapere se un intervento è stato fatto guardi la fattura o chiedi alla segreteria, come prima.
+      </div>
 
       <h4>Checklist</h4>
 
@@ -13398,6 +13454,13 @@
       <p><b>📚 La casistica del tuo ruolo</b> (cerca una parola, tocca un caso per leggere cosa fare):</p>
       <div class="casistica-guida" data-ruolo="ingegnere"></div>
       <div class="al2 w">Il pulsante <b>🙋 Ho un problema</b> e la casistica compaiono con l'aggiornamento del database: fino ad allora, per un problema, chiedi al tuo responsabile come oggi.</div>
+      <h4 id="info-ing-61">61. 📅 Il mio calendario a livelli</h4>
+      <p>In <b>📅 Il mio calendario</b>, sopra il mese, c'è la riga <b>Livelli</b>: <b>📐 Sopralluoghi ingegnere</b> (sopralluoghi, verifiche tecniche, riunioni e attività) e <b>⏰ Scadenze</b>. Tocca un bottone per spegnerlo (barrato) o riaccenderlo. <b>+ Nuova attività</b> e la modifica restano come prima.</p>
+      <p>Con l'aggiornamento del database il titolare, la segreteria e il capo tecnico vedono nel loro Calendario i tuoi <b>sopralluoghi</b> e le tue <b>verifiche tecniche</b>: solo titolo, giorno e ora. Descrizione, scadenze, riunioni e attività restano solo tue.</p>
+      <div class="info-esempio">
+        <b>Esempio</b><br>Segni «Sopralluogo Rossi Srl» giovedì alle 9:30 con tipo <b>Sopralluogo</b>: il capo tecnico lo vede nel Calendario e non ti manda un tecnico a chiederti un parere a quell'ora.
+      </div>
+      <div class="al2 w">I tuoi sopralluoghi nei calendari dei colleghi compaiono con l'aggiornamento del database: fino ad allora li vedi solo tu.</div>
 
 <h4>Checklist veloce prima di chiudere la giornata</h4>
 

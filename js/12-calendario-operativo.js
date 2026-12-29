@@ -12,12 +12,13 @@ async function loadCalendario() {
   var titEl = ge('cal-title');
   if(titEl) titEl.textContent = mesi[calMonth] + ' ' + calYear;
 
-  // Range del mese
-  var dataInizio = new Date(calYear, calMonth, 1).toISOString().split('T')[0];
-  var dataFine = new Date(calYear, calMonth+1, 0).toISOString().split('T')[0];
+  // Range del mese (F24.10: date in ora locale, con toISOString in Italia
+  // il mese partiva dall'ultimo giorno del mese prima)
+  var dataInizio = dataLocaleISO(new Date(calYear, calMonth, 1));
+  var dataFine = dataLocaleISO(new Date(calYear, calMonth+1, 0));
 
   var res = await db.from('ordini_lavoro')
-    .select('id,numero,tipo,stato,data_pianificata,fascia_oraria,sede_id,clienti(ragione_sociale),utenti!ordini_lavoro_tecnico_id_fkey(nome,cognome)')
+    .select('id,numero,tipo,stato,data_pianificata,fascia_oraria,sede_id,tecnico_id,clienti(ragione_sociale),utenti!ordini_lavoro_tecnico_id_fkey(nome,cognome)')
     .gte('data_pianificata', dataInizio)
     .lte('data_pianificata', dataFine)
     .order('data_pianificata');
@@ -54,7 +55,7 @@ function renderCalendar() {
     return '<div class="cal-head">' + g + '</div>';
   }).join('');
 
-  var oggi = new Date().toISOString().split('T')[0];
+  var oggi = dataLocaleISO();
   var primoGiorno = new Date(calYear, calMonth, 1);
   var ultimoGiorno = new Date(calYear, calMonth+1, 0).getDate();
 
@@ -71,12 +72,13 @@ function renderCalendar() {
   for(var d=1; d<=ultimoGiorno; d++) {
     var dateStr = calYear + '-' + String(calMonth+1).padStart(2,'0') + '-' + String(d).padStart(2,'0');
     var isToday = dateStr === oggi;
-    var dayOdls = calOdls.filter(function(o) { return o.data_pianificata === dateStr; });
+    // F24.10: solo gli interventi dei livelli accesi e del filtro persona/ruolo
+    var dayOdls = calOdls.filter(function(o) { return o.data_pianificata === dateStr && odlVisibileLivelli('calendario', o); });
 
     var evHtml = dayOdls.slice(0,3).map(function(o) {
       var cls = o.tipo === 'straordinario' ? 'str' : o.tipo === 'corso' ? 'cor' : o.tipo === 'ordinario_chiamata' ? 'chi' : 'ord';
       var cli = o.clienti && o.clienti.ragione_sociale ? o.clienti.ragione_sociale : '—';
-      return '<div class="cal-ev ' + cls + '" onclick="event.stopPropagation();openOdlDetail(\'' + o.id + '\')" title="' + cli + '">' + cli + '</div>';
+      return '<div class="cal-ev ' + cls + '"' + attrLivelloOdl(o) + ' onclick="event.stopPropagation();openOdlDetail(\'' + o.id + '\')" title="' + esc(cli) + '">' + esc(cli) + '</div>';
     }).join('');
     if(dayOdls.length > 3) evHtml += '<div style="font-size:10px;color:var(--m)">+' + (dayOdls.length-3) + ' altri</div>';
     // Cicli pianificati senza OdL (da schedulare)
@@ -89,11 +91,13 @@ function renderCalendar() {
     var canEdit = ROLE === 'capo_tecnico' || ROLE === 'segreteria' || ROLE === 'titolare';
     var clickAttr = canEdit ? 'onclick="calDayClick(\'' + dateStr + '\')"' : '';
 
-    cells.push('<div class="cal-day' + (isToday?' today':'') + '" ' + clickAttr + '>' +
+    cells.push('<div class="cal-day' + (isToday?' today':'') + '" data-giorno="' + dateStr + '" ' + clickAttr + '>' +
       '<div class="cal-day-n">' + d + '</div>' + evHtml + '</div>');
   }
 
   bodyEl.innerHTML = cells.join('');
+  // F24.10: gli altri livelli accesi (cantieri, assenze...) nelle stesse celle
+  disegnaLivelliCalendario('calendario', dataLocaleISO(primoGiorno), dataLocaleISO(new Date(calYear, calMonth+1, 0)));
 }
 
 function calDayClick(dateStr) {
@@ -116,7 +120,13 @@ function renderCalList() {
   var tipiLabel = {ordinario_programmato:'Manutenzione',ordinario_chiamata:'Su chiamata',straordinario:'Straordinario',corso:'Corso'};
   var canEdit = ROLE === 'capo_tecnico' || ROLE === 'titolare';
   var canDel = ROLE === 'titolare';
-  el.innerHTML = calOdls.map(function(o) {
+  // F24.10: l'elenco segue livelli e filtri del calendario
+  var visibili = calOdls.filter(function(o) { return odlVisibileLivelli('calendario', o); });
+  if(!visibili.length) {
+    el.innerHTML = '<div class="empty">Nessun intervento con i livelli e i filtri scelti.</div>';
+    return;
+  }
+  el.innerHTML = visibili.map(function(o) {
     var cli = o.clienti && o.clienti.ragione_sociale ? esc(o.clienti.ragione_sociale) : '—';
     var tec = o.utenti ? esc(o.utenti.nome + ' ' + o.utenti.cognome) : '<span style="color:var(--r)">Non assegnato</span>';
     var statoLabel = bs(o.stato);
@@ -591,3 +601,522 @@ function nascondiCampoTecnico() {
   if(sel && ROLE === 'tecnico' && !sel.value) sel.value = ME.id;
 }
 
+
+// =====================================================================
+// F24.10 — CALENDARIO UNICO A LIVELLI
+// Un solo componente per i 5 calendari: Calendario (titolare, segreteria,
+// capo tecnico come Capo Operativo), Calendari team (capo tecnico come
+// Resp. Service), Il mio calendario del tecnico, I miei appuntamenti del
+// rappresentante, Il mio calendario dell'ingegnere. Ognuna delle 5 pagine è
+// una VISTA PREDEFINITA (VISTE_CALENDARIO): stessi livelli, accesi in modo
+// diverso. Le pagine restano com'erano (bottoni, finestre, frecce del mese):
+// in cima la barra «Livelli» (cl-barra-<vista>) con un bottone per livello
+// e, per chi vede gli altri, i filtri Persona e Ruolo.
+//   Livelli: 🔧 Service (interventi), 🏗️ Cantieri (giorni di cantiere della
+//   squadra, commesse_squadra_giorni di sql/35), 🤝 Appuntamenti dei
+//   venditori (appuntamenti_commerciali), 📐 Sopralluoghi dell'ingegnere
+//   (calendario_personale dell'ingegnere: per lui i suoi; per titolare,
+//   segreteria e capo tecnico con sql/383, sopralluoghi_ingegnere_periodo),
+//   🚫 Assenze (sql/69, assenze_personale), 📚 Corsi (interventi di tipo
+//   corso), ⏰ Scadenze (le mie scadenze in calendario_personale).
+//   Ogni ruolo vede solo i livelli che il database gli fa leggere
+//   (LIVELLI_PER_RUOLO): il rappresentante non vede gli interventi, il
+//   tecnico non vede le assenze degli altri...
+// - Livelli «nativi» della vista: li disegna la pagina come prima; ogni
+//   evento ha data-liv e data-persona (id delle persone, separati da spazio)
+//   e si nasconde se il livello è spento o fuori dal filtro. Dove la pagina
+//   mostra al massimo 3 eventi per giorno filtra prima (odlVisibileLivelli).
+// - Livelli «aggiunti»: letti qui (sorgenti) e messi nelle celle della
+//   pagina con data-giorno (e data-persona nella griglia per tecnico di
+//   Calendari team); il tecnico, che non ha la griglia, li ha in elenco
+//   (cl-elenco-calendario-tec).
+// - Clic sull'evento = rotta dell'oggetto (F14.1, apriRottaScheda): cantiere
+//   → commessa sulla scheda 🏗️ Cantiere; intervento → la sua finestra;
+//   appuntamento → scheda del cliente; assenza → «Segna assenza» per chi le
+//   segna. Senza una scheda (o senza permesso) si apre il riepilogo
+//   dell'evento (finestra m-evento-livello, creata qui).
+// - Scelte salvate sul dispositivo (localStorage, per vista e ruolo).
+// Nessun obbligo nuovo, nessun bottone tolto: senza sql/383 il livello dei
+// sopralluoghi c'è solo per l'ingegnere; senza sql/69 niente assenze; senza
+// sql/35 niente cantieri (come prima).
+// =====================================================================
+const LIVELLI_CALENDARIO = [
+  { id: 'service', nome: '🔧 Service', colore: 'var(--b)', sfondo: 'var(--bl)' },
+  { id: 'cantieri', nome: '🏗️ Cantieri', colore: '#8A4B08', sfondo: '#FCE3C4' },
+  { id: 'appuntamenti', nome: '🤝 Appuntamenti venditori', colore: 'var(--g)', sfondo: 'var(--gl)' },
+  { id: 'ingegnere', nome: '📐 Sopralluoghi ingegnere', colore: '#0E5E73', sfondo: '#D5F1F7' },
+  { id: 'assenze', nome: '🚫 Assenze', colore: 'var(--r)', sfondo: 'var(--rl)' },
+  { id: 'corsi', nome: '📚 Corsi', colore: 'var(--p)', sfondo: 'var(--pl)' },
+  { id: 'scadenze', nome: '⏰ Scadenze', colore: 'var(--a)', sfondo: 'var(--al)' }
+];
+
+// Livelli che ogni ruolo può leggere (le stesse regole le impone il database)
+const LIVELLI_PER_RUOLO = {
+  titolare: ['service', 'cantieri', 'appuntamenti', 'ingegnere', 'assenze', 'corsi', 'scadenze'],
+  segreteria: ['service', 'cantieri', 'appuntamenti', 'ingegnere', 'assenze', 'corsi', 'scadenze'],
+  capo_tecnico: ['service', 'cantieri', 'ingegnere', 'assenze', 'corsi', 'scadenze'],
+  tecnico: ['service', 'cantieri', 'corsi', 'scadenze'],
+  rappresentante: ['appuntamenti', 'scadenze'],
+  ingegnere: ['ingegnere', 'scadenze']
+};
+
+// Le 5 viste predefinite. nativi: livelli che la pagina disegna da sé;
+// accesi: livelli accesi la prima volta; celle: dove mettere gli eventi
+// aggiunti; elenco: contenitore dell'elenco (senza griglia); filtri: Persona
+// e Ruolo (solo per chi vede gli altri).
+const VISTE_CALENDARIO = {
+  'calendario': { nativi: ['service', 'corsi'], accesi: ['service', 'corsi', 'cantieri', 'assenze'], celle: '#cal-body', filtri: true },
+  'calendario-team': { nativi: ['service', 'corsi', 'assenze'], accesi: ['service', 'corsi', 'assenze', 'cantieri'], celle: '#cal-team-body', filtri: false },
+  'calendario-tec': { nativi: ['service', 'corsi', 'cantieri'], accesi: ['service', 'corsi', 'cantieri', 'scadenze'], elenco: 'cl-elenco-calendario-tec', filtri: false },
+  'calendario-appuntamenti': { nativi: ['appuntamenti'], accesi: ['appuntamenti', 'scadenze'], celle: '#app-cal-body', filtri: false },
+  'calendario-ingegnere': { nativi: ['ingegnere', 'scadenze'], accesi: ['ingegnere', 'scadenze'], celle: '#cal-ing-lista', filtri: false }
+};
+const RUOLI_FILTRANO_CALENDARIO = ['titolare', 'segreteria', 'capo_tecnico'];
+const EVENTI_PER_CELLA_LIVELLI = 4;
+const DURATA_CACHE_LIVELLI_MS = 60000;
+
+const CAL_LIVELLI = { scelte: {}, periodo: {}, giro: {}, cache: {}, utenti: null, utentiPromessa: null, attivo383: null, eventi: {} };
+
+function livelloCalendario(id) {
+  return LIVELLI_CALENDARIO.find(function(l) { return l.id === id; }) || { id: id, nome: id, colore: 'var(--m)', sfondo: 'var(--bg)' };
+}
+
+// sql/383: sopralluoghi dell'ingegnere per titolare, segreteria, capo tecnico
+async function calendarioLivelliAttivo() {
+  if (CAL_LIVELLI.attivo383 !== null) return CAL_LIVELLI.attivo383;
+  try {
+    const { data, error } = await db.rpc('calendario_livelli_attivo');
+    if (!error) CAL_LIVELLI.attivo383 = data === true;
+    else if (error.code === 'PGRST202' || error.code === '42883' || /calendario_livelli_attivo/.test(error.message || '')) CAL_LIVELLI.attivo383 = false;
+    else return false;
+  } catch (e) { return false; }
+  return CAL_LIVELLI.attivo383;
+}
+
+// ── Scelte (livelli accesi, persona, ruolo) ────────────────────────────
+function chiaveScelteLivelli(vista) { return 'cal_livelli_' + vista + '_' + (typeof ROLE !== 'undefined' ? ROLE : ''); }
+
+function scelteLivelli(vista) {
+  if (CAL_LIVELLI.scelte[vista]) return CAL_LIVELLI.scelte[vista];
+  const conf = VISTE_CALENDARIO[vista] || { accesi: [] };
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(chiaveScelteLivelli(vista)) || 'null'); } catch (e) { s = null; }
+  if (!s || !Array.isArray(s.accesi)) s = { accesi: conf.accesi.slice(), persona: '', ruolo: '' };
+  if (!conf.filtri || !RUOLI_FILTRANO_CALENDARIO.includes(ROLE)) { s.persona = ''; s.ruolo = ''; }
+  CAL_LIVELLI.scelte[vista] = s;
+  return s;
+}
+
+function salvaScelteLivelli(vista) {
+  try { localStorage.setItem(chiaveScelteLivelli(vista), JSON.stringify(CAL_LIVELLI.scelte[vista])); } catch (e) {}
+}
+
+function livelloAcceso(vista, liv) {
+  return scelteLivelli(vista).accesi.includes(liv);
+}
+
+function ruoloUtenteLivelli(id) {
+  const u = (CAL_LIVELLI.utenti || []).find(function(x) { return x.id === id; });
+  return u ? (u.ruolo === 'informatico' ? 'titolare' : u.ruolo) : '';
+}
+
+function nomeUtenteLivelli(id) {
+  const u = (CAL_LIVELLI.utenti || []).find(function(x) { return x.id === id; });
+  return u ? [u.nome, u.cognome].filter(Boolean).join(' ') : '';
+}
+
+// Il livello è acceso e le persone passano i filtri Persona e Ruolo?
+function eventoVisibileLivelli(vista, liv, persone) {
+  const s = scelteLivelli(vista);
+  if (!s.accesi.includes(liv)) return false;
+  persone = (persone || []).filter(Boolean);
+  if (s.persona && !persone.includes(s.persona)) return false;
+  // senza l'elenco delle persone ancora letto il filtro Ruolo aspetta
+  if (s.ruolo && CAL_LIVELLI.utenti && !persone.some(function(id) { return ruoloUtenteLivelli(id) === s.ruolo; })) return false;
+  return true;
+}
+
+function livelloOdl(o) { return o && o.tipo === 'corso' ? 'corsi' : 'service'; }
+
+function odlVisibileLivelli(vista, o) {
+  return eventoVisibileLivelli(vista, livelloOdl(o), [o.tecnico_id]);
+}
+
+function attrLivelloOdl(o) {
+  return ' data-liv="' + livelloOdl(o) + '" data-persona="' + esc(o.tecnico_id || '') + '"';
+}
+
+function svuotaLivelliCalendario() { CAL_LIVELLI.cache = {}; }
+
+// ── Sorgenti: OdL, commesse_squadra_giorni, calendario_personale,
+// appuntamenti_commerciali, assenze (RPC di sql/69) ─────────────────────
+const SORGENTE_LIVELLO = { service: 'odl', corsi: 'odl', cantieri: 'cantieri', appuntamenti: 'appuntamenti', ingegnere: 'ingegnere', assenze: 'assenze', scadenze: 'scadenze' };
+
+function oraBreveLivelli(t) { return t ? String(t).slice(0, 5) : ''; }
+
+async function leggiSorgenteLivelli(sorgente, dal, al) {
+  const chiave = sorgente + '|' + dal + '|' + al;
+  const c = CAL_LIVELLI.cache[chiave];
+  if (c && Date.now() - c.il < DURATA_CACHE_LIVELLI_MS) return c.promessa;
+  const promessa = caricaSorgenteLivelli(sorgente, dal, al).catch(function(e) {
+    console.warn('Calendario a livelli, ' + sorgente + ':', e);
+    delete CAL_LIVELLI.cache[chiave];
+    return [];
+  });
+  CAL_LIVELLI.cache[chiave] = { il: Date.now(), promessa: promessa };
+  return promessa;
+}
+
+async function caricaSorgenteLivelli(sorgente, dal, al) {
+  if (sorgente === 'odl') {
+    let q = db.from('ordini_lavoro')
+      .select('id,numero,tipo,stato,data_pianificata,fascia_oraria,tecnico_id,clienti(ragione_sociale)')
+      .is('eliminato_il', null).gte('data_pianificata', dal).lte('data_pianificata', al)
+      .neq('stato', 'annullato').order('data_pianificata');
+    if (ROLE === 'tecnico') q = q.eq('tecnico_id', ME.id);
+    const r = await q;
+    if (r.error) throw r.error;
+    const tipi = { ordinario_programmato: 'Manutenzione', ordinario_chiamata: 'Su chiamata', straordinario: 'Straordinario', corso: 'Corso' };
+    return (r.data || []).map(function(o) {
+      const cli = (o.clienti && o.clienti.ragione_sociale) || 'Cliente';
+      return { liv: livelloOdl(o), data: o.data_pianificata, ora: o.fascia_oraria || '', testo: cli,
+        righe: ['Intervento n. ' + (o.numero || '—') + ' · ' + (tipi[o.tipo] || o.tipo || ''), 'Stato: ' + (o.stato || '—')],
+        persone: o.tecnico_id ? [o.tecnico_id] : [], oggetto: 'intervento', id: o.id };
+    });
+  }
+  if (sorgente === 'cantieri') {
+    if (typeof verificaSquadraDisponibile !== 'function' || !(await verificaSquadraDisponibile())) return [];
+    const r = await db.from('commesse_squadra_giorni')
+      .select('id,data,orario,commessa_id,commesse(codice,titolo,clienti(ragione_sociale)),commesse_squadra_persone(utente_id)')
+      .gte('data', dal).lte('data', al).order('data');
+    if (r.error) throw r.error;
+    return (r.data || []).map(function(g) {
+      const c = g.commesse || {};
+      const persone = (g.commesse_squadra_persone || []).map(function(p) { return p.utente_id; }).filter(Boolean);
+      return { liv: 'cantieri', data: g.data, ora: g.orario || '', testo: (c.codice ? c.codice + ' · ' : '') + ((c.clienti && c.clienti.ragione_sociale) || c.titolo || 'Cantiere'),
+        righe: [c.titolo || '', persone.length ? 'Squadra: ' + persone.length + (persone.length === 1 ? ' persona' : ' persone') : 'Squadra ancora da scegliere'],
+        persone: persone, oggetto: 'cantiere', id: g.commessa_id };
+    });
+  }
+  if (sorgente === 'appuntamenti') {
+    const r = await db.from('appuntamenti_commerciali')
+      .select('id,titolo,tipo,stato,inizio,fine,rappresentante_id,cliente_id,clienti(ragione_sociale)')
+      .gte('inizio', new Date(dal + 'T00:00:00').toISOString())
+      .lt('inizio', new Date(aggiungiGiorniISO(al, 1) + 'T00:00:00').toISOString())
+      .order('inizio');
+    if (r.error) throw r.error;
+    return (r.data || []).map(function(a) {
+      const cli = (a.clienti && a.clienti.ragione_sociale) || 'Senza cliente';
+      return { liv: 'appuntamenti', data: dataLocaleISO(new Date(a.inizio)), ora: typeof formatOraApp === 'function' ? formatOraApp(a.inizio) : '',
+        testo: (a.titolo || 'Appuntamento') + ' — ' + cli, righe: ['Tipo: ' + (a.tipo || '—') + ' · stato: ' + (a.stato || '—')],
+        persone: a.rappresentante_id ? [a.rappresentante_id] : [], oggetto: a.cliente_id ? 'cliente' : '', id: a.cliente_id || '' };
+    });
+  }
+  if (sorgente === 'ingegnere') {
+    const tipi = { sopralluogo: 'Sopralluogo', verifica_tecnica: 'Verifica tecnica', riunione: 'Riunione', attivita: 'Attività' };
+    let righe;
+    if (ROLE === 'ingegnere') {
+      const r = await db.from('calendario_personale').select('id,utente_id,data,ora_inizio,ora_fine,tipo,titolo')
+        .eq('utente_id', ME.id).gte('data', dal).lte('data', al).not('tipo', 'in', '(scadenza,assenza,assenza_tolta)').order('data');
+      if (r.error) throw r.error;
+      righe = r.data || [];
+    } else {
+      if (!(await calendarioLivelliAttivo())) return [];
+      const r = await db.rpc('sopralluoghi_ingegnere_periodo', { p_dal: dal, p_al: al });
+      if (r.error) throw r.error;
+      righe = r.data || [];
+    }
+    return righe.map(function(x) {
+      return { liv: 'ingegnere', data: x.data, ora: oraBreveLivelli(x.ora_inizio), testo: x.titolo || tipi[x.tipo] || 'Sopralluogo',
+        righe: [(tipi[x.tipo] || x.tipo || '') + (x.nome ? ' · ' + x.nome : '') + (x.ora_fine ? ' · fino alle ' + oraBreveLivelli(x.ora_fine) : '')],
+        persone: x.utente_id ? [x.utente_id] : [], oggetto: '', id: x.id };
+    });
+  }
+  if (sorgente === 'assenze') {
+    if (typeof leggiAssenzePersonale !== 'function') return [];
+    const elenco = (await leggiAssenzePersonale(dal, al)) || [];
+    return elenco.map(function(a) {
+      return { liv: 'assenze', data: a.data, ora: a.ora_inizio ? oraBreveLivelli(a.ora_inizio) : '', testo: (a.nome || 'Persona') + ' assente',
+        righe: [typeof testoAssenza === 'function' ? testoAssenza(a) : ''], persone: [a.utente_id], oggetto: 'assenza', id: a.utente_id };
+    });
+  }
+  if (sorgente === 'scadenze') {
+    const r = await db.from('calendario_personale').select('id,data,ora_inizio,titolo,descrizione')
+      .eq('utente_id', ME.id).eq('tipo', 'scadenza').gte('data', dal).lte('data', al).order('data');
+    if (r.error) throw r.error;
+    return (r.data || []).map(function(x) {
+      return { liv: 'scadenze', data: x.data, ora: oraBreveLivelli(x.ora_inizio), testo: x.titolo || 'Scadenza',
+        righe: [x.descrizione || ''], persone: [ME.id], oggetto: ROLE === 'ingegnere' ? 'attivita' : '', id: x.id };
+    });
+  }
+  return [];
+}
+
+async function caricaUtentiLivelli() {
+  if (CAL_LIVELLI.utenti) return CAL_LIVELLI.utenti;
+  if (!CAL_LIVELLI.utentiPromessa) {
+    CAL_LIVELLI.utentiPromessa = db.from('utenti').select('id,nome,cognome,ruolo').eq('attivo', true).order('cognome').order('nome')
+      .then(function(r) { CAL_LIVELLI.utenti = r.error ? [] : (r.data || []); return CAL_LIVELLI.utenti; },
+        function() { CAL_LIVELLI.utenti = []; return CAL_LIVELLI.utenti; });
+  }
+  return CAL_LIVELLI.utentiPromessa;
+}
+
+// Livelli della vista per il ruolo (senza i SQL non eseguiti)
+async function livelliDisponibiliVista(vista) {
+  const base = LIVELLI_PER_RUOLO[ROLE] || [];
+  const nativi = (VISTE_CALENDARIO[vista] || {}).nativi || [];
+  const out = [];
+  for (const liv of base) {
+    if (liv === 'ingegnere' && ROLE !== 'ingegnere' && !(await calendarioLivelliAttivo())) continue;
+    if (liv === 'assenze' && (typeof verificaAssenzeDisponibili !== 'function' || !(await verificaAssenzeDisponibili()))) continue;
+    if (liv === 'cantieri' && !nativi.includes('cantieri') && (typeof verificaSquadraDisponibile !== 'function' || !(await verificaSquadraDisponibile()))) continue;
+    out.push(liv);
+  }
+  return out;
+}
+
+// ── Barra «Livelli» ─────────────────────────────────────────────────────
+function htmlBarraLivelli(vista, disponibili) {
+  const s = scelteLivelli(vista);
+  const conf = VISTE_CALENDARIO[vista] || {};
+  const filtri = conf.filtri && RUOLI_FILTRANO_CALENDARIO.includes(ROLE);
+  let html = '<div class="cl-riga"><span class="cl-etichetta">Livelli:</span>' + disponibili.map(function(id) {
+    const l = livelloCalendario(id);
+    const on = s.accesi.includes(id);
+    return '<button type="button" class="cl-chip' + (on ? ' on' : '') + '" data-vista="' + esc(vista) + '" data-liv="' + esc(id) + '"' +
+      ' style="--cl-col:' + l.colore + ';--cl-sf:' + l.sfondo + '" aria-pressed="' + (on ? 'true' : 'false') + '"' +
+      ' title="' + (on ? 'Tocca per nascondere' : 'Tocca per mostrare') + '" onclick="cambiaLivelloCalendario(this.dataset.vista,this.dataset.liv)">' +
+      esc(l.nome) + '</button>';
+  }).join('') + '</div>';
+  if (filtri) {
+    const utenti = CAL_LIVELLI.utenti || [];
+    const ruoli = [];
+    utenti.forEach(function(u) { const r = u.ruolo === 'informatico' ? 'titolare' : u.ruolo; if (r && !ruoli.includes(r)) ruoli.push(r); });
+    html += '<div class="cl-riga"><label class="cl-filtro">Persona: <select data-vista="' + esc(vista) + '" onchange="cambiaFiltroLivelli(this.dataset.vista,\'persona\',this.value)">' +
+      '<option value="">Tutte</option>' + utenti.map(function(u) {
+        return '<option value="' + esc(u.id) + '"' + (s.persona === u.id ? ' selected' : '') + '>' + esc([u.cognome, u.nome].filter(Boolean).join(' ')) + ' (' + esc(etichettaRuolo(u.ruolo)) + ')</option>';
+      }).join('') + '</select></label>' +
+      '<label class="cl-filtro">Ruolo: <select data-vista="' + esc(vista) + '" onchange="cambiaFiltroLivelli(this.dataset.vista,\'ruolo\',this.value)">' +
+      '<option value="">Tutti</option>' + ruoli.map(function(r) {
+        return '<option value="' + esc(r) + '"' + (s.ruolo === r ? ' selected' : '') + '>' + esc(etichettaRuolo(r)) + '</option>';
+      }).join('') + '</select></label>' +
+      ((s.persona || s.ruolo) ? '<button type="button" class="btn sm" data-vista="' + esc(vista) + '" onclick="togliFiltriLivelli(this.dataset.vista)">✕ Togli i filtri</button>' : '') +
+      '</div>';
+  }
+  if (vista === 'calendario-team') html += '<div class="cl-nota">In Giorno e Settimana cantieri e sopralluoghi compaiono nella riga della persona (i cantieri in quella di chi è in squadra); in Mese tutti.</div>';
+  return html;
+}
+
+function cambiaLivelloCalendario(vista, liv) {
+  const s = scelteLivelli(vista);
+  const i = s.accesi.indexOf(liv);
+  if (i >= 0) s.accesi.splice(i, 1); else s.accesi.push(liv);
+  salvaScelteLivelli(vista);
+  rinfrescaVistaCalendario(vista);
+}
+
+function cambiaFiltroLivelli(vista, campo, valore) {
+  const s = scelteLivelli(vista);
+  s[campo] = valore || '';
+  salvaScelteLivelli(vista);
+  rinfrescaVistaCalendario(vista);
+}
+
+function togliFiltriLivelli(vista) {
+  const s = scelteLivelli(vista);
+  s.persona = ''; s.ruolo = '';
+  salvaScelteLivelli(vista);
+  rinfrescaVistaCalendario(vista);
+}
+
+// Ridisegna la vista con i dati già letti (le pagine con al massimo 3
+// eventi per giorno rifanno la griglia, le altre solo livelli e filtri).
+function rinfrescaVistaCalendario(vista) {
+  if (vista === 'calendario' && typeof renderCalendar === 'function') { renderCalendar(); renderCalList(); return; }
+  if (vista === 'calendario-team' && typeof renderCalTeam === 'function') { renderCalTeam(); return; }
+  const p = CAL_LIVELLI.periodo[vista];
+  if (p) disegnaLivelliCalendario(vista, p.dal, p.al);
+}
+
+// ── Disegno: barra, eventi aggiunti, filtri sugli eventi della pagina ───
+async function disegnaLivelliCalendario(vista, dal, al) {
+  const conf = VISTE_CALENDARIO[vista];
+  if (!conf || !dal || !al) return;
+  const giro = (CAL_LIVELLI.giro[vista] || 0) + 1;
+  CAL_LIVELLI.giro[vista] = giro;
+  CAL_LIVELLI.periodo[vista] = { dal: dal, al: al };
+  const s = scelteLivelli(vista);
+  // filtri e nomi: l'elenco delle persone serve prima di disegnare
+  if (conf.filtri && RUOLI_FILTRANO_CALENDARIO.includes(ROLE)) {
+    const primaVolta = !CAL_LIVELLI.utenti;
+    await caricaUtentiLivelli();
+    // filtro Ruolo salvato: la griglia (3 eventi per giorno) va rifatta con i ruoli
+    if (primaVolta && s.ruolo && CAL_LIVELLI.giro[vista] === giro && vista === 'calendario') { rinfrescaVistaCalendario(vista); return; }
+  }
+  const disponibili = await livelliDisponibiliVista(vista);
+  if (CAL_LIVELLI.giro[vista] !== giro) return;
+  const barra = ge('cl-barra-' + vista);
+  if (barra) barra.innerHTML = disponibili.length > 1 || (conf.filtri && RUOLI_FILTRANO_CALENDARIO.includes(ROLE)) ? htmlBarraLivelli(vista, disponibili) : '';
+  applicaFiltriNativiLivelli(vista);
+
+  const daLeggere = disponibili.filter(function(l) { return s.accesi.includes(l) && !conf.nativi.includes(l); });
+  const sorgenti = [];
+  daLeggere.forEach(function(l) { const so = SORGENTE_LIVELLO[l]; if (so && !sorgenti.includes(so)) sorgenti.push(so); });
+  const letti = await Promise.all(sorgenti.map(function(so) { return leggiSorgenteLivelli(so, dal, al); }));
+  if (CAL_LIVELLI.giro[vista] !== giro) return;
+  let eventi = [];
+  letti.forEach(function(lista) { eventi = eventi.concat(lista || []); });
+  eventi = eventi.filter(function(e) { return daLeggere.includes(e.liv) && eventoVisibileLivelli(vista, e.liv, e.persone); });
+  eventi.sort(function(a, b) { return (a.data + (a.ora || '')).localeCompare(b.data + (b.ora || '')); });
+  CAL_LIVELLI.eventi[vista] = eventi;
+  if (conf.elenco) disegnaElencoLivelli(vista, eventi);
+  else iniettaEventiLivelli(vista, eventi);
+}
+
+function pagineVistaLivelli(vista) { return ge('pg-' + vista); }
+
+// Eventi disegnati dalla pagina (data-liv): nascosti se il livello è spento
+// o se non passano i filtri.
+function applicaFiltriNativiLivelli(vista) {
+  const pg = pagineVistaLivelli(vista);
+  if (!pg) return;
+  pg.querySelectorAll('[data-liv]').forEach(function(el) {
+    if (el.classList.contains('cl-chip') || el.classList.contains('cl-ev')) return;
+    const persone = String(el.dataset.persona || '').split(' ').filter(Boolean);
+    const filtroPersone = scelteLivelli(vista).persona || scelteLivelli(vista).ruolo;
+    const ok = livelloAcceso(vista, el.dataset.liv) && (!filtroPersone || eventoVisibileLivelli(vista, el.dataset.liv, persone));
+    el.style.display = ok ? '' : 'none';
+  });
+}
+
+function htmlEventoLivello(vista, e, i) {
+  const l = livelloCalendario(e.liv);
+  const testo = (e.ora ? e.ora + ' ' : '') + e.testo;
+  return '<div class="cal-ev cl-ev" data-liv="' + esc(e.liv) + '" data-vista="' + esc(vista) + '" data-i="' + i + '"' +
+    ' style="--cl-col:' + l.colore + ';--cl-sf:' + l.sfondo + '" title="' + esc(l.nome + ' · ' + testo) + '"' +
+    ' onclick="event.stopPropagation();apriEventoLivello(this.dataset.vista,Number(this.dataset.i))">' +
+    esc(l.nome.split(' ')[0] + ' ' + testo) + '</div>';
+}
+
+function iniettaEventiLivelli(vista, eventi) {
+  const conf = VISTE_CALENDARIO[vista];
+  const box = document.querySelector(conf.celle);
+  if (!box) return;
+  box.querySelectorAll('.cl-ev, .cl-altri').forEach(function(el) { el.remove(); });
+  if (!eventi.length) return;
+  const filtroTeam = vista === 'calendario-team' && typeof _calTeamFiltro !== 'undefined' ? _calTeamFiltro : 'tutti';
+  box.querySelectorAll('[data-giorno]').forEach(function(cella) {
+    const giorno = cella.dataset.giorno;
+    const persona = cella.dataset.persona || '';
+    const delGiorno = [];
+    eventi.forEach(function(e, i) {
+      if (e.data !== giorno) return;
+      if (persona && !e.persone.includes(persona)) return;
+      if (!persona && vista === 'calendario-team' && filtroTeam !== 'tutti' && !e.persone.includes(filtroTeam)) return;
+      delGiorno.push(i);
+    });
+    if (!delGiorno.length) return;
+    const html = delGiorno.slice(0, EVENTI_PER_CELLA_LIVELLI).map(function(i) { return htmlEventoLivello(vista, eventi[i], i); }).join('') +
+      (delGiorno.length > EVENTI_PER_CELLA_LIVELLI
+        ? '<div class="cl-altri" data-vista="' + esc(vista) + '" data-indici="' + delGiorno.join(' ') + '" title="Tocca per vederli tutti"' +
+          ' onclick="event.stopPropagation();mostraGiornoLivelli(this.dataset.vista,this.dataset.indici)">+' + (delGiorno.length - EVENTI_PER_CELLA_LIVELLI) + ' altri ›</div>'
+        : '');
+    cella.insertAdjacentHTML('beforeend', html);
+  });
+}
+
+// Il tecnico non ha la griglia: gli altri livelli in elenco per giorno.
+function disegnaElencoLivelli(vista, eventi) {
+  const box = ge(VISTE_CALENDARIO[vista].elenco);
+  if (!box) return;
+  if (!eventi.length) { box.innerHTML = ''; return; }
+  let giornoPrima = '';
+  box.innerHTML = '<div class="card" style="margin-bottom:14px"><div style="font-size:13px;font-weight:600;margin-bottom:8px">📌 Altri livelli del mese</div>' +
+    eventi.map(function(e, i) {
+      const titolo = e.data !== giornoPrima ? '<div class="cl-giorno">' + esc(typeof giornoAssenza === 'function' ? giornoAssenza(e.data) : fd(e.data)) + '</div>' : '';
+      giornoPrima = e.data;
+      return titolo + htmlEventoLivello(vista, e, i);
+    }).join('') + '</div>';
+}
+
+// ── Clic: rotta dell'oggetto o riepilogo ───────────────────────────────
+async function apriEventoLivello(vista, i) {
+  const e = (CAL_LIVELLI.eventi[vista] || [])[i];
+  if (!e) return;
+  if (e.oggetto === 'cantiere' && e.id) {
+    if (canAccessPage('commessa-detail') && typeof apriRottaScheda === 'function') {
+      await apriRottaScheda({ tipo: 'rotta', oggetto: 'cantiere', id: String(e.id), rotta: '/cantiere/' + e.id });
+      return;
+    }
+  }
+  if (e.oggetto === 'intervento' && e.id && canAccessPage('interventi') && typeof openOdlDetail === 'function') {
+    openOdlDetail(e.id);
+    return;
+  }
+  if (e.oggetto === 'assenza' && typeof RUOLI_SEGNANO_ASSENZE !== 'undefined' && RUOLI_SEGNANO_ASSENZE.includes(ROLE)) {
+    apriAssenzaPersonale(e.id, e.data);
+    return;
+  }
+  if (e.oggetto === 'attivita' && typeof modificaAttivitaIngegnere === 'function' && ROLE === 'ingegnere') {
+    modificaAttivitaIngegnere(e.id);
+    return;
+  }
+  mostraRiepilogoEventoLivello(e);
+}
+
+// «+N altri ›» di una casella: tutti gli eventi aggiunti di quel giorno
+function mostraGiornoLivelli(vista, indici) {
+  const eventi = CAL_LIVELLI.eventi[vista] || [];
+  const lista = String(indici || '').split(' ').map(Number).filter(function(i) { return eventi[i]; });
+  if (!lista.length) return;
+  finestraEventoLivello();
+  ge('cle-titolo').textContent = '📅 ' + fd(eventi[lista[0]].data);
+  ge('cle-corpo').innerHTML = lista.map(function(i) { return htmlEventoLivello(vista, eventi[i], i); }).join('') +
+    '<div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn" onclick="closeM(\'m-evento-livello\')">Chiudi</button></div>';
+  ge('cle-corpo').querySelectorAll('.cl-ev').forEach(function(el) {
+    el.style.fontSize = '13px'; el.style.whiteSpace = 'normal'; el.style.padding = '6px 8px';
+    el.setAttribute('onclick', 'event.stopPropagation();closeM(\'m-evento-livello\');apriEventoLivello(this.dataset.vista,Number(this.dataset.i))');
+  });
+  openM('m-evento-livello');
+}
+
+function finestraEventoLivello() {
+  let m = ge('m-evento-livello');
+  if (!m) {
+    m = document.createElement('div');
+    m.className = 'mbg';
+    m.id = 'm-evento-livello';
+    m.innerHTML = '<div class="modal" style="max-width:460px"><div class="mh"><span id="cle-titolo"></span>' +
+      '<button class="x" onclick="closeM(\'m-evento-livello\')">×</button></div><div id="cle-corpo"></div></div>';
+    document.body.appendChild(m);
+  }
+  return m;
+}
+
+function mostraRiepilogoEventoLivello(e) {
+  finestraEventoLivello();
+  const l = livelloCalendario(e.liv);
+  const nomi = (e.persone || []).map(nomeUtenteLivelli).filter(Boolean);
+  const apri = e.oggetto && e.id && schedaApribileLivelli(e.oggetto);
+  ge('cle-titolo').textContent = l.nome;
+  ge('cle-corpo').innerHTML =
+    '<div style="font-size:15px;font-weight:600;margin-bottom:6px">' + esc(e.testo) + '</div>' +
+    '<div style="font-size:13px;color:var(--m)">📅 ' + esc(fd(e.data)) + (e.ora ? ' · ' + esc(e.ora) : '') + '</div>' +
+    (e.righe || []).filter(Boolean).map(function(r) { return '<div style="font-size:13px;margin-top:4px">' + esc(r) + '</div>'; }).join('') +
+    (nomi.length ? '<div style="font-size:13px;margin-top:4px">👤 ' + esc(nomi.join(', ')) + '</div>' : '') +
+    '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">' +
+      (apri ? '<button class="btn p" data-oggetto="' + esc(e.oggetto) + '" data-id="' + esc(e.id) + '" onclick="closeM(\'m-evento-livello\');apriRottaScheda({tipo:\'rotta\',oggetto:this.dataset.oggetto,id:this.dataset.id,rotta:\'/\'+this.dataset.oggetto+\'/\'+this.dataset.id})">Apri ›</button>' : '') +
+      '<button class="btn" onclick="closeM(\'m-evento-livello\')">Chiudi</button>' +
+    '</div>';
+  openM('m-evento-livello');
+}
+
+// La scheda dell'oggetto si può aprire con il ruolo di chi guarda?
+function schedaApribileLivelli(oggetto) {
+  if (typeof SCHEDE_CON_INDIRIZZO === 'undefined' || typeof apriRottaScheda !== 'function') return false;
+  const scheda = SCHEDE_CON_INDIRIZZO[oggetto];
+  if (!scheda) return false;
+  const pagina = typeof scheda.pagina === 'function' ? scheda.pagina() : scheda.pagina;
+  return !!pagina && canAccessPage(pagina);
+}

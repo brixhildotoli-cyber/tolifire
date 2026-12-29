@@ -139,7 +139,9 @@ textarea{resize:vertical;min-height:80px}
 .wf-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
 .wf-dot.done{background:var(--g)}.wf-dot.active{background:var(--b)}.wf-dot.pending{background:var(--bo)}
 
-.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:8px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:8px}
+/* F24.10: colonne uguali anche con nomi lunghi (sul telefono la griglia usciva dallo schermo) */
+.cal-grid>.cal-day{min-width:0}
 .cal-head{text-align:center;font-size:11px;font-weight:600;color:var(--m);padding:6px 0;text-transform:uppercase}
 .cal-day{min-height:80px;background:var(--w);border:0.5px solid var(--bo);border-radius:var(--rs);padding:4px;cursor:pointer;transition:border-color .15s}
 .cal-day:hover{border-color:var(--gm)}
@@ -152,6 +154,22 @@ textarea{resize:vertical;min-height:80px}
 .cal-ev.str{background:var(--rl);color:var(--r)}
 .cal-ev.cor{background:var(--pl);color:var(--p)}
 .cal-ev.chi{background:var(--bl);color:var(--b)}
+/* F24.10 — calendario unico a livelli (js/12): barra dei livelli e filtri, eventi aggiunti */
+.cl-barra:empty{display:none}
+.cl-barra{margin-bottom:12px}
+.cl-riga{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+.cl-etichetta{font-size:13px;color:var(--m);margin-right:2px}
+.cl-chip{font:inherit;font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--bo);background:var(--w);color:var(--m);cursor:pointer;opacity:.75}
+.cl-chip.on{background:var(--cl-sf);color:var(--cl-col);border-color:var(--cl-col);font-weight:600;opacity:1}
+.cl-chip:not(.on){text-decoration:line-through}
+.cl-filtro{font-size:13px;color:var(--m);display:inline-flex;gap:6px;align-items:center;white-space:nowrap;max-width:100%}
+.cl-filtro select{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--bo);border-radius:var(--rs);max-width:240px}
+.cl-nota{font-size:11px;color:var(--m)}
+.cal-ev.cl-ev{background:var(--cl-sf);color:var(--cl-col);border-left:2px solid var(--cl-col)}
+.cl-altri{font-size:10px;color:var(--m);cursor:pointer;text-decoration:underline}
+.cl-giorno{font-size:12px;font-weight:700;color:var(--m);margin:8px 0 4px;text-transform:capitalize}
+#cl-elenco-calendario-tec .cal-ev.cl-ev{font-size:13px;white-space:normal;padding:6px 8px;margin-bottom:4px}
+@media(max-width:700px){.cl-chip{min-height:44px;padding:8px 12px}.cl-filtro select{font-size:16px;min-height:44px}}
 .cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .cal-nav-btn{background:none;border:0.5px solid var(--bo);border-radius:var(--rs);padding:6px 12px;cursor:pointer;font-size:13px}
 .cal-nav-btn:hover{background:var(--bg)}

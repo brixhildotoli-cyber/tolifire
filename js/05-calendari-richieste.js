@@ -143,8 +143,9 @@ function renderCalTeam(start, end){
     }
   }
 
-  // Applica filtro tecnico
+  // Applica filtro tecnico (F24.10: e i livelli Service/Corsi accesi, js/12)
   var odls = _calTeamOdls.filter(function(o){
+    if(!odlVisibileLivelli('calendario-team', o)) return false;
     if(_calTeamFiltro === 'tutti') return true;
     if(_calTeamFiltro === 'nessuno') return !o.tecnico_id;
     return o.tecnico_id === _calTeamFiltro;
@@ -176,6 +177,9 @@ function renderCalTeam(start, end){
     while(d < end){ giorni.push(new Date(d)); d.setDate(d.getDate()+1); }
     el.innerHTML = riepilogoRep + renderCalTeamGriglia(giorni, odls, tecniciRighe);
   }
+  // F24.10: altri livelli accesi (cantieri...) nelle stesse celle (js/12)
+  var ultimoTeam = new Date(end); ultimoTeam.setDate(ultimoTeam.getDate()-1);
+  disegnaLivelliCalendario('calendario-team', dataLocaleISO(start), dataLocaleISO(ultimoTeam));
 }
 
 function renderCalTeamGriglia(giorni, odls, tecnici){
@@ -201,10 +205,10 @@ function renderCalTeamGriglia(giorni, odls, tecnici){
         return o.tecnico_id === t.id && o.data_pianificata === ds;
       });
       // F14.14: assenza del tecnico quel giorno (sql/69)
-      var ass = t.id === 'nessuno' ? [] : _calTeamAssenze.filter(function(a){ return a.utente_id === t.id && a.data === ds; });
+      var ass = (t.id === 'nessuno' || !livelloAcceso('calendario-team', 'assenze')) ? [] : _calTeamAssenze.filter(function(a){ return a.utente_id === t.id && a.data === ds; });
       // F22.8: turno di reperibilità del tecnico quel giorno (sql/363)
       var rep = t.id === 'nessuno' ? [] : turniDelGiorno(REPERIBILITA.turniTeam.filter(function(x){ return x.utente_id === t.id; }), ds);
-      html += '<td class="ct-cal-cell '+(isToday?'today':'')+'">' + ass.map(renderCalTeamAssenza).join('') + rep.map(function(x){ return htmlTurnoCella(x); }).join('') + dayInts.map(renderCalTeamEv).join('') + '</td>';
+      html += '<td class="ct-cal-cell '+(isToday?'today':'')+'" data-giorno="'+ds+'"'+(t.id === 'nessuno' ? '' : ' data-persona="'+esc(t.id)+'"')+'>' + ass.map(renderCalTeamAssenza).join('') + rep.map(function(x){ return htmlTurnoCella(x); }).join('') + dayInts.map(renderCalTeamEv).join('') + '</td>';
     });
     html += '</tr>';
   });
@@ -216,7 +220,7 @@ function renderCalTeamEv(o){
   var tipoCls = {ordinario_programmato:'ev-ord',ordinario_chiamata:'ev-chi',straordinario:'ev-str',corso:'ev-cor'}[o.tipo] || 'ev-ord';
   var ritardo = o.in_ritardo_il ? ' ev-ritardo' : '';
   var cli = o.clienti?.ragione_sociale || '—';
-  return '<div class="ct-cal-ev '+tipoCls+ritardo+'" onclick="event.stopPropagation();openEditOdl(\''+o.id+'\')" title="'+esc(cli)+'">' +
+  return '<div class="ct-cal-ev '+tipoCls+ritardo+'"'+attrLivelloOdl(o)+' onclick="event.stopPropagation();openEditOdl(\''+o.id+'\')" title="'+esc(cli)+'">' +
     '<div class="ev-cli">'+esc(cli)+'</div>' +
     (o.fascia_oraria?'<div class="ev-meta">'+esc(o.fascia_oraria)+'</div>':'') +
   '</div>';
@@ -225,7 +229,7 @@ function renderCalTeamEv(o){
 // F14.14: riquadro "Assente" nella cella del tecnico (clic: cambia o togli)
 function renderCalTeamAssenza(a){
   var puo = RUOLI_SEGNANO_ASSENZE.includes(ROLE);
-  return '<div class="ct-cal-ev" style="background:var(--rl);color:var(--r);border-left-color:var(--r)" title="'+esc(testoAssenza(a))+'"' +
+  return '<div class="ct-cal-ev" data-liv="assenze" data-persona="'+esc(a.utente_id)+'" style="background:var(--rl);color:var(--r);border-left-color:var(--r)" title="'+esc(testoAssenza(a))+'"' +
     (puo ? ' data-utente="'+esc(a.utente_id)+'" data-giorno="'+esc(a.data)+'" onclick="event.stopPropagation();apriAssenzaPersonale(this.dataset.utente,this.dataset.giorno)"' : '') + '>' +
     '<div class="ev-cli">🚫 Assente</div>' +
     '<div class="ev-meta">'+esc(orarioAssenza(a))+'</div>' +
@@ -255,12 +259,12 @@ function renderCalTeamMese(start, odls){
       var cls = 'ctm-month-day';
       if(isOtherMonth) cls += ' other-month';
       if(isToday) cls += ' today';
-      html += '<div class="'+cls+'"><div class="ctm-day-n">'+current.getDate()+'</div>';
+      html += '<div class="'+cls+'" data-giorno="'+ds+'"><div class="ctm-day-n">'+current.getDate()+'</div>';
       // F14.14: assenti del giorno (con il filtro su un tecnico, solo lui)
       _calTeamAssenze.filter(function(a){
-        return a.data === ds && (_calTeamFiltro === 'tutti' || a.utente_id === _calTeamFiltro);
+        return a.data === ds && livelloAcceso('calendario-team', 'assenze') && (_calTeamFiltro === 'tutti' || a.utente_id === _calTeamFiltro);
       }).forEach(function(a){
-        html += '<div class="ctm-month-ev" style="background:var(--rl);color:var(--r);font-weight:600" title="'+esc(testoAssenza(a))+'"' +
+        html += '<div class="ctm-month-ev" data-liv="assenze" data-persona="'+esc(a.utente_id)+'" style="background:var(--rl);color:var(--r);font-weight:600" title="'+esc(testoAssenza(a))+'"' +
           (RUOLI_SEGNANO_ASSENZE.includes(ROLE) ? ' data-utente="'+esc(a.utente_id)+'" data-giorno="'+esc(a.data)+'" onclick="event.stopPropagation();apriAssenzaPersonale(this.dataset.utente,this.dataset.giorno)"' : '') +
           '>🚫 '+esc(a.nome)+'</div>';
       });
@@ -273,7 +277,7 @@ function renderCalTeamMese(start, odls){
         var cli = o.clienti?.ragione_sociale || '—';
         var tecAbbr = o.utenti ? esc(((o.utenti.nome||'').charAt(0)+(o.utenti.cognome||'').charAt(0)).toUpperCase()) : '—';
         var tooltip = cli + (o.utenti ? (' · '+o.utenti.nome+' '+o.utenti.cognome) : ' · non assegnato');
-        html += '<div class="ctm-month-ev '+tipoCls+ritardo+'" onclick="event.stopPropagation();openEditOdl(\''+o.id+'\')" title="'+esc(tooltip)+'">' + tecAbbr + ' ' + esc(cli) + '</div>';
+        html += '<div class="ctm-month-ev '+tipoCls+ritardo+'"'+attrLivelloOdl(o)+' onclick="event.stopPropagation();openEditOdl(\''+o.id+'\')" title="'+esc(tooltip)+'">' + tecAbbr + ' ' + esc(cli) + '</div>';
       });
       if(dayInts.length > 3) html += '<div class="ctm-month-more">+'+(dayInts.length-3)+' altri</div>';
       html += '</div>';
@@ -405,9 +409,12 @@ async function loadCalendarioIngegnere() {
 
       const classe = attivita.tipo === 'scadenza' ? 'str' : 'ord';
 
+      // F24.10: livello «Scadenze» o «Sopralluoghi dell'ingegnere» (js/12)
       return `
         <div
           class="cal-ev ${classe}"
+          data-liv="${attivita.tipo === 'scadenza' ? 'scadenze' : 'ingegnere'}"
+          data-persona="${esc(attivita.utente_id || '')}"
           onclick="event.stopPropagation(); modificaAttivitaIngegnere('${attivita.id}')">
           ${ora}${esc(attivita.titolo)}
         </div>
@@ -421,6 +428,7 @@ async function loadCalendarioIngegnere() {
     html += `
       <div
         class="cal-day ${dataCorrente === oggi ? 'today' : ''}"
+        data-giorno="${dataCorrente}"
         onclick="apriNuovaAttivitaIngegnere('${dataCorrente}')">
 
         <div class="cal-day-n">${giorno}</div>
@@ -432,6 +440,8 @@ async function loadCalendarioIngegnere() {
   }
 
   box.innerHTML = `<div class="cal-grid">${html}</div>`;
+  // F24.10: livelli del calendario (js/12)
+  disegnaLivelliCalendario('calendario-ingegnere', inizio, fine);
 }
 
 function apriNuovaAttivitaIngegnere(dataSelezionata = null) {
@@ -615,10 +625,11 @@ async function loadCalendarioTecnico() {
       var sedeObj = o.sede_id ? sediMap[o.sede_id] : null;
       var sede = sedeObj ? (sedeObj.tipo||'').toUpperCase() + (sedeObj.nome?' — '+sedeObj.nome:'') + ': ' + (sedeObj.via||'') + ' ' + (sedeObj.civico||'') + (sedeObj.citta?' ('+sedeObj.citta+')':'') : null;
       var canRichiedi = o.stato !== 'completato';
-      return '<div style="border:0.5px solid var(--bo);border-radius:var(--rs);padding:14px;margin-bottom:10px">' +
+      // F24.10: data-liv/data-persona per i livelli Service e Corsi (js/12)
+      return '<div style="border:0.5px solid var(--bo);border-radius:var(--rs);padding:14px;margin-bottom:10px"' + attrLivelloOdl(Object.assign({ tecnico_id: ME.id }, o)) + '>' +
         '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">' +
           '<div style="flex:1">' +
-            '<div style="font-size:13px;font-weight:600;margin-bottom:3px">' + cli + '</div>' +
+            '<div style="font-size:13px;font-weight:600;margin-bottom:3px">' + esc(cli) + '</div>' +
             '<div style="font-size:12px;color:var(--m)">' + (tipi[o.tipo]||o.tipo) + esc(fasciaStr) + '</div>' +
             '<div style="font-size:13px;font-weight:500;color:var(--b);margin-top:4px">📅 ' + data + '</div>' +
             (sede ? '<div style="font-size:12px;color:var(--m);margin-top:3px">📍 ' + sede + '</div>' : '<div style="font-size:12px;color:var(--m);margin-top:3px">📍 Sede principale</div>') +
@@ -630,6 +641,10 @@ async function loadCalendarioTecnico() {
         '</div></div>';
     }).join('');
   }
+
+  // F24.10: livelli del calendario (scadenze; Service, Corsi e Cantieri si
+  // accendono e spengono qui, js/12)
+  disegnaLivelliCalendario('calendario-tec', dataInizio, dataFine);
 
   // F22.8: i miei turni di reperibilità del mese (solo con sql/363)
   try { await mostraTurniCalendarioTecnico(_calTecAnno, _calTecMese); } catch(e){ console.warn('Turni di reperibilità:', e); }
@@ -2313,6 +2328,9 @@ async function togliAssenzaPersonaleDaFinestra() {
 }
 
 function dopoCambioAssenze() {
+  if (typeof svuotaLivelliCalendario === 'function') svuotaLivelliCalendario(); // F24.10
+  const pgCal = ge('pg-calendario');
+  if (pgCal && pgCal.classList.contains('on')) renderCalendar();
   caricaAssenzePersonaleDashboard().catch(function(e) { console.warn('caricaAssenzePersonaleDashboard:', e); });
   const pg = ge('pg-calendario-team');
   if (pg && pg.classList.contains('on')) loadCalendarioTeam();

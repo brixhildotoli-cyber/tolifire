@@ -784,6 +784,8 @@ Dopo sql/380 (F24.6, DA ESEGUIRE): pipeline_euro(), casi_gravi_aperti(), cruscot
 DEFINER, solo titolare), cruscotto_solo_titolare, cruscotto_titolare_attivo (js/193); vedi "Dopo sql/380".
 Dopo sql/382 (F24.8, DA ESEGUIRE): scheda_sede_attiva, cambia_referente_sede, avvisa_cambio_cliente, registro_sede
 (js/195); vedi "Dopo sql/382".
+Dopo sql/383 (F24.10, DA ESEGUIRE): sopralluoghi_ingegnere_periodo(p_dal, p_al) (SECURITY DEFINER, titolare,
+segreteria, capo tecnico), calendario_livelli_attivo (js/12); vedi "Dopo sql/383".
 Dopo sql/381 (F24.7, DA ESEGUIRE): casistica_attiva, segnala_caso_non_previsto, casistica_da_caso_non_previsto,
 salva_caso_casistica (js/194); interna casistica_scheda_da_pagina (nessun permesso); trg_domande_prima ridefinita (due
 rami in più per i casi non previsti); vedi "Dopo sql/381".
@@ -7783,6 +7785,30 @@ rappresentante e capo dei rappresentanti con e senza seguito, nessun importo, % 
 come atteso; ROLLBACK e riesecuzione; test/ricerca-globale.spec.js TUTTO OK (22 controlli: 8 ruoli + capo dei
 rappresentanti a 390 px, aperture di cliente, sede con Invio, presidio, DDT, preventivo del rappresentante,
 fornitore; 1280 px; senza sql/378 nessun bottone e nessun errore).
+
+Dopo sql/383 (F24.10 calendario unico a livelli; numero dato dal coordinatore il 29/12). DA ESEGUIRE (pubblicare il
+sito, backup, 383-calendario-livelli-ANTEPRIMA.sql, il file anche dal server MCP: niente drop né delete, poi
+383-calendario-livelli-CONTROLLO.sql; richiede 07 e 71, già in produzione, e si ferma senza). NESSUNA TABELLA NUOVA,
+nessuna colonna, nessuna policy cambiata (matrice dei permessi invariata, niente -REGISTRO-CANCELLAZIONI).
+- sopralluoghi_ingegnere_periodo(p_dal date, p_al date): SECURITY DEFINER, search_path vuoto, owner postgres, solo
+  authenticated; sola lettura. Righe di calendario_personale degli utenti con ruolo ingegnere con tipo 'sopralluogo' o
+  'verifica_tecnica' nel periodo (max 93 giorni, 23514 se rovesciato o più lungo): id, utente_id, nome, data,
+  ora_inizio, ora_fine, tipo, titolo. MAI descrizione, scadenze, attività, riunioni. Solo titolare (anche
+  l'informatico), segreteria, capo tecnico (ruolo_corrente), gli altri e anon 42501. La tabella resta privata
+  (calendario_personale_select_proprio: ognuno legge solo le sue righe).
+- calendario_livelli_attivo(): true; il sito (js/12) mostra il livello «📐 Sopralluoghi ingegnere» a titolare,
+  segreteria e capo tecnico. In elenco RPC_SOLA_LETTURA_DB (js/01) per la fila delle richieste.
+Senza il file: il calendario a livelli c'è per tutti (Service = ordini_lavoro, Cantieri = commesse_squadra_giorni di
+sql/35, Appuntamenti venditori = appuntamenti_commerciali, Assenze = assenze_personale di sql/69, Corsi = interventi
+di tipo corso, Scadenze = calendario_personale tipo scadenza dell'utente), ma i sopralluoghi li vede solo l'ingegnere.
+ROLLBACK: 383-calendario-livelli-ROLLBACK.sql dall'editor (drop delle due funzioni, nessun dato). Provato il 29/12 su
+una copia del database di prova (f2410_, dal modello f2110_base): ANTEPRIMA, file, CONTROLLO (funzioni 2, sito 2, anon 0,
+search_path 2, definer 1, attivo true, senza_utente true), 383-calendario-livelli-PROVA.sql OK (18 controlli: tre ruoli
+vedono solo sopralluoghi e verifiche dell'ingegnere nel periodo, informatico come titolare, tecnico, rappresentante,
+commerciale, ingegnere e anon 42501, periodo, tabella ancora privata), ROLLBACK e riesecuzione; test/calendario-livelli.spec.js
+TUTTO OK (capo tecnico: la stessa assenza in Calendario e Calendari team, livelli, filtri Persona e Ruolo, clic sul
+cantiere → #/cantiere/<id>; titolare, segreteria, tecnico, rappresentante, ingegnere, commerciale, contabile; senza
+sql/383).
 
 Dopo sql/382 (F24.8 scheda cliente e scheda sede complete; numero dato dal coordinatore il 29/12). DA ESEGUIRE
 (pubblicare il sito, backup, ANTEPRIMA in fondo al file, il file anche dal server MCP: niente drop né delete, poi
