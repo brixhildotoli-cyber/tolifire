@@ -1520,6 +1520,10 @@ pre {
 .rv-sotto{font-size:12px;color:var(--m);margin-bottom:10px}
 .rv-sotto2{font-size:13px;font-weight:600;margin:12px 0 6px}
 .rv-dettaglio{margin-top:8px}
+/* F24.11: metriche della settimana (js/196) */
+.rvc-blocco{margin-top:4px}
+#rvc-sommario td:nth-child(3){font-size:12px;color:var(--m)}
+.rvc-altre{margin:4px 0 0}
 @media (max-width:700px){.rv-riepilogo{grid-template-columns:1fr 1fr}.rv-sezione th,.rv-sezione td{padding:7px 8px;white-space:nowrap}}
 @media (max-width:600px){
   .dec-azioni .btn{min-height:40px;flex:1 1 auto}

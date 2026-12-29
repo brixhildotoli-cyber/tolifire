@@ -241,6 +241,22 @@ ingegnere, commerciale e contabile (nessun calendario) e il titolare senza sql/3
 (RPC 404 simulate: niente livello dei sopralluoghi). Schermate in `F2410_DOWNLOAD`.
 La copia si butta dopo.
 
+## Report del venerdì completo (F24.11)
+
+`node report-venerdi-completo.spec.js`, SOLO su una copia del database (nome
+`f2411_...`, `SMOKE_REST_URL=<PostgREST della copia> SMOKE_DB_NAME=<copia>`), nessun SQL
+nuovo. Mette nella copia, con i trigger spenti, i dati di prova della settimana (testi
+«PROVA F24.11»): storico di 2 progetti di un rappresentante (uno urgente uscito dalla
+verifica tecnica, uno tornato da integrare), una scheda con 2 «non noto», una presa in
+carico tardiva, una fine lavori 5 → 8 giorni, una quantità corretta a mano, 2 azioni
+«Entra come», una domanda di Acquisti scaduta, un ordine libero di 2.500 € da
+approvare. Poi: titolare con la sezione «📈 Metriche della settimana» (12 righe del
+sommario e il dettaglio di ognuna confrontato con i dati messi), testo per la riunione,
+«📄 Scarica PDF» (il file `report-venerdi-AAAA-MM-GG.pdf` in `F2411_DOWNLOAD/download`,
+con riepilogo, sezioni di F24.2 e metriche), telefono a 390 px; gli altri 6 ruoli senza
+pagina; titolare senza registro delle azioni, domande e fine lavori (404 simulati:
+«Non disponibile» solo lì). Si lancia una volta per copia: la copia si butta dopo.
+
 ## Prove vecchie sulla copia della produzione (21/12)
 
 Le prove si lanciano anche su una copia del database uguale alla produzione

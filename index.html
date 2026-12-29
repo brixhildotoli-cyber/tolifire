@@ -2885,10 +2885,11 @@
   <div class="sh">
     <div>
       <div class="st">📊 Report del venerdì</div>
-      <div style="font-size:12px;color:var(--m);margin-top:3px">La fotografia della settimana per la riunione: pratiche ferme, avvisi scaduti per persona, pratiche da integrare per venditore e decisioni che aspettano te.</div>
+      <div style="font-size:12px;color:var(--m);margin-top:3px">La fotografia della settimana per la riunione: pratiche ferme, avvisi scaduti per persona, pratiche da integrare per venditore, decisioni che aspettano te e le metriche della settimana.</div>
       <div style="font-size:12px;color:var(--m);margin-top:3px" id="rv-data"></div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn p" type="button" id="rv-btn-pdf" onclick="scaricaPdfReportVenerdi()" title="Scarica il report in PDF, metriche comprese">📄 Scarica PDF</button>
       <button class="btn" type="button" onclick="copiaTestoReportVenerdi()" title="Copia il report in testo semplice">📋 Copia il testo</button>
       <button class="btn" type="button" onclick="loadReportVenerdi()" title="Rileggi">↻ Aggiorna</button>
     </div>
@@ -10407,7 +10408,7 @@
         <b>Esempio</b><br>Venerdì alle 9:00 apri <b>📊 Report del venerdì</b>: «2 pratiche ferme», «3 avvisi scaduti di 2 persone». Nella tabella degli avvisi vedi un tecnico con 2 scaduti (il più vecchio da 4 giorni lavorativi, 1 risalito) e la segreteria con 1. Apri la riga del tecnico, poi <b>Apri ›</b> sull'avviso: arrivi alla scheda e ne parlate in riunione. Prima di chiudere premi <b>📋 Copia il testo</b> e lo incolli nel verbale.
       </div>
       <div class="al2 i">Per provarlo crea tre avvisi con <b>🔔</b> &gt; <b>🧪 Avviso di prova</b> con la scadenza già passata, per due persone diverse: nel report compaiono sotto i loro nomi con <b>🧪 prova</b>. Chiudili con <b>✓ Fatto</b> o <b>✖ Annulla</b> quando hai finito.</div>
-      <div class="al2 w">I 5 giorni lavorativi per dire «ferma» sono una prima scelta: se vuoi un altro numero dillo a Erika. Alcune righe promesse dagli altri moduli (azioni fatte con «Entra come», resi, deleghe usate, tempi dalla fine lavori all'invio) arriveranno più avanti.</div>
+      <div class="al2 w">I 5 giorni lavorativi per dire «ferma» sono una prima scelta: se vuoi un altro numero dillo a Erika. Le metriche della settimana (corsie, venditori, spese, «Entra come», documenti finali e le altre) e il PDF sono spiegati al punto 173.</div>
 
       <h4 id="info-tit-165">165. 🆕 Novità: cosa cambia e da quando</h4>
       <p>
@@ -10518,6 +10519,28 @@
         <b>Esempio</b><br>Vuoi sapere se martedì Rossi è libero: nel Calendario scegli <b>Persona: Rossi</b>. Vedi che è in cantiere sulla commessa 2026-014: tocchi il cantiere e sei nella scheda Cantiere della commessa, con la squadra del giorno.
       </div>
       <div class="al2 w">Il livello <b>📐 Sopralluoghi ingegnere</b> compare con l'aggiornamento del database: fino ad allora i sopralluoghi li vede solo l'ingegnere nel suo calendario. Il resto c'è già.</div>
+
+      <h4 id="info-tit-173">173. 📈 Report del venerdì completo: metriche della settimana e PDF</h4>
+      <p>Il <b>📊 Report del venerdì</b> (un clic dal menu, o il venerdì da <b>Cosa tocca a me</b>) ha in fondo la sezione <b>📈 Metriche della settimana</b>: gli ultimi 7 giorni, con i tempi in giorni lavorativi. In cima una tabella con una riga per metrica (il numero della settimana e due parole di dettaglio), sotto il dettaglio di ognuna.</p>
+      <ul>
+        <li><b>⏱ Tempi per corsia</b>: i progetti usciti dalla verifica tecnica dell'ingegnere e dal preventivo di Acquisti, corsia <b>🚨 urgente</b> e normale: quanti, la media e il più lento.</li>
+        <li><b>🧾 Completezza e «non noto» per venditore</b>: per ogni rappresentante i progetti inviati, quanti sono tornati da integrare, la <b>completezza</b> (verde dal 90%, giallo dal 70%, rosso sotto) e i campi lasciati «non noto» nelle schede di rilievo.</li>
+        <li><b>📥 Prese in carico in ritardo</b>: le commesse prese in carico oltre il tempo delle Regole (2 giorni lavorativi se non l'hai cambiato) e quelle ancora da prendere oltre quel tempo.</li>
+        <li><b>💶 Spese fuori budget e ratifiche</b>: gli ordini liberi senza offerta (in giallo quelli sopra la soglia), le ratifiche e gli ordini da approvare arrivati, le <b>deleghe usate</b> da chi decide al posto tuo.</li>
+        <li><b>❓ Domande</b>: quante domande nel gestionale, chi a chi, quante senza risposta e scadute; quante le ha fatte Acquisti (anche quelle girate dai fornitori).</li>
+        <li><b>🔁 Da rivedere per errore nostro</b>: nuove revisioni del preventivo, resi per errore di rilievo o di progetto, differenze dal cantiere per rilievo TOLI o errore di posa, progetti tornati da integrare.</li>
+        <li><b>🔎 Campi che causano domande</b>: i campi delle schede lasciati «non noto» e quelli citati nelle note di integrazione e nelle domande: sono i primi da spiegare ai venditori.</li>
+        <li><b>📏 Giorni stimati ed effettivi</b>: le fine lavori segnate, con lo scarto (in rosso se oltre la stima) e la causa.</li>
+        <li><b>✏️ Correzioni manuali a rese e quantità</b>: le quantità delle voci cambiate a mano rispetto al modello, con il motivo, e i giorni uomo corretti rispetto alle rese.</li>
+        <li><b>📑 Documenti finali in ritardo</b>: i documenti oltre la data entro cui dovevano passare, e i giorni in media dalla fine lavori all'invio al cliente.</li>
+        <li><b>👁️ Azioni fatte con «Entra come»</b>: chi ha cambiato dati agendo come un altro, come chi, quante volte e su cosa.</li>
+        <li><b>🛠 Avanzamento dei lavori sul gestionale</b>: le novità rilasciate in questi giorni e quelle pronte che aspettano l'aggiornamento del database.</li>
+      </ul>
+      <p><b>📄 Scarica PDF</b>, in alto accanto a <b>📋 Copia il testo</b>, scarica tutto il report in un PDF (<i>report-venerdi-AAAA-MM-GG.pdf</i>): i quattro numeri, ogni sezione con le sue tabelle e le metriche. Le liste di dettaglio che si aprono con ▾ restano nella pagina. Anche il testo di <b>📋 Copia il testo</b> ha le metriche in fondo.</p>
+      <div class="info-esempio">
+        <b>Esempio</b><br>Venerdì alle 9:00 apri <b>📊 Report del venerdì</b> e aspetti che sparisca «Conto le metriche…». Nella riga <b>Completezza dei venditori</b> leggi «78%»: nel dettaglio un rappresentante ha 4 progetti inviati, 2 tornati da integrare e 3 campi «non noto»; in <b>Campi che causano domande</b> il primo è «Lato di spinta». Premi <b>📄 Scarica PDF</b> e lo mandi a chi partecipa alla riunione.</div>
+      <div class="al2 i">Il report legge soltanto: non scrive niente e non manda niente. Una metrica che dice <b>Non disponibile</b> aspetta un aggiornamento del database o non si è potuta leggere: premi <b>↻ Aggiorna</b>; le altre restano.</div>
+      <div class="al2 w">Le richieste di spesa dei cantieri non sono ancora nel gestionale: per ora le spese fuori budget sono gli ordini liberi, le ratifiche e le deleghe. Le revisioni del preventivo non hanno ancora il motivo: sono contate tutte, anche quelle chieste dal cliente.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -18010,6 +18033,7 @@
 <script defer src="js/193-cruscotto-titolare.js?v=202612291530"></script>
 <script defer src="js/194-casistica.js?v=202612291530"></script>
 <script defer src="js/195-scheda-sede.js?v=202612291530"></script>
+<script defer src="js/196-report-venerdi-completo.js?v=202612291530"></script>
 <script defer src="js/19-init.js?v=202612291530"></script>
 
 

@@ -29,9 +29,9 @@
 // Legge solo tabelle e funzioni che ci sono già, con le RLS del titolare:
 // nessuna scrittura. Senza sql/65 la parte 2 dice "avvisi non ancora
 // attivi" e la parte 4 mostra solo le fonti di "Cosa tocca a me".
-// NON ancora nel report (righe promesse da altri moduli, da aggiungere
-// con fonti nuove): azioni "come" del registro, resi, lavorazioni senza
-// modello, deleghe usate, giorni fine lavori → invio.
+// F24.11 (js/196): metriche della settimana (azioni "come" del registro,
+// resi, deleghe usate, giorni fine lavori → invio e le altre) e PDF.
+// Ancora fuori: lavorazioni senza modello.
 
 const REPORT_VENERDI_FERMA_GG = 5;  // giorni lavorativi nello stesso stato = "ferma"
 const STATI_PROGETTO_REPORT = ['in_verifica_tecnica', 'pronto_per_preventivo', 'inviato_a_commerciale', 'in_preventivazione'];

@@ -102,7 +102,11 @@ const NOVITA_RILASCI = [
     sezioni: { titolare: 'info-tit-172', segreteria: 'info-seg-97', capo_tecnico: 'info-ct-88', tecnico: 'info-tec-49', rappresentante: 'info-rap-79', ingegnere: 'info-ing-61' } },
   { id: 'F24.10b', dal: 'dopo-sql', serve: 'calendario_livelli_attivo', ruoli: ['titolare', 'segreteria', 'capo_tecnico', 'ingegnere'], titolo: '📐 Sopralluoghi dell\'ingegnere nel calendario',
     testo: 'Titolare, segreteria e capo tecnico accendono nel Calendario il livello «📐 Sopralluoghi ingegnere»: sopralluoghi e verifiche tecniche dell\'ingegnere (titolo, giorno, ora; descrizione, scadenze e attività restano sue).',
-    sezioni: { titolare: 'info-tit-172', segreteria: 'info-seg-97', capo_tecnico: 'info-ct-88', ingegnere: 'info-ing-61' } }
+    sezioni: { titolare: 'info-tit-172', segreteria: 'info-seg-97', capo_tecnico: 'info-ct-88', ingegnere: 'info-ing-61' } },
+  // F24.11: report del venerdì completo (js/196), nessun SQL
+  { id: 'F24.11', dal: 'rilascio', ruoli: ['titolare'], titolo: '📈 Report del venerdì completo e in PDF',
+    testo: 'Nel Report del venerdì le metriche della settimana (tempi per corsia, completezza dei venditori, prese in carico in ritardo, spese fuori budget, domande, errori nostri, giorni stimati ed effettivi, correzioni manuali, documenti finali in ritardo, «Entra come», lavori sul gestionale) e il bottone «📄 Scarica PDF».',
+    sezioni: { titolare: 'info-tit-173' } }
 ];
 
 // ── 1. Novità ───────────────────────────────────────────────────────────

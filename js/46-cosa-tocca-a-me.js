@@ -1843,13 +1843,15 @@ registraFonteToccaAMe({
 // ── F24.2: il venerdì, in fondo al riquadro del titolare, l'etichetta
 // "📊 Report del venerdì" porta alla pagina del report (js/190). Gli
 // altri giorni non c'è (il report resta nel menu).
+// F24.11: un clic apre il report completo (metriche della settimana di
+// js/196); dalla pagina «📄 Scarica PDF».
 registraFonteToccaAMe({
   id: 'report-venerdi', ruoli: ['titolare'], icona: '📊', tipo: 'info',
   titolo: 'Report del venerdì',
   vai: { pagina: 'report-venerdi' },
   conta: function() {
     if (new Date().getDay() !== 5 || !funzioneEsiste('loadReportVenerdi')) return null;
-    return { testo: 'aprilo per la riunione' };
+    return { testo: funzioneEsiste('scaricaPdfReportVenerdi') ? 'aprilo per la riunione o scaricalo in PDF' : 'aprilo per la riunione' };
   }
 });
 

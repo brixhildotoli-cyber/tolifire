@@ -48,7 +48,7 @@ js/02-portale-navigazione.js; controllo in `canAccessPage`):
   workflow, interventi, clienti, documenti, fatture, catalogo, impostazioni,
   cliente-detail, progetto-detail, fornitore-detail, tecnico, sopralluogo,
   commesse, commessa-detail, team-subappalti, scheda-documenti,
-  ore-cantiere, info, decisioni (F14.7, voce "⚖️ Decisioni" nel menu, js/60); report-venerdi (F24.2, voce "📊 Report del venerdì" nel menu, js/190); da F13.3 anche fornitori, progetti,
+  ore-cantiere, info, decisioni (F14.7, voce "⚖️ Decisioni" nel menu, js/60); report-venerdi (F24.2, voce "📊 Report del venerdì" nel menu, js/190; da F24.11 metriche della settimana e "📄 Scarica PDF", js/196); da F13.3 anche fornitori, progetti,
   verifiche-tecniche, preventivi (aggiunte dopo la definizione, NON nel
   menu: si aprono dai collegamenti e dalla guida Info, info-tit-8)
 - capo_tecnico: dashboard, calendario, calendario-team, piano-mensile,
