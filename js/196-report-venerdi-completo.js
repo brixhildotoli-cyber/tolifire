@@ -50,7 +50,8 @@ const CAUSALI_RESO_NOSTRE_RVC = { rilievo: 'errore di rilievo', progetto: 'error
 const CAUSALI_DIFF_NOSTRE_RVC = { rilievo_toli: 'rilievo TOLI', errore_posa: 'errore di posa' };
 
 function dalReportCompleto() {
-  return new Date(aggiungiGiorniISO(dataLocaleISO(), -RVC_GIORNI) + 'T00:00:00').toISOString();
+  // ultimi 7 giorni compreso oggi (come la RPC giorni_fine_lavori_invio)
+  return new Date(aggiungiGiorniISO(dataLocaleISO(), -(RVC_GIORNI - 1)) + 'T00:00:00').toISOString();
 }
 
 // Giorni lavorativi tra due istanti (null se manca uno dei due)
@@ -260,7 +261,7 @@ async function datiSpeseRVC(dal) {
       .eq('origine', 'libero').gte('creato_il', dal).limit(1000)) : Promise.resolve(null),
     avvisiOk ? selRVC('ratifiche', db.from('avvisi').select('id, tipo, testo, stato, creato_il, esito')
       .in('tipo', ['ratifica_spesa', 'ordine_da_approvare']).gte('creato_il', dal).limit(500)) : Promise.resolve(null),
-    selRVC('deleghe usate', db.from('deleghe_registro').select('tipo, azione, delegato_nome, importo, testo, esito, quando').gte('quando', dal).order('quando', { ascending: false }).limit(500))
+    selRVC('deleghe usate', db.from('deleghe_registro').select('tipo, azione, delegato_nome, importo, testo, esito, quando').in('azione', ['decisione_chiusa', 'sblocco_usato']).gte('quando', dal).order('quando', { ascending: false }).limit(500))
   ]);
   out.liberi = liberi;
   out.sopra = (liberi || []).filter(function(o) { return Number(o.importo) > out.soglia; });
