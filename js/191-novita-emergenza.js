@@ -92,7 +92,10 @@ const NOVITA_RILASCI = [
     sezioni: { titolare: 'info-tit-171', segreteria: 'info-seg-96', capo_tecnico: 'info-ct-87', rappresentante: 'info-rap-78' } },
   { id: 'F24.8b', dal: 'dopo-sql', serve: 'scheda_sede_attiva', ruoli: ['titolare', 'segreteria', 'capo_tecnico', 'rappresentante'], titolo: '👤 Referente della sede e avviso del cambio',
     testo: 'Ogni sede ha il suo referente («✏️ Cambia referente»): con commesse aperte si sceglie se aggiornarlo anche lì; capo tecnico e segreteria ricevono l\'avviso, anche quando cambiano referente o dati di fatturazione del cliente.',
-    sezioni: { titolare: 'info-tit-171', segreteria: 'info-seg-96', capo_tecnico: 'info-ct-87', rappresentante: 'info-rap-78' } }
+    sezioni: { titolare: 'info-tit-171', segreteria: 'info-seg-96', capo_tecnico: 'info-ct-87', rappresentante: 'info-rap-78' } },
+  // F24.9: solo grafica sul telefono (style.css), nessun SQL
+  { id: 'F24.9', dal: '2026-12-29', ruoli: ['capo_tecnico', 'tecnico', 'rappresentante'], titolo: '📱 Bottoni più grandi sul telefono',
+    testo: 'Sul telefono bottoni e campi delle finestre, della scheda Cantiere e dell\'intervento sono più alti, facili da toccare con le dita; la × in alto chiude la finestra come la ✕.' }
 ];
 
 // ── 1. Novità ───────────────────────────────────────────────────────────

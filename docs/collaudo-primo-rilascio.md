@@ -304,6 +304,29 @@ In breve, 141 righe: 109 fatte (98 del piano nuovo e 11 del vecchio piano),
 1 in corso (questo collaudo), 4 del vecchio piano senza una task nuova (da
 chiarire).
 
+## Prove sul telefono vero (F24.9)
+
+La prova automatica `test/telefono-360.spec.js` (Chrome come un telefono
+Android a 360×740, touch) passa sulle 7 schermate da cantiere senza scroll
+orizzontale: scheda rilievo, presa in carico, scheda Cantiere, giornale di
+cantiere, checklist di posa, spese dell'uscita, buono di lavoro (anche a 390 e
+414 px). Bottoni e campi di queste schermate sono alti almeno 44 px sul
+telefono. Restano da provare con un telefono vero, uno Android e un iPhone
+(chi prova scrive *passa* o *non passa: perché*):
+
+| Prova | Con chi | Android | iPhone |
+|---|---|---|---|
+| Aggiungi a Home: l'icona Toli Fire si apre a tutto schermo e resta collegati | tecnico | | |
+| Checklist di posa: «📷 Foto» apre la fotocamera, la foto si carica e la posizione diventa «✅ Posata» | tecnico | | |
+| Spese dell'uscita: «📷 Foto della ricevuta» dalla fotocamera, la foto è nel buono | tecnico | | |
+| Giornale di cantiere in modalità aereo: «salvato sul telefono», tolta la modalità aereo arriva da solo | tecnico caposquadra | | |
+| Toccando un campo (ore, importo, note) la pagina non si ingrandisce e non scorre di lato; la tastiera non copre il bottone Salva | tecnico | | |
+| Telefono ruotato in orizzontale e di nuovo in verticale: niente pezzi fuori dallo schermo | capo tecnico | | |
+| Notifica di un avviso urgente con l'app chiusa (dopo sql/66) | capo tecnico | | |
+| Tasto indietro del telefono (Android) o scorrimento da sinistra (iPhone): torna alla scheda di prima | capo tecnico | | |
+| Non conformità grave: il cliente firma con il dito sul telefono | tecnico | | |
+| Scheda rilievo del rappresentante con il telefono in mano: tutte le voci si toccano bene | rappresentante | | |
+
 ## Firma
 
 Esito del collaudo con le persone vere: ☐ passa  ☐ non passa

@@ -205,6 +205,26 @@ solo i dati del cliente di prova «PROVA F21.10…» (`COLLAUDO_TIENI_DATI=1` pe
 lasciarli e guardarli dal sito). Riconosce sql/356 se c'è. Esiti e verbale in
 `docs/collaudo-primo-rilascio.md`.
 
+## Collaudo telefono a 360 px (F24.9)
+
+`node telefono-360.spec.js`, SOLO su una copia del database (nome `f249_...`,
+`SMOKE_REST_URL=<PostgREST della copia> SMOKE_DB_NAME=<copia>`; meglio con
+sql/357-367 eseguiti, come la produzione, per il riquadro «🚐 Casi
+dell'uscita»). Chrome come un telefono Android: 360×740, touch, schermo
+mobile. Apre le 7 schermate da cantiere: scheda rilievo (rappresentante, porte
+REI nel motore delle schede), presa in carico (capo tecnico, i 7 punti di
+Stato e storico), scheda Cantiere della commessa, giornale di cantiere
+(tecnico caposquadra), checklist di posa, spese dell'uscita (tecnico, passo
+Chiusura) e buono di lavoro (capo tecnico). **Fallisce** se una schermata
+scorre in orizzontale (pagina o contenitore interno, es. una tabella larga) o
+se un elemento visibile esce dallo schermo, con il nome dell'elemento; i
+comandi alti meno di 44 px e i campi con il testo sotto 16 px (zoom di Safari
+su iPhone) sono righe `avviso:`. Schermate in `F249_DOWNLOAD`. Altri telefoni:
+`SMOKE_LARGHEZZA=390 SMOKE_ALTEZZA=844` (iPhone 14/15), `414`. La prova cambia
+stato a due commesse e aggiunge giorno di cantiere e intervento: la copia si
+butta dopo. Le prove che solo un telefono vero può fare (fotocamera, Aggiungi
+a Home, notifiche) sono in `docs/collaudo-primo-rilascio.md` («Prove sul telefono vero»).
+
 ## Prove vecchie sulla copia della produzione (21/12)
 
 Le prove si lanciano anche su una copia del database uguale alla produzione

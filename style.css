@@ -1703,3 +1703,20 @@ tr.ricerca-evidenzia td{background:#fff7d6;transition:background .4s}
 .hup-tutti>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--b,#2563eb);margin:10px 0 4px}
 .hup-guida-testa{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .hup-guida-testa .hup-cerca{flex:1 1 220px;margin:0}
+
+/* ── F24.9 Collaudo telefono (360 px): comandi da almeno 44 px nelle schermate da cantiere ──
+   Finestre (scheda rilievo, presa in carico, giornale, checklist di posa, buono), scheda della
+   commessa (Cantiere) e intervento del tecnico (spese dell'uscita). Solo telefono. La «×» di
+   chiusura delle finestre (class="x", senza stile) diventa come la ✕ delle altre finestre. */
+@media (max-width:700px){
+  .modal .btn,.modal .btn.sm,#pg-commessa-detail .btn,#pg-commessa-detail .btn.sm,#pg-tecnico .btn,#pg-tecnico .btn.sm,
+  .modal .tab,#pg-commessa-detail .tab,#pg-commessa-detail button.so-col-riga{min-height:44px}
+  .modal .gnc-riga-dati .gnc-riga-lav{font-size:16px}
+  .modal input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=color]),
+  #pg-commessa-detail input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=color]),
+  #pg-tecnico input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=color]),
+  .modal select,#pg-commessa-detail select,#pg-tecnico select{min-height:44px}
+  .modal>button.x{float:right;min-width:44px;min-height:44px;margin:-14px -14px 0 8px;padding:0;border:none;background:none;color:var(--m);font-size:26px;line-height:1;cursor:pointer}
+  .mx{min-width:44px;min-height:44px;margin:-10px -10px -10px 0}
+  .modal input[type=checkbox],.modal input[type=radio],#pg-tecnico input[type=checkbox],#pg-commessa-detail input[type=checkbox]{width:20px;height:20px}
+}
