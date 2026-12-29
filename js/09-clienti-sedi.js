@@ -113,6 +113,8 @@ if (!erroreClienteAggiornato && clienteAggiornato) {
   loadProgettiCliente(id);
   // F5.3: tab Commesse per chi legge le commesse (js/26).
   impostaTabCommesseCliente(id);
+  // F24.8: tab Preventivi, Fatture e incassi, Richieste e reclami, Fascicolo
+  impostaTabSchedaCliente(id);
 
   document.querySelectorAll('.nb').forEach(function(nav) {
     nav.classList.remove('on');
@@ -1609,8 +1611,10 @@ async function loadSediDetail(cliId){
       <div style="font-size:13px;font-weight:500">${[esc(s.via),esc(s.civico)].filter(Boolean).join(' ')}${(s.via||s.civico)?` — ${esc(s.citta||'')}`:esc(s.citta||'')}</div>
       ${s.cap||s.provincia?`<div style="font-size:12px;color:var(--m)">${esc(s.cap||'')} ${s.provincia||''}</div>`:''}
       ${s.zona?`<div style="font-size:12px;color:var(--m)">${s.zona}</div>`:''}
+      ${s.referente_nome?`<div style="font-size:12px;margin-top:2px" data-referente-sede="${s.id}">👤 Referente: <b>${esc(s.referente_nome)}</b>${s.referente_ruolo?' · '+esc(s.referente_ruolo):''}${s.referente_telefono?' · '+esc(s.referente_telefono):''}</div>`:''}
       <div data-duvri-sede="${s.id}"></div>
       <div data-dati-sede="${s.id}"></div>
+      ${canAccessPage('sede-detail')?`<button type="button" class="btn sm" style="margin-top:6px" data-apri-sede="${s.id}" onclick="apriSchedaSede(this.dataset.apriSede)">🏢 Apri la scheda della sede</button>`:''}
     </div>
   </div>`).join('');
 }
@@ -1669,6 +1673,8 @@ if (!eid && ROLE === 'rappresentante') {
 }
   let cliId=eid;
   let error;
+  // F24.8 (js/195, sql/382): referente e dati di fatturazione di prima, per l'avviso
+  const clientePrimaDelCambio = eid && typeof leggiClientePrimaDelCambio === 'function' ? await leggiClientePrimaDelCambio(eid) : null;
   if(eid){({error}=await db.from('clienti').update(payload).eq('id',eid));}
   else{
     const {data:nd,error:ne}=await db.from('clienti').insert(payload).select().single();
@@ -1684,6 +1690,10 @@ if (cliId) {
   const sediSalvate = await saveCliSedi(cliId);
   if (!sediSalvate) return;
 }
+  // F24.8: referente o fatturazione cambiati → «aggiorna nelle pratiche aperte» e avviso
+  if (clientePrimaDelCambio && typeof avvisaCambioDatiCliente === 'function') {
+    await avvisaCambioDatiCliente(eid, clientePrimaDelCambio, payload).catch(function(e) { console.warn('Avviso del cambio del cliente:', e); });
+  }
     if (completamentoLead) {
     const { error: erroreFase } = await db
       .from('pipeline_crm')
@@ -1722,3 +1732,205 @@ toast(
   }
 }
 
+
+// ── F24.8 — TAB DELLA SCHEDA CLIENTE: PREVENTIVI, FATTURE E INCASSI,
+// RICHIESTE E RECLAMI, FASCICOLO ──────────────────────────────────────
+// Ogni tab si carica quando si tocca (nessuna richiesta in più all'apertura
+// del cliente) e solo per i ruoli che il database fa leggere (RLS):
+// - 🧾 Preventivi: titolare, segreteria, Acquisti, contabile, rappresentante
+//   (i suoi); «Apri ›» = indirizzo #/preventivo/<id> (js/47: il
+//   rappresentante va su «I miei preventivi» col numero cercato);
+// - 💶 Fatture e incassi: titolare, segreteria, Acquisti, contabile,
+//   rappresentante (i suoi clienti): fatturato, da incassare, scaduto, rate
+//   aperte e fatture; «Apri ›» per chi ha la pagina Fatture;
+// - 📨 Richieste e reclami: titolare, capo tecnico, segreteria, Acquisti
+//   (chi legge le richieste dei clienti); «Gestisci» = finestra di js/05;
+// - 📚 Fascicolo: documenti del cliente divisi per sede (con «🏢 Apri la
+//   sede», js/195) e quelli senza sede.
+// Prezzi d'acquisto: mai (solo importi di vendita, che il ruolo già legge).
+const TAB_SCHEDA_CLIENTE = {
+  preventivi: { tab: 'cd-tab-preventivi', box: 'cd-preventivi', ruoli: ['titolare', 'segreteria', 'commerciale', 'contabile', 'rappresentante'], carica: 'caricaPreventiviCliente' },
+  fatture: { tab: 'cd-tab-fatture', box: 'cd-fatture', ruoli: ['titolare', 'segreteria', 'commerciale', 'contabile', 'rappresentante'], carica: 'caricaFattureIncassiCliente' },
+  richieste: { tab: 'cd-tab-richieste', box: 'cd-richieste', ruoli: ['titolare', 'capo_tecnico', 'segreteria', 'commerciale'], carica: 'caricaRichiesteReclamiCliente' },
+  fascicolo: { tab: 'cd-tab-fascicolo', box: 'cd-fascicolo', ruoli: null, carica: 'caricaFascicoloCliente' }
+};
+
+function impostaTabSchedaCliente(clienteId) {
+  Object.keys(TAB_SCHEDA_CLIENTE).forEach(function(k) {
+    const t = TAB_SCHEDA_CLIENTE[k];
+    const tab = ge(t.tab);
+    const box = ge(t.box);
+    const visibile = !t.ruoli || t.ruoli.includes(ROLE);
+    if (tab) tab.style.display = visibile ? '' : 'none';
+    if (box) box.innerHTML = '<div class="load">Caricamento...</div>';
+    // tab già aperta (cliente cambiato): si ricarica subito; tab nascosta = si torna ad Anagrafica
+    if (tab && tab.classList.contains('on')) {
+      if (visibile) window[t.carica](clienteId);
+      else { const prima = document.querySelector('#pg-cliente-detail .tabs .tab'); if (prima) prima.click(); }
+    }
+  });
+}
+
+function rigaTabCliente(testo, sotto, bottone, extra) {
+  return '<div class="cd-riga-tab" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:0.5px solid var(--bo)' + (extra || '') + '">' +
+    '<div style="flex:1;min-width:0;overflow-wrap:anywhere"><div style="font-size:13px;font-weight:600">' + testo + '</div>' +
+    (sotto ? '<div style="font-size:12px;color:var(--m);margin-top:2px">' + sotto + '</div>' : '') + '</div>' +
+    (bottone || '') + '</div>';
+}
+
+function bottoneApriCollegatoCliente(oggetto, id, etichetta) {
+  if (!id || typeof collegatoApribile !== 'function' || !collegatoApribile(oggetto)) return '';
+  return '<button type="button" class="btn sm p" data-apri="' + esc(oggetto) + '" data-id="' + esc(String(id)) + '" onclick="apriCollegatoScheda(this.dataset.apri,this.dataset.id)">' + (etichetta || 'Apri ›') + '</button>';
+}
+
+function cdTabAncoraAperta(clienteId) {
+  return currentCliId === clienteId && ge('pg-cliente-detail') && ge('pg-cliente-detail').classList.contains('on');
+}
+
+async function caricaPreventiviCliente(clienteId) {
+  const box = ge('cd-preventivi');
+  if (!box || !clienteId) return;
+  box.innerHTML = '<div class="load">Caricamento...</div>';
+  const { data, error } = await db.from('preventivi')
+    .select('id,numero,oggetto,stato,data_emissione,data_scadenza,totale_imponibile')
+    .eq('cliente_id', clienteId).order('numero', { ascending: false }).limit(200);
+  if (!cdTabAncoraAperta(clienteId)) return;
+  if (error) { box.innerHTML = '<div class="empty">I preventivi di questo cliente non sono visibili con il tuo ruolo.</div>'; return; }
+  if (!data || !data.length) { box.innerHTML = '<div class="empty">Nessun preventivo per questo cliente.</div>'; return; }
+  const righe = data.map(function(p) {
+    const stato = typeof nomeStatoScheda === 'function' ? nomeStatoScheda('preventivo', p.stato) : (p.stato || '');
+    return rigaTabCliente(
+      'Preventivo n. ' + esc(p.numero != null ? String(p.numero) : '—') + (p.oggetto ? ' · ' + esc(p.oggetto) : ''),
+      [esc(stato), p.data_emissione ? 'del ' + esc(fd(p.data_emissione)) : '',
+        p.totale_imponibile != null && typeof euroPreventivo === 'function' ? esc(euroPreventivo(p.totale_imponibile)) + ' + IVA' : ''].filter(Boolean).join(' · '),
+      bottoneApriCollegatoCliente('preventivo', p.id));
+  });
+  box.innerHTML = '<div style="font-size:12px;color:var(--m);margin-bottom:4px">' + data.length + (data.length === 1 ? ' preventivo' : ' preventivi') + ', dal più recente</div>' +
+    (typeof listaCorta === 'function' ? listaCorta(righe, 10) : righe.join(''));
+}
+
+async function caricaFattureIncassiCliente(clienteId) {
+  const box = ge('cd-fatture');
+  if (!box || !clienteId) return;
+  box.innerHTML = '<div class="load">Caricamento...</div>';
+  const oggi = dataLocaleISO();
+  const [rf, rs] = await Promise.all([
+    db.from('fatture').select('id,numero,stato,stato_pagamento,tipo_documento,origine,data_emissione,totale')
+      .eq('cliente_id', clienteId).is('eliminato_il', null).order('creato_il', { ascending: false }).limit(200),
+    db.from('fatture_scadenze').select('id,numero_rata,data_scadenza,importo,importo_pagato,stato,fatture!inner(id,numero,stato,tipo_documento,cliente_id,eliminato_il)')
+      .eq('fatture.cliente_id', clienteId).eq('fatture.stato', 'emessa').eq('fatture.tipo_documento', 'fattura').is('fatture.eliminato_il', null)
+      .in('stato', ['aperta', 'insoluta', 'sollecitata', 'parzialmente_pagata']).order('data_scadenza', { ascending: true }).limit(500)
+  ]);
+  if (!cdTabAncoraAperta(clienteId)) return;
+  if (rf.error) { box.innerHTML = '<div class="empty">Le fatture di questo cliente non sono visibili con il tuo ruolo.</div>'; return; }
+  const fatture = rf.data || [];
+  const rateVisibili = !rs.error;
+  const rate = (rs.error ? [] : (rs.data || [])).filter(function(s) { return typeof residuoRata === 'function' ? residuoRata(s) > 0 : true; });
+  const residuo = function(s) { return typeof residuoRata === 'function' ? residuoRata(s) : (Number(s.importo) || 0) - (Number(s.importo_pagato) || 0); };
+  const annoCorrente = oggi.slice(0, 4);
+  const fatturatoAnno = fatture.filter(function(f) { return f.stato === 'emessa' && String(f.data_emissione || '').slice(0, 4) === annoCorrente; })
+    .reduce(function(t, f) { return t + (f.tipo_documento === 'nota_credito' ? -1 : 1) * (Number(f.totale) || 0); }, 0);
+  const daIncassare = rate.reduce(function(t, s) { return t + residuo(s); }, 0);
+  const scadute = rate.filter(function(s) { return s.data_scadenza < oggi || s.stato === 'insoluta'; });
+  const scaduto = scadute.reduce(function(t, s) { return t + residuo(s); }, 0);
+  const pagina = canAccessPage('fatture');
+  const testa = '<div class="g2" style="margin-bottom:12px">' +
+    ir('Fatturato ' + annoCorrente + ' (IVA compresa)', euro(fatturatoAnno)) +
+    ir('Da incassare', rateVisibili ? euro(daIncassare) : 'non visibile con il tuo ruolo') +
+    ir('Scaduto o insoluto', !rateVisibili ? 'non visibile con il tuo ruolo' : (scaduto > 0 ? euro(scaduto) + ' (' + scadute.length + (scadute.length === 1 ? ' rata)' : ' rate)') : 'niente')) +
+    ir('Fatture', String(fatture.length)) +
+  '</div>';
+  const righeRate = rate.map(function(s) {
+    const f = s.fatture || {};
+    const late = s.data_scadenza < oggi;
+    return rigaTabCliente('Fattura n. ' + esc(f.numero || '—') + ' · rata ' + esc(String(s.numero_rata || 1)) + ' ' + bsPag(s.stato),
+      'scadenza ' + esc(fd(s.data_scadenza)) + (late ? ' <b style="color:var(--r)">(scaduta da ' + giorniTraISO(s.data_scadenza, oggi) + ' gg)</b>' : '') + ' · da incassare <b>' + esc(euro(residuo(s))) + '</b>',
+      pagina ? bottoneApriCollegatoCliente('fattura', f.id) : '', late ? ';border-left:3px solid var(--r);padding-left:8px' : '');
+  });
+  const righeFatture = fatture.map(function(f) {
+    const tipo = f.tipo_documento === 'nota_credito' ? 'Nota di credito' : ({ anticipo: 'Fattura d\'anticipo', finale: 'Fattura finale' }[f.origine] || 'Fattura');
+    return rigaTabCliente(esc(tipo) + (f.numero ? ' n. ' + esc(f.numero) : ' (bozza)') + ' ' + (f.stato === 'emessa' ? bsPag(f.stato_pagamento) : bs(f.stato)),
+      [f.data_emissione ? 'del ' + esc(fd(f.data_emissione)) : '', f.totale != null ? esc(euro(f.totale)) : ''].filter(Boolean).join(' · '),
+      pagina ? bottoneApriCollegatoCliente('fattura', f.id) : '');
+  });
+  box.innerHTML = testa +
+    '<div style="font-size:13px;font-weight:600;margin:6px 0">📅 Rate da incassare' + (rate.length ? ' (' + rate.length + ')' : '') + '</div>' +
+    (rate.length ? listaCorta(righeRate, 5) : '<div class="empty" style="padding:8px">Nessuna rata da incassare.</div>') +
+    '<div style="font-size:13px;font-weight:600;margin:14px 0 6px">💶 Fatture</div>' +
+    (fatture.length ? listaCorta(righeFatture, 5) : '<div class="empty" style="padding:8px">Nessuna fattura.</div>') +
+    (!pagina ? '<div style="font-size:12px;color:var(--m);margin-top:8px">Le fatture si aprono dalla pagina Fatture (segreteria e titolare).</div>' : '');
+}
+
+async function caricaRichiesteReclamiCliente(clienteId) {
+  const box = ge('cd-richieste');
+  if (!box || !clienteId) return;
+  box.innerHTML = '<div class="load">Caricamento...</div>';
+  const { data, error } = await db.from('ticket_clienti').select('*')
+    .eq('cliente_id', clienteId).is('eliminato_il', null).order('creato_il', { ascending: false }).limit(200);
+  if (!cdTabAncoraAperta(clienteId)) return;
+  if (error) { box.innerHTML = '<div class="empty">Le richieste di questo cliente non sono visibili con il tuo ruolo.</div>'; return; }
+  const nomi = { segnalazione: '🚨 Segnalazione', intervento: '🔧 Richiesta intervento', preventivo: '💼 Richiesta preventivo', reclamo: '⚠️ Reclamo' };
+  const lista = data || [];
+  const reclamiAperti = lista.filter(function(t) { return t.tipo === 'reclamo' && t.stato !== 'chiuso'; }).length;
+  const aperte = lista.filter(function(t) { return t.stato !== 'chiuso'; }).length;
+  let bottoneReclamo = '';
+  if (typeof puoAprireReclamo === 'function' && puoAprireReclamo() && typeof verificaReclamiDisponibili === 'function' && (await verificaReclamiDisponibili())) {
+    bottoneReclamo = htmlBottoneReclamo({ cliente: clienteId });
+  }
+  const righe = lista.map(function(t) {
+    const reclamo = t.tipo === 'reclamo';
+    return rigaTabCliente((nomi[t.tipo] ? esc(nomi[t.tipo]) + ': ' : '') + esc(t.titolo || 'Richiesta'),
+      [esc(String(t.stato || '').replace(/_/g, ' ')), 'del ' + esc(fd(String(t.creato_il || '').slice(0, 10))),
+        reclamo && typeof htmlRigaPrimaRispostaReclamo === 'function' ? htmlRigaPrimaRispostaReclamo(t) : ''].filter(Boolean).join(' · '),
+      typeof apriTicket === 'function' ? '<button type="button" class="btn sm p" data-id="' + esc(t.id) + '" onclick="apriTicket(this.dataset.id)">Gestisci</button>' : '',
+      reclamo && t.stato !== 'chiuso' ? ';border-left:3px solid var(--r);padding-left:8px' : '');
+  });
+  box.innerHTML = '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">' + bottoneReclamo +
+      '<span style="font-size:12px;color:var(--m)">' + aperte + (aperte === 1 ? ' aperta' : ' aperte') + ' su ' + lista.length +
+      (reclamiAperti ? ' · <b style="color:var(--r)">' + reclamiAperti + (reclamiAperti === 1 ? ' reclamo aperto' : ' reclami aperti') + '</b>' : '') + '</span></div>' +
+    (righe.length ? listaCorta(righe, 10) : '<div class="empty">Nessuna richiesta di questo cliente.</div>');
+}
+
+async function caricaFascicoloCliente(clienteId) {
+  const box = ge('cd-fascicolo');
+  if (!box || !clienteId) return;
+  box.innerHTML = '<div class="load">Caricamento...</div>';
+  const [rd, rs] = await Promise.all([
+    db.from('documenti_cliente').select('*').eq('cliente_id', clienteId).order('caricato_il', { ascending: false }).limit(500),
+    db.from('sedi_cliente').select('id,tipo,nome,via,civico,citta').eq('cliente_id', clienteId).order('tipo')
+  ]);
+  if (!cdTabAncoraAperta(clienteId)) return;
+  if (rd.error) { box.innerHTML = '<div class="empty">Il fascicolo di questo cliente non è visibile con il tuo ruolo.</div>'; return; }
+  box.innerHTML = htmlFascicoloDocumenti(rd.data || [], rs.data || [], true);
+}
+
+// Documenti divisi per sede (usato anche dalla scheda della sede, js/195)
+function htmlFascicoloDocumenti(docs, sedi, conSedi) {
+  const perSede = {};
+  docs.forEach(function(d) { const k = ('sede_id' in d && d.sede_id) ? d.sede_id : ''; (perSede[k] = perSede[k] || []).push(d); });
+  const riga = function(d) {
+    const inviato = !!d.pubblicato_il;
+    return rigaTabCliente('📎 ' + esc(d.nome_file || 'Documento'),
+      [esc(d.tipo_documento || ''), d.note ? esc(d.note) : '', d.caricato_il ? esc(fd(String(d.caricato_il).slice(0, 10))) : '',
+        inviato ? '<span style="color:var(--g)">🔒 inviato al cliente</span>' : (d.visibile_cliente === false ? 'interno' : '')].filter(Boolean).join(' · '),
+      d.storage_path ? '<button type="button" class="btn sm" data-id="' + esc(d.id) + '" data-path="' + esc(d.storage_path) + '" data-nome="' + esc(d.nome_file || '') + '" onclick="scaricaDocumento(this.dataset.id,this.dataset.path,this.dataset.nome)">⬇️ Scarica</button>' : '');
+  };
+  const gruppi = [];
+  if (conSedi) {
+    sedi.forEach(function(s) {
+      const elenco = perSede[s.id] || [];
+      const titolo = '📍 ' + esc((s.tipo || 'sede').toUpperCase() + (s.nome ? ' — ' + s.nome : '')) +
+        '<span style="font-weight:400;color:var(--m)"> · ' + esc([[s.via, s.civico].filter(Boolean).join(' '), s.citta].filter(Boolean).join(', ')) + '</span>';
+      gruppi.push('<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
+        '<div style="font-size:13px;font-weight:600">' + titolo + ' <span class="so-col-n">' + elenco.length + '</span></div>' +
+        (canAccessPage('sede-detail') ? '<button type="button" class="btn sm" data-apri-sede="' + esc(s.id) + '" onclick="apriSchedaSede(this.dataset.apriSede)">🏢 Apri la sede</button>' : '') + '</div>' +
+        (elenco.length ? listaCorta(elenco.map(riga), 5) : '<div style="font-size:12px;color:var(--m);padding:6px 0">Nessun documento di questa sede.</div>') + '</div>');
+    });
+    const senza = perSede[''] || [];
+    if (senza.length) gruppi.push('<div class="card" style="margin-bottom:10px"><div style="font-size:13px;font-weight:600">📁 Documenti del cliente (senza sede) <span class="so-col-n">' + senza.length + '</span></div>' + listaCorta(senza.map(riga), 5) + '</div>');
+  } else {
+    gruppi.push(docs.length ? listaCorta(docs.map(riga), 10) : '<div class="empty">Nessun documento per questa sede.</div>');
+  }
+  return '<div style="font-size:12px;color:var(--m);margin-bottom:8px">Documenti caricati e documenti finali pubblicati dalle commesse (dichiarazioni, certificati, verbali).' +
+    (conSedi ? ' I rapportini degli interventi sono nella tab Documenti.' : '') + '</div>' + gruppi.join('');
+}

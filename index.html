@@ -1859,6 +1859,32 @@
   <div class="tw"><table class="clienti-table"><thead><tr><th>Cliente</th><th>Email / Tel</th><th>Città</th><th>Stato</th><th>Azioni</th></tr></thead><tbody id="ctbody"><tr><td colspan="5"><div class="load">Caricamento...</div></td></tr></tbody></table></div>
 </div>
 
+<!-- SCHEDA SEDE (F24.8, js/195): indirizzo #/sede/<id> -->
+<div class="page" id="pg-sede-detail">
+  <div class="sh">
+    <button class="btn sm" onclick="tornaDaSchedaSede()" style="margin-bottom:8px">← Indietro</button>
+    <div class="st" id="sd-nome"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="sd-btn-cliente" onclick="apriClienteDaSede()">🧍‍♂️ Scheda del cliente</button>
+      <button class="btn" id="sd-btn-uscita" onclick="apriUscitaDaSede()" style="display:none" title="Diritto di uscita e visita minima dai km veri">🚐 Uscita</button>
+    </div>
+  </div>
+  <div id="sd-sotto" style="font-size:13px;color:var(--m);margin:-4px 0 10px;overflow-wrap:anywhere"></div>
+  <div id="sd-scheda-oggetto"></div>
+  <div class="tabs">
+    <button class="tab on" id="sd-tab-dati" onclick="stab(this,'sd-dati')">📍 Sede e accessi</button>
+    <button class="tab" onclick="stab(this,'sd-presidi');caricaPresidiSede()">🧯 Presidi</button>
+    <button class="tab" onclick="stab(this,'sd-interventi');caricaInterventiSede()">🔧 Interventi</button>
+    <button class="tab" id="sd-tab-commesse" onclick="stab(this,'sd-commesse');caricaCommesseSede()">📁 Commesse</button>
+    <button class="tab" onclick="stab(this,'sd-fascicolo');caricaFascicoloSede()">📚 Fascicolo</button>
+  </div>
+  <div class="tc on" id="sd-dati"><div id="sd-dati-content"><div class="load">Caricamento...</div></div></div>
+  <div class="tc" id="sd-presidi"><div id="sd-presidi-content"><div class="load">Caricamento...</div></div></div>
+  <div class="tc" id="sd-interventi"><div id="sd-interventi-content"><div class="load">Caricamento...</div></div></div>
+  <div class="tc" id="sd-commesse"><div id="sd-commesse-content"><div class="load">Caricamento...</div></div></div>
+  <div class="tc" id="sd-fascicolo"><div id="sd-fascicolo-content"><div class="load">Caricamento...</div></div></div>
+</div>
+
 <!-- SCHEDA CLIENTE -->
 <div class="page" id="pg-cliente-detail">
   <div class="sh">
@@ -1888,12 +1914,21 @@
     <button class="tab" onclick="stab(this,'cd-progetti');loadProgettiCliente(currentCliId)"> 📐 Progetti tecnici </button>
     <button class="tab" onclick="stab(this,'cd-periodicita')">Periodicità</button>
     <button class="tab" id="cd-tab-commesse" style="display:none" onclick="stab(this,'cd-commesse');loadCommesseCliente(currentCliId)">📁 Commesse</button>
+    <!-- F24.8: tab caricate al tocco (js/09, impostaTabSchedaCliente per ruolo) -->
+    <button class="tab" id="cd-tab-preventivi" style="display:none" onclick="stab(this,'cd-preventivi');caricaPreventiviCliente(currentCliId)">🧾 Preventivi</button>
+    <button class="tab" id="cd-tab-fatture" style="display:none" onclick="stab(this,'cd-fatture');caricaFattureIncassiCliente(currentCliId)">💶 Fatture e incassi</button>
+    <button class="tab" id="cd-tab-richieste" style="display:none" onclick="stab(this,'cd-richieste');caricaRichiesteReclamiCliente(currentCliId)">📨 Richieste e reclami</button>
+    <button class="tab" id="cd-tab-fascicolo" onclick="stab(this,'cd-fascicolo');caricaFascicoloCliente(currentCliId)">📚 Fascicolo</button>
   </div>
   <div class="tc on" id="cd-info"><div id="cd-info-content"><div class="load">Caricamento...</div></div><div id="cd-richieste-sito"></div></div>
   <div class="tc" id="cd-presidi"><div id="cd-presidi-content"><div class="load">Caricamento...</div></div></div>
   <div class="tc" id="cd-interventi"><div id="cd-interventi-content"><div class="load">Caricamento...</div></div></div>
   <div class="tc" id="cd-documenti"><div id="cd-documenti-content"><div class="load">Caricamento...</div></div></div>
   <div class="tc" id="cd-commesse"><div id="cd-commesse-lista"><div class="load">Caricamento...</div></div></div>
+  <div class="tc" id="cd-preventivi"><div class="load">Caricamento...</div></div>
+  <div class="tc" id="cd-fatture"><div class="load">Caricamento...</div></div>
+  <div class="tc" id="cd-richieste"><div class="load">Caricamento...</div></div>
+  <div class="tc" id="cd-fascicolo"><div class="load">Caricamento...</div></div>
 
 <div class="tc" id="cd-progetti">
   <div
@@ -4176,6 +4211,12 @@
       <p><b>📚 La casistica del tuo ruolo</b> (cerca una parola, tocca un caso per leggere cosa fare):</p>
       <div class="casistica-guida" data-ruolo="rappresentante"></div>
       <div class="al2 w">Il pulsante <b>🙋 Ho un problema</b> e la casistica compaiono con l'aggiornamento del database: fino ad allora, per un problema, chiedi al tuo responsabile come oggi.</div>
+      <h4 id="info-rap-78">78. 🏢 Scheda del cliente e scheda della sede</h4>
+      <p>Nella scheda del cliente ci sono le tab <b>🧾 Preventivi</b>, <b>💶 Fatture e incassi</b> (fatturato dell'anno, da incassare, rate scadute) e <b>📚 Fascicolo</b>: si caricano quando le tocchi. Ogni riga ha <b>Apri ›</b>: un tocco e sei nel preventivo («I miei preventivi» con il numero già cercato) o nella commessa (tab <b>📁 Commesse</b>). Le richieste e i reclami dei clienti li gestiscono segreteria e capo tecnico.</p><p>Ogni sede del cliente ha la sua <b>scheda della sede</b>: nella scheda del cliente, sotto la sede, tocca <b>🏢 Apri la scheda della sede</b> (la trovi anche in <b>🔗 Collegati</b> e nel Fascicolo). Dentro: <b>📍 Sede e accessi</b> (indirizzo, referente della sede, km dalla base, ZTL, parcheggio, orari, DUVRI e il <b>🕘 Registro delle modifiche</b>: chi ha cambiato cosa, prima e dopo), <b>🧯 Presidi</b> della sede, <b>🔧 Interventi</b>, <b>📁 Commesse</b> (con il referente del cantiere) e <b>📚 Fascicolo</b>. Il link della scheda (#/sede/…) si può mandare a un collega.</p><p><b>Cambiare il referente della sede</b>: nella scheda della sede, riquadro <b>👤 Referente della sede</b>, tocca <b>✏️ Cambia referente</b>, scrivi nome, ruolo, telefono, email e <b>💾 Salva referente</b>. Se sulla sede ci sono commesse aperte ti chiediamo <b>«Aggiornare il referente anche nelle pratiche aperte?»</b>: <b>OK</b> lo cambia anche nella scheda Cantiere di quelle commesse, <b>Annulla</b> cambia solo la sede. Il capo tecnico e la segreteria ricevono l'avviso <b>👤 Referente della sede cambiato</b>. Lo stesso quando cambi il <b>referente</b> o i <b>dati di fatturazione</b> del cliente con <b>Modifica cliente</b>: conferma per le commesse aperte e avviso <b>🧾 Dati del cliente cambiati</b> (le fatture in bozza non cambiano da sole: l'avviso dice quante ricontrollare).</p><p><b>Cambiare il referente della sede</b>: nella scheda della sede, riquadro <b>👤 Referente della sede</b>, tocca <b>✏️ Cambia referente</b>, scrivi nome, ruolo, telefono, email e <b>💾 Salva referente</b>. Se sulla sede ci sono commesse aperte ti chiediamo <b>«Aggiornare il referente anche nelle pratiche aperte?»</b>: <b>OK</b> lo cambia anche nella scheda Cantiere di quelle commesse, <b>Annulla</b> cambia solo la sede. Il capo tecnico e la segreteria ricevono l'avviso <b>👤 Referente della sede cambiato</b>. Lo stesso quando cambi il <b>referente</b> o i <b>dati di fatturazione</b> del cliente con <b>Modifica cliente</b>: conferma per le commesse aperte e avviso <b>🧾 Dati del cliente cambiati</b> (le fatture in bozza non cambiano da sole: l'avviso dice quante ricontrollare).</p><p><b>Accessi e percorso</b>: nella scheda della sede tocca <b>📍 Dati della sede</b> (km, ZTL, parcheggio, orari): sono i dati che usa il diritto di uscita del preventivo.</p>
+      <div class="info-esempio">
+        <b>Esempio</b><br>Dal cliente apri <b>🧾 Preventivi</b> e tocca <b>Apri ›</b> sul preventivo n. 245: arrivi in «I miei preventivi» con il numero già cercato. Dalla stessa scheda, <b>📁 Commesse</b> → <b>Apri ›</b> apre la commessa.
+      </div>
+      <div class="al2 w">Il referente della sede, gli avvisi del cambio e il registro delle modifiche (per chi non è titolare) compaiono con l'aggiornamento del database: fino ad allora la scheda della sede c'è, il referente resta quello del cliente.</div>
 
       <h4>Regole pratiche</h4>
 
@@ -7760,6 +7801,12 @@
       <p><b>📚 La casistica del tuo ruolo</b> (cerca una parola, tocca un caso per leggere cosa fare):</p>
       <div class="casistica-guida" data-ruolo="capo_tecnico"></div>
       <div class="al2 w">Il pulsante <b>🙋 Ho un problema</b> e la casistica compaiono con l'aggiornamento del database: fino ad allora, per un problema, chiedi al tuo responsabile come oggi.</div>
+      <h4 id="info-ct-87">87. 🏢 Scheda della sede e cambio del referente</h4>
+      <p>Nella scheda del cliente ci sono anche le tab <b>📨 Richieste e reclami</b> (con <b>Gestisci</b>) e <b>📚 Fascicolo</b> (documenti divisi per sede); preventivi e fatture non sono nel tuo lavoro.</p><p>Ogni sede del cliente ha la sua <b>scheda della sede</b>: nella scheda del cliente, sotto la sede, tocca <b>🏢 Apri la scheda della sede</b> (la trovi anche in <b>🔗 Collegati</b> e nel Fascicolo). Dentro: <b>📍 Sede e accessi</b> (indirizzo, referente della sede, km dalla base, ZTL, parcheggio, orari, DUVRI e il <b>🕘 Registro delle modifiche</b>: chi ha cambiato cosa, prima e dopo), <b>🧯 Presidi</b> della sede, <b>🔧 Interventi</b>, <b>📁 Commesse</b> (con il referente del cantiere) e <b>📚 Fascicolo</b>. Il link della scheda (#/sede/…) si può mandare a un collega.</p><p><b>Avvisi per te</b>: quando segreteria, titolare o rappresentante cambiano il <b>referente di una sede</b> ti arriva l'avviso <b>👤 Referente della sede cambiato</b> (🔔 e «Cosa tocca a me»): toccalo per aprire la scheda della sede; in <b>📁 Commesse</b> vedi il referente del cantiere di ogni commessa. Se dice «da controllare» il referente delle commesse aperte NON è stato cambiato: aggiornalo tu nella scheda <b>🏗️ Cantiere</b> se serve. Allo stesso modo l'avviso <b>🧾 Dati del cliente cambiati</b>.</p>
+      <div class="info-esempio">
+        <b>Esempio</b><br>Ti arriva «👤 Referente della sede cambiato: Bianchi, tel. 333…, aggiornato in 1 commessa aperta». Tocchi l'avviso, si apre la scheda della sede, <b>📁 Commesse</b>: la commessa mostra già Bianchi come referente del cantiere.
+      </div>
+      <div class="al2 w">Il referente della sede, gli avvisi del cambio e il registro delle modifiche (per chi non è titolare) compaiono con l'aggiornamento del database: fino ad allora la scheda della sede c'è, il referente resta quello del cliente.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -10421,6 +10468,12 @@
       <p><b>📚 La casistica del tuo ruolo</b> (cerca una parola, tocca un caso per leggere cosa fare):</p>
       <div class="casistica-guida" data-ruolo="titolare"></div>
       <div class="al2 w">Il pulsante <b>🙋 Ho un problema</b> e la casistica compaiono con l'aggiornamento del database: fino ad allora, per un problema, chiedi al tuo responsabile come oggi.</div>
+      <h4 id="info-tit-171">171. 🏢 Scheda del cliente e scheda della sede</h4>
+      <p>Nella scheda del cliente ci sono le tab <b>🧾 Preventivi</b>, <b>💶 Fatture e incassi</b>, <b>📨 Richieste e reclami</b> e <b>📚 Fascicolo</b>: si caricano quando le tocchi. Ogni riga ha <b>Apri ›</b>: un tocco e sei nella scheda del preventivo, della commessa o della fattura.</p><p>Ogni sede del cliente ha la sua <b>scheda della sede</b>: nella scheda del cliente, sotto la sede, tocca <b>🏢 Apri la scheda della sede</b> (la trovi anche in <b>🔗 Collegati</b> e nel Fascicolo). Dentro: <b>📍 Sede e accessi</b> (indirizzo, referente della sede, km dalla base, ZTL, parcheggio, orari, DUVRI e il <b>🕘 Registro delle modifiche</b>: chi ha cambiato cosa, prima e dopo), <b>🧯 Presidi</b> della sede, <b>🔧 Interventi</b>, <b>📁 Commesse</b> (con il referente del cantiere) e <b>📚 Fascicolo</b>. Il link della scheda (#/sede/…) si può mandare a un collega.</p><p><b>Cambiare il referente della sede</b>: nella scheda della sede, riquadro <b>👤 Referente della sede</b>, tocca <b>✏️ Cambia referente</b>, scrivi nome, ruolo, telefono, email e <b>💾 Salva referente</b>. Se sulla sede ci sono commesse aperte ti chiediamo <b>«Aggiornare il referente anche nelle pratiche aperte?»</b>: <b>OK</b> lo cambia anche nella scheda Cantiere di quelle commesse, <b>Annulla</b> cambia solo la sede. Il capo tecnico e la segreteria ricevono l'avviso <b>👤 Referente della sede cambiato</b>. Lo stesso quando cambi il <b>referente</b> o i <b>dati di fatturazione</b> del cliente con <b>Modifica cliente</b>: conferma per le commesse aperte e avviso <b>🧾 Dati del cliente cambiati</b> (le fatture in bozza non cambiano da sole: l'avviso dice quante ricontrollare).</p><p><b>Accessi e percorso</b> (km dalla base, pedaggi, ZTL o permesso, parcheggio, badge, fasce orarie, tecnici minimi): nella scheda della sede tocca <b>📍 Dati della sede</b>. Sono gli stessi dati che usa il <b>🚐 Diritto di uscita</b> del preventivo: se cambi la ZTL qui, il prossimo diritto di uscita calcolato su questa sede propone la spesa nuova. Ogni modifica finisce nel registro.</p>
+      <div class="info-esempio">
+        <b>Esempio</b><br>Il cliente Rossi Srl ti dice che alla sede di Pontedera ora apre il signor Bianchi. Apri la sede, <b>✏️ Cambia referente</b>, scrivi Bianchi e il telefono, <b>💾 Salva referente</b> e rispondi OK alla domanda sulle 2 commesse aperte: il capo tecnico vede Bianchi nella scheda Cantiere e riceve l'avviso.
+      </div>
+      <div class="al2 w">Il referente della sede, gli avvisi del cambio e il registro delle modifiche (per chi non è titolare) compaiono con l'aggiornamento del database: fino ad allora la scheda della sede c'è, il referente resta quello del cliente.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -11862,6 +11915,12 @@
       <p><b>📚 La casistica del tuo ruolo</b> (cerca una parola, tocca un caso per leggere cosa fare):</p>
       <div class="casistica-guida" data-ruolo="segreteria"></div>
       <div class="al2 w">Il pulsante <b>🙋 Ho un problema</b> e la casistica compaiono con l'aggiornamento del database: fino ad allora, per un problema, chiedi al tuo responsabile come oggi.</div>
+      <h4 id="info-seg-96">96. 🏢 Scheda del cliente e scheda della sede</h4>
+      <p>Nella scheda del cliente ci sono le tab <b>🧾 Preventivi</b>, <b>💶 Fatture e incassi</b>, <b>📨 Richieste e reclami</b> e <b>📚 Fascicolo</b>: si caricano quando le tocchi. Ogni riga ha <b>Apri ›</b>: un tocco e sei nella scheda del preventivo, della commessa o della fattura.</p><p>Ogni sede del cliente ha la sua <b>scheda della sede</b>: nella scheda del cliente, sotto la sede, tocca <b>🏢 Apri la scheda della sede</b> (la trovi anche in <b>🔗 Collegati</b> e nel Fascicolo). Dentro: <b>📍 Sede e accessi</b> (indirizzo, referente della sede, km dalla base, ZTL, parcheggio, orari, DUVRI e il <b>🕘 Registro delle modifiche</b>: chi ha cambiato cosa, prima e dopo), <b>🧯 Presidi</b> della sede, <b>🔧 Interventi</b>, <b>📁 Commesse</b> (con il referente del cantiere) e <b>📚 Fascicolo</b>. Il link della scheda (#/sede/…) si può mandare a un collega.</p><p><b>Cambiare il referente della sede</b>: nella scheda della sede, riquadro <b>👤 Referente della sede</b>, tocca <b>✏️ Cambia referente</b>, scrivi nome, ruolo, telefono, email e <b>💾 Salva referente</b>. Se sulla sede ci sono commesse aperte ti chiediamo <b>«Aggiornare il referente anche nelle pratiche aperte?»</b>: <b>OK</b> lo cambia anche nella scheda Cantiere di quelle commesse, <b>Annulla</b> cambia solo la sede. Il capo tecnico e la segreteria ricevono l'avviso <b>👤 Referente della sede cambiato</b>. Lo stesso quando cambi il <b>referente</b> o i <b>dati di fatturazione</b> del cliente con <b>Modifica cliente</b>: conferma per le commesse aperte e avviso <b>🧾 Dati del cliente cambiati</b> (le fatture in bozza non cambiano da sole: l'avviso dice quante ricontrollare).</p><p><b>Accessi e percorso</b> (km dalla base, pedaggi, ZTL o permesso, parcheggio, badge, fasce orarie, tecnici minimi): nella scheda della sede tocca <b>📍 Dati della sede</b>. Sono gli stessi dati che usa il <b>🚐 Diritto di uscita</b> del preventivo: se cambi la ZTL qui, il prossimo diritto di uscita calcolato su questa sede propone la spesa nuova. Ogni modifica finisce nel registro.</p>
+      <div class="info-esempio">
+        <b>Esempio</b><br>Il cliente comunica il nuovo IBAN e la PEC: <b>Modifica cliente</b> → Fatturazione → <b>Salva cliente</b>. Ti appare «Dati di fatturazione cambiati · avvisati capo tecnico e segreteria» e l'avviso ti ricorda le 2 fatture in bozza da ricontrollare.
+      </div>
+      <div class="al2 w">Il referente della sede, gli avvisi del cambio e il registro delle modifiche (per chi non è titolare) compaiono con l'aggiornamento del database: fino ad allora la scheda della sede c'è, il referente resta quello del cliente.</div>
 
 <h4>Regole pratiche</h4>
 
@@ -17887,6 +17946,7 @@
 <script defer src="js/192-ricerca-globale.js?v=202612291040"></script>
 <script defer src="js/193-cruscotto-titolare.js?v=202612291040"></script>
 <script defer src="js/194-casistica.js?v=202612291040"></script>
+<script defer src="js/195-scheda-sede.js?v=202612291040"></script>
 <script defer src="js/19-init.js?v=202612291040"></script>
 
 

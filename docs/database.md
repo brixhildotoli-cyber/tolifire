@@ -60,6 +60,9 @@ tempi_telefono, tempi_corretti_da/_da_nome/_il/_motivo (solo dal database o con 
 (registro delle durate delle sedi alzate da sole con prima e dopo, proposte al titolare: durata più bassa, resa del
 trimestre; avvisi della resa bassa; leggono titolare, capo_tecnico e commerciale, scrivono SOLO le funzioni); vedi
 "Dopo sql/368")
+(sedi_cliente: dopo sql/382, F24.8, DA ESEGUIRE, anche referente_nome, referente_ruolo, referente_telefono,
+referente_email (referente della sede; si cambia con cambia_referente_sede: avviso a capo tecnico e segreteria e, a
+scelta, copia nelle commesse aperte della sede); registro delle azioni anche senza sql/124; vedi "Dopo sql/382")
 (sedi_cliente: dopo sql/124, F16.46, DA ESEGUIRE, anche km_base, durata_base_min, pedaggi_euro, base_id,
 km_fonte, km_link, km_calcolato_il, km_verificato_da/_nome/_il, sede_provvisoria, zona_giro, accesso_* e
 spese_accesso_euro calcolata; si scrivono solo con la RPC salva_dati_sede; RPC sedi_da_verificare; vedi
@@ -779,6 +782,8 @@ Dopo sql/379 (F24.5, DA ESEGUIRE): in_attesa_di_altri() (SECURITY DEFINER), in_a
 (js/46); vedi "Dopo sql/379".
 Dopo sql/380 (F24.6, DA ESEGUIRE): pipeline_euro(), casi_gravi_aperti(), cruscotto_persone() (SECURITY
 DEFINER, solo titolare), cruscotto_solo_titolare, cruscotto_titolare_attivo (js/193); vedi "Dopo sql/380".
+Dopo sql/382 (F24.8, DA ESEGUIRE): scheda_sede_attiva, cambia_referente_sede, avvisa_cambio_cliente, registro_sede
+(js/195); vedi "Dopo sql/382".
 Dopo sql/381 (F24.7, DA ESEGUIRE): casistica_attiva, segnala_caso_non_previsto, casistica_da_caso_non_previsto,
 salva_caso_casistica (js/194); interna casistica_scheda_da_pagina (nessun permesso); trg_domande_prima ridefinita (due
 rami in più per i casi non previsti); vedi "Dopo sql/381".
@@ -7779,6 +7784,60 @@ come atteso; ROLLBACK e riesecuzione; test/ricerca-globale.spec.js TUTTO OK (22 
 rappresentanti a 390 px, aperture di cliente, sede con Invio, presidio, DDT, preventivo del rappresentante,
 fornitore; 1280 px; senza sql/378 nessun bottone e nessun errore).
 
+Dopo sql/382 (F24.8 scheda cliente e scheda sede complete; numero dato dal coordinatore il 29/12). DA ESEGUIRE
+(pubblicare il sito, backup, ANTEPRIMA in fondo al file, il file anche dal server MCP: niente drop né delete, poi
+382-...-REGISTRO-CANCELLAZIONI dall'editor SQL, poi il CONTROLLO in fondo al file; richiede 07, 08, 11, 34, 65, 67, 71,
+già in produzione, e si ferma senza o se è già eseguito; NON richiede 114, 124, 348, 358; facoltativo 124). NESSUNA
+TABELLA NUOVA (matrice dei permessi invariata). COLONNE NUOVE su sedi_cliente (vuote, nessuna riga cambia):
+referente_nome, referente_ruolo (max 120), referente_telefono (stesso formato del referente del cantiere di sql/34),
+referente_email (max 200, formato email); vincoli sedi_cliente_referente_testi_check, _telefono_check, _email_check;
+policy di sedi_cliente NON cambiate (le colonne si leggono come le altre; l'update diretto resta di titolare,
+segreteria e rappresentante dei suoi clienti come per via e città). RPC (SECURITY DEFINER, search_path '', anon
+senza execute): scheda_sede_attiva() → true; cambia_referente_sede(p_sede_id, p_nome, p_ruolo, p_telefono, p_email,
+p_aggiorna_pratiche) → jsonb {cambiato, commesse_aperte, commesse_aggiornate, avvisi}: verifica_ruolo titolare,
+segreteria, rappresentante (solo cliente_visibile), testi ripuliti (email minuscola), telefono senza nome rifiutato,
+stesso referente = niente; con p_aggiorna_pratiche copia nome, ruolo e telefono nel referente del cantiere delle
+commesse della sede non chiuse né annullate (cantiere_aggiornato_da/_nome/_il); avviso referente_sede_cambiato
+(rif sedi_cliente, regola propria senza risalita) a capo_tecnico e segreteria con prima, dopo e «Aggiornato in N
+commesse aperte» o «N commesse aperte da controllare» (un avviso aperto per ruolo: riusato col testo nuovo);
+avvisa_cambio_cliente(p_cliente_id, p_referente_prima, p_referente, p_fatturazione, p_aggiorna_pratiche) → jsonb
+{commesse_aperte, commesse_aggiornate, fatture_bozza, avvisi}: stessi ruoli; con il referente e p_aggiorna_pratiche il
+referente nuovo del cliente (letto dal database, telefono solo se nel formato) nelle commesse aperte del cliente con
+il referente di prima o nessuno e la cui sede non ha un suo referente; fatture in bozza solo contate (mai toccate);
+avviso dati_cliente_cambiati (rif clienti) a capo_tecnico e segreteria; registro_sede(p_sede_id) → righe del registro
+delle azioni (sql/67) di quella sede (quando, azione, campo, prima, dopo, chi, ruolo, come; max 300): titolare,
+segreteria, commerciale, capo_tecnico, rappresentante (solo i suoi). REGISTRO DELLE AZIONI su sedi_cliente: se manca
+trg_registro_azioni after insert or update con le stesse colonne escluse di sql/124 (dati_sede_aggiornati_il,
+dati_sede_aggiornati_da_nome, km_calcolato_il); 382-...-REGISTRO-CANCELLAZIONI = lo stesso trigger anche or delete
+(identico a quello di 124). ROLLBACK: 382-...-ROLLBACK.sql (drop: dall'editor; il trigger si toglie solo se sql/124
+non c'è; si perdono i referenti scritti, commesse e avvisi restano). CONTROLLO atteso: colonne 4, vincoli 3, funzioni
+4, attiva true, trigger_registro 1, cancellazioni_registrate 1 (0 prima del -REGISTRO-CANCELLAZIONI), referenti_scritti
+0, policy come prima (5), sito_referente true, sito_registro true, anon_referente false, anon_attiva false. ANTEPRIMA
+attesa: true per 07, 08, 34, 65, 67, gia_382 false, sql124 come in produzione, trigger_registro 0 (1 con sql/124).
+NEL SITO: js/195-scheda-sede.js (dopo js/194, prima di js/19) e js/09. Pagina sede-detail (pg-sede-detail) con
+indirizzo #/sede/<id> (SCHEDE_CON_INDIRIZZO.sede, tabella sedi_cliente) per i ruoli che aprono cliente-detail
+(PAGINE_RUOLO); si apre da «🏢 Apri la scheda della sede» nella scheda del cliente, dal Fascicolo del cliente, dai
+Collegati di cliente e commessa (fonti di js/63 rese apribili), dagli avvisi (OGGETTO_DA_TABELLA_AVVISO.sedi_cliente);
+scheda comune di js/63 con Collegati (cliente, commesse, interventi da fare) e Storico (= registro della sede); tab
+«📍 Sede e accessi» (indirizzo, referente della sede con «✏️ Cambia referente» e la conferma «aggiorna nelle pratiche
+aperte», dati della sede e scheda accesso di sql/124 con «📍 Dati della sede» di js/147 senza duplicarli, DUVRI di
+js/121, reclamo sulla sede di js/05, registro delle modifiche a righe), «🧯 Presidi» (impianti.sede_id), «🔧 Interventi»
+(ordini_lavoro.sede_id), «📁 Commesse» (commesse.sede_id col referente del cantiere), «📚 Fascicolo»
+(documenti_cliente.sede_id); «🚐 Uscita» col diritto di uscita sulla sede (chi lo usa, sql/114). Scheda del cliente
+(js/09): tab caricate al tocco 🧾 Preventivi (titolare, segreteria, Acquisti, contabile, rappresentante), 💶 Fatture e
+incassi (stessi ruoli: fatturato dell'anno, da incassare, scaduto, rate e fatture), 📨 Richieste e reclami (titolare,
+capo tecnico, segreteria, Acquisti), 📚 Fascicolo (tutti: documenti per sede); «Apri ›» con gli indirizzi di F14.1;
+nella riga di ogni sede il referente e «🏢 Apri la scheda della sede»; saveCli: con sql/382, se cambiano referente o
+dati di fatturazione, conferma «aggiorna nelle pratiche aperte» (solo con commesse aperte) e avvisa_cambio_cliente.
+Senza sql/382 (scheda_sede_attiva 404): scheda della sede e tab ci sono, niente referente della sede, niente avvisi,
+registro solo al titolare (registro_azioni diretto), saveCli come prima. Novità F24.8 e F24.8b (serve
+scheda_sede_attiva) in js/191; guide info-tit-171, info-seg-96, info-rap-78, info-ct-87. PROVE (29/12, copie f248 del
+template f2110_base): 382-...-PROVA.sql «PROVA sql/382 OK (41 controlli)» da sola e con 96, 114, 124; ROLLBACK con
+schema identico (pg_dump) e riesecuzione; CONTROLLO come atteso; test/scheda-sede.spec.js TUTTO OK (copia con 96,
+114, 124 e 382: titolare tab e preventivo e commessa in un tocco, scheda della sede, ZTL 20 → 35 € dalla scheda e
+diritto di uscita del preventivo successivo da 20 a 35 € di spese di accesso, registro; segreteria cambio del
+referente con le pratiche aperte; capo tecnico avviso, scheda della sede e scheda Cantiere col nuovo referente,
+console 42501; rappresentante a 390 px; cambio del cliente con l'avviso; senza sql/382).
 Dopo sql/381 (F24.7 casistica e pulsante «🙋 Ho un problema»; la scheda della task riservava sql/208, già usato:
 numero dato dal coordinatore il 28/12). DA ESEGUIRE. ORDINE: backup (sql/BACKUP.md) → 381-...-ANTEPRIMA.sql (atteso
 f|t|t|2|2|4 ore_lav|1 giorni_lav|0: tabelle che non ci sono ancora, domande e motore sì, le 2 righe del motore
