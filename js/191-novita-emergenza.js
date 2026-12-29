@@ -97,7 +97,7 @@ const NOVITA_RILASCI = [
   { id: 'F24.9', dal: '2026-12-29', ruoli: ['capo_tecnico', 'tecnico', 'rappresentante'], titolo: '📱 Bottoni più grandi sul telefono',
     testo: 'Sul telefono bottoni e campi delle finestre, della scheda Cantiere e dell\'intervento sono più alti, facili da toccare con le dita; la × in alto chiude la finestra come la ✕.' },
   // F24.10: calendario unico a livelli (js/12); i sopralluoghi dell'ingegnere per gli altri con sql/383 (F24.10b)
-  { id: 'F24.10', dal: 'rilascio', ruoli: ['titolare', 'segreteria', 'capo_tecnico', 'tecnico', 'rappresentante', 'ingegnere'], titolo: '📅 Calendario a livelli',
+  { id: 'F24.10', dal: '2026-12-29', ruoli: ['titolare', 'segreteria', 'capo_tecnico', 'tecnico', 'rappresentante', 'ingegnere'], titolo: '📅 Calendario a livelli',
     testo: 'Nei calendari la riga «Livelli»: Service, Cantieri, Appuntamenti venditori, Assenze, Corsi, Scadenze (secondo il ruolo), da accendere e spegnere con un tocco; nel Calendario anche i filtri Persona e Ruolo. Tocca un cantiere: si apre la commessa sulla scheda Cantiere.',
     sezioni: { titolare: 'info-tit-172', segreteria: 'info-seg-97', capo_tecnico: 'info-ct-88', tecnico: 'info-tec-49', rappresentante: 'info-rap-79', ingegnere: 'info-ing-61' } },
   { id: 'F24.10b', dal: 'dopo-sql', serve: 'calendario_livelli_attivo', ruoli: ['titolare', 'segreteria', 'capo_tecnico', 'ingegnere'], titolo: '📐 Sopralluoghi dell\'ingegnere nel calendario',
