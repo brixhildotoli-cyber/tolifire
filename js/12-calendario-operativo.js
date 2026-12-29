@@ -904,7 +904,7 @@ function htmlBarraLivelli(vista, disponibili) {
       ((s.persona || s.ruolo) ? '<button type="button" class="btn sm" data-vista="' + esc(vista) + '" onclick="togliFiltriLivelli(this.dataset.vista)">✕ Togli i filtri</button>' : '') +
       '</div>';
   }
-  if (vista === 'calendario-team') html += '<div class="cl-nota">In Giorno e Settimana cantieri e sopralluoghi compaiono nella riga della persona (i cantieri in quella di chi è in squadra); in Mese tutti.</div>';
+  if (vista === 'calendario-team') html += '<div class="cl-nota">In Giorno e Settimana le righe sono dei tecnici: i cantieri compaiono nella riga di chi è in squadra (senza squadra nella riga «Non assegnati», se c\'è); sopralluoghi dell\'ingegnere e scadenze solo in Mese.</div>';
   return html;
 }
 
@@ -1007,12 +1007,19 @@ function iniettaEventiLivelli(vista, eventi) {
   if (!eventi.length) return;
   const filtroTeam = vista === 'calendario-team' && typeof _calTeamFiltro !== 'undefined' ? _calTeamFiltro : 'tutti';
   box.querySelectorAll('[data-giorno]').forEach(function(cella) {
+    // solo le caselle dei giorni: anche gli eventi della pagina (es. il
+    // riquadro «🚫 Assente» di Calendari team) hanno data-giorno
+    if (cella.matches('.ct-cal-ev, .ctm-month-ev, .cal-ev, .cl-ev, [data-liv]')) return;
     const giorno = cella.dataset.giorno;
     const persona = cella.dataset.persona || '';
+    // riga «Non assegnati» di Calendari team (td senza persona): solo gli
+    // eventi senza persone (cantiere senza squadra)
+    const rigaSenzaPersona = !persona && cella.tagName === 'TD';
     const delGiorno = [];
     eventi.forEach(function(e, i) {
       if (e.data !== giorno) return;
       if (persona && !e.persone.includes(persona)) return;
+      if (rigaSenzaPersona && e.persone.length) return;
       if (!persona && vista === 'calendario-team' && filtroTeam !== 'tutti' && !e.persone.includes(filtroTeam)) return;
       delGiorno.push(i);
     });

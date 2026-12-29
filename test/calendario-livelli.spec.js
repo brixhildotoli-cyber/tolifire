@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // F24.10 Calendario unico a livelli (js/12 con js/05 e js/16, sql/383). Chrome headless, SOLO DATABASE LOCALE (una copia
-// f2410_... con sql/383: SMOKE_REST_URL della copia + SMOKE_DB_NAME=<copia>). Posta, telefono, finestre nuove e
+// f2410_... o f2410c_... con sql/383: SMOKE_REST_URL della copia + SMOKE_DB_NAME=<copia>). Posta, telefono, finestre nuove e
 // richieste esterne bloccate (come test/filtro-rete.js); schermate e download in F2410_DOWNLOAD.
 // Dati di prova (oggi, testi «PROVA F24.10»): assenza di un tecnico, giorno di cantiere con un altro tecnico in squadra,
 // sopralluogo dell'ingegnere, appuntamento di un rappresentante, scadenza del tecnico.
@@ -333,7 +333,7 @@ const riepilogo = s => s.page.evaluate(() => { const m = document.getElementById
 
 (async () => {
   fs.mkdirSync(CARTELLA_OUT, { recursive: true });
-  if (!/^f2410_/.test(CONF.SMOKE_DB_NAME || '')) fermati('SMOKE_DB_NAME deve essere una copia f2410_...');
+  if (!/^f2410c?_/.test(CONF.SMOKE_DB_NAME || '')) fermati('SMOKE_DB_NAME deve essere una copia f2410_... o f2410c_...');
   const fallimenti = [], righe = [];
   const KO = m => fallimenti.push(m);
   const ok = m => righe.push(m);
@@ -363,7 +363,7 @@ const riepilogo = s => s.page.evaluate(() => { const m = document.getElementById
       "insert into public.calendario_personale (utente_id, titolo, data, tipo) values (" + q(tec.id) + ", 'PROVA F24.10 scadenza patentino', " + q(G) + ", 'scadenza');" +
       "insert into public.appuntamenti_commerciali (rappresentante_id, creato_da, cliente_id, titolo, tipo, stato, inizio) values (" + q(rap.id) + ", " + q(rap.id) + ", " + q(C) + ", 'PROVA F24.10 visita', 'visita', 'pianificato', (" + q(G) + "::date + time '10:00') at time zone 'Europe/Rome');" +
       "with g as (insert into public.commesse_squadra_giorni (commessa_id, data, orario) values (" + q(K) + ", " + q(G) + ", '08:00-17:00') on conflict (commessa_id, data) do update set orario = excluded.orario returning id) " +
-      "insert into public.commesse_squadra_persone (giorno_id, utente_id, caposquadra) select id, " + q(tec2.id) + ", false from g on conflict do nothing;");
+      "insert into public.commesse_squadra_persone (giorno_id, utente_id, caposquadra) select id, u, false from g, unnest(array[" + q(tec2.id) + ", " + q(tec.id) + "]::uuid[]) u on conflict do nothing;");
     // un altro giorno dello stesso mese con 5 sopralluoghi: la casella mostra «+1 altri ›»
     const D2 = psql("select case when extract(day from " + q(G) + "::date) <= 15 then " + q(G) + "::date + 1 else " + q(G) + "::date - 1 end");
     psqlAdmin("insert into public.calendario_personale (utente_id, titolo, data, ora_inizio, tipo) select " + q(ing.id) + ", 'PROVA F24.10 giro ' || n, " + q(D2) + ", make_time(8 + n, 0, 0), 'verifica_tecnica' from generate_series(1, 5) n;");
@@ -406,12 +406,16 @@ const riepilogo = s => s.page.evaluate(() => { const m = document.getElementById
     await vai(sc, 'calendario-team');
     const team = await sc.page.evaluate((t, t2, g) => {
       const a = document.querySelector('#cal-team-body td[data-giorno="' + g + '"][data-persona="' + t + '"] [data-liv="assenze"]');
-      const c = document.querySelector('#cal-team-body td[data-giorno="' + g + '"][data-persona="' + t2 + '"] .cl-ev[data-liv="cantieri"]');
-      const cAltro = document.querySelector('#cal-team-body td[data-giorno="' + g + '"][data-persona="' + t + '"] .cl-ev[data-liv="cantieri"]');
-      return { ass: !!(a && a.offsetParent !== null), cant: !!(c && c.offsetParent !== null), cantAltro: !!cAltro };
+      const conta = sel => document.querySelectorAll(sel).length;
+      return { ass: !!(a && a.offsetParent !== null),
+        cant2: conta('#cal-team-body td[data-giorno="' + g + '"][data-persona="' + t2 + '"] .cl-ev[data-liv="cantieri"]'),
+        // il tecnico assente è anche in squadra: il cantiere UNA volta, fuori dal riquadro «Assente»
+        cantAss: conta('#cal-team-body td[data-giorno="' + g + '"][data-persona="' + t + '"] .cl-ev[data-liv="cantieri"]'),
+        dentroAss: conta('#cal-team-body [data-liv="assenze"] .cl-ev'),
+        senzaPersona: conta('#cal-team-body td:not([data-persona]) .cl-ev[data-liv="cantieri"]') };
     }, tec.id, tec2.id, G);
-    if (!team.ass || !team.cant || team.cantAltro) KO('capo tecnico, Calendari team: ' + JSON.stringify(team));
-    else ok('capo tecnico, 👥 Calendari team: la stessa assenza nella riga del tecnico; il cantiere solo nella riga del tecnico in squadra');
+    if (!team.ass || team.cant2 !== 1 || team.cantAss !== 1 || team.dentroAss || team.senzaPersona) KO('capo tecnico, Calendari team: ' + JSON.stringify(team));
+    else ok('capo tecnico, 👥 Calendari team: la stessa assenza nella riga del tecnico; il cantiere una volta sola nella riga di ognuno dei due in squadra (anche dell\'assente, fuori dal riquadro «Assente»), niente in «Non assegnati»');
     await schermata(sc, '1-capo-tecnico-team');
     await tocca(sc, 'calendario-team', 'assenze');
     const assTeamSpenta = await visibili(sc, '#cal-team-body [data-liv="assenze"]');

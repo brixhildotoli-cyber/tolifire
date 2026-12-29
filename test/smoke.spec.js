@@ -49,24 +49,25 @@ const ATTESE = {
     'progetti-da-preventivare', 'presidi', 'workflow', 'interventi', 'clienti', 'documenti', 'fatture', 'catalogo',
     'impostazioni', 'cliente-detail', 'progetto-detail', 'fornitore-detail', 'tecnico', 'sopralluogo', 'commesse',
     'commessa-detail', 'team-subappalti', 'scheda-documenti', 'ore-cantiere', 'decisioni', 'report-venerdi', 'info',
-    'fornitori', 'progetti', 'verifiche-tecniche', 'preventivi', 'richieste-acquisto', 'gare'],
+    'fornitori', 'progetti', 'verifiche-tecniche', 'preventivi', 'richieste-acquisto', 'gare', 'sede-detail'],
   capo_tecnico: ['dashboard', 'calendario', 'calendario-team', 'piano-mensile', 'presidi', 'interventi', 'tecnico',
     'clienti', 'documenti', 'cliente-detail', 'commesse', 'commessa-detail', 'team-subappalti', 'scheda-documenti',
-    'ore-cantiere', 'info', 'richieste-acquisto'],
+    'ore-cantiere', 'info', 'richieste-acquisto', 'sede-detail'],
   segreteria: ['dashboard', 'calendario', 'workflow', 'presidi', 'interventi', 'tecnico', 'clienti', 'documenti',
     'fatture', 'catalogo', 'cliente-detail', 'fornitore-detail', 'commesse', 'commessa-detail', 'team-subappalti',
-    'scheda-documenti', 'info', 'richieste-acquisto', 'gare'],
+    'scheda-documenti', 'info', 'richieste-acquisto', 'gare', 'sede-detail'],
   contabile: ['dashboard', 'workflow', 'fatture', 'documenti', 'catalogo', 'info'],
   tecnico: ['dashboard', 'calendario-tec', 'tecnico', 'presidi', 'documenti', 'info'],
   commerciale: ['dashboard', 'progetti-da-preventivare', 'preventivi', 'fornitori', 'fornitore-detail',
     'preventivo-detail', 'clienti', 'documenti', 'progetto-detail', 'fatture', 'catalogo', 'cliente-detail', 'info',
-    'commesse', 'commessa-detail', 'richieste-acquisto', 'gare'],
+    'commesse', 'commessa-detail', 'richieste-acquisto', 'gare', 'sede-detail'],
   rappresentante: ['dashboard', 'dashboard-rapp', 'calendario-appuntamenti', 'clienti', 'progetti', 'presidi',
     'trattative', 'preventivi-rapp', 'cliente-detail', 'progetto-detail', 'catalogo', 'info', 'commesse',
-    'commessa-detail'],
+    'commessa-detail', 'sede-detail'],
   ingegnere: ['dashboard', 'calendario-ingegnere', 'verifiche-tecniche', 'documenti', 'certificati-ingegnere',
-    'progetto-detail', 'cliente-detail', 'info', 'clienti']
+    'progetto-detail', 'cliente-detail', 'info', 'clienti', 'sede-detail']
 };
+// F24.8: «sede-detail» (js/195) la aggiunge il sito a ogni ruolo con cliente-detail.
 // L'informatico ha ROLE 'titolare' (js/01 boot): stesse pagine.
 ATTESE.informatico = ATTESE.titolare;
 
@@ -83,6 +84,7 @@ const DETTAGLI = {
   'fornitore-detail': { tabella: 'fornitori', apri: 'openFornitoreDetail' },
   'preventivo-detail': { tabella: 'preventivi', apri: 'openPreventivoDetail' },
   'commessa-detail': { tabella: 'commesse', apri: 'openCommessaDetail' },
+  'sede-detail': { tabella: 'sedi_cliente', apri: 'apriSchedaSede' },
   'scheda-documenti': { proprio: true }
 };
 
