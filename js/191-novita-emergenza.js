@@ -87,7 +87,7 @@ const NOVITA_RILASCI = [
   { id: 'F24.7', dal: 'dopo-sql', serve: 'casistica_attiva', ruoli: ['titolare', 'segreteria', 'capo_tecnico', 'tecnico', 'commerciale', 'rappresentante', 'ingegnere'], titolo: '🙋 Ho un problema',
     testo: 'In cima alla dashboard il bottone «🙋 Ho un problema»: i casi del tuo ruolo con cosa fare, chi avvisare ed entro quando. Se il caso non c\'è, «❓ Caso non previsto» con le foto: arriva al tuo responsabile, urgente se il cantiere è fermo.',
     sezioni: { titolare: 'info-tit-170', segreteria: 'info-seg-95', capo_tecnico: 'info-ct-86', tecnico: 'info-tec-48', commerciale: 'info-com-92', rappresentante: 'info-rap-77', ingegnere: 'info-ing-60' } },
-  { id: 'F24.8', dal: 'rilascio', ruoli: ['titolare', 'segreteria', 'capo_tecnico', 'rappresentante'], titolo: '🏢 Scheda della sede e nuove tab del cliente',
+  { id: 'F24.8', dal: '2026-12-29', ruoli: ['titolare', 'segreteria', 'capo_tecnico', 'rappresentante'], titolo: '🏢 Scheda della sede e nuove tab del cliente',
     testo: 'Nella scheda del cliente le tab Preventivi, Fatture e incassi, Richieste e reclami, Fascicolo (secondo il ruolo) con «Apri ›»; ogni sede ha la sua scheda («🏢 Apri la scheda della sede»): presidi, interventi, commesse, fascicolo, accessi e registro delle modifiche.',
     sezioni: { titolare: 'info-tit-171', segreteria: 'info-seg-96', capo_tecnico: 'info-ct-87', rappresentante: 'info-rap-78' } },
   { id: 'F24.8b', dal: 'dopo-sql', serve: 'scheda_sede_attiva', ruoli: ['titolare', 'segreteria', 'capo_tecnico', 'rappresentante'], titolo: '👤 Referente della sede e avviso del cambio',
