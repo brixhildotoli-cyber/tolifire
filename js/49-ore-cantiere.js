@@ -863,3 +863,251 @@ if (typeof registraFonteToccaAMe === 'function') {
     }
   });
 }
+
+// =====================================================================
+// F25.1 — RESE DAI GIORNALI (sql/384; piano del titolare: «dopo almeno 2
+// mesi di giornali verificati: resa reale per lavorazione, 10 giornali, 3
+// per le lavorazioni rare, lavori a corpo a resa per lavoro, scarto fuori
+// ±50% della mediana; l'ingegnere propone, il titolare conferma; i
+// preventivi già fatti non cambiano»).
+// Finestra m-rese-giornali «📏 Rese dai giornali»: per ogni resa (sql/104)
+// la resa reale dalle ore CONFERMATE delle commesse finite (gli stessi
+// totali di questa pagina: ore × persone, giornali confermati), i campioni
+// con quelli scartati, la proposta in bozza.
+//   Ingegnere (bottone in Verifiche tecniche) e titolare (bottone qui in
+//   Ore cantiere): «📝 Proponi» (il database rifà i conti e salva la bozza
+//   con chi e quando). Solo titolare: «✅ Conferma» (la resa prende il
+//   numero nuovo, versione +1, prima e dopo nel registro) e «✖ Scarta» con
+//   il motivo. Cosa tocca a me: ingegnere «Rese da aggiornare dai giornali»,
+//   titolare «Nuove rese da confermare».
+// I conti li fa SOLO il database (rese_dai_giornali): l'ingegnere non legge
+// le ore per persona (policy di sql/37), qui arrivano solo totali per
+// commessa. Niente costi né prezzi. Il capo tecnico non vede questa parte
+// (continua a scrivere le rese a mano in «📏 Rese e fattori», js/137).
+// Senza sql/384 (rese_dai_giornali_attivo assente): niente bottoni, righe
+// o richieste in più, la pagina resta com'era.
+// =====================================================================
+const RUOLI_RESE_GIORNALI = ['titolare', 'ingegnere'];
+let reseGiornaliAttive = null;      // null = da chiedere al database
+let reseGiornaliDati = null;        // ultima risposta di rese_dai_giornali
+
+async function verificaReseGiornaliAttive() {
+  if (typeof ROLE === 'undefined' || !RUOLI_RESE_GIORNALI.includes(ROLE)) return false;
+  if (reseGiornaliAttive !== null) return reseGiornaliAttive;
+  const { data, error } = await db.rpc('rese_dai_giornali_attivo');
+  if (!error) { reseGiornaliAttive = data === true; return reseGiornaliAttive; }
+  if (error.code === 'PGRST202' || error.code === '42883' || /rese_dai_giornali_attivo/.test(error.message || '')) reseGiornaliAttive = false;
+  return false; // altro errore (rete): si richiede la prossima volta
+}
+
+async function leggiReseDaiGiornali() {
+  if (!(await verificaReseGiornaliAttive())) return null;
+  const { data, error } = await db.rpc('rese_dai_giornali');
+  if (error) return { errore: error };
+  reseGiornaliDati = data || { rese: [] };
+  return reseGiornaliDati;
+}
+
+// Numero della resa: "3,4"
+function numeroResaGiornali(n) {
+  const x = Number(n);
+  if (!isFinite(x)) return '—';
+  return x.toLocaleString('it-IT', { maximumFractionDigits: 2 });
+}
+
+function nomeResaGiornali(r) {
+  return (r.lavorazione_nome || r.lavorazione_codice || '') + (r.descrizione ? ' - ' + r.descrizione : '');
+}
+
+function unitaResaGiornali(r) {
+  return r.a_corpo ? 'lavori' : (r.unita_misura || '');
+}
+
+// Bottoni: Ore cantiere (titolare) e Verifiche tecniche (ingegnere)
+async function mostraBottoniReseGiornali() {
+  const attive = await verificaReseGiornaliAttive();
+  const b1 = ge('orec-btn-rese');
+  if (b1) b1.style.display = attive && ROLE === 'titolare' ? '' : 'none';
+  const b2 = ge('vt-rese-giornali-btn');
+  if (b2) b2.style.display = attive && ROLE === 'ingegnere' ? '' : 'none';
+}
+
+if (typeof loadOreCantiere === 'function') {
+  const loadOreCantierePrimaRese = loadOreCantiere;
+  // eslint-disable-next-line no-global-assign
+  loadOreCantiere = async function() {
+    mostraBottoniReseGiornali().catch(function() {});
+    return loadOreCantierePrimaRese.apply(this, arguments);
+  };
+}
+if (typeof loadVerificheTecniche === 'function') {
+  const loadVerificheTecnichePrimaRese = loadVerificheTecniche;
+  // eslint-disable-next-line no-global-assign
+  loadVerificheTecniche = async function() {
+    mostraBottoniReseGiornali().catch(function() {});
+    return loadVerificheTecnichePrimaRese.apply(this, arguments);
+  };
+}
+
+async function apriReseDaiGiornali() {
+  if (!(await verificaReseGiornaliAttive())) {
+    toast('Le rese dai giornali si attivano con l\'aggiornamento del database', 'warn');
+    return;
+  }
+  const box = ge('rg-contenuto');
+  if (box) box.innerHTML = '<div class="load">Calcolo le rese dai giornali...</div>';
+  openM('m-rese-giornali');
+  await disegnaReseDaiGiornali();
+}
+
+async function disegnaReseDaiGiornali() {
+  const box = ge('rg-contenuto');
+  if (!box) return;
+  const d = await leggiReseDaiGiornali();
+  if (!d) { box.innerHTML = '<div class="al2 i">Le rese dai giornali non sono ancora attive.</div>'; return; }
+  if (d.errore) { box.innerHTML = '<div class="al2 e">Errore nel calcolo: ' + esc(d.errore.message || '') + '</div>'; return; }
+  const rese = d.rese || [];
+  const conGiornali = rese.filter(function(r) { return Number(r.giornali) > 0 || Number(r.campioni_scartati) > 0 || r.proposta; });
+  const senza = rese.filter(function(r) { return conGiornali.indexOf(r) < 0; });
+
+  let html = '<div style="font-size:12px;color:var(--m);margin-bottom:8px">Giornata di ' + esc(numeroOre(d.ore_giornata)) + ' ore · ' +
+    (d.primo_giornale ? 'primo giornale confermato del ' + esc(fd(d.primo_giornale)) : 'nessun giornale confermato') + '</div>';
+  if (!d.mesi_ok) {
+    html += '<div class="al2 w">Servono almeno <b>2 mesi</b> di giornali confermati: fino ad allora la resa reale si vede ma non si può proporre.</div>';
+  }
+  if (!rese.length) {
+    html += '<div class="al2 i">Nessuna resa attiva: le rese si scrivono in <b>📏 Rese e fattori</b> (titolare e capo tecnico).</div>';
+  }
+  html += conGiornali.map(htmlResaDaiGiornali).join('');
+  if (senza.length) {
+    html += '<details style="margin-top:10px"><summary style="cursor:pointer;font-size:13px">Rese senza giornali (' + senza.length + ')</summary>' +
+      '<div style="font-size:12px;color:var(--m);margin-top:6px">' + senza.map(function(r) {
+        return esc(nomeResaGiornali(r)) + ': ' + esc(numeroResaGiornali(r.quantita_giorno)) + ' ' + esc(unitaResaGiornali(r)) + ' al giorno';
+      }).join('<br>') + '</div></details>';
+  }
+  html += '<div class="al2 i" style="margin-top:10px">I preventivi già fatti non cambiano: tengono i giorni uomo calcolati con la resa di allora. La resa nuova vale per i calcoli fatti dopo la conferma.</div>';
+  box.innerHTML = html;
+}
+
+function statoResaDaiGiornali(r, d) {
+  if (r.proposta) return '<span class="bx bblue">proposta da confermare</span>';
+  if (r.pronta) return '<span class="bx bok">pronta da proporre</span>';
+  if (!r.resa_reale) return '<span class="bx bgray">nessun dato</span>';
+  if (Number(r.resa_reale) === Number(r.quantita_giorno)) return '<span class="bx bgray">uguale a oggi</span>';
+  if (Number(r.giornali) < Number(r.minimo)) return '<span class="bx bwarn">mancano ' + (Number(r.minimo) - Number(r.giornali)) + ' giornali</span>';
+  if (d && !d.mesi_ok) return '<span class="bx bwarn">servono 2 mesi di giornali</span>';
+  return '';
+}
+
+function htmlResaDaiGiornali(r) {
+  const d = reseGiornaliDati || {};
+  const i = (d.rese || []).indexOf(r);
+  const unita = unitaResaGiornali(r);
+  const prima = numeroResaGiornali(r.quantita_giorno);
+  const reale = r.resa_reale !== null && r.resa_reale !== undefined ? numeroResaGiornali(r.resa_reale) : '—';
+  const campioni = (r.campioni || []).map(function(c) {
+    return '<tr' + (c.scartato ? ' style="color:var(--m);text-decoration:line-through"' : '') + '>' +
+      '<td>' + esc(c.commessa_codice || '') + '</td>' +
+      '<td style="text-align:right">' + esc(numeroResaGiornali(c.quantita)) + '</td>' +
+      '<td style="text-align:right">' + esc(numeroOre(c.ore)) + ' h</td>' +
+      '<td style="text-align:right">' + esc(String(c.giorni)) + '</td>' +
+      '<td style="text-align:right"><b>' + esc(numeroResaGiornali(c.resa)) + '</b>' + (c.scartato ? ' <span class="bx bgray" style="text-decoration:none">scartato</span>' : '') + '</td></tr>';
+  }).join('');
+  let azioni = '';
+  const p = r.proposta;
+  if (p) {
+    azioni += '<div class="al2 w" style="margin-top:8px">📝 Proposta di ' + esc(p.proposta_da_nome || '—') + ' del ' + esc(fd(String(p.proposta_il || '').slice(0, 10))) +
+      ': <b>' + esc(numeroResaGiornali(p.quantita_prima)) + ' → ' + esc(numeroResaGiornali(p.quantita_proposta)) + '</b> ' + esc(unita) + ' al giorno' +
+      ' (' + esc(String(p.giornali)) + ' giornali, ' + esc(String(p.commesse)) + ' commesse)' + (p.nota ? '<br><i>' + esc(p.nota) + '</i>' : '') +
+      (ROLE === 'titolare' ? '' : '<br>La conferma il titolare.') + '</div>';
+    if (ROLE === 'titolare') {
+      azioni += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">' +
+        '<button class="btn p" type="button" data-rg-conferma="' + esc(p.id) + '" onclick="confermaResaDaiGiornali(this.dataset.rgConferma)">✅ Conferma ' + esc(numeroResaGiornali(p.quantita_prima)) + ' → ' + esc(numeroResaGiornali(p.quantita_proposta)) + '</button>' +
+        '<button class="btn" type="button" data-rg-scarta="' + esc(p.id) + '" onclick="scartaResaDaiGiornali(this.dataset.rgScarta)">✖ Scarta</button></div>';
+    }
+  }
+  if (r.pronta) {
+    azioni += '<div style="margin-top:6px"><button class="btn' + (p ? '' : ' p') + '" type="button" data-rg-proponi="' + esc(r.resa_id) + '" onclick="proponiResaDaiGiornali(this.dataset.rgProponi)">' +
+      (p ? '↻ Rifai la proposta con i giornali di oggi' : '📝 Proponi ' + esc(prima) + ' → ' + esc(reale)) + '</button></div>';
+  }
+  return '<div class="card" style="padding:10px 12px;margin-bottom:10px" data-rg-resa="' + esc(r.resa_id) + '">' +
+    '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b style="overflow-wrap:anywhere">' + esc(nomeResaGiornali(r)) + '</b>' + statoResaDaiGiornali(r, d) + '</div>' +
+    '<div style="font-size:13px;margin-top:4px">Oggi: <b>' + esc(prima) + '</b> ' + esc(unita) + ' al giorno con ' + esc(String(r.persone)) + (Number(r.persone) === 1 ? ' persona' : ' persone') +
+      ' <span style="color:var(--m)">(versione ' + esc(String(r.versione)) + (r.provvisoria ? ', provvisoria' : '') + ')</span></div>' +
+    '<div style="font-size:13px">Dai giornali: <b class="rg-reale">' + esc(reale) + '</b> ' + esc(unita) + ' al giorno · ' +
+      esc(String(r.giornali)) + ' giornali su ' + esc(String(r.minimo)) + (r.rara ? ' (lavorazione rara)' : '') +
+      (r.a_corpo ? ' · a corpo: 1 lavoro per commessa' : '') + '</div>' +
+    (Number(r.campioni_scartati) > 0 ? '<div style="font-size:12px;color:var(--m)">' + esc(String(r.campioni_scartati)) + (Number(r.campioni_scartati) === 1 ? ' commessa scartata' : ' commesse scartate') + ' perché fuori ±' + esc(String(d.scarto_perc || 50)) + '% della mediana (' + esc(numeroResaGiornali(r.mediana)) + ')</div>' : '') +
+    (campioni ? '<details style="margin-top:4px"><summary style="cursor:pointer;font-size:12px">Commesse usate (' + (r.campioni || []).length + ')</summary>' +
+      '<div style="overflow-x:auto"><table class="orec-tab" style="font-size:12px;margin-top:4px"><thead><tr><th>Commessa</th><th>Quantità</th><th>Ore</th><th>Giornali</th><th>Resa</th></tr></thead><tbody>' + campioni + '</tbody></table></div></details>' : '') +
+    azioni + '</div>';
+}
+
+async function proponiResaDaiGiornali(resaId) {
+  if (!RUOLI_RESE_GIORNALI.includes(ROLE)) return;
+  const r = ((reseGiornaliDati && reseGiornaliDati.rese) || []).find(function(x) { return x.resa_id === resaId; });
+  if (!r) return;
+  const nota = prompt('Proponi la resa ' + nomeResaGiornali(r) + ': ' + numeroResaGiornali(r.quantita_giorno) + ' → ' + numeroResaGiornali(r.resa_reale) +
+    ' al giorno. La conferma il titolare.\nNota per il titolare (facoltativa):', '');
+  if (nota === null) return;
+  const { error } = await db.rpc('proponi_resa_dai_giornali', { p_resa: resaId, p_nota: nota.trim() || null });
+  if (error) { toast('Proposta non salvata: ' + (error.message || ''), 'err'); return; }
+  toast('Proposta salvata: la conferma il titolare', 'ok');
+  await disegnaReseDaiGiornali();
+  if (typeof aggiornaToccaAMePiuTardi === 'function') aggiornaToccaAMePiuTardi();
+}
+
+async function confermaResaDaiGiornali(propostaId) {
+  if (ROLE !== 'titolare') return;
+  const r = ((reseGiornaliDati && reseGiornaliDati.rese) || []).find(function(x) { return x.proposta && x.proposta.id === propostaId; });
+  if (!r) return;
+  const p = r.proposta;
+  if (!confirm('Confermi la nuova resa di ' + nomeResaGiornali(r) + ': ' + numeroResaGiornali(p.quantita_prima) + ' → ' + numeroResaGiornali(p.quantita_proposta) +
+    ' al giorno?\nVale per i calcoli fatti da adesso; i preventivi già fatti non cambiano.')) return;
+  const { data, error } = await db.rpc('conferma_resa_dai_giornali', { p_proposta: propostaId });
+  if (error) { toast('Resa non confermata: ' + (error.message || ''), 'err'); await disegnaReseDaiGiornali(); return; }
+  toast('Resa confermata (versione ' + data + ')', 'ok');
+  await disegnaReseDaiGiornali();
+  if (typeof aggiornaToccaAMePiuTardi === 'function') aggiornaToccaAMePiuTardi();
+}
+
+async function scartaResaDaiGiornali(propostaId) {
+  if (ROLE !== 'titolare') return;
+  const motivo = prompt('Perché scarti la proposta? (resta scritto con il tuo nome)', '');
+  if (motivo === null) return;
+  if (motivo.trim().length < 3) { toast('Scrivi il motivo', 'warn'); return; }
+  const { error } = await db.rpc('scarta_resa_dai_giornali', { p_proposta: propostaId, p_motivo: motivo.trim() });
+  if (error) { toast('Proposta non scartata: ' + (error.message || ''), 'err'); return; }
+  toast('Proposta scartata', 'ok');
+  await disegnaReseDaiGiornali();
+  if (typeof aggiornaToccaAMePiuTardi === 'function') aggiornaToccaAMePiuTardi();
+}
+
+// Cosa tocca a me: ingegnere (rese pronte senza proposta), titolare
+// (proposte da confermare). Nascoste se 0 o senza sql/384.
+if (typeof registraFonteToccaAMe === 'function') {
+  registraFonteToccaAMe({
+    id: 'rese-da-proporre', ruoli: ['ingegnere'], icona: '📏',
+    titolo: 'Rese da aggiornare dai giornali',
+    vai: apriReseDaiGiornali,
+    conta: async function() {
+      if (!(await verificaReseGiornaliAttive())) return null;
+      const d = await leggiReseDaiGiornali();
+      if (!d || d.errore) return null;
+      const n = (d.rese || []).filter(function(r) { return r.pronta && !r.proposta; }).length;
+      if (!n) return null;
+      return { n: n, nota: 'resa reale dai giornali di cantiere diversa da quella di oggi', vai: apriReseDaiGiornali };
+    }
+  });
+  registraFonteToccaAMe({
+    id: 'rese-da-confermare', ruoli: ['titolare'], icona: '📏',
+    titolo: 'Nuove rese da confermare',
+    vai: apriReseDaiGiornali,
+    conta: async function() {
+      if (!(await verificaReseGiornaliAttive())) return null;
+      const { count, error } = await db.from('rese_proposte').select('id', { count: 'exact', head: true }).eq('stato', 'bozza');
+      if (error || !count) return null;
+      return { n: count, nota: 'proposte dall\'ingegnere dai giornali di cantiere', vai: apriReseDaiGiornali };
+    }
+  });
+}

@@ -178,6 +178,9 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
 - rese, fattori_resa, preventivi_giorni_uomo (dopo sql/104, F16.18, DA ESEGUIRE: rese delle
   lavorazioni, condizioni del cantiere, giorni uomo e tempi di consegna del preventivo; vedi
   "Dopo sql/104")
+- rese_proposte (dopo sql/384, F25.1, DA ESEGUIRE dopo sql/104: proposta di nuova versione di una resa
+  calcolata dai giornali di cantiere confermati, bozza → confermata dal titolare o scartata con il motivo; lettura
+  titolare e ingegnere, scrittura solo con le RPC; niente costi; vedi "Dopo sql/384")
 - prezzi_riferimento e vista storico_prezzi (dopo sql/111, F16.33, DA ESEGUIRE: prezzo di
   riferimento del titolare e storico dei prezzi per il prezzo a mercato; lettura solo Acquisti e
   titolare; vedi "Dopo sql/111")
@@ -786,6 +789,9 @@ Dopo sql/382 (F24.8, DA ESEGUIRE): scheda_sede_attiva, cambia_referente_sede, av
 (js/195); vedi "Dopo sql/382".
 Dopo sql/383 (F24.10, DA ESEGUIRE): sopralluoghi_ingegnere_periodo(p_dal, p_al) (SECURITY DEFINER, titolare,
 segreteria, capo tecnico), calendario_livelli_attivo (js/12); vedi "Dopo sql/383".
+Dopo sql/384 (F25.1, DA ESEGUIRE dopo sql/104): rese_dai_giornali_attivo, rese_dai_giornali() (titolare e
+ingegnere), proponi_resa_dai_giornali(resa, nota) (titolare e ingegnere), conferma_resa_dai_giornali(proposta) e
+scarta_resa_dai_giornali(proposta, motivo) (solo titolare), interna rese_dai_giornali_calcolo (js/49); vedi "Dopo sql/384".
 Dopo sql/381 (F24.7, DA ESEGUIRE): casistica_attiva, segnala_caso_non_previsto, casistica_da_caso_non_previsto,
 salva_caso_casistica (js/194); interna casistica_scheda_da_pagina (nessun permesso); trg_domande_prima ridefinita (due
 rami in più per i casi non previsti); vedi "Dopo sql/381".
@@ -7785,6 +7791,58 @@ rappresentante e capo dei rappresentanti con e senza seguito, nessun importo, % 
 come atteso; ROLLBACK e riesecuzione; test/ricerca-globale.spec.js TUTTO OK (22 controlli: 8 ruoli + capo dei
 rappresentanti a 390 px, aperture di cliente, sede con Invio, presidio, DDT, preventivo del rappresentante,
 fornitore; 1280 px; senza sql/378 nessun bottone e nessun errore).
+
+Dopo sql/384 (F25.1 aggiornamento delle rese dai giornali; numero dato dal coordinatore il 30/12). DA ESEGUIRE
+(richiede sql/104 eseguito, oggi ancora DA ESEGUIRE, e 07, 37, 67, 75, 175; facoltativo 96 per le ore della giornata,
+se no 8; si ferma senza): pubblicare il sito, backup, 384-rese-dai-giornali-ANTEPRIMA.sql, il file anche dal server
+MCP (niente drop né delete) con "CONFERMATO DA TOLI: sql/384", poi 384-...-REGISTRO-CANCELLAZIONI.sql dall'editor
+SQL, poi 384-rese-dai-giornali-CONTROLLO.sql. NULLA DI GIÀ FATTO SI TOCCA: nessuna colonna su tabelle esistenti,
+nessuna riga scritta dal file; le rese cambiano solo con la conferma del titolare; i preventivi già fatti tengono i
+giorni uomo di preventivi_giorni_uomo calcolati con la resa e la versione di allora (sql/104 non ricalcola da solo).
+TABELLA NUOVA rese_proposte (RLS, policy rese_proposte_lettura per titolare/informatico e ingegnere, nessuna policy di
+scrittura e nessun grant di insert/update/delete ad authenticated, 10 righe in sql/matrice_permessi.csv, registro delle
+azioni senza la colonna dettaglio; cancellazioni nel -REGISTRO-CANCELLAZIONI): resa_id → rese, versione_base,
+quantita_prima, persone, quantita_proposta, mediana, giornali, commesse (dei campioni tenuti), campioni_tenuti,
+campioni_scartati, rara, a_corpo, ore_giornata, dettaglio jsonb (campioni: commessa, quantità, ore, giorni, resa,
+scartato), nota, stato bozza | confermata | scartata (una sola bozza per resa, indice unico parziale), proposta_da/
+_nome/_il, deciso_da/_nome/_il, motivo_scarto (obbligatorio se scartata), versione_nuova (obbligatoria se confermata).
+CONTI (rese_dai_giornali_calcolo, interna, nessun permesso): per ogni resa attiva i CAMPIONI = lavorazioni delle
+commesse in fine_lavori o chiusa con lo stesso nome della resa («lavorazione - dettaglio» come le proposte dalle rese
+di js/35, maiuscole e spazi a parte) e la stessa unità (o senza unità); ore = somma ore × persone delle righe del
+giornale confermate (giornale stato confermato e riga non da_confermare: gli stessi totali di Ore cantiere, js/49),
+giornali = giorni con ore; resa del campione = quantità × persone della resa × ore della giornata / ore; lavori a corpo
+(unità con «corpo» o «forfait») = 1 lavoro per commessa. Scarto dei campioni fuori ±50% della mediana. Resa reale =
+quantità tenute × persone × ore della giornata / ore tenute, a 0,1 (0,01 sotto 1). Pronta = primo giornale confermato
+di almeno 2 mesi fa, giornali tenuti ≥ 10 (≥ 3 se la lavorazione è RARA: non più di 2 commesse finite) e resa reale
+diversa da quella di oggi. RPC: rese_dai_giornali() (titolare, informatico, ingegnere; gli altri e anon 42501);
+proponi_resa_dai_giornali(p_resa, p_nota) (titolare e ingegnere: rifà i conti, 23514 se non pronta, 22023 se la resa è
+spenta; bozza nuova o aggiornata, restituisce l'id); conferma_resa_dai_giornali(p_proposta) (solo titolare: 23514 se la
+resa è spenta o cambiata dopo la proposta; aggiorna la resa: quantita_giorno, fonte giornali, provvisoria false,
+fonte_nota con giornali, commesse, prima → dopo, chi ha proposto e chi conferma; versione +1 e prima/dopo nel registro
+dal trigger di sql/104; restituisce la versione nuova); scarta_resa_dai_giornali(p_proposta, p_motivo) (solo titolare,
+motivo 3-500 caratteri). rese_dai_giornali_attivo (nome *_attivo) e rese_dai_giornali in RPC_SOLA_LETTURA_DB (js/01).
+SCELTE DICHIARATE DA CONFERMARE DA TOLI: campione = lavorazione di una commessa finita; rara = non più di 2 commesse;
+«2 mesi» = primo giornale confermato del gestionale; persone della resa invariate; proposta anche dal titolare;
+nessuna resa nuova per lavorazioni senza resa.
+Nel sito (js/49-ore-cantiere.js, in fondo): finestra m-rese-giornali «📏 Rese dai giornali» (bottone orec-btn-rese in
+Ore cantiere per il titolare, vt-rese-giornali-btn in Verifiche tecniche per l'ingegnere; il capo tecnico non lo
+vede): per resa oggi e dai giornali, giornali su minimo, rara, a corpo, scartati e mediana, «Commesse usate», stato
+(proposta da confermare, pronta da proporre, uguale a oggi, mancano N giornali, servono 2 mesi), «📝 Proponi 3 → 3,4»
+(nota facoltativa), «✅ Conferma 3 → 3,4» e «✖ Scarta» (motivo) per il titolare. Cosa tocca a me: rese-da-proporre
+(ingegnere) e rese-da-confermare (titolare). Novità F25.1 in js/191 (serve rese_dai_giornali_attivo). Guide
+info-tit-174 e info-ing-62. Senza il file: niente bottoni, righe o richieste in più (rese_dai_giornali_attivo 404).
+ROLLBACK: 384-rese-dai-giornali-ROLLBACK.sql dall'editor (drop della tabella e delle funzioni; le rese già confermate
+restano con il numero nuovo). Provato il 30/12 su una copia del database di prova (f2501_, dal modello f2110_base, con
+sql/104 e il suo REGISTRO): ANTEPRIMA (false, true, true), file, REGISTRO, CONTROLLO (tabella 1, rls true, policy 1,
+funzioni 6, sito 5, anon 0, search_path 6, scritture_dirette false, registro true, attivo true, proposte 0,
+senza_utente true), 384-rese-dai-giornali-PROVA.sql OK due volte (57 controlli: 8 giornali non pronta, 10 giornali
+3 → 3,4 con la mediana 3,33 e la commessa fuori ±50% scartata, ore da confermare escluse, rara con 3 giornali, a corpo
+1 lavoro, permessi di 7 ruoli e anon, proposta e bozza unica, tabella senza scritture dirette, conferma solo del
+titolare con versione 2 e registro 3 → 3,4, resa cambiata dopo la proposta, scarto con motivo, resa spenta, meno di
+2 mesi, preventivi_giorni_uomo identica), ROLLBACK con schema identico (pg_dump) e riesecuzione; matrice dei permessi
+senza DIVERSO su rese_proposte, rese, fattori_resa, preventivi_giorni_uomo (le 79 caselle di altre 8 tabelle sono
+uguali sulla copia di base senza i due file); test/rese-dai-giornali.spec.js TUTTO OK; smoke dei 9 ruoli TUTTO OK con
+e senza sql/104 e 384.
 
 Dopo sql/383 (F24.10 calendario unico a livelli; numero dato dal coordinatore il 29/12). DA ESEGUIRE (pubblicare il
 sito, backup, 383-calendario-livelli-ANTEPRIMA.sql, il file anche dal server MCP: niente drop né delete, poi

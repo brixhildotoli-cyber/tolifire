@@ -106,7 +106,11 @@ const NOVITA_RILASCI = [
   // F24.11: report del venerdì completo (js/196), nessun SQL
   { id: 'F24.11', dal: '2026-12-30', ruoli: ['titolare'], titolo: '📈 Report del venerdì completo e in PDF',
     testo: 'Nel Report del venerdì le metriche della settimana (tempi per corsia, completezza dei venditori, prese in carico in ritardo, spese fuori budget, domande, errori nostri, giorni stimati ed effettivi, correzioni manuali, documenti finali in ritardo, «Entra come», lavori sul gestionale) e il bottone «📄 Scarica PDF».',
-    sezioni: { titolare: 'info-tit-173' } }
+    sezioni: { titolare: 'info-tit-173' } },
+  // F25.1: rese dai giornali (js/49), solo con sql/384
+  { id: 'F25.1', dal: 'dopo-sql', serve: 'rese_dai_giornali_attivo', ruoli: ['titolare', 'ingegnere'], titolo: '📏 Rese dai giornali',
+    testo: 'Dai giornali di cantiere confermati la resa reale di ogni lavorazione (10 giornali, 3 per le rare, fuori ±50% della mediana non contano): l\'ingegnere propone la nuova resa, il titolare la conferma. I preventivi già fatti non cambiano.',
+    sezioni: { titolare: 'info-tit-174', ingegnere: 'info-ing-62' } }
 ];
 
 // ── 1. Novità ───────────────────────────────────────────────────────────

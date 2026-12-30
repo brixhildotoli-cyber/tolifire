@@ -71,6 +71,9 @@ js/02-portale-navigazione.js; controllo in `canAccessPage`):
 - ingegnere: dashboard, calendario-ingegnere, verifiche-tecniche,
   documenti, certificati-ingegnere, progetto-detail, cliente-detail, info,
   + clienti (aggiunta subito dopo la definizione, sola consultazione)
+  (da F25.1, con sql/384: in verifiche-tecniche «📏 Rese dai giornali», l'ingegnere
+  propone la nuova resa dai giornali di cantiere; la conferma il titolare da
+  ore-cantiere, js/49)
 - dal 13/11 (sql/268, js/74) anche 'richieste-acquisto' (voce "🛒 Richieste di
   acquisto") per titolare, capo_tecnico, segreteria (sola lettura) e commerciale
 - dal 13/11 (sql/113, js/77) anche 'gare' (voce "🏛️ Gare") per titolare,

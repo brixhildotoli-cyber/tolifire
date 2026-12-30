@@ -279,6 +279,25 @@ con riepilogo, sezioni di F24.2 e metriche), telefono a 390 px; gli altri 6 ruol
 pagina; titolare senza registro delle azioni, domande e fine lavori (404 simulati:
 «Non disponibile» solo lì). Si lancia una volta per copia: la copia si butta dopo.
 
+## Rese dai giornali (F25.1)
+
+`node rese-dai-giornali.spec.js`, SOLO su una copia del database (nome `f2501_...`, o
+`f2501c_...` con `F2501_PREFISSO=f2501c_`; `SMOKE_REST_URL=<PostgREST della copia>
+SMOKE_DB_NAME=<copia>`) con sql/104, il suo -REGISTRO-CANCELLAZIONI, sql/384 e il suo
+-REGISTRO-CANCELLAZIONI, e nessuna resa. Mette nella copia `rese-dai-giornali-dati.sql`
+(come supabase_admin: resa «Porte e portoni REI» 3 al giorno con 2 persone, 10 giornali
+confermati su 4 commesse finite + una commessa fuori ±50% della mediana, un giornale da
+confermare che non conta; «Cartellonistica» rara con 3 giornali; «Progettazione» a corpo).
+Poi: ingegnere (Cosa tocca a me «Rese da aggiornare dai giornali», bottone in Verifiche
+tecniche, porte 3 → 3,4 con 10 giornali su 10 e la commessa scartata, rara e a corpo, niente
+prezzi, «📝 Proponi» → bozza nel database con la nota, conferma da console 42501, telefono a
+390 px), titolare (Cosa tocca a me «Nuove rese da confermare», bottone in Ore cantiere,
+«✅ Conferma 3 → 3,4» → resa 3,4 versione 2 fonte giornali e registro delle azioni, poi
+«uguale a oggi»), capo tecnico (niente bottone, RPC 42501), tecnico, rappresentante,
+commerciale, segreteria (RPC 42501 da console) e titolare senza sql/384 (404 simulato:
+niente bottone né righe). Schermate in `F2501_DOWNLOAD`. Si lancia una volta per copia: la
+copia si butta dopo.
+
 ## Prove vecchie sulla copia della produzione (21/12)
 
 Le prove si lanciano anche su una copia del database uguale alla produzione

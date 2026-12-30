@@ -1549,6 +1549,8 @@
     <button class="btn" type="button" id="vt-testi-fornitori-btn" style="display:none" onclick="apriTestiStandardRichiesta()">📝 Testi per i fornitori</button>
     <!-- F16.20 — MODELLI DI PREVENTIVO (js/159, sql/319): ingegnere e titolare; senza sql/319 nascosto -->
     <button class="btn" type="button" id="vt-modelli-prev-btn" style="display:none" onclick="apriModelliPreventivo()">🧮 Modelli di preventivo</button>
+    <!-- F25.1 — RESE DAI GIORNALI (js/49, sql/384): ingegnere; senza sql/384 nascosto -->
+    <button class="btn" type="button" id="vt-rese-giornali-btn" style="display:none" onclick="apriReseDaiGiornali()">📏 Rese dai giornali</button>
   </div>
 
   <div id="verifiche-tecniche-lista">
@@ -2303,6 +2305,8 @@
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn" id="orec-btn-csv" onclick="scaricaCsvOreCantiere()">⬇️ CSV per persona</button>
       <button class="btn" id="orec-btn-csv-giorno" onclick="scaricaCsvOreCantierePerGiorno()">⬇️ CSV per giorno</button>
+      <!-- F25.1 — RESE DAI GIORNALI (js/49, sql/384): solo titolare; senza sql/384 nascosto -->
+      <button class="btn" id="orec-btn-rese" style="display:none" onclick="apriReseDaiGiornali()">📏 Rese dai giornali</button>
       <button class="btn" onclick="loadOreCantiere(true)" title="Rileggi le ore">↻ Aggiorna</button>
     </div>
   </div>
@@ -10542,6 +10546,20 @@
       <div class="al2 i">Il report legge soltanto: non scrive niente e non manda niente. Una metrica che dice <b>Non disponibile</b> aspetta un aggiornamento del database o non si è potuta leggere: premi <b>↻ Aggiorna</b>; le altre restano.</div>
       <div class="al2 w">Le richieste di spesa dei cantieri non sono ancora nel gestionale: per ora le spese fuori budget sono gli ordini liberi, le ratifiche e le deleghe. Le revisioni del preventivo non hanno ancora il motivo: sono contate tutte, anche quelle chieste dal cliente.</div>
 
+      <h4 id="info-tit-174">174. 📏 Rese dai giornali: confermare la nuova resa</h4>
+      <p>Dopo almeno <b>2 mesi</b> di giornali di cantiere confermati il gestionale calcola la <b>resa reale</b> di ogni lavorazione che ha una resa (per esempio porte REI: 3 al giorno con 2 persone). Usa le ore confermate delle commesse in <b>Fine lavori</b> o <b>Chiuse</b>, le stesse che vedi in <b>⏱️ Ore cantiere</b>: resa reale = quantità × persone della resa × ore della giornata / ore lavorate.</p>
+      <ul>
+        <li>Servono <b>10 giornali</b>; per le lavorazioni <b>rare</b> (fatte in 1 o 2 commesse) ne bastano <b>3</b>.</li>
+        <li>I lavori <b>a corpo</b> contano 1 lavoro per commessa: la resa diventa «lavori al giorno».</li>
+        <li>Una commessa con una resa fuori <b>±50% della mediana</b> (un giornale sbagliato, un cantiere fuori dal normale) non conta: la vedi barrata con «scartato».</li>
+      </ul>
+      <p>L'<b>ingegnere</b> propone la resa nuova; tu la confermi. Le proposte da confermare compaiono in <b>Cosa tocca a me</b> («📏 Nuove rese da confermare») e nella finestra <b>📏 Rese dai giornali</b>, dal bottone in alto in <b>⏱️ Ore cantiere</b>. Per ogni resa vedi oggi e dai giornali, i giornali contati, le commesse usate e la proposta con chi l'ha fatta. <b>✅ Conferma</b> cambia la resa (fonte «Giornali di cantiere», versione +1, prima e dopo nel registro); <b>✖ Scarta</b> chiede il motivo e la resa resta com'è. Puoi anche proporre tu con <b>📝 Proponi</b>.</p>
+      <div class="info-esempio">
+        <b>Esempio</b><br>In Cosa tocca a me leggi «📏 Nuove rese da confermare 1». Apri: «Porte e portoni REI — Oggi: 3 pz al giorno con 2 persone · Dai giornali: 3,4 · 10 giornali su 10», una commessa scartata. La proposta è dell'ingegnere: premi <b>✅ Conferma 3 → 3,4</b>. Il prossimo preventivo con 6 porte calcola i giorni con 3,4.
+      </div>
+      <div class="al2 i">I preventivi già fatti <b>non cambiano</b>: tengono i giorni uomo calcolati con la resa di allora. Se nel frattempo la resa è stata cambiata a mano, la conferma si ferma: va rifatta la proposta.</div>
+      <div class="al2 w">Le rese dai giornali compaiono con l'aggiornamento del database (dopo quello delle rese e giorni uomo): fino ad allora le rese si cambiano solo a mano in <b>📏 Rese e fattori</b>.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -13485,6 +13503,20 @@
       </div>
       <div class="al2 w">I tuoi sopralluoghi nei calendari dei colleghi compaiono con l'aggiornamento del database: fino ad allora li vedi solo tu.</div>
 
+      <h4 id="info-ing-62">62. 📏 Rese dai giornali: proporre la nuova resa</h4>
+      <p>In <b>🔧 Verifiche</b>, in alto, <b>📏 Rese dai giornali</b> apre l'elenco delle rese delle lavorazioni (per esempio porte REI: 3 al giorno con 2 persone) con la <b>resa reale</b> calcolata dai giornali di cantiere confermati delle commesse finite: quantità × persone della resa × ore della giornata / ore lavorate. Vedi solo quantità, ore e giorni: niente costi né prezzi.</p>
+      <ul>
+        <li>La resa si può proporre dopo <b>2 mesi</b> di giornali confermati e con <b>10 giornali</b> (3 per le lavorazioni rare, fatte in 1 o 2 commesse).</li>
+        <li>I lavori <b>a corpo</b> contano 1 lavoro per commessa.</li>
+        <li>Le commesse con una resa fuori <b>±50% della mediana</b> non contano: in <b>Commesse usate</b> sono barrate con «scartato».</li>
+      </ul>
+      <p>Quando una resa è <b>pronta da proporre</b> compare anche in <b>Cosa tocca a me</b> («📏 Rese da aggiornare dai giornali»). Premi <b>📝 Proponi 3 → 3,4</b>, scrivi se vuoi una nota per il titolare e conferma: la proposta resta in attesa con il tuo nome. Il titolare la conferma o la scarta; finché non conferma la resa non cambia. Con giornali nuovi puoi premere <b>↻ Rifai la proposta</b>.</p>
+      <div class="info-esempio">
+        <b>Esempio</b><br>Le porte REI hanno resa 3 al giorno. Dopo 10 giornali su 4 commesse finite la resa reale è 3,4 (una commessa con 10 porte in 16 ore è scartata). Premi <b>📝 Proponi 3 → 3,4</b>, scrivi «Squadre di settembre e ottobre» e confermi: il titolare la trova nel suo Cosa tocca a me.
+      </div>
+      <div class="al2 i">I preventivi già fatti non cambiano: la resa nuova vale per i calcoli fatti dopo la conferma del titolare.</div>
+      <div class="al2 w">Il bottone <b>📏 Rese dai giornali</b> compare con l'aggiornamento del database.</div>
+
 <h4>Checklist veloce prima di chiudere la giornata</h4>
 
       <ul>
@@ -14023,6 +14055,20 @@
     <div style="font-size:12px;color:var(--m);margin-bottom:10px">La resa dice quante unità di una lavorazione fa una squadra in un giorno e con quante persone (es. porte REI: 3 pz al giorno con 2 persone). Ogni modifica dei numeri alza la versione e resta nel registro. Titolare e capo tecnico le scrivono e le confermano; Acquisti aggiunge solo rese provvisorie.</div>
     <div id="rs-contenuto"></div>
     <div id="rs-form"></div>
+  </div>
+</div>
+
+<!-- F25.1 — RESE DAI GIORNALI (js/49-ore-cantiere.js, sql/384): l'ingegnere propone, il titolare conferma -->
+<div class="mbg" id="m-rese-giornali">
+  <div class="modal" style="max-width:680px">
+    <button class="x" onclick="closeM('m-rese-giornali')">×</button>
+    <h3>📏 Rese dai giornali</h3>
+    <div style="font-size:12px;color:var(--m);margin-bottom:10px">La resa reale di ogni lavorazione dalle ore dei giornali di cantiere confermati, sulle commesse finite: quantità × persone della resa × ore della giornata / ore lavorate. Servono 10 giornali (3 per le lavorazioni rare, fatte in 1 o 2 commesse); i lavori a corpo contano 1 lavoro per commessa; le commesse con una resa fuori ±50% della mediana non contano. L'ingegnere propone, il titolare conferma: solo allora la resa cambia.</div>
+    <div id="rg-contenuto"></div>
+    <div class="ma">
+      <button class="btn" onclick="disegnaReseDaiGiornali()">↻ Ricalcola</button>
+      <button class="btn" onclick="closeM('m-rese-giornali')">Chiudi</button>
+    </div>
   </div>
 </div>
 
