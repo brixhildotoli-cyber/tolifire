@@ -314,7 +314,7 @@
      "nome": "Tessera «Schede da fatturare → al contabile»",
      "mostra": "Schede di lavoro da fatturare",
      "proposta": "togli",
-     "motivo": "Doppione: riga «Buoni di lavoro da fatturare» in Cosa tocca a me (più precisa); e il contabile in azienda non c'è"
+     "motivo": "Doppione solo in parte: la riga «Buoni di lavoro da fatturare» di Cosa tocca a me conta in modo diverso (con le bozze di fattura) e porta alla pagina Fatture, la tessera porta a Da gestire; il contabile in azienda non c'è. Togliendola cambiano numero e pagina: decide Toli"
     },
     {
      "chiave": "tessera:seg-k-dapianif",
@@ -549,9 +549,9 @@
     {
      "chiave": "tessera:ct-k-ritardo",
      "nome": "Tessera «In ritardo»",
-     "mostra": "Interventi in ritardo",
-     "proposta": "togli",
-     "motivo": "Doppione: stessa riga «Interventi in ritardo» in Cosa tocca a me, stesso conteggio"
+     "mostra": "Interventi in ritardo; premendola si apre il loro elenco",
+     "proposta": "tieni",
+     "motivo": "Non è un doppione: premendola si apre l'elenco degli interventi in ritardo (finestra «Interventi in ritardo»), l'unico modo per vederlo; la riga di Cosa tocca a me porta alla pagina Interventi senza filtro"
     },
     {
      "chiave": "tessera:ct-k-urgenti",

@@ -33,6 +33,8 @@ const http = require('http');
 const crypto = require('crypto');
 const puppeteer = require('puppeteer-core');
 const CARD = require('./dashboard-card'); // F24.14: card della dashboard per ruolo
+// F24.14: domini dei CDN delle librerie del sito (index.html: supabase-js; js/00-librerie.js: jsPDF, xlsx, pdf.js, pdf-lib)
+const CDN_SITO = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com'];
 
 const TEST = __dirname;
 const REPO = path.resolve(TEST, '..');
@@ -275,9 +277,15 @@ async function preparaPagina(contesto, stato) {
   const cdp = await page.target().createCDPSession();
   fs.mkdirSync(path.join(CARTELLA_OUT, 'download'), { recursive: true });
   await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: path.join(CARTELLA_OUT, 'download') });
-  // F24.14: niente posta, telefono, SMS né finestre nuove (come le altre prove)
+  // F24.14: niente posta, telefono, SMS né finestre nuove (come le altre prove): link mailto:/tel:/sms:,
+  // window.open e window.location verso mailto:/tel:/sms: (js/05, 50, 128, 170, 184: Navigation API, annullata)
   await page.evaluateOnNewDocument(() => {
     window.open = function() { return null; };
+    if (window.navigation && window.navigation.addEventListener) {
+      window.navigation.addEventListener('navigate', e => {
+        if (/^(mailto|tel|sms):/i.test(String(e.destination && e.destination.url || '')) && e.cancelable) e.preventDefault();
+      });
+    }
     document.addEventListener('click', e => {
       const a = e.target && e.target.closest && e.target.closest('a[href^="mailto:"], a[href^="tel:"], a[href^="sms:"]');
       if (a) { e.preventDefault(); e.stopImmediatePropagation(); }
@@ -289,9 +297,10 @@ async function preparaPagina(contesto, stato) {
     try { url = new URL(req.url()); } catch (e) { return req.continue(); }
     const supabase = /(^|\.)supabase\.(co|in)$/.test(url.hostname);
     if (!supabase) {
-      // Solo il sito locale e le librerie dei CDN (script, stili, font, immagini in lettura): il resto bloccato
-      if (['127.0.0.1', 'localhost'].includes(url.hostname) || ['data:', 'blob:'].includes(url.protocol)) return req.continue();
-      if (/^https?:$/.test(url.protocol) && req.method() === 'GET' && ['script', 'stylesheet', 'font', 'image'].includes(req.resourceType())) return req.continue();
+      // Solo il sito locale e le librerie dei CDN usati dal sito (index.html, js/00-librerie.js), in lettura:
+      // il resto bloccato (anche mailto:/tel:/sms: se arrivano come richiesta)
+      if ((['127.0.0.1', 'localhost'].includes(url.hostname) && /^https?:$/.test(url.protocol)) || ['data:', 'blob:'].includes(url.protocol)) return req.continue();
+      if (url.protocol === 'https:' && CDN_SITO.includes(url.hostname) && req.method() === 'GET' && ['script', 'stylesheet', 'font', 'image', 'fetch', 'xhr', 'other'].includes(req.resourceType())) return req.continue();
       return req.abort();
     }
     // Ogni richiesta verso Supabase: deviata al database di prova o bloccata.

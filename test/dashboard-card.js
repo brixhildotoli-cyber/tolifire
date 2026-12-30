@@ -37,8 +37,9 @@ function leggiCardNelBrowser() {
   const INVOLUCRI = ['tit-wrap', 'kpi-grid', 'g4', 'g2', 'ct-wrap', 'rap-wrap', 'ing-wrap', 'com-wrap', 'tec-wrap'];
   // textContent (non innerText): uguale anche con il maiuscolo del CSS e con il riquadro nascosto
   const testo = el => (el.textContent || '').replace(/\s+/g, ' ').trim();
-  // etichetta senza numeri e importi (tessere create dal sito senza id, es. RIBA e solleciti di js/45)
-  const senzaNumeri = t => t.replace(/\(?€\s*[\d.,]+\)?/g, '').replace(/[\d.,]+/g, '').replace(/\(\s*\)/g, '').replace(/\s+/g, ' ').trim();
+  // etichetta senza numeri, importi e parentesi (tessere create dal sito senza id, es. RIBA e solleciti di js/45)
+  // (parentesi tolte con tutto il contenuto: importi «(€ 1.234,00)» e «(N già scaduti)» degli esiti RIBA, js/45)
+  const senzaNumeri = t => t.replace(/\([^()]*\)/g, '').replace(/€\s*[\d.,]+/g, '').replace(/[\d.,]+/g, '').replace(/\s+/g, ' ').trim();
   const vis = el => !!(el.offsetParent || el.getClientRects().length) && getComputedStyle(el).visibility !== 'hidden';
   const tolta = el => el.hasAttribute('data-doppione') || el.hasAttribute('data-tolta');
   const ha = (el, lista) => lista.some(c => el.classList.contains(c));

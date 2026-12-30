@@ -50,7 +50,7 @@ lo stesso.
 |---|---|---|---|
 | Titolare (e informatico) | 37 | 0 | nessuna (le tessere dei numeri le cura la programmatrice) |
 | Segreteria | 34 | 8 | tessere "Schede da approvare", "Schede da fatturare → al contabile", "Anticipi da fatturare o accreditare"; nella sezione RIBA le tessere "RIBA da presentare", "Distinte da portare in banca", "Esiti RIBA da registrare", "Insoluti da sollecitare", "Scadute non sollecitate" |
-| Capo tecnico | 19 | 1 | tessera "In ritardo" |
+| Capo tecnico | 19 | 0 | nessuna (la tessera "In ritardo" apre l'elenco dei ritardi: si tiene) |
 | Tecnico | 11 | 0 | nessuna |
 | Commerciale (rappresentante) | 27 | 0 | nessuna |
 | Acquisti (commerciale) | 16 | 0 | nessuna |
@@ -115,7 +115,7 @@ momenti (riquadri vuoti, bottone "Ho un problema" quando è attivo).
 | 3 | Cosa tocca a me | Il riquadro in cima con le 4 sezioni (📌 Da fare ora, 🔴 In ritardo, ⏳ In attesa di altri, 📅 Scadenze 7 gg): tutte le cose da fare del ruolo, una riga per cosa | tieni | È il cuore della dashboard: da qui si apre tutto il resto |
 | 4 | Titolo «⚡ Coda operativa» | Titolo delle tessere qui sotto | tieni | Resta finché resta almeno una tessera |
 | 5 | Tessera «Schede da approvare» | Schede di lavoro firmate da approvare | **togli** | Doppione: stessa riga «Schede di lavoro firmate da approvare» in Cosa tocca a me, stesso conteggio e stessa pagina |
-| 6 | Tessera «Schede da fatturare → al contabile» | Schede di lavoro da fatturare | **togli** | Doppione: riga «Buoni di lavoro da fatturare» in Cosa tocca a me (più precisa); e il contabile in azienda non c'è |
+| 6 | Tessera «Schede da fatturare → al contabile» | Schede di lavoro da fatturare | **togli** | Doppione solo in parte: la riga «Buoni di lavoro da fatturare» di Cosa tocca a me conta in modo diverso (con le bozze di fattura) e porta alla pagina Fatture, la tessera porta a Da gestire; il contabile in azienda non c'è. Togliendola cambiano numero e pagina: decide Toli |
 | 7 | Tessera «Interventi da pianificare» | Interventi ancora senza data | tieni | Non è in Cosa tocca a me della segreteria |
 | 8 | Tessera «Richieste modifica tecnici» | Richieste di modifica degli interventi mandate dai tecnici | tieni | Nel dubbio: le gestisce il capo tecnico (vedi domande) |
 | 9 | Tessera «Anticipi da fatturare o accreditare» | Numero degli anticipi da fatturare (compare solo se ce ne sono) | **togli** | Doppione: riga «Anticipi» di Cosa tocca a me, che porta allo stesso elenco qui sotto |
@@ -147,7 +147,7 @@ momenti (riquadri vuoti, bottone "Ho un problema" quando è attivo).
 
 ## Capo tecnico (Capo Operativo e Resp. Service)
 
-19 card, proposta: togliere 1.
+19 card, proposta: togliere 0.
 
 | # | Card | Cosa mostra | Proposta | Motivo |
 |---|---|---|---|---|
@@ -155,7 +155,7 @@ momenti (riquadri vuoti, bottone "Ho un problema" quando è attivo).
 | 2 | Bottone «🙋 Ho un problema» | Bottone sopra Cosa tocca a me per segnalare un problema (compare solo quando la funzione è attiva) | tieni | È un'azione, non un numero |
 | 3 | Cosa tocca a me | Il riquadro in cima con le 4 sezioni (📌 Da fare ora, 🔴 In ritardo, ⏳ In attesa di altri, 📅 Scadenze 7 gg): tutte le cose da fare del ruolo, una riga per cosa | tieni | È il cuore della dashboard: da qui si apre tutto il resto |
 | 4 | Assenze e interventi da riassegnare | Chi è assente e gli interventi da dare a un altro tecnico | tieni | Ci porta la riga di Cosa tocca a me |
-| 5 | Tessera «In ritardo» | Interventi in ritardo | **togli** | Doppione: stessa riga «Interventi in ritardo» in Cosa tocca a me, stesso conteggio |
+| 5 | Tessera «In ritardo» | Interventi in ritardo; premendola si apre il loro elenco | tieni | Non è un doppione: premendola si apre l'elenco degli interventi in ritardo (finestra «Interventi in ritardo»), l'unico modo per vederlo; la riga di Cosa tocca a me porta alla pagina Interventi senza filtro |
 | 6 | Tessera «Urgenti pendenti» | Interventi straordinari o su chiamata ancora da pianificare | tieni | Non è uguale a nessuna riga di Cosa tocca a me |
 | 7 | Da pianificare + calendario della settimana | Elenco degli interventi da pianificare e calendario da trascinare | tieni | È lo strumento di lavoro del capo tecnico |
 | 8 | Giri per zona da riconfermare | Giri dei tecnici da riconfermare (vuoto se non ce ne sono) | tieni | Compare solo quando c'è qualcosa da fare |
@@ -292,9 +292,13 @@ momenti (riquadri vuoti, bottone "Ho un problema" quando è attivo).
 
 ## Domande per Toli
 
-1. **Approvi le 11 card da togliere** (8 della segreteria, 1 del capo
-   tecnico, 2 dell'ingegnere)? Sono tutte tessere che ripetono lo stesso
-   numero di una riga di "Cosa tocca a me".
+1. **Approvi le 10 card da togliere** (8 della segreteria, 2
+   dell'ingegnere)? Sono tessere che ripetono una riga di "Cosa tocca a me".
+   Attenzione alla tessera "Schede da fatturare → al contabile" della
+   segreteria: la riga "Buoni di lavoro da fatturare" che resta conta in
+   modo diverso (tiene conto delle bozze di fattura) e porta alla pagina
+   Fatture, non a Da gestire. Togliendola cambiano il numero e la pagina che
+   si apre: va bene così?
 2. **Segreteria, tessere "Compliance presidi"** (Presidi scaduti, In
    scadenza nei 30gg, Clienti attivi, Schede inviate al cliente): la
    segreteria le usa? Sono numeri che non chiedono di fare niente. Se no, si

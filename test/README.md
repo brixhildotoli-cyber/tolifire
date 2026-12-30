@@ -34,9 +34,13 @@ contano come tolte). Conta se la card c'è, non se oggi ha dati. Oggi l'elenco
 è in `docs/dashboard-elenco-card.md` (campo `proposta`): dopo l'approvazione
 si tolgono le card dal sito e le stesse righe dall'elenco, nello stesso commit.
 `SMOKE_CARD_ELENCO=stampa`: nessun controllo, le card trovate per ruolo vanno
-in `risultato.json` (campo `card`). Dal 30/12 lo smoke test ferma anche
-posta, telefono, SMS, finestre nuove e richieste esterne (tranne le librerie
-dei CDN), come le altre prove.
+in `risultato.json` (campo `card`). Le tessere senza id (RIBA e solleciti di
+js/45) si riconoscono dall'etichetta senza numeri, importi e parentesi (es.
+«(2 già scaduti)»). Dal 30/12 lo smoke test ferma anche posta, telefono, SMS
+(link e `window.location` verso mailto:/tel:/sms:, annullati con la
+Navigation API), finestre nuove e richieste esterne: passano solo il sito
+locale e, in lettura, i CDN delle librerie (`CDN_SITO`: cdn.jsdelivr.net,
+cdnjs.cloudflare.com; un CDN nuovo nel sito va aggiunto lì).
 
 Esito: `TUTTO OK` (uscita 0) oppure `FALLITO: <ruoli>` (uscita 1) con le
 righe `FALLITO` da correggere. Risultato completo e schermate dei ruoli
