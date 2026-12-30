@@ -23,6 +23,21 @@ contabile, tecnico, rappresentante, commerciale, ingegnere):
    (commerciale, sul progetto del rappresentante). I dati si chiamano
    `SMOKE TEST <data ora>`.
 
+Subito dopo il login (F24.14) le **card della dashboard** del ruolo (riquadri,
+sezioni con titolo, tessere dei numeri; `dashboard-card.js`) si confrontano
+con `dashboard-card-elenco.json`: una card dell'elenco che manca, o una card
+nella pagina che non è nell'elenco, **fa fallire il test** (le card con
+`"solo_con_dati": true` possono mancare: il sito le crea solo con una
+funzione attiva; quelle con `data-doppione` o `data-tolta` in index.html
+contano come tolte). Conta se la card c'è, non se oggi ha dati. Oggi l'elenco
+è quello del sito com'è; la proposta di cosa togliere, da approvare da Toli,
+è in `docs/dashboard-elenco-card.md` (campo `proposta`): dopo l'approvazione
+si tolgono le card dal sito e le stesse righe dall'elenco, nello stesso commit.
+`SMOKE_CARD_ELENCO=stampa`: nessun controllo, le card trovate per ruolo vanno
+in `risultato.json` (campo `card`). Dal 30/12 lo smoke test ferma anche
+posta, telefono, SMS, finestre nuove e richieste esterne (tranne le librerie
+dei CDN), come le altre prove.
+
 Esito: `TUTTO OK` (uscita 0) oppure `FALLITO: <ruoli>` (uscita 1) con le
 righe `FALLITO` da correggere. Risultato completo e schermate dei ruoli
 falliti in `$TMPDIR/toli-smoke/` (oppure `SMOKE_RISULTATI=<cartella>`);
@@ -101,6 +116,9 @@ database (fetch finto lento, in errore, appeso, interrotto).
 - Pagina di dettaglio nuova (si apre con un id): aggiungerla a `DETTAGLI`.
 - Campo obbligatorio nuovo in cliente, intervento, progetto o preventivo:
   aggiornare il salvataggio in `SALVATAGGI`.
+- Card nuova o tolta nella dashboard di un ruolo: aggiornare
+  `dashboard-card-elenco.json` (e `docs/dashboard-elenco-card.md`) nello
+  stesso commit.
 
 ## Matrice dei permessi (F14.13)
 

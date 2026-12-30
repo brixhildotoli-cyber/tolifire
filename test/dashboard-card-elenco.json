@@ -1,0 +1,1276 @@
+{
+ "nota": "F24.14: card della dashboard per ruolo (test/dashboard-card.js, controllo nello smoke test). Oggi = come il sito di adesso; «proposta» è la proposta per Toli (docs/dashboard-elenco-card.md), non ancora approvata: quando Toli approva si tolgono dal sito le card «togli» e le loro righe qui.",
+ "approvato": false,
+ "ruoli": {
+  "titolare": {
+   "radice": "dash-titolare",
+   "card": [
+    {
+     "chiave": "riquadro:tit-greet#tit-greet-nome",
+     "nome": "Saluto",
+     "mostra": "Buongiorno, nome e data di oggi",
+     "proposta": "tieni",
+     "motivo": "Serve a capire subito chi è entrato"
+    },
+    {
+     "chiave": "#hup-barra-tam-titolare",
+     "nome": "Bottone «🙋 Ho un problema»",
+     "mostra": "Bottone sopra Cosa tocca a me per segnalare un problema (compare solo quando la funzione è attiva)",
+     "proposta": "tieni",
+     "motivo": "È un'azione, non un numero",
+     "solo_con_dati": true
+    },
+    {
+     "chiave": "#tam-titolare",
+     "nome": "Cosa tocca a me",
+     "mostra": "Il riquadro in cima con le 4 sezioni (📌 Da fare ora, 🔴 In ritardo, ⏳ In attesa di altri, 📅 Scadenze 7 gg): tutte le cose da fare del ruolo, una riga per cosa",
+     "proposta": "tieni",
+     "motivo": "È il cuore della dashboard: da qui si apre tutto il resto"
+    },
+    {
+     "chiave": "#tit-cruscotto",
+     "nome": "Cruscotto del titolare",
+     "mostra": "Casi gravi, situazione dei ruoli e affari in corso in euro",
+     "proposta": "tieni",
+     "motivo": "Visione d'insieme che solo il titolare ha"
+    },
+    {
+     "chiave": "#tit-avviso-lead-sito",
+     "nome": "Contatti arrivati dal sito",
+     "mostra": "Avviso delle richieste arrivate dal sito internet (vuoto se non ce ne sono)",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me «Contatti dal sito»"
+    },
+    {
+     "chiave": "riquadro:tit-period-bar#tit-period-oggi",
+     "nome": "Bottoni Oggi / Settimana / Mese",
+     "mostra": "Scelgono il periodo dei numeri qui sotto",
+     "proposta": "tieni",
+     "motivo": "Servono ai numeri del titolare"
+    },
+    {
+     "chiave": "#tit-coda-commerciale",
+     "nome": "🎯 Lead e sviluppo commerciale",
+     "mostra": "Contatti e trattative in corso dei venditori",
+     "proposta": "tieni",
+     "motivo": "Solo il titolare vede il quadro dei venditori"
+    },
+    {
+     "chiave": "#tit-avviso-preventivi",
+     "nome": "Preventivi da controllare",
+     "mostra": "Preventivi mandati al titolare per il controllo",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "#tit-contratti-scadenza",
+     "nome": "Contratti in scadenza",
+     "mostra": "Contratti di manutenzione che scadono (vuoto se non ce ne sono)",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "#tit-contratti-recupero",
+     "nome": "Contratti da richiamare",
+     "mostra": "Contratti disdetti o non rinnovati da recuperare",
+     "proposta": "tieni",
+     "motivo": "Compare solo quando c'è qualcosa"
+    },
+    {
+     "chiave": "#tit-audit-presidi",
+     "nome": "Differenze dell'audit dei presidi",
+     "mostra": "Presidi trovati diversi dal contratto",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "#giri-riconferma-titolare",
+     "nome": "Giri per zona da riconfermare",
+     "mostra": "Giri dei tecnici da riconfermare (vuoto se non ce ne sono)",
+     "proposta": "tieni",
+     "motivo": "Compare solo quando c'è qualcosa da fare"
+    },
+    {
+     "chiave": "#tit-appuntamenti",
+     "nome": "Appuntamenti da fissare",
+     "mostra": "Interventi che aspettano l'appuntamento con il cliente",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "#tit-promemoria",
+     "nome": "Clienti da avvisare",
+     "mostra": "Promemoria degli appuntamenti di domani da ricordare ai clienti",
+     "proposta": "tieni",
+     "motivo": "Compare solo quando c'è qualcosa"
+    },
+    {
+     "chiave": "#tit-assenze",
+     "nome": "Assenze del personale",
+     "mostra": "Chi è assente e gli interventi da riassegnare",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "#tit-incassi",
+     "nome": "Scadenze e incassi",
+     "mostra": "Fatture in scadenza e incassi",
+     "proposta": "tieni",
+     "motivo": "Numeri dei soldi: li cura la programmatrice"
+    },
+    {
+     "chiave": "#tit-fatturato",
+     "nome": "Fatturato, incassato, insoluti",
+     "mostra": "Fatturato e incassato del periodo, insoluti",
+     "proposta": "tieni",
+     "motivo": "Numeri dei soldi: li cura la programmatrice"
+    },
+    {
+     "chiave": "#tit-ore-cantiere",
+     "nome": "Ore in cantiere del mese",
+     "mostra": "Ore delle squadre in cantiere",
+     "proposta": "tieni",
+     "motivo": "Compare solo quando ci sono ore"
+    },
+    {
+     "chiave": "sezione:💼 Lavoro",
+     "nome": "Titolo «💼 Lavoro»",
+     "mostra": "Titolo delle 4 tessere qui sotto",
+     "proposta": "tieni",
+     "motivo": "Tessere dei numeri: le cura la programmatrice"
+    },
+    {
+     "chiave": "tessera:tit-k-completati",
+     "nome": "Tessera «Completati nel periodo»",
+     "mostra": "Interventi completati nel periodo scelto",
+     "proposta": "tieni",
+     "motivo": "Tessere dei numeri: le cura la programmatrice"
+    },
+    {
+     "chiave": "tessera:tit-k-pianificati",
+     "nome": "Tessera «Pianificati nel periodo»",
+     "mostra": "Interventi pianificati nel periodo scelto",
+     "proposta": "tieni",
+     "motivo": "Tessere dei numeri: le cura la programmatrice"
+    },
+    {
+     "chiave": "tessera:tit-k-ritardo",
+     "nome": "Tessera «In ritardo (totale)»",
+     "mostra": "Interventi in ritardo",
+     "proposta": "tieni",
+     "motivo": "Le cura la programmatrice (stesso numero della riga «Interventi in ritardo» di Cosa tocca a me)"
+    },
+    {
+     "chiave": "tessera:tit-k-dapianif",
+     "nome": "Tessera «Da pianificare (totale)»",
+     "mostra": "Interventi da pianificare",
+     "proposta": "tieni",
+     "motivo": "Tessere dei numeri: le cura la programmatrice"
+    },
+    {
+     "chiave": "sezione:🧯 Compliance presidi",
+     "nome": "Titolo «🧯 Compliance presidi»",
+     "mostra": "Titolo delle 4 tessere qui sotto",
+     "proposta": "tieni",
+     "motivo": "Tessere dei numeri: le cura la programmatrice"
+    },
+    {
+     "chiave": "tessera:tit-k-presidi-scad",
+     "nome": "Tessera «Presidi scaduti»",
+     "mostra": "Presidi con il controllo scaduto",
+     "proposta": "tieni",
+     "motivo": "Tessere dei numeri: le cura la programmatrice"
+    },
+    {
+     "chiave": "tessera:tit-k-presidi-30",
+     "nome": "Tessera «In scadenza nei 30gg»",
+     "mostra": "Presidi da controllare nei prossimi 30 giorni",
+     "proposta": "tieni",
+     "motivo": "Tessere dei numeri: le cura la programmatrice"
+    },
+    {
+     "chiave": "tessera:tit-k-cli-attivi",
+     "nome": "Tessera «Clienti attivi»",
+     "mostra": "Numero dei clienti attivi",
+     "proposta": "tieni",
+     "motivo": "Tessere dei numeri: le cura la programmatrice"
+    },
+    {
+     "chiave": "tessera:tit-k-cli-nuovi",
+     "nome": "Tessera «Nuovi clienti nel periodo»",
+     "mostra": "Clienti nuovi nel periodo scelto",
+     "proposta": "tieni",
+     "motivo": "Tessere dei numeri: le cura la programmatrice"
+    },
+    {
+     "chiave": "sezione:👥 Persone & schede",
+     "nome": "Titolo «👥 Persone & schede»",
+     "mostra": "Titolo delle 4 tessere qui sotto",
+     "proposta": "tieni",
+     "motivo": "Tessere dei numeri: le cura la programmatrice"
+    },
+    {
+     "chiave": "tessera:tit-k-tec-attivi",
+     "nome": "Tessera «Tecnici attivi»",
+     "mostra": "Numero dei tecnici attivi",
+     "proposta": "tieni",
+     "motivo": "Tessere dei numeri: le cura la programmatrice"
+    },
+    {
+     "chiave": "tessera:tit-k-top-tec",
+     "nome": "Tessera «Top tecnico del periodo»",
+     "mostra": "Il tecnico con più interventi nel periodo",
+     "proposta": "tieni",
+     "motivo": "Tessere dei numeri: le cura la programmatrice"
+    },
+    {
+     "chiave": "tessera:tit-k-da-approvare",
+     "nome": "Tessera «Schede da approvare»",
+     "mostra": "Schede di lavoro firmate da approvare",
+     "proposta": "tieni",
+     "motivo": "Le cura la programmatrice (stesso numero della riga «Schede di lavoro firmate da approvare» di Cosa tocca a me)"
+    },
+    {
+     "chiave": "tessera:tit-k-da-fatturare",
+     "nome": "Tessera «Schede da fatturare»",
+     "mostra": "Schede di lavoro da fatturare",
+     "proposta": "tieni",
+     "motivo": "Tessere dei numeri: le cura la programmatrice"
+    },
+    {
+     "chiave": "riquadro:tit-money-card#tit-k-ddt-eur",
+     "nome": "Materiali consegnati (DDT)",
+     "mostra": "Valore dei materiali consegnati nel periodo",
+     "proposta": "tieni",
+     "motivo": "Numero del titolare: lo cura la programmatrice"
+    },
+    {
+     "chiave": "riquadro:tit-chart-card#tit-chart-bars",
+     "nome": "Grafico interventi completati",
+     "mostra": "Interventi completati nelle ultime 8 settimane",
+     "proposta": "tieni",
+     "motivo": "Numero del titolare: lo cura la programmatrice"
+    },
+    {
+     "chiave": "riquadro:tit-list-card#tit-ritardo-lista",
+     "nome": "⏰ Interventi in ritardo (prossimi 5)",
+     "mostra": "I primi 5 interventi in ritardo",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga «Interventi in ritardo» di Cosa tocca a me"
+    },
+    {
+     "chiave": "sezione:Azioni rapide",
+     "nome": "Azioni rapide",
+     "mostra": "Bottoni: nuovo cliente, pianifica intervento, nuovo presidio, DDT, utente, catalogo, impostazioni, da gestire",
+     "proposta": "tieni",
+     "motivo": "Sono azioni, non numeri"
+    }
+   ]
+  },
+  "informatico": {
+   "come": "titolare"
+  },
+  "segreteria": {
+   "radice": "dash-segreteria-pg",
+   "card": [
+    {
+     "chiave": "riquadro:tit-greet#seg-greet-nome",
+     "nome": "Saluto",
+     "mostra": "Buongiorno, nome e data di oggi",
+     "proposta": "tieni",
+     "motivo": "Serve a capire subito chi è entrato"
+    },
+    {
+     "chiave": "#hup-barra-tam-segreteria",
+     "nome": "Bottone «🙋 Ho un problema»",
+     "mostra": "Bottone sopra Cosa tocca a me per segnalare un problema (compare solo quando la funzione è attiva)",
+     "proposta": "tieni",
+     "motivo": "È un'azione, non un numero",
+     "solo_con_dati": true
+    },
+    {
+     "chiave": "#tam-segreteria",
+     "nome": "Cosa tocca a me",
+     "mostra": "Il riquadro in cima con le 4 sezioni (📌 Da fare ora, 🔴 In ritardo, ⏳ In attesa di altri, 📅 Scadenze 7 gg): tutte le cose da fare del ruolo, una riga per cosa",
+     "proposta": "tieni",
+     "motivo": "È il cuore della dashboard: da qui si apre tutto il resto"
+    },
+    {
+     "chiave": "sezione:⚡ Coda operativa",
+     "nome": "Titolo «⚡ Coda operativa»",
+     "mostra": "Titolo delle tessere qui sotto",
+     "proposta": "tieni",
+     "motivo": "Resta finché resta almeno una tessera"
+    },
+    {
+     "chiave": "tessera:seg-k-approvare",
+     "nome": "Tessera «Schede da approvare»",
+     "mostra": "Schede di lavoro firmate da approvare",
+     "proposta": "togli",
+     "motivo": "Doppione: stessa riga «Schede di lavoro firmate da approvare» in Cosa tocca a me, stesso conteggio e stessa pagina"
+    },
+    {
+     "chiave": "tessera:seg-k-fatturare",
+     "nome": "Tessera «Schede da fatturare → al contabile»",
+     "mostra": "Schede di lavoro da fatturare",
+     "proposta": "togli",
+     "motivo": "Doppione: riga «Buoni di lavoro da fatturare» in Cosa tocca a me (più precisa); e il contabile in azienda non c'è"
+    },
+    {
+     "chiave": "tessera:seg-k-dapianif",
+     "nome": "Tessera «Interventi da pianificare»",
+     "mostra": "Interventi ancora senza data",
+     "proposta": "tieni",
+     "motivo": "Non è in Cosa tocca a me della segreteria"
+    },
+    {
+     "chiave": "tessera:seg-k-richmod",
+     "nome": "Tessera «Richieste modifica tecnici»",
+     "mostra": "Richieste di modifica degli interventi mandate dai tecnici",
+     "proposta": "tieni",
+     "motivo": "Nel dubbio: le gestisce il capo tecnico (vedi domande)"
+    },
+    {
+     "chiave": "tessera:seg-k-anticipi-card",
+     "nome": "Tessera «Anticipi da fatturare o accreditare»",
+     "mostra": "Numero degli anticipi da fatturare (compare solo se ce ne sono)",
+     "proposta": "togli",
+     "motivo": "Doppione: riga «Anticipi» di Cosa tocca a me, che porta allo stesso elenco qui sotto"
+    },
+    {
+     "chiave": "#seg-incassi",
+     "nome": "Scadenze e incassi",
+     "mostra": "Fatture in scadenza e incassi",
+     "proposta": "tieni",
+     "motivo": "Lavoro quotidiano della segreteria"
+    },
+    {
+     "chiave": "#seg-anticipi-sezione",
+     "nome": "💶 Anticipi da fatturare",
+     "mostra": "Elenco degli anticipi da fatturare o accreditare",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "#giri-riconferma-segreteria",
+     "nome": "Giri per zona da riconfermare",
+     "mostra": "Giri dei tecnici da riconfermare (vuoto se non ce ne sono)",
+     "proposta": "tieni",
+     "motivo": "Compare solo quando c'è qualcosa da fare"
+    },
+    {
+     "chiave": "#seg-appuntamenti",
+     "nome": "Appuntamenti da fissare",
+     "mostra": "Interventi che aspettano l'appuntamento con il cliente",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "#seg-promemoria",
+     "nome": "Clienti da avvisare",
+     "mostra": "Appuntamenti di domani da ricordare ai clienti",
+     "proposta": "tieni",
+     "motivo": "Lavoro quotidiano della segreteria"
+    },
+    {
+     "chiave": "#seg-assenze",
+     "nome": "Clienti da avvisare per assenze",
+     "mostra": "Clienti da avvisare perché il tecnico è assente",
+     "proposta": "tieni",
+     "motivo": "Compare solo quando c'è qualcosa"
+    },
+    {
+     "chiave": "#seg-contratti-recupero",
+     "nome": "Contratti da richiamare",
+     "mostra": "Contratti disdetti o non rinnovati",
+     "proposta": "tieni",
+     "motivo": "Compare solo quando c'è qualcosa"
+    },
+    {
+     "chiave": "#seg-commesse-tocca",
+     "nome": "Commesse che toccano alla segreteria",
+     "mostra": "Commesse il cui prossimo passo è della segreteria",
+     "proposta": "tieni",
+     "motivo": "Compare solo quando c'è qualcosa"
+    },
+    {
+     "chiave": "#seg-documenti-scadenza",
+     "nome": "Documenti in scadenza",
+     "mostra": "Documenti del personale e dei subappalti scaduti o in scadenza",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "sezione:🎫 Richieste dei clienti aperte",
+     "nome": "🎫 Richieste dei clienti aperte",
+     "mostra": "Richieste arrivate dai clienti ancora aperte",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "sezione:📝 Anagrafiche da completare (per fatturazione)",
+     "nome": "📝 Anagrafiche da completare",
+     "mostra": "Clienti a cui mancano dati per fatturare",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "sezione:🧯 Compliance presidi",
+     "nome": "Titolo «🧯 Compliance presidi»",
+     "mostra": "Titolo delle 4 tessere qui sotto",
+     "proposta": "tieni",
+     "motivo": "Resta finché resta almeno una tessera"
+    },
+    {
+     "chiave": "tessera:seg-k-presidi-scad",
+     "nome": "Tessera «Presidi scaduti»",
+     "mostra": "Presidi con il controllo scaduto",
+     "proposta": "tieni",
+     "motivo": "Nel dubbio (vedi domande)"
+    },
+    {
+     "chiave": "tessera:seg-k-presidi-30",
+     "nome": "Tessera «In scadenza nei 30gg»",
+     "mostra": "Presidi da controllare nei prossimi 30 giorni",
+     "proposta": "tieni",
+     "motivo": "Nel dubbio (vedi domande)"
+    },
+    {
+     "chiave": "tessera:seg-k-cli-attivi",
+     "nome": "Tessera «Clienti attivi»",
+     "mostra": "Numero dei clienti attivi",
+     "proposta": "tieni",
+     "motivo": "Nel dubbio: numero che non chiede di fare niente (vedi domande)"
+    },
+    {
+     "chiave": "tessera:seg-k-inviate",
+     "nome": "Tessera «Schede inviate al cliente»",
+     "mostra": "Schede di lavoro già mandate al cliente",
+     "proposta": "tieni",
+     "motivo": "Nel dubbio (vedi domande)"
+    },
+    {
+     "chiave": "sezione:💳 Clienti con modalità RIBA",
+     "nome": "💳 Clienti con modalità RIBA",
+     "mostra": "Elenco dei clienti che pagano con RIBA",
+     "proposta": "tieni",
+     "motivo": "Nel dubbio: è un elenco, non una cosa da fare (vedi domande)"
+    },
+    {
+     "chiave": "sezione:🏦 RIBA, insoluti e solleciti",
+     "nome": "Titolo «🏦 RIBA, insoluti e solleciti»",
+     "mostra": "Titolo delle 6 tessere qui sotto",
+     "proposta": "tieni",
+     "motivo": "Resta per la tessera «Solleciti senza risposta»"
+    },
+    {
+     "chiave": "tessera:RIBA da presentare entro gg",
+     "nome": "Tessera «RIBA da presentare entro 60 gg»",
+     "mostra": "RIBA da portare in banca nei prossimi 60 giorni",
+     "proposta": "togli",
+     "motivo": "Doppione: stessa riga in Cosa tocca a me, porta allo stesso posto"
+    },
+    {
+     "chiave": "tessera:Distinte preparate da portare in banca",
+     "nome": "Tessera «Distinte preparate da portare in banca»",
+     "mostra": "Distinte RIBA pronte",
+     "proposta": "togli",
+     "motivo": "Doppione: stessa riga in Cosa tocca a me, porta allo stesso posto"
+    },
+    {
+     "chiave": "tessera:Esiti RIBA da registrare",
+     "nome": "Tessera «Esiti RIBA da registrare»",
+     "mostra": "Esiti della banca da segnare",
+     "proposta": "togli",
+     "motivo": "Doppione: stessa riga in Cosa tocca a me, porta allo stesso posto"
+    },
+    {
+     "chiave": "tessera:Insoluti da sollecitare",
+     "nome": "Tessera «Insoluti da sollecitare»",
+     "mostra": "Fatture non pagate da sollecitare",
+     "proposta": "togli",
+     "motivo": "Doppione: stessa riga in Cosa tocca a me, porta allo stesso posto"
+    },
+    {
+     "chiave": "tessera:Scadute non sollecitate",
+     "nome": "Tessera «Scadute non sollecitate»",
+     "mostra": "Fatture scadute senza sollecito",
+     "proposta": "togli",
+     "motivo": "Doppione: stessa riga in Cosa tocca a me, porta allo stesso posto"
+    },
+    {
+     "chiave": "tessera:Solleciti senza risposta",
+     "nome": "Tessera «Solleciti senza risposta»",
+     "mostra": "Solleciti fatti a cui il cliente non ha risposto",
+     "proposta": "tieni",
+     "motivo": "Non è in Cosa tocca a me"
+    },
+    {
+     "chiave": "sezione:Azioni rapide",
+     "nome": "Azioni rapide",
+     "mostra": "Bottoni delle azioni più usate",
+     "proposta": "tieni",
+     "motivo": "Sono azioni, non numeri"
+    }
+   ]
+  },
+  "capo_tecnico": {
+   "radice": "dash-capo-tecnico-pg",
+   "card": [
+    {
+     "chiave": "riquadro:ct-greet#ct-greet-nome",
+     "nome": "Saluto",
+     "mostra": "Buongiorno, nome e data di oggi",
+     "proposta": "tieni",
+     "motivo": "Serve a capire subito chi è entrato"
+    },
+    {
+     "chiave": "#hup-barra-tam-capo-tecnico",
+     "nome": "Bottone «🙋 Ho un problema»",
+     "mostra": "Bottone sopra Cosa tocca a me per segnalare un problema (compare solo quando la funzione è attiva)",
+     "proposta": "tieni",
+     "motivo": "È un'azione, non un numero",
+     "solo_con_dati": true
+    },
+    {
+     "chiave": "#tam-capo-tecnico",
+     "nome": "Cosa tocca a me",
+     "mostra": "Il riquadro in cima con le 4 sezioni (📌 Da fare ora, 🔴 In ritardo, ⏳ In attesa di altri, 📅 Scadenze 7 gg): tutte le cose da fare del ruolo, una riga per cosa",
+     "proposta": "tieni",
+     "motivo": "È il cuore della dashboard: da qui si apre tutto il resto"
+    },
+    {
+     "chiave": "#ct-assenze",
+     "nome": "Assenze e interventi da riassegnare",
+     "mostra": "Chi è assente e gli interventi da dare a un altro tecnico",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "tessera:ct-k-ritardo",
+     "nome": "Tessera «In ritardo»",
+     "mostra": "Interventi in ritardo",
+     "proposta": "togli",
+     "motivo": "Doppione: stessa riga «Interventi in ritardo» in Cosa tocca a me, stesso conteggio"
+    },
+    {
+     "chiave": "tessera:ct-k-urgenti",
+     "nome": "Tessera «Urgenti pendenti»",
+     "mostra": "Interventi straordinari o su chiamata ancora da pianificare",
+     "proposta": "tieni",
+     "motivo": "Non è uguale a nessuna riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "riquadro:ct-split#ct-list-count",
+     "nome": "Da pianificare + calendario della settimana",
+     "mostra": "Elenco degli interventi da pianificare e calendario da trascinare",
+     "proposta": "tieni",
+     "motivo": "È lo strumento di lavoro del capo tecnico"
+    },
+    {
+     "chiave": "#giri-riconferma-capo_tecnico",
+     "nome": "Giri per zona da riconfermare",
+     "mostra": "Giri dei tecnici da riconfermare (vuoto se non ce ne sono)",
+     "proposta": "tieni",
+     "motivo": "Compare solo quando c'è qualcosa da fare"
+    },
+    {
+     "chiave": "#ct-appuntamenti",
+     "nome": "Interventi da confermare",
+     "mostra": "Appuntamenti fissati dalla segreteria da confermare",
+     "proposta": "tieni",
+     "motivo": "Compare solo quando c'è qualcosa"
+    },
+    {
+     "chiave": "#ct-commesse-tocca",
+     "nome": "Commesse che toccano al capo tecnico",
+     "mostra": "Commesse il cui prossimo passo è del capo tecnico",
+     "proposta": "tieni",
+     "motivo": "Compare solo quando c'è qualcosa"
+    },
+    {
+     "chiave": "#ct-lavori-extra",
+     "nome": "Lavori extra in cantiere",
+     "mostra": "Lavori in più trovati in cantiere",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "#ct-materiali-ritardo",
+     "nome": "Materiali in ritardo",
+     "mostra": "Materiali ordinati che non sono arrivati",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "#ct-documenti-scadenza",
+     "nome": "Documenti in scadenza",
+     "mostra": "Documenti del personale e dei subappalti",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "#ct-audit-presidi",
+     "nome": "Differenze dell'audit dei presidi",
+     "mostra": "Presidi trovati diversi dal contratto",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "#ct-richieste-integrazione",
+     "nome": "Consumabili e noli chiesti",
+     "mostra": "Consumabili e noli chiesti agli acquisti",
+     "proposta": "tieni",
+     "motivo": "Serve a seguire le richieste agli acquisti"
+    },
+    {
+     "chiave": "#ct-ripartenza",
+     "nome": "Controlli scaduti da ripianificare",
+     "mostra": "Controlli periodici scaduti da rimettere in calendario",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "sezione:📅 Interventi periodici del mese",
+     "nome": "📅 Interventi periodici del mese",
+     "mostra": "Manutenzioni periodiche del mese",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "sezione:✏️ Richieste modifica dai tecnici",
+     "nome": "✏️ Richieste modifica dai tecnici",
+     "mostra": "Richieste dei tecnici di cambiare un intervento",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "sezione:🎫 Richieste dei clienti aperte",
+     "nome": "🎫 Richieste dei clienti aperte",
+     "mostra": "Richieste arrivate dai clienti ancora aperte",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    }
+   ]
+  },
+  "tecnico": {
+   "radice": "dash-tecnico",
+   "card": [
+    {
+     "chiave": "riquadro:tec-greet#tec-greet-nome",
+     "nome": "Saluto",
+     "mostra": "Buongiorno, nome e data di oggi",
+     "proposta": "tieni",
+     "motivo": "Serve a capire subito chi è entrato"
+    },
+    {
+     "chiave": "#hup-barra-tam-tecnico",
+     "nome": "Bottone «🙋 Ho un problema»",
+     "mostra": "Bottone sopra Cosa tocca a me per segnalare un problema (compare solo quando la funzione è attiva)",
+     "proposta": "tieni",
+     "motivo": "È un'azione, non un numero",
+     "solo_con_dati": true
+    },
+    {
+     "chiave": "#tam-tecnico",
+     "nome": "Cosa tocca a me",
+     "mostra": "Il riquadro in cima con le 4 sezioni (📌 Da fare ora, 🔴 In ritardo, ⏳ In attesa di altri, 📅 Scadenze 7 gg): tutte le cose da fare del ruolo, una riga per cosa",
+     "proposta": "tieni",
+     "motivo": "È il cuore della dashboard: da qui si apre tutto il resto"
+    },
+    {
+     "chiave": "riquadro:tec-sec-title#tec-oggi-badge",
+     "nome": "Titolo «📋 Oggi»",
+     "mostra": "Titolo con il numero degli interventi di oggi",
+     "proposta": "tieni",
+     "motivo": "Il lavoro del giorno"
+    },
+    {
+     "chiave": "#tec-oggi-lista",
+     "nome": "Interventi di oggi",
+     "mostra": "Gli interventi di oggi del tecnico",
+     "proposta": "tieni",
+     "motivo": "Il lavoro del giorno (le righe doppie in Cosa tocca a me sono già state tolte il 17/11)"
+    },
+    {
+     "chiave": "riquadro:tec-sec-title#tec-week-badge",
+     "nome": "Titolo «📅 Questa settimana»",
+     "mostra": "Titolo con il numero degli interventi della settimana",
+     "proposta": "tieni",
+     "motivo": "Il lavoro della settimana"
+    },
+    {
+     "chiave": "#tec-week-lista",
+     "nome": "Interventi della settimana",
+     "mostra": "Gli interventi dei prossimi giorni",
+     "proposta": "tieni",
+     "motivo": "Il lavoro della settimana"
+    },
+    {
+     "chiave": "#tec-giornale-caposquadra",
+     "nome": "Giornale del caposquadra",
+     "mostra": "Giornale di cantiere da compilare (solo per il caposquadra, quando la funzione è attiva)",
+     "proposta": "tieni",
+     "motivo": "Compare solo quando serve",
+     "solo_con_dati": true
+    },
+    {
+     "chiave": "#tec-miei-cantieri",
+     "nome": "I miei cantieri",
+     "mostra": "Giorni di cantiere di oggi e dei prossimi giorni",
+     "proposta": "tieni",
+     "motivo": "Compare solo quando ci sono cantieri"
+    },
+    {
+     "chiave": "#tec-miei-documenti",
+     "nome": "I miei documenti in scadenza",
+     "mostra": "Patentini, corsi e visite in scadenza",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "riquadro:tec-quick",
+     "nome": "Bottoni rapidi",
+     "mostra": "Calendario completo, nuovo intervento",
+     "proposta": "tieni",
+     "motivo": "Sono azioni"
+    }
+   ]
+  },
+  "rappresentante": {
+   "radice": "pg-dashboard-rapp",
+   "card": [
+    {
+     "chiave": "riquadro:rap-greet#rapp-welcome",
+     "nome": "Saluto",
+     "mostra": "Buongiorno, nome e data di oggi",
+     "proposta": "tieni",
+     "motivo": "Serve a capire subito chi è entrato"
+    },
+    {
+     "chiave": "#hup-barra-tam-rappresentante",
+     "nome": "Bottone «🙋 Ho un problema»",
+     "mostra": "Bottone sopra Cosa tocca a me per segnalare un problema (compare solo quando la funzione è attiva)",
+     "proposta": "tieni",
+     "motivo": "È un'azione, non un numero",
+     "solo_con_dati": true
+    },
+    {
+     "chiave": "#tam-rappresentante",
+     "nome": "Cosa tocca a me",
+     "mostra": "Il riquadro in cima con le 4 sezioni (📌 Da fare ora, 🔴 In ritardo, ⏳ In attesa di altri, 📅 Scadenze 7 gg): tutte le cose da fare del ruolo, una riga per cosa",
+     "proposta": "tieni",
+     "motivo": "È il cuore della dashboard: da qui si apre tutto il resto"
+    },
+    {
+     "chiave": "#rap-lead-assegnate",
+     "nome": "Contatti assegnati",
+     "mostra": "Contatti nuovi assegnati al venditore",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "#rap-preventivi-ricevuti",
+     "nome": "Preventivi ricevuti",
+     "mostra": "Preventivi pronti arrivati dal commerciale",
+     "proposta": "tieni",
+     "motivo": "Avviso di cose nuove da leggere"
+    },
+    {
+     "chiave": "#rap-promemoria-anticipi",
+     "nome": "Anticipi da chiedere",
+     "mostra": "Promemoria degli anticipi da chiedere ai clienti",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "#rap-contratti-scadenza",
+     "nome": "Contratti in scadenza",
+     "mostra": "Contratti dei suoi clienti che scadono",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "#rap-contratti-recupero",
+     "nome": "Contratti da richiamare",
+     "mostra": "Contratti disdetti o non rinnovati",
+     "proposta": "tieni",
+     "motivo": "Compare solo quando c'è qualcosa"
+    },
+    {
+     "chiave": "#rap-audit-presidi",
+     "nome": "Differenze dell'audit dei presidi",
+     "mostra": "Presidi dei suoi clienti diversi dal contratto",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "#rap-commesse-tocca",
+     "nome": "Commesse che toccano al venditore",
+     "mostra": "Commesse il cui prossimo passo è suo",
+     "proposta": "tieni",
+     "motivo": "Compare solo quando c'è qualcosa"
+    },
+    {
+     "chiave": "#rap-materiali-ritardo",
+     "nome": "Materiali in ritardo",
+     "mostra": "Materiali in ritardo delle commesse dei suoi clienti",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "#rap-lavori-extra",
+     "nome": "Lavori extra",
+     "mostra": "Lavori in più trovati in cantiere dai suoi clienti",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "#rap-progetti-da-integrare",
+     "nome": "Progetti da integrare",
+     "mostra": "Progetti tornati indietro con domande",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "riquadro:rap-primary",
+     "nome": "Bottone «Nuovo sopralluogo»",
+     "mostra": "Bottone grande per iniziare un sopralluogo",
+     "proposta": "tieni",
+     "motivo": "È l'azione principale del venditore"
+    },
+    {
+     "chiave": "riquadro:rap-secondary-row",
+     "nome": "Bottoni «+ Prospect» e «+ Intervento da pianificare»",
+     "mostra": "Bottoni rapidi",
+     "proposta": "tieni",
+     "motivo": "Sono azioni"
+    },
+    {
+     "chiave": "sezione:📊 A colpo d'occhio",
+     "nome": "Titolo «📊 A colpo d'occhio»",
+     "mostra": "Titolo delle 4 tessere qui sotto",
+     "proposta": "tieni",
+     "motivo": "Resta con le tessere"
+    },
+    {
+     "chiave": "tessera:rap-k-sopr-aperti",
+     "nome": "Tessera «Sopralluoghi aperti»",
+     "mostra": "Sopralluoghi ancora aperti",
+     "proposta": "tieni",
+     "motivo": "Nel dubbio: è anche il numero della lista qui sotto (vedi domande)"
+    },
+    {
+     "chiave": "tessera:rap-k-sopr-conv",
+     "nome": "Tessera «Convertiti questo mese»",
+     "mostra": "Sopralluoghi diventati lavoro nel mese",
+     "proposta": "tieni",
+     "motivo": "Dice come va il mese"
+    },
+    {
+     "chiave": "tessera:rap-k-tuoi-cli",
+     "nome": "Tessera «I tuoi clienti»",
+     "mostra": "Numero dei suoi clienti",
+     "proposta": "tieni",
+     "motivo": "Nel dubbio: numero che non chiede di fare niente (vedi domande)"
+    },
+    {
+     "chiave": "tessera:rap-k-presidi-scad",
+     "nome": "Tessera «Presidi scaduti — tuoi clienti»",
+     "mostra": "Presidi scaduti dei suoi clienti",
+     "proposta": "tieni",
+     "motivo": "Occasione di vendita"
+    },
+    {
+     "chiave": "sezione:🗂 Sopralluoghi da seguire",
+     "nome": "🗂 Sopralluoghi da seguire",
+     "mostra": "Elenco dei sopralluoghi aperti",
+     "proposta": "tieni",
+     "motivo": "Lavoro quotidiano del venditore"
+    },
+    {
+     "chiave": "sezione:📋 I miei interventi inviati",
+     "nome": "📋 I miei interventi inviati",
+     "mostra": "Ultimi interventi mandati al capo tecnico",
+     "proposta": "tieni",
+     "motivo": "Compare solo quando ce ne sono"
+    },
+    {
+     "chiave": "sezione:👷 Team tecnico: chi è impegnato",
+     "nome": "👷 Team tecnico: chi è impegnato",
+     "mostra": "Calendario del mese dei tecnici",
+     "proposta": "tieni",
+     "motivo": "Già unita in una sola sezione il 17/11"
+    },
+    {
+     "chiave": "riquadro:card#rap-impegni-team-14gg",
+     "nome": "Impegni del team nei prossimi 14 giorni",
+     "mostra": "Elenco degli impegni dei tecnici",
+     "proposta": "tieni",
+     "motivo": "Parte della sezione qui sopra"
+    },
+    {
+     "chiave": "sezione:🧯 Presidi in scadenza — tuoi clienti (30gg)",
+     "nome": "🧯 Presidi in scadenza — tuoi clienti",
+     "mostra": "Presidi dei suoi clienti da controllare nei 30 giorni",
+     "proposta": "tieni",
+     "motivo": "Occasione di vendita"
+    },
+    {
+     "chiave": "sezione:💔 Insoluti dei tuoi clienti",
+     "nome": "💔 Insoluti dei tuoi clienti",
+     "mostra": "Fatture non pagate dai suoi clienti",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "riquadro:btn",
+     "nome": "Bottone «ⓘ Come funziona questa area?»",
+     "mostra": "Apre la guida",
+     "proposta": "tieni",
+     "motivo": "È un'azione"
+    }
+   ]
+  },
+  "commerciale": {
+   "radice": "dash-commerciale-pg",
+   "card": [
+    {
+     "chiave": "riquadro:ing-greet#com-greet-nome",
+     "nome": "Saluto",
+     "mostra": "Buongiorno, nome e data di oggi",
+     "proposta": "tieni",
+     "motivo": "Serve a capire subito chi è entrato"
+    },
+    {
+     "chiave": "#hup-barra-tam-commerciale",
+     "nome": "Bottone «🙋 Ho un problema»",
+     "mostra": "Bottone sopra Cosa tocca a me per segnalare un problema (compare solo quando la funzione è attiva)",
+     "proposta": "tieni",
+     "motivo": "È un'azione, non un numero",
+     "solo_con_dati": true
+    },
+    {
+     "chiave": "#tam-commerciale",
+     "nome": "Cosa tocca a me",
+     "mostra": "Il riquadro in cima con le 4 sezioni (📌 Da fare ora, 🔴 In ritardo, ⏳ In attesa di altri, 📅 Scadenze 7 gg): tutte le cose da fare del ruolo, una riga per cosa",
+     "proposta": "tieni",
+     "motivo": "È il cuore della dashboard: da qui si apre tutto il resto"
+    },
+    {
+     "chiave": "#com-avviso-progetti",
+     "nome": "Progetti nuovi da preventivare",
+     "mostra": "Avviso dei progetti arrivati e non ancora letti",
+     "proposta": "tieni",
+     "motivo": "Avviso di cose nuove da leggere"
+    },
+    {
+     "chiave": "#com-richieste-integrazione",
+     "nome": "Consumabili e noli chiesti",
+     "mostra": "Consumabili e noli chiesti dal capo tecnico",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "#com-lavori-extra",
+     "nome": "Lavori extra da preventivare",
+     "mostra": "Lavori in più trovati in cantiere",
+     "proposta": "tieni",
+     "motivo": "Ci porta la riga di Cosa tocca a me"
+    },
+    {
+     "chiave": "riquadro:rap-primary",
+     "nome": "Bottone «Da preventivare»",
+     "mostra": "Bottone grande verso i progetti da preventivare",
+     "proposta": "tieni",
+     "motivo": "È l'azione principale"
+    },
+    {
+     "chiave": "riquadro:rap-secondary-row",
+     "nome": "Bottoni «Preventivi» e «Fornitori»",
+     "mostra": "Bottoni rapidi",
+     "proposta": "tieni",
+     "motivo": "Sono azioni"
+    },
+    {
+     "chiave": "sezione:📊 A colpo d'occhio",
+     "nome": "Titolo «📊 A colpo d'occhio»",
+     "mostra": "Titolo delle 4 tessere qui sotto",
+     "proposta": "tieni",
+     "motivo": "Resta con le tessere"
+    },
+    {
+     "chiave": "tessera:com-k-da-preventivare",
+     "nome": "Tessera «Da preventivare»",
+     "mostra": "Progetti ricevuti da preventivare",
+     "proposta": "tieni",
+     "motivo": "Nel dubbio: simile alla riga di Cosa tocca a me ma contata in modo diverso (vedi domande)"
+    },
+    {
+     "chiave": "tessera:com-k-in-lavorazione",
+     "nome": "Tessera «Preventivi in lavorazione»",
+     "mostra": "Preventivi in lavorazione",
+     "proposta": "tieni",
+     "motivo": "Nel dubbio: è il numero della lista qui sotto (vedi domande)"
+    },
+    {
+     "chiave": "tessera:com-k-fornitori",
+     "nome": "Tessera «Fornitori attivi»",
+     "mostra": "Numero dei fornitori attivi",
+     "proposta": "tieni",
+     "motivo": "Nel dubbio: numero che non chiede di fare niente (vedi domande)"
+    },
+    {
+     "chiave": "tessera:com-k-clienti",
+     "nome": "Tessera «Clienti attivi»",
+     "mostra": "Numero dei clienti attivi",
+     "proposta": "tieni",
+     "motivo": "Nel dubbio: numero che non chiede di fare niente (vedi domande)"
+    },
+    {
+     "chiave": "sezione:📬 Progetti ricevuti",
+     "nome": "📬 Progetti ricevuti",
+     "mostra": "Elenco dei progetti arrivati dai venditori",
+     "proposta": "tieni",
+     "motivo": "Lavoro quotidiano"
+    },
+    {
+     "chiave": "sezione:📋 Preventivazioni in lavorazione",
+     "nome": "📋 Preventivazioni in lavorazione",
+     "mostra": "Elenco dei preventivi in corso",
+     "proposta": "tieni",
+     "motivo": "Lavoro quotidiano"
+    },
+    {
+     "chiave": "sezione:📅 Il mio calendario",
+     "nome": "📅 Il mio calendario",
+     "mostra": "Calendario del mese",
+     "proposta": "tieni",
+     "motivo": "Serve a organizzarsi"
+    }
+   ]
+  },
+  "ingegnere": {
+   "radice": "dash-ingegnere-pg",
+   "card": [
+    {
+     "chiave": "riquadro:ing-greet#ing-greet-nome",
+     "nome": "Saluto",
+     "mostra": "Buongiorno, nome e data di oggi",
+     "proposta": "tieni",
+     "motivo": "Serve a capire subito chi è entrato"
+    },
+    {
+     "chiave": "#hup-barra-tam-ingegnere",
+     "nome": "Bottone «🙋 Ho un problema»",
+     "mostra": "Bottone sopra Cosa tocca a me per segnalare un problema (compare solo quando la funzione è attiva)",
+     "proposta": "tieni",
+     "motivo": "È un'azione, non un numero",
+     "solo_con_dati": true
+    },
+    {
+     "chiave": "#tam-ingegnere",
+     "nome": "Cosa tocca a me",
+     "mostra": "Il riquadro in cima con le 4 sezioni (📌 Da fare ora, 🔴 In ritardo, ⏳ In attesa di altri, 📅 Scadenze 7 gg): tutte le cose da fare del ruolo, una riga per cosa",
+     "proposta": "tieni",
+     "motivo": "È il cuore della dashboard: da qui si apre tutto il resto"
+    },
+    {
+     "chiave": "#ing-progettazioni",
+     "nome": "Progettazioni",
+     "mostra": "Elaborati e consegne delle progettazioni (vuoto se non ce ne sono)",
+     "proposta": "tieni",
+     "motivo": "Compare solo quando c'è qualcosa"
+    },
+    {
+     "chiave": "riquadro:rap-primary",
+     "nome": "Bottone «Verifiche tecniche»",
+     "mostra": "Bottone grande verso le verifiche tecniche",
+     "proposta": "tieni",
+     "motivo": "È l'azione principale"
+    },
+    {
+     "chiave": "riquadro:rap-secondary-row",
+     "nome": "Bottoni «Nuova attività» e «Il mio calendario»",
+     "mostra": "Bottoni rapidi",
+     "proposta": "tieni",
+     "motivo": "Sono azioni"
+    },
+    {
+     "chiave": "sezione:📊 A colpo d'occhio",
+     "nome": "Titolo «📊 A colpo d'occhio»",
+     "mostra": "Titolo delle tessere qui sotto",
+     "proposta": "tieni",
+     "motivo": "Resta con le tessere rimaste"
+    },
+    {
+     "chiave": "tessera:ing-k-verifiche",
+     "nome": "Tessera «Verifiche aperte»",
+     "mostra": "Progetti in verifica tecnica",
+     "proposta": "togli",
+     "motivo": "Doppione: stessa riga «Verifiche tecniche aperte» in Cosa tocca a me, stesso conteggio e stessa pagina"
+    },
+    {
+     "chiave": "tessera:ing-k-attivita",
+     "nome": "Tessera «Attività questo mese»",
+     "mostra": "Attività del calendario nel mese",
+     "proposta": "tieni",
+     "motivo": "Non è in Cosa tocca a me"
+    },
+    {
+     "chiave": "tessera:ing-k-scadenze",
+     "nome": "Tessera «Scadenze nei prossimi 7 giorni»",
+     "mostra": "Scadenze del calendario nei 7 giorni",
+     "proposta": "togli",
+     "motivo": "Doppione: stessa riga «Scadenze nei prossimi 7 giorni» in Cosa tocca a me, stesso conteggio"
+    },
+    {
+     "chiave": "tessera:ing-k-pronti",
+     "nome": "Tessera «Pronti per preventivo»",
+     "mostra": "Progetti già verificati, pronti per il preventivo",
+     "proposta": "tieni",
+     "motivo": "Non è in Cosa tocca a me"
+    },
+    {
+     "chiave": "sezione:🔧 Verifiche da svolgere",
+     "nome": "🔧 Verifiche da svolgere",
+     "mostra": "Elenco delle verifiche tecniche da fare",
+     "proposta": "tieni",
+     "motivo": "Lavoro quotidiano"
+    },
+    {
+     "chiave": "sezione:📌 Prossime attività personali",
+     "nome": "📌 Prossime attività personali",
+     "mostra": "Le prossime 5 attività del calendario",
+     "proposta": "tieni",
+     "motivo": "Serve a organizzarsi"
+    },
+    {
+     "chiave": "sezione:📅 Il mio calendario",
+     "nome": "📅 Il mio calendario",
+     "mostra": "Calendario del mese",
+     "proposta": "tieni",
+     "motivo": "Serve a organizzarsi"
+    }
+   ]
+  },
+  "contabile": {
+   "radice": "dash-standard",
+   "card": [
+    {
+     "chiave": "riquadro:sh#dash-title",
+     "nome": "Titolo e bottoni",
+     "mostra": "Titolo «Dashboard», data e bottoni rapidi",
+     "proposta": "tieni",
+     "motivo": "Ruolo non usato in azienda: nessuna modifica"
+    },
+    {
+     "chiave": "#hup-barra-tam-contabile",
+     "nome": "Bottone «🙋 Ho un problema»",
+     "mostra": "Compare solo quando la funzione è attiva",
+     "proposta": "tieni",
+     "motivo": "Ruolo non usato in azienda: nessuna modifica",
+     "solo_con_dati": true
+    },
+    {
+     "chiave": "#tam-contabile",
+     "nome": "Cosa tocca a me",
+     "mostra": "Le cose da fare del ruolo",
+     "proposta": "tieni",
+     "motivo": "Ruolo non usato in azienda: nessuna modifica"
+    },
+    {
+     "chiave": "tessera:ds1",
+     "nome": "Tessera «Interventi oggi»",
+     "mostra": "Interventi di oggi",
+     "proposta": "tieni",
+     "motivo": "Ruolo non usato in azienda: nessuna modifica"
+    },
+    {
+     "chiave": "tessera:ds2",
+     "nome": "Tessera «Da fatturare»",
+     "mostra": "Schede da fatturare",
+     "proposta": "tieni",
+     "motivo": "Ruolo non usato in azienda: nessuna modifica"
+    },
+    {
+     "chiave": "tessera:ds3",
+     "nome": "Tessera «Da fatturare»",
+     "mostra": "Schede da fatturare (uguale alla precedente)",
+     "proposta": "tieni",
+     "motivo": "Ruolo non usato in azienda: nessuna modifica"
+    },
+    {
+     "chiave": "tessera:ds4",
+     "nome": "Tessera «Clienti attivi»",
+     "mostra": "Numero dei clienti attivi",
+     "proposta": "tieni",
+     "motivo": "Ruolo non usato in azienda: nessuna modifica"
+    },
+    {
+     "chiave": "#dash-incassi",
+     "nome": "Scadenze e incassi",
+     "mostra": "Fatture in scadenza e incassi",
+     "proposta": "tieni",
+     "motivo": "Ruolo non usato in azienda: nessuna modifica"
+    },
+    {
+     "chiave": "#dash-riba-solleciti",
+     "nome": "RIBA, insoluti e solleciti",
+     "mostra": "RIBA, esiti e solleciti",
+     "proposta": "tieni",
+     "motivo": "Ruolo non usato in azienda: nessuna modifica"
+    },
+    {
+     "chiave": "#dash-quick-actions",
+     "nome": "Azioni rapide (nascoste)",
+     "mostra": "Bottoni nascosti per questo ruolo",
+     "proposta": "tieni",
+     "motivo": "Ruolo non usato in azienda: nessuna modifica"
+    },
+    {
+     "chiave": "riquadro:card#dodl",
+     "nome": "📋 Interventi recenti",
+     "mostra": "Ultimi interventi creati",
+     "proposta": "tieni",
+     "motivo": "Ruolo non usato in azienda: nessuna modifica"
+    },
+    {
+     "chiave": "riquadro:card#dscad",
+     "nome": "⚠️ Presidi in scadenza (30gg)",
+     "mostra": "Presidi da controllare nei 30 giorni",
+     "proposta": "tieni",
+     "motivo": "Ruolo non usato in azienda: nessuna modifica"
+    },
+    {
+     "chiave": "#dash-segreteria",
+     "nome": "Sezione segreteria (nascosta)",
+     "mostra": "Parte vecchia, nascosta per questo ruolo",
+     "proposta": "tieni",
+     "motivo": "Ruolo non usato in azienda: nessuna modifica"
+    },
+    {
+     "chiave": "#dash-ticket",
+     "nome": "Richieste dei clienti (nascoste)",
+     "mostra": "Parte nascosta per questo ruolo",
+     "proposta": "tieni",
+     "motivo": "Ruolo non usato in azienda: nessuna modifica"
+    },
+    {
+     "chiave": "#dash-sezione-richieste",
+     "nome": "Richieste modifica (nascoste)",
+     "mostra": "Parte nascosta per questo ruolo",
+     "proposta": "tieni",
+     "motivo": "Ruolo non usato in azienda: nessuna modifica"
+    },
+    {
+     "chiave": "#dash-capo-tecnico",
+     "nome": "Piano mensile (nascosto)",
+     "mostra": "Parte nascosta per questo ruolo",
+     "proposta": "tieni",
+     "motivo": "Ruolo non usato in azienda: nessuna modifica"
+    }
+   ]
+  }
+ }
+}

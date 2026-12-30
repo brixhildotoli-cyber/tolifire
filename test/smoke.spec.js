@@ -8,6 +8,8 @@
 // principali: cliente (segreteria e rappresentante), intervento (capo
 // tecnico), progetto tecnico (rappresentante), preventivo (commerciale).
 // I dati di prova si chiamano "SMOKE TEST <data e ora>".
+// F24.14: dopo il login, card della dashboard del ruolo contro
+// dashboard-card-elenco.json (dashboard-card.js).
 //
 // MAI CONTRO LA PRODUZIONE. Le richieste del sito verso Supabase non escono
 // dal browser: le intercetta questo script e le manda al database di prova.
@@ -30,6 +32,7 @@ const os = require('os');
 const http = require('http');
 const crypto = require('crypto');
 const puppeteer = require('puppeteer-core');
+const CARD = require('./dashboard-card'); // F24.14: card della dashboard per ruolo
 
 const TEST = __dirname;
 const REPO = path.resolve(TEST, '..');
@@ -272,12 +275,25 @@ async function preparaPagina(contesto, stato) {
   const cdp = await page.target().createCDPSession();
   fs.mkdirSync(path.join(CARTELLA_OUT, 'download'), { recursive: true });
   await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: path.join(CARTELLA_OUT, 'download') });
+  // F24.14: niente posta, telefono, SMS né finestre nuove (come le altre prove)
+  await page.evaluateOnNewDocument(() => {
+    window.open = function() { return null; };
+    document.addEventListener('click', e => {
+      const a = e.target && e.target.closest && e.target.closest('a[href^="mailto:"], a[href^="tel:"], a[href^="sms:"]');
+      if (a) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
+  });
   await page.setRequestInterception(true);
   page.on('request', async req => {
     let url;
     try { url = new URL(req.url()); } catch (e) { return req.continue(); }
     const supabase = /(^|\.)supabase\.(co|in)$/.test(url.hostname);
-    if (!supabase) return req.continue();
+    if (!supabase) {
+      // Solo il sito locale e le librerie dei CDN (script, stili, font, immagini in lettura): il resto bloccato
+      if (['127.0.0.1', 'localhost'].includes(url.hostname) || ['data:', 'blob:'].includes(url.protocol)) return req.continue();
+      if (/^https?:$/.test(url.protocol) && req.method() === 'GET' && ['script', 'stylesheet', 'font', 'image'].includes(req.resourceType())) return req.continue();
+      return req.abort();
+    }
     // Ogni richiesta verso Supabase: deviata al database di prova o bloccata.
     if (url.host !== HOST_PROD) { stato.bloccate.push(url.host); return req.abort(); }
     if (BACK.tipo === 'progetto') {
@@ -379,6 +395,11 @@ async function provaRuolo(browser, ruolo, credenziali, url) {
     const chi = await page.evaluate(() => ({ ruolo: ME.ruolo, role: ROLE, pagina: document.querySelector('.page.on').id }));
     if (chi.ruolo !== ruolo) KO('login: ruolo ' + chi.ruolo + ' invece di ' + ruolo);
     conta(s, 'login'); controllaDa(s, 'login');
+
+    // 1b. F24.14: card della dashboard del ruolo contro l'elenco (test/dashboard-card-elenco.json)
+    const card = await page.evaluate(CARD.leggiCardNelBrowser);
+    if (CONF.SMOKE_CARD_ELENCO === 'stampa') esito.card = card;
+    else CARD.confrontaCard(ruolo, card).forEach(KO);
 
     // 2. PAGINE_RUOLO del sito contro l'elenco atteso
     const delSito = await page.evaluate(() => (PAGINE_RUOLO[ROLE] || []).slice());
