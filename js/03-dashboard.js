@@ -526,6 +526,10 @@ async function loadDashTitolare(){
   if (typeof caricaCruscottoTitolare === 'function') {
     caricaCruscottoTitolare().catch(function(e){ console.warn('caricaCruscottoTitolare:', e); });
   }
+  // F25.2: carico e capacità delle figure, punto di pareggio (js/197, solo con sql/385; non si aspetta)
+  if (typeof caricaCapacitaFigure === 'function') {
+    caricaCapacitaFigure().catch(function(e){ console.warn('caricaCapacitaFigure:', e); });
+  }
   // F10.1: contratti di manutenzione in scadenza (js/39, solo con sql/40)
   if (typeof caricaContrattiInScadenzaDashboard === 'function') {
     caricaContrattiInScadenzaDashboard().catch(function(e){ console.warn('caricaContrattiInScadenzaDashboard:', e); });

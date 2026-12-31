@@ -259,6 +259,8 @@
       <div id="tam-titolare"></div>
       <!-- F24.6 — cruscotto del titolare: casi gravi, ruoli, pipeline in € (js/193, solo con sql/380) -->
       <div id="tit-cruscotto"></div>
+      <!-- F25.2 — carico e capacità delle figure, punto di pareggio (js/197, solo con sql/385) -->
+      <div id="tit-capacita"></div>
       <div id="tit-avviso-lead-sito"></div>
       <div class="tit-period-bar">
         <button class="tit-period-btn" id="tit-period-oggi" onclick="setTitolarePeriodo('oggi')">Oggi</button>
@@ -10560,6 +10562,21 @@
       <div class="al2 i">I preventivi già fatti <b>non cambiano</b>: tengono i giorni uomo calcolati con la resa di allora. Se nel frattempo la resa è stata cambiata a mano, la conferma si ferma: va rifatta la proposta.</div>
       <div class="al2 w">Le rese dai giornali compaiono con l'aggiornamento del database (dopo quello delle rese e giorni uomo): fino ad allora le rese si cambiano solo a mano in <b>📏 Rese e fattori</b>.</div>
 
+      <h4 id="info-tit-175">175. 📊 Carico e capacità delle figure: quando serve una persona in più</h4>
+      <p>Nella dashboard, sotto il <b>🧭 Cruscotto</b>, il riquadro <b>📊 Carico e capacità delle figure</b> dice per ogni figura (Segreteria, Acquisti, Commerciale, Ingegnere, Service, Squadre di posa) quanto è carica, mese per mese, negli <b>ultimi 6 mesi chiusi</b>; a parte, in grigio, il mese in corso «fin qui». Lo vedi solo tu: costi e punto di pareggio non li legge nessun altro, nemmeno da console.</p>
+      <ul>
+        <li><b>Carico</b> in ore, dalle cose fatte nel gestionale: Commerciale 3,5 h per preventivo; Acquisti 3 h per preventivo e 3 h per commessa; Ingegnere 2 h sul 40% dei preventivi e 2 h per commessa; Segreteria 15 min per fattura, 10 min per appuntamento, 5 h per commessa, 3 min per fattura del fornitore; Service le ore dei buoni (con i tempi reali da «Parto» a «Rientrato»); Squadre di posa le ore del giornale di cantiere, con i giorni-squadra.</li>
+        <li><b>Capacità</b>: 145 ore utili al mese per persona; un part-time conta in proporzione.</li>
+        <li><b>Saturazione</b> = carico ÷ capacità: verde, arancione vicino alla soglia, <b>rosso oltre l'85%</b>. <b>Media</b> dei 6 mesi e <b>Punta</b> (il mese di punta, 80° percentile). «Come si calcola», sotto il nome, mostra i numeri di ogni mese.</li>
+      </ul>
+      <p>Se una figura resta <b>oltre l'85% per 2 mesi</b> di fila arriva l'avviso, nel riquadro e in <b>Cosa tocca a me</b> («📊 Figure oltre la soglia di carico»): prima l'<b>alternativa senza assunzioni</b>, poi la figura in più. Per le figure d'ufficio (<b>Segreteria</b> e <b>Acquisti</b>) anche il <b>punto di pareggio</b>: costo all'anno della figura in più ÷ 29% = fatturato in più che serve, confrontato con la crescita del fatturato degli ultimi 3 mesi (media degli ultimi 3 mesi meno media dei 3 prima). Per <b>tecnici e squadre</b> il costo è già dentro i prezzi: conta solo la saturazione, nessuna condizione di fatturato.</p>
+      <p><b>👥 Persone e costi</b> apre la finestra dove scrivi il <b>costo all'anno</b> della figura in più (Segreteria e Acquisti) e, per ogni persona, la <b>figura</b> in cui conta e la <b>percentuale</b> (part-time). Un tecnico conta nella posa se nei 6 mesi ha più ore in cantiere che nei buoni, se no nel Service; il capo tecnico non conta finché non scegli tu. I minuti per attività, le 145 ore, l'85% e i 2 mesi li cambi in <b>⚙️ Impostazioni › 📏 Regole</b>, gruppo «📊 Carico e capacità delle figure».</p>
+      <div class="info-esempio">
+        <b>Esempio</b><br>La Segreteria è al 92% a ottobre e al 97% a novembre. L'avviso dice: «Prima di assumere: fatture fatte dal buono, solleciti automatici, appuntamenti presi dal cliente sul portale…». Punto di pareggio: 16.000 € l'anno ÷ 29% = 55.172 € di fatturato in più all'anno (4.598 € al mese); il fatturato degli ultimi 3 mesi è cresciuto di 6.000 € al mese → «la crescita la paga». Se il Service è all'88% e al 91%, l'avviso propone il tecnico manutentore in più senza condizioni di fatturato.
+      </div>
+      <div class="al2 i">Il riquadro legge soltanto: non manda avvisi a nessuno e non cambia niente. Una figura senza persone mostra «senza persone»: aggiungi chi ci lavora da <b>👥 Persone e costi</b>.</div>
+      <div class="al2 w">I costi di partenza sono stime del piano dei prezzi (più ore di Segreteria circa 16.000 € l'anno; aiuto ad Acquisti senza cifra) e restano <b>DA CONFERMARE</b> finché non li salvi tu. Il riquadro compare con l'aggiornamento del database.</div>
+
 <h4>Regole pratiche</h4>
 
       <ul>
@@ -14068,6 +14085,19 @@
     <div class="ma">
       <button class="btn" onclick="disegnaReseDaiGiornali()">↻ Ricalcola</button>
       <button class="btn" onclick="closeM('m-rese-giornali')">Chiudi</button>
+    </div>
+  </div>
+</div>
+
+<!-- F25.2 — PERSONE E COSTI DEL CRUSCOTTO CAPACITÀ (js/197-capacita-figure.js, sql/385): solo titolare -->
+<div class="mbg" id="m-capacita-figure">
+  <div class="modal" style="max-width:680px">
+    <button class="x" onclick="closeM('m-capacita-figure')">×</button>
+    <h3>👥 Persone e costi delle figure</h3>
+    <div style="font-size:12px;color:var(--m);margin-bottom:10px">Li vedi solo tu. La capacità di ogni figura è la somma delle ore utili delle sue persone; il costo della figura in più serve al punto di pareggio delle figure d'ufficio. I minuti per attività (preventivi, commesse, fatture, appuntamenti, buoni) sono in Impostazioni › Regole, gruppo «📊 Carico e capacità delle figure».</div>
+    <div id="capf-contenuto"></div>
+    <div class="ma">
+      <button class="btn" onclick="closeM('m-capacita-figure')">Chiudi</button>
     </div>
   </div>
 </div>
@@ -18080,6 +18110,7 @@
 <script defer src="js/194-casistica.js?v=202612310945"></script>
 <script defer src="js/195-scheda-sede.js?v=202612310945"></script>
 <script defer src="js/196-report-venerdi-completo.js?v=202612310945"></script>
+<script defer src="js/197-capacita-figure.js?v=202612310945"></script>
 <script defer src="js/19-init.js?v=202612310945"></script>
 
 

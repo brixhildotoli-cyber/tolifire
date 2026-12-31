@@ -110,7 +110,11 @@ const NOVITA_RILASCI = [
   // F25.1: rese dai giornali (js/49), solo con sql/384
   { id: 'F25.1', dal: 'dopo-sql', serve: 'rese_dai_giornali_attivo', ruoli: ['titolare', 'ingegnere'], titolo: '📏 Rese dai giornali',
     testo: 'Dai giornali di cantiere confermati la resa reale di ogni lavorazione (10 giornali, 3 per le rare, fuori ±50% della mediana non contano): l\'ingegnere propone la nuova resa, il titolare la conferma. I preventivi già fatti non cambiano.',
-    sezioni: { titolare: 'info-tit-174', ingegnere: 'info-ing-62' } }
+    sezioni: { titolare: 'info-tit-174', ingegnere: 'info-ing-62' } },
+  // F25.2: carico e capacità delle figure (js/197), solo con sql/385
+  { id: 'F25.2', dal: 'dopo-sql', serve: 'carico_ruoli_attivo', ruoli: ['titolare'], titolo: '📊 Carico e capacità delle figure',
+    testo: 'Nella dashboard, per ogni figura, il carico in ore degli ultimi 6 mesi contro 145 ore utili per persona, con media e mese di punta. Oltre l\'85% per 2 mesi l\'avviso con l\'alternativa senza assunzioni e, per Segreteria e Acquisti, il punto di pareggio.',
+    sezioni: { titolare: 'info-tit-175' } }
 ];
 
 // ── 1. Novità ───────────────────────────────────────────────────────────

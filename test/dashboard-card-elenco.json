@@ -35,6 +35,13 @@
      "motivo": "Visione d'insieme che solo il titolare ha"
     },
     {
+     "chiave": "#tit-capacita",
+     "nome": "Carico e capacità delle figure",
+     "mostra": "Ore di carico contro capacità per figura negli ultimi 6 mesi, avvisi oltre l'85% con alternativa e punto di pareggio (compare solo con l'aggiornamento del database)",
+     "proposta": "tieni",
+     "motivo": "Solo il titolare vede carico e costi delle figure (F25.2)"
+    },
+    {
      "chiave": "#tit-avviso-lead-sito",
      "nome": "Contatti arrivati dal sito",
      "mostra": "Avviso delle richieste arrivate dal sito internet (vuoto se non ce ne sono)",

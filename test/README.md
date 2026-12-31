@@ -298,6 +298,23 @@ commerciale, segreteria (RPC 42501 da console) e titolare senza sql/384 (404 sim
 niente bottone né righe). Schermate in `F2501_DOWNLOAD`. Si lancia una volta per copia: la
 copia si butta dopo.
 
+## Carico e capacità delle figure (F25.2)
+
+`node capacita-figure.spec.js`, SOLO su una copia del database (nome `f2502_...`, o `f2502c_...` con
+`F2502_PREFISSO=f2502c_`; `SMOKE_REST_URL=<PostgREST della copia> SMOKE_DB_NAME=<copia>`) con sql/385 e il
+suo -REGISTRO-CANCELLAZIONI e nessuna riga in capacita_persone. Mette nella copia `capacita-figure-dati.sql` (come
+supabase_admin: Segreteria al 10% con 70 fatture «PROVA F25.2» al mese negli ultimi 2 mesi chiusi, un tecnico al 10%
+con 2 buoni da 8 ore al mese e gli altri tecnici «non conta», una fattura da 300.000 €). Poi: titolare (riquadro
+sotto il Cruscotto con 6 figure, 6 mesi + il mese in corso, media e punta; avviso della Segreteria con l'alternativa e
+il punto di pareggio 16.000 € ÷ 29% «la crescita la paga»; avviso del Service con il tecnico senza condizioni di
+fatturato; nessun avviso per Acquisti; Cosa tocca a me «Figure oltre la soglia di carico»; «Come si calcola»;
+«👥 Persone e costi» con «DA CONFERMARE CON TOLI», costo 20.000 → database e registro, pareggio ricalcolato, part-time
+50% → capacità ricalcolata; Impostazioni › Regole con le 14 regole del gruppo nuovo; telefono a 390 px), informatico
+(vede il riquadro), segreteria, capo tecnico, tecnico, commerciale, rappresentante, ingegnere, contabile (niente
+riquadro, carico_ruoli, salva_costo_figura e salva_capacita_persona 42501 da console, costi non letti) e titolare
+senza sql/385 (404 simulato: niente riquadro né righe né richieste). Schermate in `F2502_DOWNLOAD`. Si lancia una
+volta per copia: la copia si butta dopo.
+
 ## Prove vecchie sulla copia della produzione (21/12)
 
 Le prove si lanciano anche su una copia del database uguale alla produzione

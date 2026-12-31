@@ -48,7 +48,7 @@ lo stesso.
 
 | Ruolo | Card oggi | Da togliere | Quali |
 |---|---|---|---|
-| Titolare (e informatico) | 37 | 0 | nessuna (le tessere dei numeri le cura la programmatrice) |
+| Titolare (e informatico) | 38 | 0 | nessuna (le tessere dei numeri le cura la programmatrice) |
 | Segreteria | 34 | 8 | tessere "Schede da approvare", "Schede da fatturare → al contabile", "Anticipi da fatturare o accreditare"; nella sezione RIBA le tessere "RIBA da presentare", "Distinte da portare in banca", "Esiti RIBA da registrare", "Insoluti da sollecitare", "Scadute non sollecitate" |
 | Capo tecnico | 19 | 0 | nessuna (la tessera "In ritardo" apre l'elenco dei ritardi: si tiene) |
 | Tecnico | 11 | 0 | nessuna |
@@ -62,7 +62,7 @@ momenti (riquadri vuoti, bottone "Ho un problema" quando è attivo).
 
 ## Titolare (e informatico, che ha la stessa dashboard)
 
-37 card, proposta: togliere 0.
+38 card, proposta: togliere 0.
 
 | # | Card | Cosa mostra | Proposta | Motivo |
 |---|---|---|---|---|
@@ -70,39 +70,40 @@ momenti (riquadri vuoti, bottone "Ho un problema" quando è attivo).
 | 2 | Bottone «🙋 Ho un problema» | Bottone sopra Cosa tocca a me per segnalare un problema (compare solo quando la funzione è attiva) | tieni | È un'azione, non un numero |
 | 3 | Cosa tocca a me | Il riquadro in cima con le 4 sezioni (📌 Da fare ora, 🔴 In ritardo, ⏳ In attesa di altri, 📅 Scadenze 7 gg): tutte le cose da fare del ruolo, una riga per cosa | tieni | È il cuore della dashboard: da qui si apre tutto il resto |
 | 4 | Cruscotto del titolare | Casi gravi, situazione dei ruoli e affari in corso in euro | tieni | Visione d'insieme che solo il titolare ha |
-| 5 | Contatti arrivati dal sito | Avviso delle richieste arrivate dal sito internet (vuoto se non ce ne sono) | tieni | Ci porta la riga di Cosa tocca a me «Contatti dal sito» |
-| 6 | Bottoni Oggi / Settimana / Mese | Scelgono il periodo dei numeri qui sotto | tieni | Servono ai numeri del titolare |
-| 7 | 🎯 Lead e sviluppo commerciale | Contatti e trattative in corso dei venditori | tieni | Solo il titolare vede il quadro dei venditori |
-| 8 | Preventivi da controllare | Preventivi mandati al titolare per il controllo | tieni | Ci porta la riga di Cosa tocca a me |
-| 9 | Contratti in scadenza | Contratti di manutenzione che scadono (vuoto se non ce ne sono) | tieni | Ci porta la riga di Cosa tocca a me |
-| 10 | Contratti da richiamare | Contratti disdetti o non rinnovati da recuperare | tieni | Compare solo quando c'è qualcosa |
-| 11 | Differenze dell'audit dei presidi | Presidi trovati diversi dal contratto | tieni | Ci porta la riga di Cosa tocca a me |
-| 12 | Giri per zona da riconfermare | Giri dei tecnici da riconfermare (vuoto se non ce ne sono) | tieni | Compare solo quando c'è qualcosa da fare |
-| 13 | Appuntamenti da fissare | Interventi che aspettano l'appuntamento con il cliente | tieni | Ci porta la riga di Cosa tocca a me |
-| 14 | Clienti da avvisare | Promemoria degli appuntamenti di domani da ricordare ai clienti | tieni | Compare solo quando c'è qualcosa |
-| 15 | Assenze del personale | Chi è assente e gli interventi da riassegnare | tieni | Ci porta la riga di Cosa tocca a me |
-| 16 | Scadenze e incassi | Fatture in scadenza e incassi | tieni | Numeri dei soldi: li cura la programmatrice |
-| 17 | Fatturato, incassato, insoluti | Fatturato e incassato del periodo, insoluti | tieni | Numeri dei soldi: li cura la programmatrice |
-| 18 | Ore in cantiere del mese | Ore delle squadre in cantiere | tieni | Compare solo quando ci sono ore |
-| 19 | Titolo «💼 Lavoro» | Titolo delle 4 tessere qui sotto | tieni | Tessere dei numeri: le cura la programmatrice |
-| 20 | Tessera «Completati nel periodo» | Interventi completati nel periodo scelto | tieni | Tessere dei numeri: le cura la programmatrice |
-| 21 | Tessera «Pianificati nel periodo» | Interventi pianificati nel periodo scelto | tieni | Tessere dei numeri: le cura la programmatrice |
-| 22 | Tessera «In ritardo (totale)» | Interventi in ritardo | tieni | Le cura la programmatrice (stesso numero della riga «Interventi in ritardo» di Cosa tocca a me) |
-| 23 | Tessera «Da pianificare (totale)» | Interventi da pianificare | tieni | Tessere dei numeri: le cura la programmatrice |
-| 24 | Titolo «🧯 Compliance presidi» | Titolo delle 4 tessere qui sotto | tieni | Tessere dei numeri: le cura la programmatrice |
-| 25 | Tessera «Presidi scaduti» | Presidi con il controllo scaduto | tieni | Tessere dei numeri: le cura la programmatrice |
-| 26 | Tessera «In scadenza nei 30gg» | Presidi da controllare nei prossimi 30 giorni | tieni | Tessere dei numeri: le cura la programmatrice |
-| 27 | Tessera «Clienti attivi» | Numero dei clienti attivi | tieni | Tessere dei numeri: le cura la programmatrice |
-| 28 | Tessera «Nuovi clienti nel periodo» | Clienti nuovi nel periodo scelto | tieni | Tessere dei numeri: le cura la programmatrice |
-| 29 | Titolo «👥 Persone & schede» | Titolo delle 4 tessere qui sotto | tieni | Tessere dei numeri: le cura la programmatrice |
-| 30 | Tessera «Tecnici attivi» | Numero dei tecnici attivi | tieni | Tessere dei numeri: le cura la programmatrice |
-| 31 | Tessera «Top tecnico del periodo» | Il tecnico con più interventi nel periodo | tieni | Tessere dei numeri: le cura la programmatrice |
-| 32 | Tessera «Schede da approvare» | Schede di lavoro firmate da approvare | tieni | Le cura la programmatrice (stesso numero della riga «Schede di lavoro firmate da approvare» di Cosa tocca a me) |
-| 33 | Tessera «Schede da fatturare» | Schede di lavoro da fatturare | tieni | Tessere dei numeri: le cura la programmatrice |
-| 34 | Materiali consegnati (DDT) | Valore dei materiali consegnati nel periodo | tieni | Numero del titolare: lo cura la programmatrice |
-| 35 | Grafico interventi completati | Interventi completati nelle ultime 8 settimane | tieni | Numero del titolare: lo cura la programmatrice |
-| 36 | ⏰ Interventi in ritardo (prossimi 5) | I primi 5 interventi in ritardo | tieni | Ci porta la riga «Interventi in ritardo» di Cosa tocca a me |
-| 37 | Azioni rapide | Bottoni: nuovo cliente, pianifica intervento, nuovo presidio, DDT, utente, catalogo, impostazioni, da gestire | tieni | Sono azioni, non numeri |
+| 5 | Carico e capacità delle figure | Ore di carico contro capacità per figura negli ultimi 6 mesi, avvisi oltre l'85% con alternativa e punto di pareggio (compare solo con l'aggiornamento del database) | tieni | Solo il titolare vede carico e costi delle figure (F25.2) |
+| 6 | Contatti arrivati dal sito | Avviso delle richieste arrivate dal sito internet (vuoto se non ce ne sono) | tieni | Ci porta la riga di Cosa tocca a me «Contatti dal sito» |
+| 7 | Bottoni Oggi / Settimana / Mese | Scelgono il periodo dei numeri qui sotto | tieni | Servono ai numeri del titolare |
+| 8 | 🎯 Lead e sviluppo commerciale | Contatti e trattative in corso dei venditori | tieni | Solo il titolare vede il quadro dei venditori |
+| 9 | Preventivi da controllare | Preventivi mandati al titolare per il controllo | tieni | Ci porta la riga di Cosa tocca a me |
+| 10 | Contratti in scadenza | Contratti di manutenzione che scadono (vuoto se non ce ne sono) | tieni | Ci porta la riga di Cosa tocca a me |
+| 11 | Contratti da richiamare | Contratti disdetti o non rinnovati da recuperare | tieni | Compare solo quando c'è qualcosa |
+| 12 | Differenze dell'audit dei presidi | Presidi trovati diversi dal contratto | tieni | Ci porta la riga di Cosa tocca a me |
+| 13 | Giri per zona da riconfermare | Giri dei tecnici da riconfermare (vuoto se non ce ne sono) | tieni | Compare solo quando c'è qualcosa da fare |
+| 14 | Appuntamenti da fissare | Interventi che aspettano l'appuntamento con il cliente | tieni | Ci porta la riga di Cosa tocca a me |
+| 15 | Clienti da avvisare | Promemoria degli appuntamenti di domani da ricordare ai clienti | tieni | Compare solo quando c'è qualcosa |
+| 16 | Assenze del personale | Chi è assente e gli interventi da riassegnare | tieni | Ci porta la riga di Cosa tocca a me |
+| 17 | Scadenze e incassi | Fatture in scadenza e incassi | tieni | Numeri dei soldi: li cura la programmatrice |
+| 18 | Fatturato, incassato, insoluti | Fatturato e incassato del periodo, insoluti | tieni | Numeri dei soldi: li cura la programmatrice |
+| 19 | Ore in cantiere del mese | Ore delle squadre in cantiere | tieni | Compare solo quando ci sono ore |
+| 20 | Titolo «💼 Lavoro» | Titolo delle 4 tessere qui sotto | tieni | Tessere dei numeri: le cura la programmatrice |
+| 21 | Tessera «Completati nel periodo» | Interventi completati nel periodo scelto | tieni | Tessere dei numeri: le cura la programmatrice |
+| 22 | Tessera «Pianificati nel periodo» | Interventi pianificati nel periodo scelto | tieni | Tessere dei numeri: le cura la programmatrice |
+| 23 | Tessera «In ritardo (totale)» | Interventi in ritardo | tieni | Le cura la programmatrice (stesso numero della riga «Interventi in ritardo» di Cosa tocca a me) |
+| 24 | Tessera «Da pianificare (totale)» | Interventi da pianificare | tieni | Tessere dei numeri: le cura la programmatrice |
+| 25 | Titolo «🧯 Compliance presidi» | Titolo delle 4 tessere qui sotto | tieni | Tessere dei numeri: le cura la programmatrice |
+| 26 | Tessera «Presidi scaduti» | Presidi con il controllo scaduto | tieni | Tessere dei numeri: le cura la programmatrice |
+| 27 | Tessera «In scadenza nei 30gg» | Presidi da controllare nei prossimi 30 giorni | tieni | Tessere dei numeri: le cura la programmatrice |
+| 28 | Tessera «Clienti attivi» | Numero dei clienti attivi | tieni | Tessere dei numeri: le cura la programmatrice |
+| 29 | Tessera «Nuovi clienti nel periodo» | Clienti nuovi nel periodo scelto | tieni | Tessere dei numeri: le cura la programmatrice |
+| 30 | Titolo «👥 Persone & schede» | Titolo delle 4 tessere qui sotto | tieni | Tessere dei numeri: le cura la programmatrice |
+| 31 | Tessera «Tecnici attivi» | Numero dei tecnici attivi | tieni | Tessere dei numeri: le cura la programmatrice |
+| 32 | Tessera «Top tecnico del periodo» | Il tecnico con più interventi nel periodo | tieni | Tessere dei numeri: le cura la programmatrice |
+| 33 | Tessera «Schede da approvare» | Schede di lavoro firmate da approvare | tieni | Le cura la programmatrice (stesso numero della riga «Schede di lavoro firmate da approvare» di Cosa tocca a me) |
+| 34 | Tessera «Schede da fatturare» | Schede di lavoro da fatturare | tieni | Tessere dei numeri: le cura la programmatrice |
+| 35 | Materiali consegnati (DDT) | Valore dei materiali consegnati nel periodo | tieni | Numero del titolare: lo cura la programmatrice |
+| 36 | Grafico interventi completati | Interventi completati nelle ultime 8 settimane | tieni | Numero del titolare: lo cura la programmatrice |
+| 37 | ⏰ Interventi in ritardo (prossimi 5) | I primi 5 interventi in ritardo | tieni | Ci porta la riga «Interventi in ritardo» di Cosa tocca a me |
+| 38 | Azioni rapide | Bottoni: nuovo cliente, pianifica intervento, nuovo presidio, DDT, utente, catalogo, impostazioni, da gestire | tieni | Sono azioni, non numeri |
 
 ## Segreteria
 

@@ -45,7 +45,7 @@ function indirizzoRichiestaDb(risorsa){
 }
 // POST che non scrivono (firme dei file, RPC di sola lettura): non contano
 // come scritture. Una RPC non in elenco conta come scrittura (prudente).
-const RPC_SOLA_LETTURA_DB=/^([a-z0-9_]+_attiv[oie]|smistamento_progetto|miei_avvisi|schede_migrate_motore|audit_presidi_da_esaminare|impegni_tecnici_dashboard|impegni_squadra_periodo|mie_deleghe_titolare|configurazione_push|stato_dispositivo_push|interventi_tecnici_assenti|assenze_personale|tipi_[a-z_]+|pratiche_aperte_[a-z_]+|importi_extra_commesse|ruolo_corrente|scheda_cantiere_commessa|miei_giorni_cantiere|miei_giornali_caposquadra|giornali_da_confermare|link_caricamento_commessa|mie_ore_cantiere|controllo_faldone_commessa|preventivo_firmato_commessa|voci_lavori_extra_commessa|presenti_giornale_commessa|ambito_audit_intervento|prezzi_contratto_cliente|elenco_clienti_presidi_tecnico|fonti_mancanti_progetto|controlli_invio_progetto|foto_video_mancanti_progetto|anteprima_smistamento|offerte_ordinabili_commessa|stati_fornitore_controlli|affidabilita_fornitore|stato_pagamenti_clienti|fattura_importi_fiscali|fattura_xml_fatturapa|costo_arrivato_offerta|media_trasporto_fornitore|sopralluoghi_ingegnere_periodo|rese_dai_giornali)$/;
+const RPC_SOLA_LETTURA_DB=/^([a-z0-9_]+_attiv[oie]|smistamento_progetto|miei_avvisi|schede_migrate_motore|audit_presidi_da_esaminare|impegni_tecnici_dashboard|impegni_squadra_periodo|mie_deleghe_titolare|configurazione_push|stato_dispositivo_push|interventi_tecnici_assenti|assenze_personale|tipi_[a-z_]+|pratiche_aperte_[a-z_]+|importi_extra_commesse|ruolo_corrente|scheda_cantiere_commessa|miei_giorni_cantiere|miei_giornali_caposquadra|giornali_da_confermare|link_caricamento_commessa|mie_ore_cantiere|controllo_faldone_commessa|preventivo_firmato_commessa|voci_lavori_extra_commessa|presenti_giornale_commessa|ambito_audit_intervento|prezzi_contratto_cliente|elenco_clienti_presidi_tecnico|fonti_mancanti_progetto|controlli_invio_progetto|foto_video_mancanti_progetto|anteprima_smistamento|offerte_ordinabili_commessa|stati_fornitore_controlli|affidabilita_fornitore|stato_pagamenti_clienti|fattura_importi_fiscali|fattura_xml_fatturapa|costo_arrivato_offerta|media_trasporto_fornitore|sopralluoghi_ingegnere_periodo|rese_dai_giornali|carico_ruoli)$/;
 function richiestaSoloLetturaDb(url){
   if(/\/storage\/v1\/object\/sign\//.test(url))return true;
   const m=/\/rest\/v1\/rpc\/([a-z0-9_]+)/.exec(url);
@@ -560,7 +560,10 @@ const GRUPPI_REGOLE={
   spese:'🚐 Spese di cantiere e trasferte',
   documenti_finali:'📄 Documenti finali',
   incassi:'💰 Fatture, incassi e reclami',
-  preavvisi:'🔔 Scadenze e preavvisi'
+  preavvisi:'🔔 Scadenze e preavvisi',
+  // F25.2 (sql/385): minuti per attività, ore utili e soglia del cruscotto capacità
+  // (regole non in REGOLE_PREDEFINITE: senza sql/385 il gruppo resta vuoto e nascosto)
+  capacita:'📊 Carico e capacità delle figure'
 };
 const UNITA_REGOLE={
   percento:'%',euro:'€',euro_ora:'€/ora',euro_giorno:'€/giorno',giorni:'giorni',

@@ -181,6 +181,10 @@ Usate dal frontend — area commerciale (preventivi, progetti, fornitori, CRM):
 - rese_proposte (dopo sql/384, F25.1, DA ESEGUIRE dopo sql/104: proposta di nuova versione di una resa
   calcolata dai giornali di cantiere confermati, bozza → confermata dal titolare o scartata con il motivo; lettura
   titolare e ingegnere, scrittura solo con le RPC; niente costi; vedi "Dopo sql/384")
+- capacita_figure, capacita_persone (dopo sql/385, F25.2, DA ESEGUIRE: le 6 figure del cruscotto capacità con la
+  figura in più, l'alternativa senza assunzioni e il costo annuo delle figure d'ufficio (DA CONFERMARE CON TOLI);
+  figura e part-time di una persona; lettura SOLO titolare (e informatico), scrittura solo con le RPC; vedi
+  "Dopo sql/385")
 - prezzi_riferimento e vista storico_prezzi (dopo sql/111, F16.33, DA ESEGUIRE: prezzo di
   riferimento del titolare e storico dei prezzi per il prezzo a mercato; lettura solo Acquisti e
   titolare; vedi "Dopo sql/111")
@@ -792,6 +796,10 @@ segreteria, capo tecnico), calendario_livelli_attivo (js/12); vedi "Dopo sql/383
 Dopo sql/384 (F25.1, DA ESEGUIRE dopo sql/104): rese_dai_giornali_attivo, rese_dai_giornali() (titolare e
 ingegnere), proponi_resa_dai_giornali(resa, nota) (titolare e ingegnere), conferma_resa_dai_giornali(proposta) e
 scarta_resa_dai_giornali(proposta, motivo) (solo titolare), interna rese_dai_giornali_calcolo (js/49); vedi "Dopo sql/384".
+Dopo sql/385 (F25.2, DA ESEGUIRE): carico_ruoli_attivo, carico_ruoli(p_mese) (SECURITY DEFINER, solo titolare: carico,
+capacità, saturazione, avvisi e punto di pareggio delle figure), salva_costo_figura(figura, costo, alternativa),
+salva_capacita_persona(utente, figura, percentuale, nota) (solo titolare), interne carico_ruoli_calcolo e
+carico_ruoli_ore_buono_sql (js/197); vedi "Dopo sql/385".
 Dopo sql/381 (F24.7, DA ESEGUIRE): casistica_attiva, segnala_caso_non_previsto, casistica_da_caso_non_previsto,
 salva_caso_casistica (js/194); interna casistica_scheda_da_pagina (nessun permesso); trg_domande_prima ridefinita (due
 rami in più per i casi non previsti); vedi "Dopo sql/381".
@@ -7791,6 +7799,76 @@ rappresentante e capo dei rappresentanti con e senza seguito, nessun importo, % 
 come atteso; ROLLBACK e riesecuzione; test/ricerca-globale.spec.js TUTTO OK (22 controlli: 8 ruoli + capo dei
 rappresentanti a 390 px, aperture di cliente, sede con Invio, presidio, DDT, preventivo del rappresentante,
 fornitore; 1280 px; senza sql/378 nessun bottone e nessun errore).
+
+Dopo sql/385 (F25.2 cruscotto capacità e punto di pareggio delle figure; la scheda della task riservava sql/209, già
+usato: numero dato dal coordinatore il 31/12). DA ESEGUIRE (richiede 07, 62, 67 e si ferma senza; facoltativi 37
+giornale, 43 appuntamenti, 306 fatture dei fornitori, 368 tempi reali dei buoni: senza, quella parte vale 0 o usa
+ora di inizio e fine del buono): pubblicare il sito, backup, 385-capacita-figure-ANTEPRIMA.sql (atteso false, true,
+true, 0, poi persone e conteggi), il file anche dal server MCP (niente drop né delete) con "CONFERMATO DA TOLI:
+sql/385", poi 385-...-REGISTRO-CANCELLAZIONI.sql dall'editor SQL, poi 385-capacita-figure-CONTROLLO.sql (atteso
+2|2|2|6|4|0|6|f|2|14|6|6|0|t|t). NULLA DI GIÀ FATTO SI TOCCA: nessuna colonna su tabelle esistenti, nessun blocco,
+nessun avviso scritto; solo 14 righe nuove in regole (gruppo «capacita», se non ci sono già) e le 6 righe di
+capacita_figure. REGOLE NUOVE (Impostazioni › Regole, gruppo «📊 Carico e capacità delle figure», GRUPPI_REGOLE di
+js/01; lette da tutti come le altre: sono tempi, non costi): capacita_ore_mese 145, saturazione_soglia_perc 85,
+saturazione_mesi 2, carico_preventivo_commerciale_min 210, carico_preventivo_acquisti_min 180,
+carico_commessa_acquisti_min 180, carico_preventivo_ingegnere_perc 40, carico_preventivo_ingegnere_min 120,
+carico_commessa_ingegnere_min 120, carico_fattura_segreteria_min 15, carico_appuntamento_segreteria_min 10,
+carico_commessa_segreteria_min 300, carico_fattura_passiva_segreteria_min 3, carico_buono_service_min 60; il margine
+del pareggio è margine_minimo_totale (29). TABELLE NUOVE (RLS, policy capacita_figure_lettura e
+capacita_persone_lettura solo ruolo_corrente() = 'titolare', nessun grant di insert/update/delete ad authenticated,
+10 righe ciascuna in sql/matrice_permessi.csv, registro delle azioni; cancellazioni nel -REGISTRO-CANCELLAZIONI):
+capacita_figure (figura segreteria | acquisti | commerciale | ingegnere | service | posa, nome, ordine, ufficio,
+figura_in_piu, alternativa, costo_annuo solo per le figure d'ufficio, costo_da_confermare, aggiornato_da/_nome/_il;
+partenza: Segreteria 16.000 €/anno, stima del piano dei prezzi «da 4 a 6 ore», Acquisti vuoto: DA CONFERMARE CON
+TOLI), capacita_persone (utente_id unico → utenti, figura vuota = quella del ruolo o 'nessuna', percentuale 1-100,
+nota). CONTI (carico_ruoli_calcolo, interna, nessun permesso): 6 mesi chiusi che finiscono con p_mese (vuoto o mese
+in corso = il mese scorso) più il mese in corso fino a oggi (in_corso: capacità in proporzione ai giorni passati,
+solo da vedere); preventivi creati nel mese senza le revisioni (preventivo_padre_id), commesse create non annullate,
+documenti emessi non eliminati (fatture e note di credito), appuntamenti fissato/data_cambiata/rimandato di
+ordini_lavoro_appuntamenti, fatture_fornitori entrate nel mese; Service = ore dei buoni non eliminati (tempi reali
+Parto → Rientrato, se no Arrivato → Finito, se no ora fine − inizio, se no ore_lavorate, se no 60 minuti; al massimo
+14 ore); posa = ore × persone del giornale di cantiere delle persone dell'azienda (non i subappaltatori) e giorni-
+squadra. Carico: Commerciale preventivi × 210 min; Acquisti preventivi × 180 + commesse × 180; Ingegnere 40% dei
+preventivi × 120 + commesse × 120; Segreteria fatture × 15 + appuntamenti × 10 + commesse × 300 + fatture passive × 3.
+Capacità del mese = 145 × percentuale delle persone attive oggi della figura create prima della fine del mese (ruolo:
+segreteria → Segreteria, commerciale → Acquisti, rappresentante → Commerciale, ingegnere → Ingegnere, tecnico → Posa
+se nei 6 mesi ha più ore nel giornale che nei buoni, se no Service; capo tecnico, titolare, informatico e contabile
+no, salvo scelta del titolare). Saturazione = carico / capacità (vuota senza persone); media e punta (80° percentile)
+dei 6 mesi; avviso = ultimi 2 mesi oltre l'85%. Pareggio (solo figure d'ufficio con il costo) = costo ÷ 29% all'anno
+e /12 al mese, coperto se la crescita del fatturato (media degli ultimi 3 mesi meno media dei 3 prima; fatture meno
+note di credito, imponibile) è almeno quella. RPC: carico_ruoli(p_mese) (titolare e informatico; gli altri, anon,
+senza utente e il titolare con «Entra come» 42501), salva_costo_figura(p_figura, p_costo, p_alternativa) (costo solo
+per Segreteria e Acquisti, 22023 per le altre; toglie «da confermare»), salva_capacita_persona(p_utente, p_figura,
+p_percentuale, p_nota) (una riga per persona, si aggiorna). carico_ruoli_attivo (nome *_attivo) e carico_ruoli in
+RPC_SOLA_LETTURA_DB (js/01). SCELTE DICHIARATE DA CONFERMARE DA TOLI: costi di partenza; crescita del fatturato
+sui 3 mesi prima (non sull'anno prima: il gestionale non ha ancora un anno di fatture); revisioni non contate; buono
+senza orari 60 minuti; persone attive oggi; tecnico in Posa o Service dalle ore dei 6 mesi; capo tecnico fuori;
+avviso come riga di Cosa tocca a me e riquadro (nessun avviso scritto nel database).
+Nel sito (js/197-capacita-figure.js, index.html #tit-capacita sotto #tit-cruscotto, finestra m-capacita-figure): riquadro
+«📊 Carico e capacità delle figure» del solo titolare (non con «Entra come»): tabella figure × mesi con la saturazione
+(verde, arancione, rosso oltre la soglia) e carico/capacità in ore, colonna del mese in corso «fin qui», Media e Punta,
+«Come si calcola» per figura (conteggi × minuti di ogni mese, persone); avvisi rossi in cima (figura oltre la soglia da
+N mesi, alternativa, figura in più; Segreteria e Acquisti: punto di pareggio contro la crescita del fatturato, «la
+crescita la paga» o «non ancora», costo da confermare; tecnici e squadre: nessuna condizione di fatturato); «👥 Persone
+e costi» (costo all'anno delle figure d'ufficio con «DA CONFERMARE CON TOLI», figura e percentuale di ogni persona,
+💾 Salva per riga). Cosa tocca a me del titolare: figure-oltre-soglia «📊 Figure oltre la soglia di carico». Hook in js/03
+loadDashTitolare. Card #tit-capacita in test/dashboard-card-elenco.json e docs/dashboard-elenco-card.md. Novità F25.2
+in js/191 (serve carico_ruoli_attivo, dal 'dopo-sql'); guida info-tit-175. Senza il file: niente riquadro, righe o
+richieste in più (carico_ruoli_attivo 404).
+ROLLBACK: 385-capacita-figure-ROLLBACK.sql dall'editor (drop delle tabelle e delle funzioni, delete delle 14 regole e
+del loro storico). Provato il 31/12 su copie del database di prova (f2502_, dal modello f2110_base): ANTEPRIMA (false,
+true, true, 0, 9 persone, 88 preventivi, 4 commesse, 1 fattura, tempi reali false, appuntamenti true, fatture dei
+fornitori false, giornale true), file, REGISTRO, CONTROLLO come atteso, 385-capacita-figure-PROVA.sql OK due volte
+(149 controlli: permessi di 7 ruoli, anon, senza utente, «Entra come», calcolo interno chiuso, niente scritture
+dirette; formule di ogni figura dai conteggi di ogni mese; pareggio 16.000 → 55.172,41 e 200.000 → 689.655,17;
+part-time al 10% e «non conta»; Segreteria oltre un mese solo senza avviso e 2 mesi con avviso; bozza ed eliminata
+non contano; media e punta; crescita +100.000 con una fattura da 300.000 e −10.000 con la nota di credito; Service
+oltre per 2 mesi senza condizioni di fatturato; buono senza orari 60 minuti, 20 ore contate 14, eliminato no; posa 40 h
+e 5 giorni-squadra, tecnico in Posa dalle ore del giornale; mese in corso escluso dai chiusi; tempi reali di sql/368
+simulati: 9,5 h Parto → Rientrato + 2 h Arrivato → Finito), ROLLBACK con schema identico (pg_dump) e riesecuzione;
+matrice dei permessi senza DIVERSO né MANCA su capacita_figure e capacita_persone (le 79 caselle di altre 8 tabelle
+sono le stesse della copia di base); test/capacita-figure.spec.js TUTTO OK; smoke dei 9 ruoli TUTTO OK con e senza
+sql/385 (card della dashboard comprese).
 
 Dopo sql/384 (F25.1 aggiornamento delle rese dai giornali; numero dato dal coordinatore il 30/12). DA ESEGUIRE
 (richiede sql/104 eseguito, oggi ancora DA ESEGUIRE, e 07, 37, 67, 75, 175; facoltativo 96 per le ore della giornata,

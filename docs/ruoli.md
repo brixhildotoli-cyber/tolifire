@@ -51,6 +51,9 @@ js/02-portale-navigazione.js; controllo in `canAccessPage`):
   ore-cantiere, info, decisioni (F14.7, voce "⚖️ Decisioni" nel menu, js/60); report-venerdi (F24.2, voce "📊 Report del venerdì" nel menu, js/190; da F24.11 metriche della settimana e "📄 Scarica PDF", js/196); da F13.3 anche fornitori, progetti,
   verifiche-tecniche, preventivi (aggiunte dopo la definizione, NON nel
   menu: si aprono dai collegamenti e dalla guida Info, info-tit-8)
+  (da F25.2, con sql/385: in dashboard «📊 Carico e capacità delle figure», js/197:
+  carico, capacità, avvisi e punto di pareggio delle figure, costi e part-time in
+  «👥 Persone e costi»; solo titolare e informatico, anche nel database)
 - capo_tecnico: dashboard, calendario, calendario-team, piano-mensile,
   presidi, interventi, tecnico, clienti, documenti, cliente-detail,
   commesse, commessa-detail, team-subappalti, scheda-documenti,
